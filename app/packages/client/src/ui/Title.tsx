@@ -2,8 +2,9 @@ import { useState } from "react";
 import { allocationFromMask, CHECKPOINTS, type ClassProfile, DEFAULT_TEAM_NAME, MAX_TEAM_NAME, PARTNER_NAME, TEAM_COLORS } from "@ttt/shared";
 import { sim } from "../sim";
 import { clearSave, hasSave, useStore } from "../store";
-import { AVATAR_IDS, type TextSpeed } from "./prefs";
-import { portrait } from "../game/gfx/characters";
+import { AVATAR_IDS, loadCustomAvatar, type AvatarId, type TextSpeed } from "./prefs";
+import { DEFAULT_CUSTOM, isCustomAvatar, portrait } from "../game/gfx/characters";
+import { CharacterEditor } from "./CharacterEditor";
 import { prepareUpTo, resetTerminal } from "../terminalState";
 
 export function Title() {
@@ -20,6 +21,10 @@ export function Title() {
   const [profile, setProfile] = useState<ClassProfile>("mixed");
   const [jump, setJump] = useState("alloc");
   const [previewMask, setPreviewMask] = useState(240);
+  // the look made in the character editor: kept while a ready-made look is selected
+  const [custom, setCustom] = useState<string>(() => (isCustomAvatar(avatar) ? avatar : loadCustomAvatar() ?? DEFAULT_CUSTOM));
+  const [editing, setEditing] = useState(false);
+  const picks: AvatarId[] = [...AVATAR_IDS, custom as AvatarId];
 
   const solo = () => {
     sim.stop();
@@ -71,8 +76,8 @@ export function Title() {
                 const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
                 if (!step) return;
                 e.preventDefault();
-                const k = (AVATAR_IDS.indexOf(avatar) + step + AVATAR_IDS.length) % AVATAR_IDS.length;
-                setAvatar(AVATAR_IDS[k]!);
+                const k = (picks.indexOf(avatar) + step + picks.length) % picks.length;
+                setAvatar(picks[k]!);
                 (e.currentTarget.querySelectorAll("button")[k] as HTMLButtonElement | undefined)?.focus();
               }}
             >
@@ -90,7 +95,28 @@ export function Title() {
                   <img src={portrait(id, "#5ad1c8")} alt="" width={44} height={44} />
                 </button>
               ))}
+              <button
+                className={`avatar-pick ${avatar === custom ? "on" : ""}`}
+                role="radio"
+                aria-checked={avatar === custom}
+                aria-label="Your own trainee"
+                tabIndex={avatar === custom ? 0 : -1}
+                onClick={() => setAvatar(custom as AvatarId)}
+                data-testid="avatar-custom"
+              >
+                <img src={portrait(custom, "#f2c14e")} alt="" width={44} height={44} />
+              </button>
             </div>
+            <button
+              className="btn"
+              onClick={() => {
+                setAvatar(custom as AvatarId);
+                setEditing(true);
+              }}
+              data-testid="btn-char-editor"
+            >
+              ✎ Make your own trainee
+            </button>
             <div className="team-pick">
               <label>
                 Team name{" "}
@@ -190,6 +216,17 @@ export function Title() {
           Runs fully in your browser — nothing is installed and no data leaves this computer.
         </div>
       </div>
+      {editing && (
+        <CharacterEditor
+          code={custom}
+          teamColor={team.color}
+          onChange={(c) => {
+            setCustom(c);
+            setAvatar(c as AvatarId);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

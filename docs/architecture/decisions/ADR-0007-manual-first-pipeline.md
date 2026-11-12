@@ -171,9 +171,17 @@ files. Not yet acted on: see `docs/architecture/prototype-v0.md`, fifth round.
 - *Reads counted by the player.* At the Launch Bay the player runs
   `zcat fastq/SRR1039508_1.fastq.gz | wc -l`; the station does not say that a
   record has four lines; a question afterwards asks for the number of reads.
-- Not done yet: a FastQC run after trimming (needs a real recording), the
-  folder name `raw_reads`, GENCODE release 50 and the opening question about
-  which samples are needed. They come with the dataset rebuild.
+- *Quality check after trimming.* The Trim Galore command gains `--fastqc`
+  (Trim Galore 2.3.0 checks the trimmed files itself and writes reports in
+  FastQC's format; nf-core/rnaseq also checks the reads again after
+  trimming). The station is done when the player has opened the report of the
+  trimmed read 1. A question follows: the trimmed report fails "Per base
+  sequence content" because every read that ended in A lost that base
+  (F-TRIM-009, from the real recording). Recorded for real on 2026-11-12
+  together with FastQC without `--threads`.
+- Not done yet: the folder name `raw_reads`, GENCODE release 50 and the
+  opening question about which samples are needed. They come with the
+  dataset rebuild.
 
 **E. Still open.** (1) The sentence in the request that defines the basic
 explanation of the indexes was cut off ("we should only mention that …"); C

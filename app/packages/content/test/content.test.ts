@@ -134,6 +134,20 @@ describe("manual tool stations (ADR-0007)", () => {
     expect(JSON.stringify(MANUAL_RUNS)).not.toMatch(/\/(mnt|media|Users|tmp|home\/(?!trainee))/);
   });
 
+  it("the Trim Galore recording checked the trimmed reads, and their report fails for the reason the game gives (F-TRIM-009)", () => {
+    const trim = MANUAL_RUNS!.runs["trimgalore.run"]!;
+    expect(trim.command).toContain("--fastqc");
+    const status = (stem: string, module: string) => MANUAL_RUNS!.fastqc[stem]?.modules.find((m) => m.module === module)?.status;
+    for (const [raw, trimmed] of [["N61311_untrt_1", "N61311_untrt_1_val_1"], ["N61311_untrt_2", "N61311_untrt_2_val_2"]] as const) {
+      expect(trim.files.some((f) => f.path === `trimmed/${trimmed}_fastqc.html`), trimmed).toBe(true);
+      expect(status(raw, "Per base sequence content")).toBe("PASS");
+      expect(status(trimmed, "Per base sequence content")).toBe("FAIL");
+      expect(status(trimmed, "Adapter Content")).toBe("PASS");
+    }
+    // the raw recording is the command the class types: no --threads
+    expect(MANUAL_RUNS!.runs["fastqc.run"]!.command).not.toContain("--threads");
+  });
+
   it("the commands that were run for real meet the game's requirements", () => {
     // as they were recorded: each index was built first, then used from its own folder
     const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);

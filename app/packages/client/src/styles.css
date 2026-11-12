@@ -202,6 +202,20 @@ table.data th { color: var(--muted); font-weight: 600; }
 .avatars { display: flex; flex-wrap: wrap; gap: 6px; }
 .avatar-pick { padding: 0; border: 2px solid var(--line); border-radius: 10px; background: var(--bg-2); cursor: pointer; overflow: hidden; line-height: 0; }
 .avatar-pick img { display: block; }
+.char-editor { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; width: min(980px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-align: left; }
+.char-preview { display: flex; flex-direction: column; gap: 10px; }
+.char-figures { display: flex; justify-content: center; gap: 4px; background: radial-gradient(circle at 50% 35%, #24336a, #0d1430); border: 1px solid var(--line); border-radius: 12px; padding: 14px 6px 8px; }
+.char-figures img { image-rendering: auto; }
+.char-actions { display: flex; gap: 8px; justify-content: space-between; margin-top: auto; }
+.char-options h3 { margin: 0 0 8px; }
+.char-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.char-label { color: var(--muted); font-size: 14px; }
+.char-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.char-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
+.char-swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.char-chip { background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 14px; cursor: pointer; }
+.char-chip.on { background: var(--accent); color: #062a2a; border-color: var(--accent); font-weight: 700; }
+@media (max-width: 760px) { .char-editor { grid-template-columns: 1fr; } }
 .avatar-pick.on { border-color: var(--accent-2); box-shadow: 0 0 0 2px rgba(242,193,78,.35); }
 .settings-row { margin-top: 14px; display: flex; gap: 16px; color: var(--muted); font-size: 14px; }
 .settings-row select { background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }

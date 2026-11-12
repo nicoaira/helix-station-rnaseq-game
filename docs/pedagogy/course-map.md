@@ -83,11 +83,11 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
 | 2 | QC Observatory: FastQC by hand, reports (`qc`) | 13 | pipeline page |
-| 2 | Trimming Mill: Trim Galore by hand (`trim`) | 11 | — |
+| 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "33.1% with adapters" question |
 | 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
 | 2 | Salmon Run: wget + gunzip (transcripts), strand check + counting (`quant`) | 18 | **index: scene + build command**; length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
-| | **Session 2 total** | **75 + 15** | |
+| | **Session 2 total** | **77 + 15** | 2 min over the 90: to be checked in rehearsal |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
 | 3 | Oracle: DESeq2 by hand, several designs (`design`) | 16 | depth scene; what DESeq() does inside |
 | 3 | FDR Gate (`fdr`) | 5 | — |
@@ -124,7 +124,9 @@ station stay shut until then); fast teams can use the Advanced material.
   release, copy the links, `wget`, `gunzip`, then look at the first lines.
 - QC Observatory: **FastQC by hand**; read the two reports. *Freeze-frame: a
   verdict is not a decision.*
-- Trimming Mill: **Trim Galore by hand**; the real report ("33.1% with adapters").
+- Trimming Mill: **Trim Galore by hand**, with its own quality check of the
+  trimmed reads (`--fastqc`); compare the two reports of read 1. *Why does
+  the trimmed report fail "Per base sequence content"?* (F-TRIM-009)
 - Alignment Starfield: **STAR by hand**, one command, with the ready index;
   read `Log.final.out`. The index is mentioned in one sentence.
 - Salmon Run: **Salmon by hand**: strandedness check, then counting from

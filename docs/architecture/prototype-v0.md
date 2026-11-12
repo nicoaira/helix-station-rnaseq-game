@@ -380,6 +380,19 @@ have their own manuals; the player counts the reads of a FASTQ file.
 Earlier paragraphs of this document that describe the Reference Vault are
 history. Not reviewed yet by the science, pedagogy and lore reviewers.
 
+**Character editor (instructor request, 2026-11-12).** Besides the seven
+ready-made looks, "Make your own trainee" on the title screen opens an editor:
+skin tone, gender (face details: neutral, feminine, masculine), hair style
+and colour (incl. a headscarf), beard, eyewear, outfit, trousers or skirt,
+their colour, shoes. Front, side and back are previewed. The coat (or the
+outfit's main colour) stays the team colour. The look is one short code
+(`custom-` + one base-36 digit per choice, `CUSTOM_FIELDS` in
+`app/packages/client/src/game/gfx/characters.ts`) kept in this browser's
+local storage (`ttt.avatar`, `ttt.avatarCustom`); nothing is sent anywhere.
+*For the multiplayer server later:* the code would have to travel with the
+player to be seen by others. It describes an avatar, not a person, but that
+is a data decision for the instructor (AGENTS.md §9) and is not made here.
+
 ### Reviews of these rounds (2026-11-11)
 Two independent reviews ran on the new content; their fixes are applied.
 

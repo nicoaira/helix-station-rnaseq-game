@@ -91,8 +91,18 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await expect(page.getByTestId("req-trim.paired")).toHaveClass(/bad/);
   await expect(page.getByTestId("req-trim.cores")).toHaveClass(/ok/);
   await term(page, `trim_galore --paired --cores 4 --output_dir trimmed ${R1} ${R2}`);
-  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await expect(page.getByTestId("req-trim.fastqc")).toHaveClass(/bad/); // the quality check of the trimmed reads was not asked for
+  await term(page, `trim_galore --paired --cores 4 --fastqc --output_dir trimmed ${R1} ${R2}`);
+  await expect(page.locator(".xterm-rows")).toContainText("Running FastQC on trimmed/N61311_untrt_1_val_1.fq.gz", { timeout: 20000 });
   await expect(page.locator(".xterm-rows")).toContainText("Pairs removed:");
+  // the station is not done until the trainee has looked at the report of the trimmed reads
+  await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
+  await term(page, "open trimmed/N61311_untrt_1_val_1_fastqc.html");
+  await expect(page.getByTestId("report-viewer")).toBeVisible();
+  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/N61311_untrt_1_val_1_fastqc.html");
+  await shot(page, "31b-trimmed-report");
+  await page.getByTestId("report-close").click();
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await term(page, "clear");
   await term(page, "head -n 24 trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt");
   await expect(page.locator(".xterm-rows")).toContainText("66,194 (33.1%)");
@@ -100,9 +110,9 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await next(page); // a real SRR1039509_1 read with the adapter at base 42 (the trimming scene is on the detailed route)
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("41");
-  await next(page); // the report's "33.1% with adapters"
+  await next(page); // why the report of the trimmed reads fails one module (the "33.1% with adapters" question is on the detailed route)
   await page.getByTestId("option-0").click();
-  await expect(page.locator(".feedback")).toContainText("stringency 1");
+  await expect(page.locator(".feedback")).toContainText("position 63");
   expect(errors).toEqual([]);
 });
 

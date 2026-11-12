@@ -174,7 +174,7 @@
   completes: trim
   requires: qc
   lo: [LO9]
-  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-FASTQ-002, F-TOOL-002]
+  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-TRIM-009, F-FASTQ-002, F-TOOL-002]
   steps:
     - type: info
       speaker: cutter
@@ -222,6 +222,7 @@
             Only reads left shorter than 20 bases are removed. After the cut, 41
             good bases remain, so the pair stays.
     - type: mcq
+      advanced: true
       speaker: cutter
       prompt: >-
         Your report says "Reads with adapters: 66,194 (33.1%)". Yet only 367
@@ -244,6 +245,34 @@
           feedback: >-
             The count is of single reads in one file. It is high because a
             single matching base already counts as "adapter".
+    - type: mcq
+      speaker: cutter
+      prompt: >-
+        Compare the two reports of read 1. Before trimming, "Per base sequence
+        content" passed. After trimming it fails: at the last position (63)
+        not one read has an A. What happened?
+      facts: [F-TRIM-005, F-TRIM-008, F-TRIM-009]
+      options:
+        - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 63 bases long never end in A.
+          correct: true
+          feedback: >-
+            Yes. The adapter starts with A, and one matching base is enough to
+            cut. The reads that ended in A lost that base, so none is left at
+            position 63. The red mark describes what the trimmer did, not a
+            problem in the sample. Those single bases are also why the
+            trimming report says "Reads with adapters: 33.1%".
+        - text: Trimming damaged the reads. Align the untrimmed files instead.
+          misconception: red-flag-bad
+          feedback: >-
+            A red mark is a prompt to look, not a decision. Here the cause is
+            known and harmless: single As at the read end that could not be
+            told apart from the adapter's first base. The trimmed reads are
+            the ones to align.
+        - text: The sequencer cannot read an A at the end of a read.
+          feedback: >-
+            Before trimming, position 63 had 25% A, like every other
+            position. The sequencer read it without trouble. The reads changed
+            at the Mill, not at the sequencer.
     - type: decision
       advanced: true
       speaker: cutter

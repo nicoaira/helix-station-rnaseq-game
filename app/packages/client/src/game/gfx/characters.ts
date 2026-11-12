@@ -29,6 +29,10 @@ export interface Look {
   helmet?: string;
   headset?: boolean;
   hold?: "pipette" | "book" | "tablet" | "staff";
+  /** Face details of the character editor: eyelashes, or heavier eyebrows. */
+  face?: "lashes" | "brows";
+  /** A knee-length skirt (in the `pants` colour) instead of trousers. */
+  bottom?: "skirt";
 }
 
 export const FW = 32;
@@ -54,11 +58,70 @@ export const PLAYER_LOOK: Look = {
 /** Looks a trainee can pick on the title screen (ids match ui/prefs.ts AVATAR_IDS). */
 export function avatarLook(id: string): Look | null {
   if (id === "player") return PLAYER_LOOK;
+  if (isCustomAvatar(id)) return customLook(id);
   const m = /^trainee(\d)$/.exec(id);
   return m ? TRAINEE_LOOKS[Number(m[1])] ?? null : null;
 }
 
-/** The instructor's avatar in class mode (the Station Director). */
+// ---- the character editor: a look written as a short code ("custom-" + one base-36 digit per choice)
+
+/** What the editor offers, in the order of the code's digits. `values` are what the painter uses; `labels` are shown to the player. */
+export const CUSTOM_FIELDS = [
+  { id: "skin", label: "Skin tone", swatch: true, values: ["#f8e0cf", "#f1c9a5", "#e8b896", "#d9a47e", "#c88d64", "#a8714f", "#8d5a3b", "#5e3b28"], labels: ["Very light", "Light", "Light medium", "Medium", "Tan", "Brown", "Dark brown", "Deep"] },
+  { id: "face", label: "Gender", swatch: false, values: ["neutral", "lashes", "brows"], labels: ["Neutral", "Feminine", "Masculine"] },
+  { id: "style", label: "Hair", swatch: false, values: ["short", "bob", "long", "bun", "ponytail", "curly", "buzz", "spiky", "bald", "hijab"], labels: ["Short", "Bob", "Long", "Bun", "Ponytail", "Curly", "Buzz cut", "Spiky", "Bald", "Headscarf"] },
+  { id: "hair", label: "Hair or scarf colour", swatch: true, values: ["#141010", "#3b2a20", "#6b4226", "#c46f2c", "#e0c27a", "#b8bcc4", "#eeeeee", "#7a3b5c", "#3f6fd1", "#2f8f7a"], labels: ["Black", "Dark brown", "Brown", "Auburn", "Blonde", "Grey", "White", "Plum", "Blue", "Teal"] },
+  { id: "beard", label: "Beard", swatch: false, values: ["no", "yes"], labels: ["No", "Yes"] },
+  { id: "eyes", label: "Eyewear", swatch: false, values: ["none", "glasses", "goggles"], labels: ["None", "Glasses", "Lab goggles"] },
+  { id: "kind", label: "Outfit", swatch: false, values: ["labcoat", "jacket", "cardigan", "overalls", "vest", "uniform"], labels: ["Lab coat", "Jacket", "Cardigan", "Overalls", "Vest", "Station uniform"] },
+  { id: "bottom", label: "Bottom", swatch: false, values: ["trousers", "skirt"], labels: ["Trousers", "Skirt"] },
+  { id: "pants", label: "Bottom colour", swatch: true, values: ["#33415c", "#2b3446", "#4b4038", "#5b6b4a", "#7a3b5c", "#8a8f9c", "#b9a27a"], labels: ["Navy", "Charcoal", "Brown", "Olive", "Plum", "Grey", "Sand"] },
+  { id: "shoes", label: "Shoes", swatch: true, values: ["#1f2533", "#5a3b2a", "#f4f1e8", "#c0392b", "#2f8f7a"], labels: ["Black", "Brown", "White", "Red", "Teal"] },
+] as const;
+export type CustomFieldId = (typeof CUSTOM_FIELDS)[number]["id"];
+const CUSTOM_RE = new RegExp(`^custom-[0-9a-z]{${CUSTOM_FIELDS.length}}$`);
+export const DEFAULT_CUSTOM = "custom-" + "2".padEnd(CUSTOM_FIELDS.length, "0");
+
+export function isCustomAvatar(id: string): boolean {
+  return CUSTOM_RE.test(id);
+}
+
+/** The choices behind a code, one index per field (an index past the end wraps, so an old code still gives a look). */
+export function customChoices(id: string): number[] {
+  const digits = isCustomAvatar(id) ? id.slice(7) : DEFAULT_CUSTOM.slice(7);
+  return CUSTOM_FIELDS.map((f, k) => parseInt(digits[k]!, 36) % f.values.length);
+}
+
+export function customCode(choices: readonly number[]): string {
+  return "custom-" + CUSTOM_FIELDS.map((f, k) => (((choices[k] ?? 0) % f.values.length) + f.values.length) % f.values.length).map((n) => n.toString(36)).join("");
+}
+
+/** The look a code describes. Coat, trim and shirt colours are the defaults here: in the game they take the team colour. */
+export function customLook(id: string): Look {
+  const c = customChoices(id);
+  const v = (field: CustomFieldId): string => {
+    const k = CUSTOM_FIELDS.findIndex((f) => f.id === field);
+    return CUSTOM_FIELDS[k]!.values[c[k]!]!;
+  };
+  const face = v("face");
+  const eyes = v("eyes");
+  return {
+    skin: v("skin"),
+    hair: v("hair"),
+    style: v("style") as HairStyle,
+    top: COAT,
+    kind: v("kind") as TopKind,
+    shirt: "#5ad1c8",
+    trim: "#5ad1c8",
+    pants: v("pants"),
+    shoes: v("shoes"),
+    ...(face === "lashes" || face === "brows" ? { face } : {}),
+    ...(v("beard") === "yes" ? { beard: true } : {}),
+    ...(eyes === "glasses" ? { glasses: true } : eyes === "goggles" ? { goggles: true } : {}),
+    ...(v("bottom") === "skirt" ? { bottom: "skirt" as const } : {}),
+  };
+}
+
 /** The same person in their team's lab coat: the coat takes the team colour, softened so the face stays readable. */
 export function teamLook(look: Look, color: string): Look {
   return { ...look, top: mix(color, "#ffffff", 0.42), trim: shade(color, -0.2), shirt: shade(color, -0.35) };
@@ -146,7 +209,8 @@ function legsFront(g: G, look: Look, p: Pose, away: boolean): void {
     const x = side < 0 ? 11.7 : 16.5;
     const fwd = (side < 0 ? p.s : -p.s) * (away ? -1 : 1);
     const footY = 44.4 + Math.max(0, fwd) * 1.0 - Math.max(0, -fwd) * 2.3;
-    const pants = fwd < -0.2 ? shade(look.pants, -0.12) : look.pants;
+    const cloth = look.bottom === "skirt" ? look.skin : look.pants;
+    const pants = fwd < -0.2 ? shade(cloth, -0.12) : cloth;
     rr(g, x, legTop, 3.8, Math.max(2, footY - 1.6 - legTop), 1.3);
     fs(g, pants);
     rr(g, x - 0.65, footY - 2.7, 5.1, 3.0, [1.3, 1.3, 1.5, 1.5]);
@@ -155,6 +219,16 @@ function legsFront(g: G, look: Look, p: Pose, away: boolean): void {
       g.fillStyle = "rgba(255,255,255,0.25)";
       g.fillRect(x, footY - 2.3, 2.0, 0.6);
     }
+  }
+  if (look.bottom === "skirt") {
+    // knee-length; the coat or jacket, drawn next, covers its top
+    g.beginPath();
+    g.moveTo(10.6, legTop - 1.0);
+    g.lineTo(21.4, legTop - 1.0);
+    g.lineTo(22.4, legTop + 5.4);
+    g.lineTo(9.6, legTop + 5.4);
+    g.closePath();
+    fs(g, vgrad(g, legTop - 1, legTop + 5.4, [[0, look.pants], [1, shade(look.pants, -0.1)]]));
   }
 }
 
@@ -168,11 +242,21 @@ function legsSide(g: G, look: Look, p: Pose): void {
     const fy = 44.5 - L.lift;
     const kneeX = (16.2 + L.x) / 2 + L.lift * 0.6;
     const kneeY = (hipY + fy) / 2;
-    const col = L.back ? shade(look.pants, -0.18) : look.pants;
+    const cloth = look.bottom === "skirt" ? look.skin : look.pants;
+    const col = L.back ? shade(cloth, -0.18) : cloth;
     line(g, [[16.2, hipY], [kneeX, kneeY], [L.x, fy - 1.8]], INK, 4.0 + LW * 2);
     line(g, [[16.2, hipY], [kneeX, kneeY], [L.x, fy - 1.8]], col, 4.0);
     rr(g, L.x - 2.2, fy - 2.9, 5.8, 3.0, [1.2, 1.8, 1.4, 1.2]);
     fs(g, L.back ? shade(look.shoes, -0.1) : look.shoes);
+  }
+  if (look.bottom === "skirt") {
+    g.beginPath();
+    g.moveTo(12.0, hipY - 1.4);
+    g.lineTo(20.6, hipY - 1.4);
+    g.lineTo(21.8, hipY + 4.8);
+    g.lineTo(10.8, hipY + 4.8);
+    g.closePath();
+    fs(g, vgrad(g, hipY - 1.4, hipY + 4.8, [[0, look.pants], [1, shade(look.pants, -0.1)]]));
   }
 }
 
@@ -214,7 +298,13 @@ function faceDown(g: G, look: Look, hx: number, hy: number, blink: boolean): voi
     ell(g, hx + sx * 5.1, hy + 3.9, 1.5, 0.85);
     g.fillStyle = "rgba(255,110,110,0.22)";
     g.fill();
-    if (look.style !== "hijab" && look.style !== "bald") line(g, [[ex - 1.2, ey - 2.7], [ex + 1.1, ey - 3.0]], shade(look.hair, -0.25), 0.7);
+    if (look.face === "brows") line(g, [[ex - 1.4, ey - 2.6], [ex + 1.3, ey - 3.0]], look.style === "hijab" || look.style === "bald" ? INK : shade(look.hair, -0.4), 1.15);
+    else if (look.style !== "hijab" && look.style !== "bald") line(g, [[ex - 1.2, ey - 2.7], [ex + 1.1, ey - 3.0]], shade(look.hair, -0.25), 0.7);
+    if (look.face === "lashes") {
+      // two lashes at the outer corner of each eye (the closed eye keeps them)
+      line(g, [[ex + sx * 0.8, ey - 0.8], [ex + sx * 2.0, ey - 1.5]], INK, 0.55);
+      line(g, [[ex + sx * 0.95, ey - 0.1], [ex + sx * 2.1, ey - 0.3]], INK, 0.5);
+    }
   }
   g.beginPath();
   g.arc(hx, hy + 3.9, 1.35, 0.2 * Math.PI, 0.8 * Math.PI);
@@ -589,9 +679,14 @@ function hairBackUp(g: G, look: Look): void {
   }
 }
 
-function sideFace(g: G, hx: number, hy: number, blink: boolean): void {
+function sideFace(g: G, hx: number, hy: number, blink: boolean, look?: Look): void {
   const ex = hx + 4.0;
   const ey = hy + 1.5;
+  if (look?.face === "lashes") {
+    line(g, [[ex - 0.7, ey - 0.8], [ex - 1.9, ey - 1.5]], INK, 0.55);
+    line(g, [[ex - 0.85, ey - 0.1], [ex - 2.0, ey - 0.3]], INK, 0.5);
+  }
+  if (look?.face === "brows") line(g, [[ex - 1.2, ey - 2.7], [ex + 1.2, ey - 3.0]], look.style === "hijab" || look.style === "bald" ? INK : shade(look.hair, -0.4), 1.1);
   if (blink) line(g, [[ex - 0.9, ey + 0.2], [ex + 0.9, ey + 0.2]], INK, 0.8);
   else {
     ell(g, ex, ey, 0.95, 1.4);
@@ -622,7 +717,7 @@ function headSide(g: G, look: Look, hy: number, blink: boolean): void {
     fs(g, vgrad(g, hy - 9, hy + 12, [[0, shade(H, 0.15)], [1, H]]));
     ell(g, hx + 3.0, hy + 1.8, 4.9, 6.6);
     fs(g, look.skin, shade(H, -0.35), 0.9);
-    sideFace(g, hx, hy, blink);
+    sideFace(g, hx, hy, blink, look);
   } else {
     if (look.style === "long") {
       rr(g, hx - 9.8, hy - 6.0, 10.4, 21.0, [6, 3, 5, 5]);
@@ -644,7 +739,7 @@ function headSide(g: G, look: Look, hy: number, blink: boolean): void {
     }
     ell(g, hx, hy, 8.0, 8.0);
     fs(g, vgrad(g, hy - 8, hy + 8, [[0, shade(look.skin, 0.12)], [1, shade(look.skin, -0.06)]]));
-    sideFace(g, hx, hy, blink);
+    sideFace(g, hx, hy, blink, look);
     if (look.beard) {
       g.beginPath();
       g.moveTo(hx - 2.6, hy + 1.0);
@@ -1057,6 +1152,18 @@ export function specFor(id: string): CharSpec | null {
 }
 
 const portraitCache = new Map<string, string>();
+
+/** Whole figure seen from one side (data URL), for the character editor's preview. */
+export function figure(look: Look, dir: Dir): string {
+  const key = `fig|${dir}|${JSON.stringify(look)}`;
+  const hit = portraitCache.get(key);
+  if (hit) return hit;
+  const [c, g] = makeCanvas(FW, FH, 4);
+  drawHuman(g, look, dir, null);
+  const url = c.toDataURL("image/png");
+  portraitCache.set(key, url);
+  return url;
+}
 
 /** Head-and-shoulders portrait (data URL) for the dialogue box. */
 export function portrait(id: string, bg: string): string {

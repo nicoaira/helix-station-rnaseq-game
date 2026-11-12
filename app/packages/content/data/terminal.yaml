@@ -53,11 +53,16 @@
       text: Write the results into a folder called trimmed.
     - id: trim.cores
       text: 'Use 4 cores (4 processor cores work at once: faster).'
-    done: 'Trimmed reads are in trimmed/. Read the report: cat trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt'
+    - id: trim.fastqc
+      text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a FastQC report for each trimmed file).
+    done: 'Trimmed reads and their two quality reports are in trimmed/. Read the trimming report: cat trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt'
     hints:
-    - 'Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder and the number of cores.'
-    - 'Shape of the command: trim_galore --paired --cores __ --output_dir __ READ1 READ2'
-    - trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
+    - 'Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.'
+    - 'Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2'
+    - trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
+  tasks:
+  - text: 'Open the quality report of the trimmed read 1 and compare it with the one you made before trimming: open trimmed/N61311_untrt_1_val_1_fastqc.html'
+    match: '^open (\./)?trimmed/N61311_untrt_1_val_1_fastqc\.html$'
   hints: []
 - id: star
   title: Alignment Starfield console

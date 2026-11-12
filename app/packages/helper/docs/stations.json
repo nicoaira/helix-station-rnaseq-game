@@ -24,7 +24,7 @@
      "fastqc.reads": "Check both read files of the practice sample (read 1 and read 2, in practice/).",
      "fastqc.outdir": "Put the reports in a folder called qc. FastQC does not create folders, so make it first."
     },
-    "command": "fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
+    "command": "fastqc --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
    }
   ],
   "hints": [
@@ -37,7 +37,9 @@
  },
  "trimgalore": {
   "title": "Trimming Mill console",
-  "tasks": [],
+  "tasks": [
+   ""
+  ],
   "steps": [
    {
     "id": "trimgalore.run",
@@ -46,14 +48,15 @@
      "trim.paired": "Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.",
      "trim.defaults": "Add no quality or length option: the standard settings (quality 20, length 20, adapter found automatically) are what we want.",
      "trim.outdir": "Write the results into a folder called trimmed.",
-     "trim.cores": "Use 4 cores (4 processor cores work at once: faster)."
+     "trim.cores": "Use 4 cores (4 processor cores work at once: faster).",
+     "trim.fastqc": "Ask Trim Galore to check the quality of the trimmed reads when it has finished (a FastQC report for each trimmed file)."
     },
-    "command": "trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
+    "command": "trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
    }
   ],
   "hints": [
-   "Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder and the number of cores.",
-   "Shape of the command: trim_galore --paired --cores __ --output_dir __ READ1 READ2"
+   "Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.",
+   "Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2"
   ],
   "manuals": [
    "trimgalore"

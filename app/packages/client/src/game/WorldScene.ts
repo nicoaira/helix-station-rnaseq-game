@@ -39,7 +39,7 @@ import {
   WALL_DECOR,
   type Tile,
 } from "./map";
-import { BOT_KEYS, buildWorldTextures, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, stationTexture, tableTexture, tagTexture, teamCharacter, themeAt } from "./textures";
+import { BOT_KEYS, buildWorldTextures, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, stationTexture, tableTexture, plainCharacter, tagTexture, teamCharacter, themeAt } from "./textures";
 
 const PLAYER_SPEED = 150;
 /** Extra camera room above the map so the HUD never hides the top wall. */
@@ -189,7 +189,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.collider(this.feet, this.layer);
     const st = useStore.getState();
     const myTeam = st.game ? teamOf(st.game, st.game.humanId) : null;
-    this.avatar = st.game?.mode === "rehearsal" ? DIRECTOR_KEY : myTeam ? teamCharacter(this, st.ui.avatar, myTeam.color) : st.ui.avatar === "player" ? PLAYER_KEY : `ch-${st.ui.avatar}`;
+    this.avatar = st.game?.mode === "rehearsal" ? DIRECTOR_KEY : myTeam ? teamCharacter(this, st.ui.avatar, myTeam.color) : plainCharacter(this, st.ui.avatar);
     if (!this.textures.exists(this.avatar)) this.avatar = PLAYER_KEY;
     this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
     this.player.play(`${this.avatar}-idle-down`);

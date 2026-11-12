@@ -66,8 +66,7 @@
       what: "Adapter sequence to cut. Left out, Trim Galore detects it (Illumina: AGATCGGAAGAGC). Short form: -a"
       advanced: true
     - flag: "--fastqc"
-      what: Run FastQC on the trimmed files afterwards (nf-core/rnaseq does this).
-      advanced: true
+      what: "Check the quality of the trimmed files when the trimming is done: one FastQC report (.html and .zip) per trimmed file, written next to it. Trim Galore 2.x does this check itself, in FastQC's report format. nf-core/rnaseq also checks the reads again after trimming."
   examples:
     - "trim_galore --paired --cores 4 --output_dir clean sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:

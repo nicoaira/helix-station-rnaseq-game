@@ -1,6 +1,6 @@
 {
  "source": "Real runs on the first 200,000 read pairs of SRR1039508 (N61311_untrt; ENA, study SRP033351), GRCh38 primary assembly + GENCODE v48, in the containers listed under versions.",
- "date": "2026-11-11",
+ "date": "2026-11-12",
  "generator": "app/tools/manual-capture/capture_manual.py",
  "sample": "N61311_untrt",
  "read_pairs": 200000,
@@ -47,7 +47,7 @@
  ],
  "runs": {
   "fastqc.run": {
-   "command": "fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
+   "command": "fastqc --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
    "output": [
     "application/gzip",
     "application/gzip",
@@ -60,31 +60,31 @@
     "Approx 30% complete for N61311_untrt_1.fastq.gz",
     "Approx 35% complete for N61311_untrt_1.fastq.gz",
     "Approx 40% complete for N61311_untrt_1.fastq.gz",
-    "Started analysis of N61311_untrt_2.fastq.gz",
     "Approx 45% complete for N61311_untrt_1.fastq.gz",
-    "Approx 5% complete for N61311_untrt_2.fastq.gz",
     "Approx 50% complete for N61311_untrt_1.fastq.gz",
-    "Approx 10% complete for N61311_untrt_2.fastq.gz",
     "Approx 55% complete for N61311_untrt_1.fastq.gz",
-    "Approx 15% complete for N61311_untrt_2.fastq.gz",
     "Approx 60% complete for N61311_untrt_1.fastq.gz",
-    "Approx 20% complete for N61311_untrt_2.fastq.gz",
     "Approx 65% complete for N61311_untrt_1.fastq.gz",
-    "Approx 25% complete for N61311_untrt_2.fastq.gz",
     "Approx 70% complete for N61311_untrt_1.fastq.gz",
-    "Approx 30% complete for N61311_untrt_2.fastq.gz",
     "Approx 75% complete for N61311_untrt_1.fastq.gz",
-    "Approx 35% complete for N61311_untrt_2.fastq.gz",
     "Approx 80% complete for N61311_untrt_1.fastq.gz",
-    "Approx 40% complete for N61311_untrt_2.fastq.gz",
     "Approx 85% complete for N61311_untrt_1.fastq.gz",
-    "Approx 45% complete for N61311_untrt_2.fastq.gz",
     "Approx 90% complete for N61311_untrt_1.fastq.gz",
-    "Approx 50% complete for N61311_untrt_2.fastq.gz",
     "Approx 95% complete for N61311_untrt_1.fastq.gz",
-    "Approx 55% complete for N61311_untrt_2.fastq.gz",
     "Approx 100% complete for N61311_untrt_1.fastq.gz",
     "Analysis complete for N61311_untrt_1.fastq.gz",
+    "Started analysis of N61311_untrt_2.fastq.gz",
+    "Approx 5% complete for N61311_untrt_2.fastq.gz",
+    "Approx 10% complete for N61311_untrt_2.fastq.gz",
+    "Approx 15% complete for N61311_untrt_2.fastq.gz",
+    "Approx 20% complete for N61311_untrt_2.fastq.gz",
+    "Approx 25% complete for N61311_untrt_2.fastq.gz",
+    "Approx 30% complete for N61311_untrt_2.fastq.gz",
+    "Approx 35% complete for N61311_untrt_2.fastq.gz",
+    "Approx 40% complete for N61311_untrt_2.fastq.gz",
+    "Approx 45% complete for N61311_untrt_2.fastq.gz",
+    "Approx 50% complete for N61311_untrt_2.fastq.gz",
+    "Approx 55% complete for N61311_untrt_2.fastq.gz",
     "Approx 60% complete for N61311_untrt_2.fastq.gz",
     "Approx 65% complete for N61311_untrt_2.fastq.gz",
     "Approx 70% complete for N61311_untrt_2.fastq.gz",
@@ -96,7 +96,7 @@
     "Approx 100% complete for N61311_untrt_2.fastq.gz",
     "Analysis complete for N61311_untrt_2.fastq.gz"
    ],
-   "seconds": 4.7,
+   "seconds": 6.7,
    "files": [
     {
      "path": "qc/N61311_untrt_1_fastqc.html",
@@ -117,7 +117,7 @@
    ]
   },
   "trimgalore.run": {
-   "command": "trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
+   "command": "trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
    "output": [
     "",
     "Trim Galore v2.3.0",
@@ -155,14 +155,18 @@
     "Report: trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt",
     "JSON report: trimmed/N61311_untrt_1.fastq.gz_trimming_report.json",
     "Report: trimmed/N61311_untrt_2.fastq.gz_trimming_report.txt",
-    "JSON report: trimmed/N61311_untrt_2.fastq.gz_trimming_report.json"
+    "JSON report: trimmed/N61311_untrt_2.fastq.gz_trimming_report.json",
+    "",
+    "Running FastQC on trimmed/N61311_untrt_1_val_1.fq.gz",
+    "",
+    "Running FastQC on trimmed/N61311_untrt_2_val_2.fq.gz"
    ],
-   "seconds": 0.9,
+   "seconds": 3.0,
    "files": [
     {
      "path": "trimmed/N61311_untrt_1.fastq.gz_trimming_report.json",
-     "size": 3068,
-     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 1,\n  \"command_line\": \"trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 66194,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 84714,\n    \"total_bp_written\": 12329541\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 66194,\n      \"length_distribution\": {\n        \"1\": 46189,\n        \"2\": 14499,\n        \"3\": 3977,\n        \"4\": 865,\n        \"5\": 207,\n        \"6\": 28,\n        \"7\": 14,\n        \"8\": 4,\n        \"9\": 9,\n        \"10\": 10,\n        \"11\": 7,\n        \"12\": 9,\n        \"13\": 5,\n        \"14\": 3,\n        \"15\": 7,\n        \"16\": 14,\n        \"17\": 6,\n        \"18\": 6,\n        \"19\": 5,\n        \"21\": 5,\n        \"22\": 3,\n        \"23\": 3,\n        \"24\": 3,\n        \"25\": 8,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 7,\n        \"29\": 5,\n        \"30\": 8,\n        \"31\": 7,\n        \"32\": 6,\n        \"33\": 8,\n        \"34\": 11,\n        \"35\": 8,\n        \"36\": 14,\n        \"37\": 7,\n        \"38\": 7,\n        \"39\": 5,\n        \"40\": 5,\n        \"41\": 9,\n        \"42\": 2,\n        \"43\": 7,\n        \"44\": 3,\n        \"45\": 3,\n        \"46\": 15,\n        \"47\": 4,\n        \"48\": 3,\n        \"49\": 7,\n        \"50\": 6,\n        \"51\": 6,\n        \"52\": 14,\n        \"53\": 6,\n        \"54\": 9,\n        \"55\": 5,\n        \"56\": 13,\n        \"57\": 8,\n        \"58\": 10,\n        \"59\": 9,\n        \"60\": 16,\n        \"61\": 13,\n        \"62\": 6,\n        \"63\": 20\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
+     "size": 3077,
+     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 1,\n  \"command_line\": \"trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 66194,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 84714,\n    \"total_bp_written\": 12329541\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 66194,\n      \"length_distribution\": {\n        \"1\": 46189,\n        \"2\": 14499,\n        \"3\": 3977,\n        \"4\": 865,\n        \"5\": 207,\n        \"6\": 28,\n        \"7\": 14,\n        \"8\": 4,\n        \"9\": 9,\n        \"10\": 10,\n        \"11\": 7,\n        \"12\": 9,\n        \"13\": 5,\n        \"14\": 3,\n        \"15\": 7,\n        \"16\": 14,\n        \"17\": 6,\n        \"18\": 6,\n        \"19\": 5,\n        \"21\": 5,\n        \"22\": 3,\n        \"23\": 3,\n        \"24\": 3,\n        \"25\": 8,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 7,\n        \"29\": 5,\n        \"30\": 8,\n        \"31\": 7,\n        \"32\": 6,\n        \"33\": 8,\n        \"34\": 11,\n        \"35\": 8,\n        \"36\": 14,\n        \"37\": 7,\n        \"38\": 7,\n        \"39\": 5,\n        \"40\": 5,\n        \"41\": 9,\n        \"42\": 2,\n        \"43\": 7,\n        \"44\": 3,\n        \"45\": 3,\n        \"46\": 15,\n        \"47\": 4,\n        \"48\": 3,\n        \"49\": 7,\n        \"50\": 6,\n        \"51\": 6,\n        \"52\": 14,\n        \"53\": 6,\n        \"54\": 9,\n        \"55\": 5,\n        \"56\": 13,\n        \"57\": 8,\n        \"58\": 10,\n        \"59\": 9,\n        \"60\": 16,\n        \"61\": 13,\n        \"62\": 6,\n        \"63\": 20\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
     },
     {
      "path": "trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt",
@@ -175,9 +179,17 @@
      "gz": true
     },
     {
+     "path": "trimmed/N61311_untrt_1_val_1_fastqc.html",
+     "size": 287545
+    },
+    {
+     "path": "trimmed/N61311_untrt_1_val_1_fastqc.zip",
+     "size": 338421
+    },
+    {
      "path": "trimmed/N61311_untrt_2.fastq.gz_trimming_report.json",
-     "size": 3070,
-     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 2,\n  \"command_line\": \"trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 65398,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 146475,\n    \"total_bp_written\": 12319835\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 65398,\n      \"length_distribution\": {\n        \"1\": 45323,\n        \"2\": 14588,\n        \"3\": 3953,\n        \"4\": 868,\n        \"5\": 195,\n        \"6\": 32,\n        \"7\": 14,\n        \"8\": 6,\n        \"9\": 9,\n        \"10\": 9,\n        \"11\": 5,\n        \"12\": 10,\n        \"13\": 6,\n        \"14\": 2,\n        \"15\": 8,\n        \"16\": 9,\n        \"17\": 6,\n        \"18\": 7,\n        \"19\": 9,\n        \"21\": 6,\n        \"22\": 1,\n        \"23\": 4,\n        \"24\": 6,\n        \"25\": 9,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 3,\n        \"29\": 8,\n        \"30\": 14,\n        \"31\": 6,\n        \"32\": 3,\n        \"33\": 9,\n        \"34\": 7,\n        \"35\": 6,\n        \"36\": 11,\n        \"37\": 5,\n        \"38\": 6,\n        \"39\": 5,\n        \"40\": 6,\n        \"41\": 9,\n        \"42\": 3,\n        \"43\": 9,\n        \"44\": 6,\n        \"45\": 5,\n        \"46\": 9,\n        \"47\": 5,\n        \"48\": 5,\n        \"49\": 6,\n        \"50\": 5,\n        \"51\": 10,\n        \"52\": 11,\n        \"53\": 6,\n        \"54\": 10,\n        \"55\": 7,\n        \"56\": 14,\n        \"57\": 8,\n        \"58\": 16,\n        \"59\": 10,\n        \"60\": 17,\n        \"61\": 14,\n        \"62\": 5,\n        \"63\": 18\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
+     "size": 3079,
+     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 2,\n  \"command_line\": \"trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 65398,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 146475,\n    \"total_bp_written\": 12319835\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 65398,\n      \"length_distribution\": {\n        \"1\": 45323,\n        \"2\": 14588,\n        \"3\": 3953,\n        \"4\": 868,\n        \"5\": 195,\n        \"6\": 32,\n        \"7\": 14,\n        \"8\": 6,\n        \"9\": 9,\n        \"10\": 9,\n        \"11\": 5,\n        \"12\": 10,\n        \"13\": 6,\n        \"14\": 2,\n        \"15\": 8,\n        \"16\": 9,\n        \"17\": 6,\n        \"18\": 7,\n        \"19\": 9,\n        \"21\": 6,\n        \"22\": 1,\n        \"23\": 4,\n        \"24\": 6,\n        \"25\": 9,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 3,\n        \"29\": 8,\n        \"30\": 14,\n        \"31\": 6,\n        \"32\": 3,\n        \"33\": 9,\n        \"34\": 7,\n        \"35\": 6,\n        \"36\": 11,\n        \"37\": 5,\n        \"38\": 6,\n        \"39\": 5,\n        \"40\": 6,\n        \"41\": 9,\n        \"42\": 3,\n        \"43\": 9,\n        \"44\": 6,\n        \"45\": 5,\n        \"46\": 9,\n        \"47\": 5,\n        \"48\": 5,\n        \"49\": 6,\n        \"50\": 5,\n        \"51\": 10,\n        \"52\": 11,\n        \"53\": 6,\n        \"54\": 10,\n        \"55\": 7,\n        \"56\": 14,\n        \"57\": 8,\n        \"58\": 16,\n        \"59\": 10,\n        \"60\": 17,\n        \"61\": 14,\n        \"62\": 5,\n        \"63\": 18\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
     },
     {
      "path": "trimmed/N61311_untrt_2.fastq.gz_trimming_report.txt",
@@ -188,6 +200,14 @@
      "path": "trimmed/N61311_untrt_2_val_2.fq.gz",
      "size": 12039969,
      "gz": true
+    },
+    {
+     "path": "trimmed/N61311_untrt_2_val_2_fastqc.html",
+     "size": 289509
+    },
+    {
+     "path": "trimmed/N61311_untrt_2_val_2_fastqc.zip",
+     "size": 341237
     }
    ]
   },
@@ -736,39 +756,39 @@
   "STAR.unknown": [
    "EXITING: FATAL INPUT ERROR: unrecognized parameter name \"{x}\" in input \"Command-Line-Initial\"",
    "SOLUTION: use correct parameter name (check the manual)",
-   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+   "Nov 12 13:40:20 ...... FATAL ERROR, exiting"
   ],
   "star.nofasta": [
    "\t/opt/conda/bin/STAR-avx2 --runMode genomeGenerate --genomeDir out --genomeFastaFiles {x} --runThreadN 2",
    "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
-   "Nov 11 20:38:11 ..... started STAR run",
-   "Nov 11 20:38:11 ... starting to generate Genome files",
+   "Nov 12 13:40:21 ..... started STAR run",
+   "Nov 12 13:40:21 ... starting to generate Genome files",
    "EXITING because of INPUT ERROR: could not open genomeFastaFile: {x}",
-   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+   "Nov 12 13:40:21 ...... FATAL ERROR, exiting"
   ],
   "star.nogtf": [
    "\t/opt/conda/bin/STAR-avx2 --runMode genomeGenerate --genomeDir idx_tmp --genomeFastaFiles toy.fa --sjdbGTFfile {x} --genomeSAindexNbases 6 --runThreadN 2",
    "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
-   "Nov 11 20:38:11 ..... started STAR run",
-   "Nov 11 20:38:11 ... starting to generate Genome files",
-   "Nov 11 20:38:11 ..... processing annotations GTF",
+   "Nov 12 13:40:21 ..... started STAR run",
+   "Nov 12 13:40:21 ... starting to generate Genome files",
+   "Nov 12 13:40:21 ..... processing annotations GTF",
    "FATAL error, could not open file pGe.sjdbGTFfile={x}",
-   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+   "Nov 12 13:40:21 ...... FATAL ERROR, exiting"
   ],
   "star.noreads": [
    "!!!!! WARNING:  Could not ls {x}",
    "EXITING: because of fatal INPUT file error: could not open read file: {x}",
    "SOLUTION: check that this file exists and has read permision.",
-   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+   "Nov 12 13:40:22 ...... FATAL ERROR, exiting"
   ],
   "star.noindex": [
    "\t/opt/conda/bin/STAR-avx2 --genomeDir {x} --readFilesIn ../trimmed/N61311_untrt_1_val_1.fq.gz ../trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 2",
    "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
-   "Nov 11 20:38:12 ..... started STAR run",
-   "Nov 11 20:38:12 ..... loading genome",
+   "Nov 12 13:40:23 ..... started STAR run",
    "EXITING because of FATAL ERROR: could not open genome file {x}//genomeParameters.txt",
    "SOLUTION: check that the path to genome files, specified in --genomeDir is correct and the files are present, and have user read permsissions",
-   "Nov 11 20:38:12 ...... FATAL ERROR, exiting"
+   "Nov 12 13:40:23 ...... FATAL ERROR, exiting",
+   "Nov 12 13:40:23 ..... loading genome"
   ],
   "salmon.unknown": [
    "error: unexpected argument '{x}' found",
@@ -907,6 +927,122 @@
     "Total Bases": "12.6 Mbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "63",
+    "%GC": "50"
+   }
+  },
+  "N61311_untrt_1_val_1": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "FAIL",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "N61311_untrt_1_val_1.fq.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "198182",
+    "Total Bases": "12.3 Mbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "20-63",
+    "%GC": "50"
+   }
+  },
+  "N61311_untrt_2_val_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "FAIL",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "N61311_untrt_2_val_2.fq.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "198182",
+    "Total Bases": "12.3 Mbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "20-63",
     "%GC": "50"
    }
   }

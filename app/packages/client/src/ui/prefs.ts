@@ -25,22 +25,41 @@ export function saveTextSpeed(v: TextSpeed): void {
 
 /** Trainee avatar ids (see game/gfx/characters.ts AVATARS). */
 export const AVATAR_IDS = ["player", "trainee0", "trainee1", "trainee2", "trainee3", "trainee4", "trainee5"] as const;
-export type AvatarId = (typeof AVATAR_IDS)[number];
+/** A ready-made look, or one made in the character editor: "custom-" + one base-36 digit per choice (game/gfx/characters.ts CUSTOM_FIELDS). */
+export type AvatarId = (typeof AVATAR_IDS)[number] | `custom-${string}`;
 export const AVATAR_KEY = "ttt.avatar";
+/** The last look made in the editor, kept when a ready-made one is picked instead. */
+export const CUSTOM_AVATAR_KEY = "ttt.avatarCustom";
+const CUSTOM_AVATAR_RE = /^custom-[0-9a-z]{4,24}$/;
+
+export function isAvatarId(v: unknown): v is AvatarId {
+  return typeof v === "string" && ((AVATAR_IDS as readonly string[]).includes(v) || CUSTOM_AVATAR_RE.test(v));
+}
 
 export function loadAvatar(): AvatarId {
   try {
     const v = localStorage.getItem(AVATAR_KEY);
-    if (v && (AVATAR_IDS as readonly string[]).includes(v)) return v as AvatarId;
+    if (isAvatarId(v)) return v;
   } catch {
     /* storage unavailable */
   }
   return "player";
 }
 
+export function loadCustomAvatar(): string | null {
+  try {
+    const v = localStorage.getItem(CUSTOM_AVATAR_KEY);
+    if (v && CUSTOM_AVATAR_RE.test(v)) return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return null;
+}
+
 export function saveAvatar(v: AvatarId): void {
   try {
     localStorage.setItem(AVATAR_KEY, v);
+    if (v.startsWith("custom-")) localStorage.setItem(CUSTOM_AVATAR_KEY, v);
   } catch {
     /* storage unavailable */
   }

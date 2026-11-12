@@ -514,10 +514,11 @@ export const TOOL_STEPS: readonly ToolStep[] = [
       "trim.defaults": (a) => defaultOr(a, "--quality", 20) && defaultOr(a, "--length", 20) && defaultOr(a, "--stringency", 1) && !has(a, "--adapter") && !has(a, "--adapter2"),
       "trim.outdir": (a, vfs) => samePath(vfs, one(a, "--output_dir"), P.trimDir),
       "trim.cores": (a) => num(one(a, "--cores")) === 4,
+      "trim.fastqc": (a) => has(a, "--fastqc"),
     },
     needs: (a) => a.positional.map((p) => ({ path: p, error: "trimgalore.nofile" })),
     doneFile: P.t1,
-    recorded: { "--paired": null, "--cores": null, "--output_dir": null, "--quality": "20", "--length": "20", "--stringency": "1", "--gzip": null },
+    recorded: { "--paired": null, "--cores": null, "--fastqc": null, "--output_dir": null, "--quality": "20", "--length": "20", "--stringency": "1", "--gzip": null },
   },
   // the genome and its annotation are fetched where they are first needed: the index was built from them
   downloadStep("star", "refs.gtf", "gtf", (n) => /gtf/i.test(n) || !/\.fa(\.|$)/i.test(n)),

@@ -1,6 +1,6 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.6** (2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
+> Status: **v0.7** (2026-11-12: F-TRIM-009, quality check of the trimmed reads. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
 > F-REF-002/003, F-IDX-008, F-DE-011/012/013, F-ENRICH-001 verified, F-ENRICH-002/003, section DA.
 > v0.5 2026-11-11, manual-first pipeline, ADR-0007: sections IDX and TOOL added,
 > F-TRIM-008, F-NF-006; all from tool help texts, the pinned pipeline code and real runs of
@@ -356,6 +356,32 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Avoid:* "A third of the reads contained adapter." *Source:*
   `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`,
   `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-11.
+
+- **F-TRIM-009 — Quality check of the trimmed practice reads (real).**
+  - `trim_galore --fastqc` checks the trimmed files when the trimming is done.
+    Trim Galore 2.3.0 does it with a built-in engine ("bundled fastqc-rust
+    library; no external Java or FastQC binary needed") and writes "FastQC
+    0.12.1-compatible" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed
+    file (`trimmed/N61311_untrt_1_val_1_fastqc.html`).
+  - Read 1, before → after trimming: 200,000 → 198,182 sequences; length
+    63 → 20–63.
+  - "Overrepresented sequences": WARN → PASS (before: one sequence, 563
+    reads, 0.28%, "TruSeq Adapter, Index 2").
+  - "Adapter Content": PASS before and after (Illumina Universal Adapter
+    0.19% → 0.00% at the last window).
+  - "Sequence Length Distribution": PASS → WARN (the reads now differ in
+    length).
+  - "Per base sequence content": PASS → FAIL. At position 63 A is 0.0% (G
+    26.0, T 36.7, C 37.2); at position 62 A is 19.2%. Before trimming A was
+    25.3% at position 63. Every read that ended in A lost that base
+    (stringency 1, F-TRIM-005, F-TRIM-008). Read 2 fails the same module.
+
+  *Simplify:* "After trimming, the reads that are still full length never end
+  in A, so FastQC flags the base mix of the last position." *Avoid:* "The FAIL
+  means the trimmed reads are bad"; "FastQC (the Java program) ran": the
+  check is Trim Galore's own. *Source:* real run, 2026-11-12
+  (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
+  `fastqc`); `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-12.
 
 ## REF / ALIGN / QUANT
 

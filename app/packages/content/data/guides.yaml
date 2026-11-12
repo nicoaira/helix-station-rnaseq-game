@@ -68,8 +68,8 @@
       title: From idea to command
       bullets:
         - Name the files to check, one after the other.
-        - Say where the reports go, and how many files to process at once.
-      code: "fastqc --threads N --outdir FOLDER FILE1 FILE2"
+        - Say where the reports go.
+      code: "fastqc --outdir FOLDER FILE1 FILE2"
       params:
         - { flag: "--outdir", note: "folder for the reports; it must exist already" }
         - { flag: "--threads", note: "number of files processed at the same time" }
@@ -101,11 +101,13 @@
       title: From idea to command
       bullets:
         - The standard settings need no option.
-        - You only say that the reads are pairs, where the results go, and how many cores to use.
-      code: "trim_galore --paired --cores N --output_dir FOLDER READ1 READ2"
+        - You say that the reads are pairs, where the results go, and how many cores to use.
+        - "Ask for a quality check of the trimmed reads too: did the cut change what the first report showed?"
+      code: "trim_galore --paired --cores N --fastqc --output_dir FOLDER READ1 READ2"
       params:
         - { flag: "--output_dir", note: "folder for trimmed reads and reports" }
         - { flag: "--cores", note: "number of worker threads" }
+        - { flag: "--fastqc", note: "a FastQC report for each trimmed file" }
     - type: slide
       advanced: true
       title: Reading the real report

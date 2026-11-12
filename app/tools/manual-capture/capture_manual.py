@@ -66,10 +66,14 @@ FA = "genome/GRCh38.primary_assembly.genome.fa"
 GTF = "genome/gencode.v48.annotation.gtf"
 TX = "genome/gencode.v48.transcripts.fa"
 
+# FastQC reports shown in the game: the raw reads (FastQC), then the trimmed reads (Trim Galore --fastqc)
+QC_ZIPS = [f"qc/{SAMPLE}_1_fastqc.zip", f"qc/{SAMPLE}_2_fastqc.zip", T1.replace(".fq.gz", "_fastqc.zip"), T2.replace(".fq.gz", "_fastqc.zip")]
+
 # The commands the game teaches (requirements: packages/content/data/terminal.yaml).
 COMMANDS = {
-    "fastqc.run": f"fastqc --threads 2 --outdir qc {R1} {R2}",
-    "trimgalore.run": f"trim_galore --paired --cores 4 --output_dir trimmed {R1} {R2}",
+    "fastqc.run": f"fastqc --outdir qc {R1} {R2}",
+    # --fastqc: Trim Galore 2.3.0 checks the trimmed reads itself (built-in engine, FastQC 0.12.1 report format)
+    "trimgalore.run": f"trim_galore --paired --cores 4 --fastqc --output_dir trimmed {R1} {R2}",
     "star.index": f"STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles {FA} --sjdbGTFfile {GTF} --runThreadN 12",
     "star.align": f"STAR --genomeDir star_index --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "salmon.index": f"salmon index --transcripts {TX} --index salmon_index --kmerLen 31 --threads 8",
@@ -79,7 +83,7 @@ COMMANDS = {
 
 # Mistakes whose real error text the game shows. {x} marks the offending value.
 MISTAKES = {
-    "fastqc.nodir": ("fastqc", "fastqc --threads 2 --outdir XDIRX {R1} {R2}", "XDIRX"),
+    "fastqc.nodir": ("fastqc", "fastqc --outdir XDIRX {R1} {R2}", "XDIRX"),
     "fastqc.nofile": ("fastqc", "mkdir -p qc_tmp && fastqc --outdir qc_tmp practice/XFILEX", "practice/XFILEX"),
     "fastqc.unknown": ("fastqc", "fastqc --XOPTX 2 {R1}", "--XOPTX"),
     "trimgalore.nofile": ("trim_galore", "trim_galore --paired --output_dir trim_tmp practice/XFILEX {R2}", "practice/XFILEX"),
@@ -385,7 +389,7 @@ def main() -> None:
         "inputs": inputs,
         "runs": {k: runs[k] for k in COMMANDS},
         "errors": errors,
-        "fastqc": {Path(z).name.replace("_fastqc.zip", ""): fastqc_summary(work / z) for z in (f"qc/{SAMPLE}_1_fastqc.zip", f"qc/{SAMPLE}_2_fastqc.zip")},
+        "fastqc": {Path(z).name.replace("_fastqc.zip", ""): fastqc_summary(work / z) for z in QC_ZIPS},
     }
     text = json.dumps(result, indent=1, ensure_ascii=False)
     # never leak a local path (reference folders, the index, home directories)
@@ -398,9 +402,10 @@ def main() -> None:
     out.write_text(text + "\n")
     pub = APP / "packages/client/public/data/fastqc/manual"
     pub.mkdir(parents=True, exist_ok=True)
-    for mate in (1, 2):
-        shutil.copyfile(work / f"qc/{SAMPLE}_{mate}_fastqc.html", pub / f"{SAMPLE}_{mate}_fastqc.html")
-    print(f"[capture] wrote {out.relative_to(APP)} ({len(text) // 1000} kB) and 2 FastQC reports")
+    for z in QC_ZIPS:
+        html = z.replace("_fastqc.zip", "_fastqc.html")
+        shutil.copyfile(work / html, pub / Path(html).name)
+    print(f"[capture] wrote {out.relative_to(APP)} ({len(text) // 1000} kB) and {len(QC_ZIPS)} FastQC reports")
 
 
 if __name__ == "__main__":

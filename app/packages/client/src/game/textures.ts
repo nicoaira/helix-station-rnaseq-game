@@ -109,6 +109,15 @@ export function teamCharacter(scene: Phaser.Scene, avatarId: string, color: stri
   return key;
 }
 
+/** Walk sheet of an avatar in its own clothes (no team coat); built on first use. */
+export function plainCharacter(scene: Phaser.Scene, avatarId: string): string {
+  const look = avatarLook(avatarId);
+  if (!look || avatarId === "player") return PLAYER_KEY;
+  const key = `ch-${avatarId}`;
+  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look, walker: true });
+  return key;
+}
+
 /** Rack of four sample tubes; bit i of `mask` set = tube i holds a treated sample. */
 export function rackTexture(scene: Phaser.Scene, mask: number): string {
   const key = `rack-${mask & 15}`;
