@@ -1,0 +1,914 @@
+{
+ "source": "Real runs on the first 200,000 read pairs of SRR1039508 (N61311_untrt; ENA, study SRP033351), GRCh38 primary assembly + GENCODE v48, in the containers listed under versions.",
+ "date": "2026-11-11",
+ "generator": "app/tools/manual-capture/capture_manual.py",
+ "sample": "N61311_untrt",
+ "read_pairs": 200000,
+ "versions": {
+  "fastqc": "FastQC v0.12.1",
+  "trim_galore": "trim_galore 2.3.0",
+  "STAR": "2.7.11b",
+  "salmon": "salmon 2.7.0"
+ },
+ "images": {
+  "fastqc": "quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0",
+  "trim_galore": "community.wave.seqera.io/library/trim-galore:2.3.0--6a38a479b4972363",
+  "STAR": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
+  "salmon": "community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9"
+ },
+ "inputs": [
+  {
+   "path": "practice/N61311_untrt_1.fastq.gz",
+   "size": 10238106,
+   "gz": true,
+   "text": "@SRR1039508.1 HWI-ST177:290:C0TECACXX:1:1101:1225:2130/1\nCATTGCTGATACCAANNNNNNNNGCATTCCTCAAGGTCTTCCTCCTTCCCTTACGGAATTACA\n+\nHJJJJJJJJJJJJJJ########00?GHIJJJJJJJIJJJJJJJJJJJJJJJJJHHHFFFFFD\n@SRR1039508.2 HWI-ST177:290:C0TECACXX:1:1101:1311:2131/1\nCCCTGGACTGCTTCTTGAAAAGTGCCATCCAAACTCTATCTTTGGGGAGAGTATGATAGAGAT\n+\nHJJJJJJJJJJJJJJJJJIIJIGHIJJJJJJJJJJJJJJJJJJJJJJGHHIDHIJJHHHHHHF\n@SRR1039508.3 HWI-ST177:290:C0TECACXX:1:1101:1414:2163/1\nTCGATCCATCGATTGGAAGGCACTGATCTGGACTGTCAGGTTGGTGGTCTTATTTGCAAGTCC\n+\nHJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJGJJIGHIJJBGIJCGIAHIJHHHHHHHFFFFF\n@SRR1039508.4 HWI-ST177:290:C0TECACXX:1:1101:1720:2114/1\nGAAGAGTTAGCAGCGACCGTGACAGACCATCAAATGCTCCCAACTCCAGGGTGCCAATCCGAT\n+\nHIJJJJIIJJJJJJJJJJJIJJJJJJJJJJJJJJIIHHHHHHFFFFEEEEDC@DDDDDDDDDD\n@SRR1039508.5 HWI-ST177:290:C0TECACXX:1:1101:1611:2215/1\nCGTGCAGGAGATCATGATCCCCGCGGGCAAGGCCGGCCTGGTCATTGGCAAGGGCGGGGAGAC\n+\nHIGGIIIIIIIGHIIIGIHIIIIJGIFACB?BDDD@@DDBDDCCDECCDDDB?BBBBBD@B;<\n@SRR1039508.6 HWI-ST177:290:C0TECACXX:1:1101:1573:2248/1\nTCACGTGCACTGCACACCCACGTACACAGCCAGGCACACATCCCTACTGACACGGTCTCCCTG\n+\nHJJJJHHIJJIJIIHGIJJGIJGIJIIJIGGJIIJIJJJIGEHIHHHHHGFFFFDBDDDCDDD\n@SRR1039508.7 HWI-ST177:290:C0TECACXX:1:1101:1952:2109/1\nTCTCAAATTTTTCAATGGTTCTTTTGTCGATGCCACCGCATTTATAGATCAGATGGCCAGTAG\n+\nHJJJJJJJJJJJJJJJJJIJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJHHHHHF\n@SRR1039508.8 HWI-ST177:290:C0TECACXX:1:1101:1774:2121/1\nGAAAGACAGACAAAAATTGGTCAGCAGCCAGGAGCAAGACAGAGAACAGTTAATTCAGAAGCT\n+\nHJJJJJJJJJJJJJJJJJJJIJJJJJJJJJJJJJJJJJJJJJJJJJJJJIJJJJHHHHHHFFF\n@SRR1039508.9 HWI-ST177:290:C0TECACXX:1:1101:1915:2185/1\nTTTCTGAGCGTTCCTACTTTAAAGCATGGAACATGCAGGTGATTTGGGAAGTGTAGAAAGACC\n+\nHJJJJJJJJJHIIJJJJJJJJJJJJJJJIJJJJIJJJJI?FHIJJJJJIIJEHHJIIHHHHGF\n@SRR1039508.10 HWI-ST177:290:C0TECACXX:1:1101:2225:2087/1\nAACAAGAAGAGTTCTCTGAAAGGCAATGAGAAAGAGAAGGAGAAACAACAGCGGGAGAAGGAT\n+\nHJJJJJJJJJJFIIIJJJJJJJJIJJJJHJJJJJJJJJJJJJJJIJJJJIJJHHFDDDDDDDD\n@SRR1039508.11 HWI-ST177:290:C0TECACXX:1:1101:2199:2231/1\nAAATGATAACTAGACTGTATGTTTCATGTGTGTGATTTTTCAGAATTCCCAGAGTTTACTCAT\n+\nHJJJJJJJJJJJJJJJJIJJJJJJJJJJIIGHHIJJJJJJJJJJJJJJJJJJIJHIJIJJJJI\n@SRR1039508.12 HWI-ST177:290:C0TECACXX:1:1101:2460:2093/1\nTGAGGGGGGCTTTGATGCAGTACTCCAGGCAGCCGTCTGCAAGGAGAAGATTGGCTGGCGAAA\n+\nHJIJJJJJDDDDDDDDDDDDCDDEDDDDDDDDDDDBDDDDDDDDDDDDDDDDDDDDDDDD@BB\n@SRR1039508.13 HWI-ST177:290:C0TECACXX:1:1101:2434:2207/1\nGGCACAGGGGTGCAGCGGAGCTGGAACTTCATCTGGCAGGAGTTGACCACAATGCTGTCGTTG\n+\nHJJJIIJHHH=BDEEDDDBDDDDDADDDDDDEEDDDDDDDDDCCDDDDDDDDDDDDDACDBDD\n@SRR1039508.14 HWI-ST177:290:C0TECACXX:1:1101:2709:2077/1\nGCAGCCCTCGTGACATTNGGAAGCATTTTTGGATATAAGCGGAGAGGTGGTGTTCCGTCTTTG\n+\nHJIJJJJJJJIJIJJJJ#1?FHIIGJJJJJJIIJIJIIGIJIHHHHFFFFCCCDDDD@ABDDD\n@SRR1039508.15 HWI-ST177:290:C0TECACXX:1:1101:2720:2126/1\nTCTGACAAAGCACTGTCACCAAACCAAGCAGAAGTTGGTGACAAGGGGCTTCCATCATGAGCA\n+\nHJJJJJJJJJJJJJJJIJJJJJJJJJJJJJIJJJHIJJHIJJIIJJJJIJJJHHHHHHFFFFF\n@SRR1039508.16 HWI-ST177:290:C0TECACXX:1:1101:2741:2146/1\nTTTGCTTCATCGTCTCATGTACTCTCCCATGCTGGACACACTGTTCCTCCAATTCTTCATTTC\n+\nHJJJJJJJJJJJJJIJJJJIJJJJJIJJGIJJJJJIJJJJJJJIIJJJJJIIIJJJJJGIJJI\n@SRR1039508.17 HWI-ST177:290:C0TECACXX:1:1101:2538:2154/1\nTCATGAAGTCCTTGATTACACGATGGAATTTGCTGTTTTTGTAGCCAAATCCTTTCTCTCCTG\n+\nHJJJJJJJHJJJJJJJJJJJJJJJJIJJJJJJJJJHJJJJJJJJJJJIJJJJJHHHHHHFFFF\n@SRR1039508.18 HWI-ST177:290:C0TECACXX:1:1101:2761:2113/1\nTTTGTGGCTCCCACTCTAGCTGCCTATTTTTGCTCATCAGCTGGTGAGTCAGTTTGGGCCAGC\n+\nHJJJIJJJJJJJGIIIIIIIIGGIGFHJJJJEGHG>GHEIJIIICGFHCHGHDHIGGHEGDEF\n@SRR1039508.19 HWI-ST177:290:C0TECACXX:1:1101:2800:2153/1\nCTCCTTCTTGCCAACCAACCATGAGCTCCCAGATTCGTCAGAATTATTCCACCGACGTGGAGG\n+\nHEIFIIGGHCHGHEHIIG=GIIII><BDEEGI)9?BFD7B@D@GECFGCGG=DGA>B815(;?\n@SRR1039508.20 HWI-ST177:290:C0TECACXX:1:1101:2781:2167/1\nTCGTCCACATCAGTGCATCTGCCACGGTGCAGGTGGTGGCCAGAAGGACAGGTCCTGCACTGG\n+\nHJJIIJJJJJJJJJJJJJJJJJJJJIJHGGIJIFFH@FHGGIJIIBIIFHHFCDEFFECEECD\n@SRR1039508.21 HWI-ST177:290:C0TECACXX:1:1101:2865:2183/1\nTCAATGGACTGAACCAGATGATTGTCATAGAACTGGGCACCAATCCGCTGAAGAGCTCAGGAA\n+\nHJJIJJJJIJJJJJJJJGGIIJGGIIIJJIHHIJJHIIJIGJIJIJEHIIGHIJJIGHGHGHD\n@SRR1039508.22 HWI-ST177:290:C0TECACXX:1:1101:2754:2195/1\nTGGAAGTACCAGGCAGTGACAGCCACCCTGGAGGAGAAGAGGAAAGAGAAAGCCAAGATCCAC\n+\nHJJHJJGHIJJJJJJJGIJJJJJJJJJJIJJHIJGIDHJJJJJJHHHHHFFFFEEEDEDDDDD\n@SRR1039508.23 HWI-ST177:290:C0TECACXX:1:1101:2944:2242/1\nCAACACAGTTTTCCATAATAGAAAATCGATGAACTGGAAAACAGTACAATCTTAGCTCATTTG\n+\nHJJJIJJJHIJJJJJJJJJJJJJJJIJJIJJJJJJJJJJJJJJJHIJJJJJJJJJJIJIJJJE\n@SRR1039508.24 HWI-ST177:290:C0TECACXX:1:1101:3059:2073/1\nCACTGCCCTCCTTCTCCNNTNTCCAGGCTCCCAAGGTGCAAGCCAGACTCAACCGCAGCCTCG\n+\nHJJJJJJJJJJJJJJJJ##0#07BFGIJJJJJGIIJ=CHHHHHFFFDFEEEDDDDD@BDDDDD\n@SRR1039508.25 HWI-ST177:290:C0TECACXX:1:1101:3119:2081/1\nGAAAGTTCACGTTTTGANGCCTAGGTAGAAATTCTCTCTGTACCACCATGGTTTCACTGAATG\n+\nHJJJJIJJJJJGIJJJJ#1?FGHIJDFHGIJJJJJJJJJJJJJJJJJJJJJFHIJJJJHHHHH\n@SRR1039508.26 HWI-ST177:290:C0TECACXX:1:1101:3080:2104/1\nGCAGCAGGAACCACCATCCGCTTTTTCTTGTCGTAGGGCGGTGGGATGCCGTCAAACACCTTG\n+\nHJJJJJJJJJIJIJJJJJJJJJJJJJJJJJIJJJIIJJJJDBDDDDDDDDDDDDDDDDDDDDD\n@SRR1039508.27 HWI-ST177:290:C0TECACXX:1:1101:3063:2193/1\nTGTACCATCTTTGAAAACTGCAAGAGCTGCCGAAATGGCTCATGGGGGGGTACCTTGGATGAC\n+\nHJIJJJJJJJJJJJJJJJJJJJJJJJJJJJJGGJJIJJJIJIJIIIJHDD5<CDDDDDDDDDD\n@SRR1039508.28 HWI-ST177:290:C0TECACXX:1:1101:3003:2203/1\nAAACTGTAGGGAATTTTATTTCTCTTCTGCCTCTTGAGCCATTCATTCACGGAGTGCAGGAAG\n+\nHJJJJJIIJJJJJJJJJJJJJJJJJJJJJJJIJJJIJJJJJJJJJJJJJJJJJJHIIJJJJJH\n@SRR1039508.29 HWI-ST177:290:C0TECACXX:1:1101:3458:2155/1\nTCTATCAGATAAACTCATCTTTAGTATAAATAAGCATTATTTGCAGGTTGCCACAGGTGGACT\n+\nHJJJJJJJJJJJJJJJIJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJHIIJJJIJJJFHIJJI\n@SRR1039508.30 HWI-ST177:290:C0TECACXX:1:1101:3428:2172/1\nGGGTTTATCGTGTGAGCACACCATATATTTACAGTAGGAATAGACGTAGACACACGAGCATAT\n+\nHIIAGHGGEHFHEECHGEGDGICDFGGFHIDFGDBFFIHIEECFGGBFCFHGGGHBEBBEDEC\n@SRR1039508.31 HWI-ST177:290:C0TECACXX:1:1101:3260:2194/1\nTGCCCTTGATGTAGCCGTGCCGCTCAGCGAAATCCACGGCGCGCAGGCGCGCAGCGCCTTTAC\n+\nHJJJJGIGGIJHFIJIGIEHIIIGIIGHDGHIGIJJECBHFDDD?=;BDDDBBDDDCDDDDDD\n@SRR1039508.32 HWI-ST177:290:C0TECACXX:1:1101:3479:2227/1\nCGCCTCCTCTCCAGGGTTCCCTCTGGCCGGTAGTAGCCCCCATTGGGAACCCCGCAGGGCTCC\n+\nHJJJJJJJJIJJJHGHJGIIIIJIIIHIGJAHHHIJFIIJJFHHEEFFEDDDDDDB=BDDDDD\n@SRR1039508.33 HWI-ST177:290:C0TECACXX:1:1101:3606:2077/1\nCCATTCATTTTTTCAATNGCTCTTTCAGCTGCTTCCTGCGTCTCAAAGTGTACAAATCCATAG\n+\nHJJJJJJJJJJJJJJJJ#4@FHIJJJJJJJJJJJJJJJJJIJJJJJIJGHIIJIJJHHHHHHF\n@SRR1039508.34 HWI-ST177:290:C0TECACXX:1:1101:3568:2146/1\nTGAACACTGTGTGGCAGAATAGGGGGCAGGTCGCTATCTCATTACTAACTGTGAGGTGAGATT\n+\nHJIJIJJJJHIHJJIJJHJGIJJJJJJJJJCEHIGIGHHHHHFFFFFFFEEEEEED-=ABDDC\n@SRR1039508.35 HWI-ST177:290:C0TECACXX:1:1101:3959:2103/1\nTTGTTACCCTAAATTGTAATTAACTACCCACACATTTAATCATAATCAACTTTTTCAAAGATA\n+\nHJJJJJJJJJJJJJJJIJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJEIIJJI\n@SRR1039508.36 HWI-ST177:290:C0TECACXX:1:1101:3925:2107/1\nTCAGGGTCGGCCGCTTTCCCTCTGGACCACCTCCCGCTGCGTTTCCTACTCAGAGAAACAGCA\n+\nHJJJJJGIIJJJIJJJJJJJIIGIJJJJJJJJJHHHFFDDDBDDDDDDDDDDDDDDDDDDDDD\n@SRR1039508.37 HWI-ST177:290:C0TECACXX:1:1101:3869:2172/1\nGGTTCCATCTCTCTCCCAATGTTTACTGACCAGGGATCCTTCCTTTCTGCCTTTGTCCTTCCC\n+\nHJIJJJJJJJJJJJJJJJIJJJJJJJJJJJJIJJJIJJJJJJIIJJJJJJJJJJJJJJJJJJI\n@SRR1039508.38 HWI-ST177:290:C0TECACXX:1:1101:3850:2203/1\nCACCGGGGGCCACATCTGCTCCTACCGCTGCATCAACATCCCTGGAAGCTTCCAGTGCAGCTG\n+\nHJJJJJJJJJIIFIJJHHHGHHBDDFDDDDDBDDDDDDCDDDDDD@CCBCCDDCCCCCCCDDD\n@SRR1039508.39 HWI-ST177:290:C0TECACXX:1:1101:3816:2205/1\nAAGGAGATTCTACGAGCAGATGAACGGGCCTGTGGCAGGTGCCTCCCGCCAGGAGAACGGCGC\n+\nHJJJGHIGIIJJIGIJIIIJFIIJEFGI8EDHCHFHHFF.;6;;@BD89?/;?9?8?309550\n@SRR1039508.40 HWI-ST177:290:C0TECACXX:1:1101:4121:2078/1\nGGCTGGGAGGACCTCCTNGGCCTTGGCTGCTTCCTGTGAGTGGTCTACATTTTGCCGAGCTGC\n+\nHJJJJJJIJJHIJJJJJ#0?DHHIIJIIIIHIHJIJIIIJHHHCHEHHGHHHFFFFDCBDBDD\n",
+   "lines": 800000
+  },
+  {
+   "path": "practice/N61311_untrt_2.fastq.gz",
+   "size": 10145830,
+   "gz": true,
+   "text": "@SRR1039508.1 HWI-ST177:290:C0TECACXX:1:1101:1225:2130/2\nCAGATGAGGCGTGTTGGCCAGAGAGCCATTGTCAACAGCAGAGATGNNNNNNNNNNNNAATCC\n+\nHJJJJJJJJJJHIIIJJJJJJJJJJJJJJJJJJJJJJJHIJIJHII#################\n@SRR1039508.2 HWI-ST177:290:C0TECACXX:1:1101:1311:2131/2\nTACTCCGGAGAACAGATGGGATTCCCTAGGAGACCCTTGAGGGAAAAGGGAGCCCCAATCTCT\n+\nFJJJJJJJFHEHJJJHIIJJGGIIJJGIIJGJHJJJJJHGIJJIGIHHHHFFFDDDDDDDDDE\n@SRR1039508.3 HWI-ST177:290:C0TECACXX:1:1101:1414:2163/2\nTCGCTCTCTCCGTTTCAGGGAAGCCAGCAAGTCCAGTCCGAGTAATGAAGGGCGGGGAGCAGG\n+\nHJJJJJJJJJJJJJJJJJJJIJJJJJJJJJJIJJJJJJFHIJFHJJJJJIHHHFDDDDDDDDD\n@SRR1039508.4 HWI-ST177:290:C0TECACXX:1:1101:1720:2114/2\nTTTCCTTAGAAGTGTTAGATCTGAGTTTGAACAACATCACGGAAGTGCGGAACACCTGCTTTC\n+\nHJJJJJJJJJJJHIJJJIIJJJJJJIIJJJGIIGJJJJHHJJJJJHIIJJJJHHHFFFFFEEE\n@SRR1039508.5 HWI-ST177:290:C0TECACXX:1:1101:1611:2215/2\nATCTTCACTCCAGCGCGTTCCTGCAGCTGCTTAATGGTCTCCCCGCCCTTGCCAATGACCAGG\n+\nHGIHGIJIIEIEFHIFIGFHGAFI@FHGHJCHFIGGHB=FFGGGHHHFFDEDEEEDCDDDCB?\n@SRR1039508.6 HWI-ST177:290:C0TECACXX:1:1101:1573:2248/2\nTGCCCCAGCCCCTGCCTCTGCCCCAAGTGGGGCCAGCTGCCCTCACTTCTGGGGTGGATGATG\n+\nHJIIIJJJFHIIJJJJJIJJIIJJJJIIJJJJJJJIJJGHJHHHHHFFFFFFDD>BDBACDDD\n@SRR1039508.7 HWI-ST177:290:C0TECACXX:1:1101:1952:2109/2\nCGTAGATTCGGGCAAGTCCACCACTACTGGCCATCTGATCTATAAATGCGGTGGCATCGACAA\n+\nHJHIJJJJJJJJJJJJJJJIJJJJJJJJIJJJJJJJJJIIJJJJJJJJJJJEHHFFFFDEDDD\n@SRR1039508.8 HWI-ST177:290:C0TECACXX:1:1101:1774:2121/2\nTCATCTTTTTCACAATTAAGCTTCTGAATTAACTGTTCTCTGTCTTGCTCCTGGCTGCTGACC\n+\nHJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIJJJJJIJHIJJJJJJIJJJJJJJJJJJJJIJJ\n@SRR1039508.9 HWI-ST177:290:C0TECACXX:1:1101:1915:2185/2\nGAAATGTCATATCCATGTTGATGACAGCCCTGGCGCCTGCTCAACTCCCCCTCTAGAGTTTTG\n+\nHJJJJJJJJJJJJIIIIJJJJJIJJJJJJJJJJJJJJJIIJJJIJJJGIJJJJHHHHHADFFF\n@SRR1039508.10 HWI-ST177:290:C0TECACXX:1:1101:2225:2087/2\nATCTCGGGCACAGCTGCTCCACTGGGGTCTTCTTTTGGCTCCTCCTTGAGGTCCAGCCTCTCC\n+\nHJJJJJJJJJJJJJJJJJJJJJJJJJJ?FHIJJJJJJJGIJJHHHHFFFFFCEEEEEDDDDDD\n@SRR1039508.11 HWI-ST177:290:C0TECACXX:1:1101:2199:2231/2\nTGATGGAGATTTCAAAATTCCTTTTCAAAAGAGCTAAACATACAAACACCATGAAAAAGTCAC\n+\nHJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIIJJJJJJJJIJJJJJJJJJJJJJJJ\n@SRR1039508.12 HWI-ST177:290:C0TECACXX:1:1101:2460:2093/2\nCTGCACCAGGCCTCCCAATTTTCCATCCAATGCGATGTGGGGCACATCATCTGTTGTGAACAC\n+\nHJJJJJJJJJIJJJJJJJJJJJIJIJIJJJHGHJJJJIGHJJJJHHHHFFFFFFFEEDEEDDD\n@SRR1039508.13 HWI-ST177:290:C0TECACXX:1:1101:2434:2207/2\nGGCTACTACTCCCCCGGCATCGTCAGCACCCGCAACCTCAACCCCAACGACAGCATTGTGGTC\n+\nGIJJIJJJJJJJJJJJJJJIJJJIGJJIJJJIHHFEFECCEEDDDDDDDDDDDDDDDDCCDDD\n@SRR1039508.14 HWI-ST177:290:C0TECACXX:1:1101:2709:2077/2\nAAAAGACCAGCAATCAAAGACGGAACACCACCTCTCCGCTTATATCCAAAAATGCTTCCAAAT\n+\nHJJJJJJJJJJJIJJIJIGJJGJGJJIJIJJJJJJJJJGIJJJHHHHHHHFFFFEEEEEEEDD\n@SRR1039508.15 HWI-ST177:290:C0TECACXX:1:1101:2720:2126/2\nTTTCCTTTCAGAATAAAACTTTTGTTTCACAATGTGCTTTATATCATAATATGTGTTATTATT\n+\nHJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJHIJJGIIJJJJJJJJJJJJGIHIJJJJJI\n@SRR1039508.16 HWI-ST177:290:C0TECACXX:1:1101:2741:2146/2\nAAGAAAAAAGGTATACATATGATAAATTGGGAAAGTTACAGAGAAGAAATGAAGAATTGGAGG\n+\nHJJJJJJJJJJAGIJJJIJJJJJJJJJJIJJIIJJHIJFHJIJJIJIJJJJJJJJIJJHHHHG\n@SRR1039508.17 HWI-ST177:290:C0TECACXX:1:1101:2538:2154/2\nGAAAGACTGTTCCAAAAACAGTGGATAATTTTGTGGCCTTAGCTACAGGAGAGAAAGGATTTG\n+\nHJJJJJJJJJJJJJJJJJJJJFHIJJJJJJJJHHIJJJIJJJJJJJJJIJJJJJJHHHHFFFF\n@SRR1039508.18 HWI-ST177:290:C0TECACXX:1:1101:2761:2113/2\nCCCTTCAGGGAGTTACCTGGCAGTGGTGAGTTGCCCCCACCCCTCAAGCCACCAAACCTGCAA\n+\nHJJJJJJJJJIIJJJJJJJJJGJHIJHIJJHIJJJJJJHHIJJJJHHHHHFFFFDDDDDDDDD\n@SRR1039508.19 HWI-ST177:290:C0TECACXX:1:1101:2800:2153/2\nAACCCAGGGCATGAAGATCCAAAAGGGCCTGGTTCAGCTTTTTCTCCAGGGCCATGGCAGCTT\n+\n?GA@:18?0;83?DFD*??DF=CCGG@1;CHD7?EAC3;;)?)7@C>ACC;?BBC@ABA88:@\n@SRR1039508.20 HWI-ST177:290:C0TECACXX:1:1101:2781:2167/2\nTGAGTGTGAGAACCACCTCGCATGCCCTGGGCAGGAGTGTGTGAACTCGCCCGGCTCCTTCCA\n+\nFHBHCFEHEHIJJIJJJJJIJBGEGHIIJJJJJJJIJC=CFHGHIJJGHHFFDDDDDDDDDDD\n@SRR1039508.21 HWI-ST177:290:C0TECACXX:1:1101:2865:2183/2\nTAGCTGCATCAACTCTGCTGATTTTGTTGCCATCAAGATGTAATTCCGTAAGGGAAGGAGGAA\n+\nHJJJJJJIJIIJJJJIJIJJGGIJJJJJJJJIJGHHIJHHJHJIJJJJIIIIIIEIIIIIHEH\n@SRR1039508.22 HWI-ST177:290:C0TECACXX:1:1101:2754:2195/2\nTGGGTCTTGAGGACCTCTGTGTATTTGTCAATTTTCTTCTCCACGTTCTTCTCGGCCTGTTTC\n+\nHJJJGGIJIJJJHJJJJJJGHGIJJJJIIJJIJJJJJJHIJJJJJJJJJJJJJJIHHHFFFFF\n@SRR1039508.23 HWI-ST177:290:C0TECACXX:1:1101:2944:2242/2\nGAAGAAGTGTGTCGTTGTGTCCCTTCATATTGGAAAAGACCACAAATGAGCTAAGATTGTACT\n+\nHJJJJJJFHHIHJJJJJHIIJJJJJJJJJJJJJJJJJJGHJJJJJJJJIJJJJJJJJJJJJJH\n@SRR1039508.24 HWI-ST177:290:C0TECACXX:1:1101:3059:2073/2\nACGGGTGCTGGGTTGGGAGAGGGAGGCTCACGCGGCCGGGGAGGTACTAAGTACAGGGCTAAG\n+\nHJJJJFHIJJJJGHIJJEHGIJJJJJJJJIJGJHFDDDDDDDDD?CCDDDDDDDDEDDDDDDC\n@SRR1039508.25 HWI-ST177:290:C0TECACXX:1:1101:3119:2081/2\nTGAATTTTCTGAGTTGACTGGGCTTGACTTGATAACTTTTTGCCACCCTGGTGATGCCTCAAT\n+\nHJJJJJJJJJJJJHIJJJJJJJJJJIJJIJIIJJJJJJHIJJJJJJJJJIJGHIJJJJJJJJH\n@SRR1039508.26 HWI-ST177:290:C0TECACXX:1:1101:3080:2104/2\nGGTCCTGGTGCTTGATGGTCGAGGCCATCTCCTGGGCCGCCTGGCGGCCATCGTGGCTAAACA\n+\nHJHIJJJJHHJJJJIJJJIJIIJJJJJIJJJJJJIJIJEDDDDDDDDDDDDDDDDDDDDDDDC\n@SRR1039508.27 HWI-ST177:290:C0TECACXX:1:1101:3063:2193/2\nCCACATCGCATGCAGTCTCCTCCGTACCAGCCTGCTCGGCACTCTGCACAGTAGAACCCCTTC\n+\nHJJJJJJJJJJJJJJHJJJJJJJJIIJJJIJJJJJJJJJIJJHHHHHHFFFBEEEECDDDDDD\n@SRR1039508.28 HWI-ST177:290:C0TECACXX:1:1101:3003:2203/2\nCTGCGGATAGAAGTGGGCAGGTTCCCGGTCCTGGAAGGGCAGCGCCTGGTGGCCCTGAAAAAG\n+\nHJJJJJJJJJJJJHIJJIJJJFHIJJIJIJJJJJJJJJIJHHHFDDDDDCDDDDDDDCDDDDD\n@SRR1039508.29 HWI-ST177:290:C0TECACXX:1:1101:3458:2155/2\nGTCGAAGCAGCATGCAAAAAATAATAATGTTTTTAACTAATGAAGGCTACTGGAGTTACTAAG\n+\nHHIJJJJJJJJJJJJJJJJJJJIJJJJJJGIJJJJJJJGIJJJJJJJJJJJJJJHEHHHHFFF\n@SRR1039508.30 HWI-ST177:290:C0TECACXX:1:1101:3428:2172/2\nTTATGGTAGCGGAGGTGAAATATGCTCGTGTGTCTACGTCTATTCCTACTGTAAATATATGGT\n+\nHJJJJJHHIIJJFIJ?FHHIGIJJJJJJFHEHHIJJJJJHIJIJHHHHHHHFFFFFFFEEFE@\n@SRR1039508.31 HWI-ST177:290:C0TECACXX:1:1101:3260:2194/2\nCCGCGGAGAGGGACCCGTCGCCATGGGCCGTGTGATCCGTGGACAGAGGAAGGGCGCCGGGTC\n+\nHJIIJJGGGHHHDFFDC?B?BDDDACDDD@0<ABCEEDB@?BBCDDDDDBDBDDBBDDBDD99\n@SRR1039508.32 HWI-ST177:290:C0TECACXX:1:1101:3479:2227/2\nACCTCGGAGTGTATCCAGGCCATAGGCCTGGCCTCAGCCGCCACTGCTCCTGCCGCCAGGGCT\n+\nHJJJJJJHIGHFGIJJJJJIJIIJJJIJIGJIJJJIIFCHHFDDEEEDDDDCDD;BDDDDDDB\n@SRR1039508.33 HWI-ST177:290:C0TECACXX:1:1101:3606:2077/2\nTTCGCAAAAGTGGAGTAGGCAACATATTCATTAAAAATCTGGACAAATCCATTGATAATAAAG\n+\nHJJJJJJJJJFHIHIFGIJJJJJJJJJJJJJJJJJJJJHIJJJJJIJJJJJJJJJJHEGIHHG\n@SRR1039508.34 HWI-ST177:290:C0TECACXX:1:1101:3568:2146/2\nCTGCAGAGAAGGGGAGGAAAGCCCGGGTTCTCAATCTCACCTCACAGTTAGTAATGAGATAGC\n+\nHJJJJJIIJIIJJIIJJGIIIGIJIJJHHIJJJJJJJJGHJJJHHHHEFFFFEFFECDEEEDD\n@SRR1039508.35 HWI-ST177:290:C0TECACXX:1:1101:3959:2103/2\nAGCTAATTTGGAGTATAGACAGACACCCTGCTGAGTAGAATATAAAAGTTAATGTAAAGTTCT\n+\nHJJJJJJJJJJIJGHIJJJJJJJJJJJJJJJJJJJIJJIJJJJJJJJJHIJJJJJJJJJGIJI\n@SRR1039508.36 HWI-ST177:290:C0TECACXX:1:1101:3925:2107/2\nCTGGCAAGCTGGCAGTGCTCCCTGGCACCAGTTTCACGGGCGCAGGCCCCAAGGGGCCGTGTA\n+\nHJJJJJJJIJJJJIJFHJJJJJJIJJJJJIIFHIIJJJJIJHHFFDDDDDDDDBBDDDDDDDA\n@SRR1039508.37 HWI-ST177:290:C0TECACXX:1:1101:3869:2172/2\nTAAAGTAAAATGTAGCAGTCTGCCTCTTTGGTGCTCTTTGGGGTGGGATGGTTTACCTGTGAA\n+\nHJJJJHJJJJJIFIJJJJJIIJIJJJJJJIJHIJJJJJGIJJJ?BHIIJHHHHHFFFFFFEEE\n@SRR1039508.38 HWI-ST177:290:C0TECACXX:1:1101:3850:2203/2\nGGCAGTTGCGGCCATTGGGGGCCAGCCTGTAGCCAGACGAGGGGCAGCTGCACTGGAAGCTTC\n+\nGIIIIHIJGJJGIEHJEIJIJDIFHGGGIEHHCHGHHHDBCDDDD@D@CDCCDDDDCDA<:>@\n@SRR1039508.39 HWI-ST177:290:C0TECACXX:1:1101:3816:2205/2\nTCCTGGCGGGAGGCACCTGCCACAGGCCCGTTCATCTGCTCGGAGAATCTCCTTTCTGCGTCG\n+\nHJJIGGIJIHE@EA5AE??BFCD6;A;=B3,9?:>AAA53><&075AAC>:@(:C>@######\n@SRR1039508.40 HWI-ST177:290:C0TECACXX:1:1101:4121:2078/2\nCTCCCTGTGGGTCCTCTTCCACTTCTTGACTGTGCAGGCAGCTCGGCAAAATGTAGACCACTC\n+\nHJIJJJJIJJJHJIJJJJJJIJJJJJJIIJJIIJJJJJGIJJJJJJJIJHHHHHHHFFFFFEE\n",
+   "lines": 800000
+  },
+  {
+   "path": "genome/GRCh38.primary_assembly.genome.fa",
+   "size": 3151417447
+  },
+  {
+   "path": "genome/gencode.v48.annotation.gtf",
+   "size": 1810329219
+  },
+  {
+   "path": "genome/gencode.v48.transcripts.fa",
+   "size": 616757891,
+   "text": ">ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n>ENST00000832824.1\n"
+  }
+ ],
+ "runs": {
+  "fastqc.run": {
+   "command": "fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
+   "output": [
+    "application/gzip",
+    "application/gzip",
+    "Started analysis of N61311_untrt_1.fastq.gz",
+    "Approx 5% complete for N61311_untrt_1.fastq.gz",
+    "Approx 10% complete for N61311_untrt_1.fastq.gz",
+    "Approx 15% complete for N61311_untrt_1.fastq.gz",
+    "Approx 20% complete for N61311_untrt_1.fastq.gz",
+    "Approx 25% complete for N61311_untrt_1.fastq.gz",
+    "Approx 30% complete for N61311_untrt_1.fastq.gz",
+    "Approx 35% complete for N61311_untrt_1.fastq.gz",
+    "Approx 40% complete for N61311_untrt_1.fastq.gz",
+    "Started analysis of N61311_untrt_2.fastq.gz",
+    "Approx 45% complete for N61311_untrt_1.fastq.gz",
+    "Approx 5% complete for N61311_untrt_2.fastq.gz",
+    "Approx 50% complete for N61311_untrt_1.fastq.gz",
+    "Approx 10% complete for N61311_untrt_2.fastq.gz",
+    "Approx 55% complete for N61311_untrt_1.fastq.gz",
+    "Approx 15% complete for N61311_untrt_2.fastq.gz",
+    "Approx 60% complete for N61311_untrt_1.fastq.gz",
+    "Approx 20% complete for N61311_untrt_2.fastq.gz",
+    "Approx 65% complete for N61311_untrt_1.fastq.gz",
+    "Approx 25% complete for N61311_untrt_2.fastq.gz",
+    "Approx 70% complete for N61311_untrt_1.fastq.gz",
+    "Approx 30% complete for N61311_untrt_2.fastq.gz",
+    "Approx 75% complete for N61311_untrt_1.fastq.gz",
+    "Approx 35% complete for N61311_untrt_2.fastq.gz",
+    "Approx 80% complete for N61311_untrt_1.fastq.gz",
+    "Approx 40% complete for N61311_untrt_2.fastq.gz",
+    "Approx 85% complete for N61311_untrt_1.fastq.gz",
+    "Approx 45% complete for N61311_untrt_2.fastq.gz",
+    "Approx 90% complete for N61311_untrt_1.fastq.gz",
+    "Approx 50% complete for N61311_untrt_2.fastq.gz",
+    "Approx 95% complete for N61311_untrt_1.fastq.gz",
+    "Approx 55% complete for N61311_untrt_2.fastq.gz",
+    "Approx 100% complete for N61311_untrt_1.fastq.gz",
+    "Analysis complete for N61311_untrt_1.fastq.gz",
+    "Approx 60% complete for N61311_untrt_2.fastq.gz",
+    "Approx 65% complete for N61311_untrt_2.fastq.gz",
+    "Approx 70% complete for N61311_untrt_2.fastq.gz",
+    "Approx 75% complete for N61311_untrt_2.fastq.gz",
+    "Approx 80% complete for N61311_untrt_2.fastq.gz",
+    "Approx 85% complete for N61311_untrt_2.fastq.gz",
+    "Approx 90% complete for N61311_untrt_2.fastq.gz",
+    "Approx 95% complete for N61311_untrt_2.fastq.gz",
+    "Approx 100% complete for N61311_untrt_2.fastq.gz",
+    "Analysis complete for N61311_untrt_2.fastq.gz"
+   ],
+   "seconds": 4.7,
+   "files": [
+    {
+     "path": "qc/N61311_untrt_1_fastqc.html",
+     "size": 630198
+    },
+    {
+     "path": "qc/N61311_untrt_1_fastqc.zip",
+     "size": 333301
+    },
+    {
+     "path": "qc/N61311_untrt_2_fastqc.html",
+     "size": 626732
+    },
+    {
+     "path": "qc/N61311_untrt_2_fastqc.zip",
+     "size": 327706
+    }
+   ]
+  },
+  "trimgalore.run": {
+   "command": "trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz",
+   "output": [
+    "",
+    "Trim Galore v2.3.0",
+    "unknown — linux/x86_64 — built 2026-06-27T16:23:35Z",
+    "==================================================",
+    "",
+    "Using 4 worker threads (parallel trim + compress)",
+    "Auto-detecting adapter type...",
+    "Using Illumina adapter for trimming (count: 367). Second best hit was Nextera (count: 3).",
+    "Adapter: Illumina (AGATCGGAAGAGC)",
+    "",
+    "Poly-G trimming: not enabled (auto-detection found 8 of 200000 reads (0.00%) with poly-G tails — below threshold). To force-enable: --poly_g",
+    "Trimming (paired-end):",
+    "  R1: practice/N61311_untrt_1.fastq.gz",
+    "  R2: practice/N61311_untrt_2.fastq.gz",
+    "  Output R1: trimmed/N61311_untrt_1_val_1.fq.gz",
+    "  Output R2: trimmed/N61311_untrt_2_val_2.fq.gz",
+    "",
+    "=== Summary (Read 1) ===",
+    "",
+    "Total reads processed:               200000",
+    "Reads with adapters:                  66194 (33.1%)",
+    "",
+    "=== Summary (Read 2) ===",
+    "",
+    "Total reads processed:               200000",
+    "Reads with adapters:                  65398 (32.7%)",
+    "",
+    "=== Paired-end validation ===",
+    "",
+    "Pairs analyzed:                      200000",
+    "Pairs removed:                         1818 (0.9%)",
+    "Unpaired R1 kept:                      1190",
+    "Unpaired R2 kept:                       287",
+    "Report: trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt",
+    "JSON report: trimmed/N61311_untrt_1.fastq.gz_trimming_report.json",
+    "Report: trimmed/N61311_untrt_2.fastq.gz_trimming_report.txt",
+    "JSON report: trimmed/N61311_untrt_2.fastq.gz_trimming_report.json"
+   ],
+   "seconds": 0.9,
+   "files": [
+    {
+     "path": "trimmed/N61311_untrt_1.fastq.gz_trimming_report.json",
+     "size": 3068,
+     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 1,\n  \"command_line\": \"trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 66194,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 84714,\n    \"total_bp_written\": 12329541\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 66194,\n      \"length_distribution\": {\n        \"1\": 46189,\n        \"2\": 14499,\n        \"3\": 3977,\n        \"4\": 865,\n        \"5\": 207,\n        \"6\": 28,\n        \"7\": 14,\n        \"8\": 4,\n        \"9\": 9,\n        \"10\": 10,\n        \"11\": 7,\n        \"12\": 9,\n        \"13\": 5,\n        \"14\": 3,\n        \"15\": 7,\n        \"16\": 14,\n        \"17\": 6,\n        \"18\": 6,\n        \"19\": 5,\n        \"21\": 5,\n        \"22\": 3,\n        \"23\": 3,\n        \"24\": 3,\n        \"25\": 8,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 7,\n        \"29\": 5,\n        \"30\": 8,\n        \"31\": 7,\n        \"32\": 6,\n        \"33\": 8,\n        \"34\": 11,\n        \"35\": 8,\n        \"36\": 14,\n        \"37\": 7,\n        \"38\": 7,\n        \"39\": 5,\n        \"40\": 5,\n        \"41\": 9,\n        \"42\": 2,\n        \"43\": 7,\n        \"44\": 3,\n        \"45\": 3,\n        \"46\": 15,\n        \"47\": 4,\n        \"48\": 3,\n        \"49\": 7,\n        \"50\": 6,\n        \"51\": 6,\n        \"52\": 14,\n        \"53\": 6,\n        \"54\": 9,\n        \"55\": 5,\n        \"56\": 13,\n        \"57\": 8,\n        \"58\": 10,\n        \"59\": 9,\n        \"60\": 16,\n        \"61\": 13,\n        \"62\": 6,\n        \"63\": 20\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
+    },
+    {
+     "path": "trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt",
+     "size": 2531,
+     "text": "SUMMARISING RUN PARAMETERS\n=========================\nInput filename: N61311_untrt_1.fastq.gz\nTrimming mode: paired-end\nTrim Galore version: 2.3.0\nQuality Phred score cutoff: 20\nQuality encoding type selected: ASCII+33\nAdapter sequence: 'AGATCGGAAGAGC' (user-specified or auto-detected)\nMaximum trimming error rate: 0.1\nMinimum required adapter overlap (stringency): 1 bp\nMinimum required sequence length for both reads before a sequence pair gets removed: 20 bp\nOutput file will be GZIP compressed\n\n\nTrim Galore 2.3.0 — adapter trimming built in\nThis is cutadapt 4.0 (compatible; for MultiQC backwards compatibility)\nCommand line parameters: -j 1 -e 0.1 -q 20 -O 1 -a AGATCGGAAGAGC N61311_untrt_1.fastq.gz\nProcessing reads on 1 core in single-end mode ...\n\n=== Summary ===\n\nTotal reads processed:              200,000\nReads with adapters:                 66,194 (33.1%)\nReads written (passing filters):    200,000 (100.0%)\n\nTotal basepairs processed:     12,600,000 bp\nQuality-trimmed:                   84,714 bp (0.7%)\nTotal written (filtered):      12,407,522 bp (98.5%)\n\n=== Adapter 1 ===\n\nSequence: AGATCGGAAGAGC; Type: regular 3'; Length: 13; Trimmed: 66194 times.\n\nNo. of allowed errors:\n1-9 bp: 0; 10-13 bp: 1\n\nOverview of removed sequences\nlength\tcount\texpect\tmax.err\terror counts\n1\t46189\t50000.0\t0\t46189\n2\t14499\t12500.0\t0\t14499\n3\t3977\t3125.0\t0\t3977\n4\t865\t781.2\t0\t865\n5\t207\t195.3\t0\t207\n6\t28\t48.8\t0\t28\n7\t14\t12.2\t0\t14\n8\t4\t3.1\t0\t4\n9\t9\t0.8\t0\t9\n10\t10\t0.2\t1\t10\n11\t7\t0.0\t1\t7\n12\t9\t0.0\t1\t9\n13\t5\t0.0\t1\t5\n14\t3\t0.0\t1\t3\n15\t7\t0.0\t1\t7\n16\t14\t0.0\t1\t14\n17\t6\t0.0\t1\t6\n18\t6\t0.0\t1\t6\n19\t5\t0.0\t1\t5\n21\t5\t0.0\t2\t5\n22\t3\t0.0\t2\t3\n23\t3\t0.0\t2\t3\n24\t3\t0.0\t2\t3\n25\t8\t0.0\t2\t8\n26\t9\t0.0\t2\t9\n27\t7\t0.0\t2\t7\n28\t7\t0.0\t2\t7\n29\t5\t0.0\t2\t5\n30\t8\t0.0\t3\t8\n31\t7\t0.0\t3\t7\n32\t6\t0.0\t3\t6\n33\t8\t0.0\t3\t8\n34\t11\t0.0\t3\t11\n35\t8\t0.0\t3\t8\n36\t14\t0.0\t3\t14\n37\t7\t0.0\t3\t7\n38\t7\t0.0\t3\t7\n39\t5\t0.0\t3\t5\n40\t5\t0.0\t4\t5\n41\t9\t0.0\t4\t9\n42\t2\t0.0\t4\t2\n43\t7\t0.0\t4\t7\n44\t3\t0.0\t4\t3\n45\t3\t0.0\t4\t3\n46\t15\t0.0\t4\t15\n47\t4\t0.0\t4\t4\n48\t3\t0.0\t4\t3\n49\t7\t0.0\t4\t7\n50\t6\t0.0\t5\t6\n51\t6\t0.0\t5\t6\n52\t14\t0.0\t5\t14\n53\t6\t0.0\t5\t6\n54\t9\t0.0\t5\t9\n55\t5\t0.0\t5\t5\n56\t13\t0.0\t5\t13\n57\t8\t0.0\t5\t8\n58\t10\t0.0\t5\t10\n59\t9\t0.0\t5\t9\n60\t16\t0.0\t6\t16\n61\t13\t0.0\t6\t13\n62\t6\t0.0\t6\t6\n63\t20\t0.0\t6\t20\n\n\nRUN STATISTICS FOR INPUT FILE: N61311_untrt_1.fastq.gz\n=============================================\n200000 sequences processed in total\nSequences removed because they became shorter than the length cutoff of 20 bp:\t1818 (0.9%)\nSequences removed because they were longer than the upper length cutoff:\t0 (0.0%)\nSequences removed because of too many N bases:\t0 (0.0%)\n\n"
+    },
+    {
+     "path": "trimmed/N61311_untrt_1_val_1.fq.gz",
+     "size": 12110056,
+     "gz": true
+    },
+    {
+     "path": "trimmed/N61311_untrt_2.fastq.gz_trimming_report.json",
+     "size": 3070,
+     "text": "{\n  \"tool\": \"Trim Galore\",\n  \"schema_version\": 1,\n  \"trim_galore_version\": \"2.3.0\",\n  \"input_filenames\": [\"N61311_untrt_1.fastq.gz\", \"N61311_untrt_2.fastq.gz\"],\n  \"mode\": \"paired-end\",\n  \"read_number\": 2,\n  \"command_line\": \"trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz\",\n  \"parameters\": {\n    \"quality_cutoff\": 20,\n    \"adapters\": [{\"name\": \"Illumina\", \"sequence\": \"AGATCGGAAGAGC\"}],\n    \"adapters_r2\": [],\n    \"times\": 1,\n    \"error_rate\": 0.1,\n    \"stringency\": 1,\n    \"length_cutoff\": 20,\n    \"max_length\": null,\n    \"phred_encoding\": 33,\n    \"trim_n\": false,\n    \"nextseq\": false,\n    \"rrbs\": false,\n    \"non_directional\": false,\n    \"poly_a\": false,\n    \"poly_g\": false,\n    \"clip_r1\": null,\n    \"clip_r2\": null,\n    \"three_prime_clip_r1\": null,\n    \"three_prime_clip_r2\": null,\n    \"max_n\": null,\n    \"discard_untrimmed\": false,\n    \"consider_already_trimmed\": null\n  },\n  \"read_processing\": {\n    \"total_reads\": 200000,\n    \"reads_with_adapter\": 65398,\n    \"reads_written\": 198182,\n    \"reads_too_short\": 1818,\n    \"reads_too_long\": 0,\n    \"reads_too_many_n\": 0,\n    \"reads_discarded_untrimmed\": 0\n  },\n  \"basepair_processing\": {\n    \"total_bp_processed\": 12600000,\n    \"quality_trimmed_bp\": 146475,\n    \"total_bp_written\": 12319835\n  },\n  \"adapter_trimming\": [\n    {\n      \"name\": \"Illumina\",\n      \"sequence\": \"AGATCGGAAGAGC\",\n      \"type\": \"regular 3'\",\n      \"length\": 13,\n      \"times_trimmed\": 65398,\n      \"length_distribution\": {\n        \"1\": 45323,\n        \"2\": 14588,\n        \"3\": 3953,\n        \"4\": 868,\n        \"5\": 195,\n        \"6\": 32,\n        \"7\": 14,\n        \"8\": 6,\n        \"9\": 9,\n        \"10\": 9,\n        \"11\": 5,\n        \"12\": 10,\n        \"13\": 6,\n        \"14\": 2,\n        \"15\": 8,\n        \"16\": 9,\n        \"17\": 6,\n        \"18\": 7,\n        \"19\": 9,\n        \"21\": 6,\n        \"22\": 1,\n        \"23\": 4,\n        \"24\": 6,\n        \"25\": 9,\n        \"26\": 9,\n        \"27\": 7,\n        \"28\": 3,\n        \"29\": 8,\n        \"30\": 14,\n        \"31\": 6,\n        \"32\": 3,\n        \"33\": 9,\n        \"34\": 7,\n        \"35\": 6,\n        \"36\": 11,\n        \"37\": 5,\n        \"38\": 6,\n        \"39\": 5,\n        \"40\": 6,\n        \"41\": 9,\n        \"42\": 3,\n        \"43\": 9,\n        \"44\": 6,\n        \"45\": 5,\n        \"46\": 9,\n        \"47\": 5,\n        \"48\": 5,\n        \"49\": 6,\n        \"50\": 5,\n        \"51\": 10,\n        \"52\": 11,\n        \"53\": 6,\n        \"54\": 10,\n        \"55\": 7,\n        \"56\": 14,\n        \"57\": 8,\n        \"58\": 16,\n        \"59\": 10,\n        \"60\": 17,\n        \"61\": 14,\n        \"62\": 5,\n        \"63\": 18\n      }\n    }\n  ],\n  \"poly_a_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"poly_g_trimming\": {\n    \"reads_trimmed\": 0,\n    \"bases_removed\": 0\n  },\n  \"rrbs\": {\n    \"trimmed_3prime\": 0,\n    \"trimmed_5prime\": 0,\n    \"r2_clipped_5prime\": 0\n  },\n  \"pair_validation\": {\n    \"pairs_analyzed\": 200000,\n    \"pairs_removed\": 1818,\n    \"pairs_removed_n\": 0,\n    \"pairs_removed_too_long\": 0,\n    \"r1_unpaired\": 1190,\n    \"r2_unpaired\": 287\n  },\n  \"passthrough\": null\n}\n"
+    },
+    {
+     "path": "trimmed/N61311_untrt_2.fastq.gz_trimming_report.txt",
+     "size": 2924,
+     "text": "SUMMARISING RUN PARAMETERS\n=========================\nInput filename: N61311_untrt_2.fastq.gz\nTrimming mode: paired-end\nTrim Galore version: 2.3.0\nQuality Phred score cutoff: 20\nQuality encoding type selected: ASCII+33\nAdapter sequence: 'AGATCGGAAGAGC' (user-specified or auto-detected)\nMaximum trimming error rate: 0.1\nMinimum required adapter overlap (stringency): 1 bp\nMinimum required sequence length for both reads before a sequence pair gets removed: 20 bp\nOutput file will be GZIP compressed\n\n\nTrim Galore 2.3.0 — adapter trimming built in\nThis is cutadapt 4.0 (compatible; for MultiQC backwards compatibility)\nCommand line parameters: -j 1 -e 0.1 -q 20 -O 1 -a AGATCGGAAGAGC N61311_untrt_2.fastq.gz\nProcessing reads on 1 core in single-end mode ...\n\n=== Summary ===\n\nTotal reads processed:              200,000\nReads with adapters:                 65,398 (32.7%)\nReads written (passing filters):    200,000 (100.0%)\n\nTotal basepairs processed:     12,600,000 bp\nQuality-trimmed:                  146,475 bp (1.2%)\nTotal written (filtered):      12,346,023 bp (98.0%)\n\n=== Adapter 1 ===\n\nSequence: AGATCGGAAGAGC; Type: regular 3'; Length: 13; Trimmed: 65398 times.\n\nNo. of allowed errors:\n1-9 bp: 0; 10-13 bp: 1\n\nOverview of removed sequences\nlength\tcount\texpect\tmax.err\terror counts\n1\t45323\t50000.0\t0\t45323\n2\t14588\t12500.0\t0\t14588\n3\t3953\t3125.0\t0\t3953\n4\t868\t781.2\t0\t868\n5\t195\t195.3\t0\t195\n6\t32\t48.8\t0\t32\n7\t14\t12.2\t0\t14\n8\t6\t3.1\t0\t6\n9\t9\t0.8\t0\t9\n10\t9\t0.2\t1\t9\n11\t5\t0.0\t1\t5\n12\t10\t0.0\t1\t10\n13\t6\t0.0\t1\t6\n14\t2\t0.0\t1\t2\n15\t8\t0.0\t1\t8\n16\t9\t0.0\t1\t9\n17\t6\t0.0\t1\t6\n18\t7\t0.0\t1\t7\n19\t9\t0.0\t1\t9\n21\t6\t0.0\t2\t6\n22\t1\t0.0\t2\t1\n23\t4\t0.0\t2\t4\n24\t6\t0.0\t2\t6\n25\t9\t0.0\t2\t9\n26\t9\t0.0\t2\t9\n27\t7\t0.0\t2\t7\n28\t3\t0.0\t2\t3\n29\t8\t0.0\t2\t8\n30\t14\t0.0\t3\t14\n31\t6\t0.0\t3\t6\n32\t3\t0.0\t3\t3\n33\t9\t0.0\t3\t9\n34\t7\t0.0\t3\t7\n35\t6\t0.0\t3\t6\n36\t11\t0.0\t3\t11\n37\t5\t0.0\t3\t5\n38\t6\t0.0\t3\t6\n39\t5\t0.0\t3\t5\n40\t6\t0.0\t4\t6\n41\t9\t0.0\t4\t9\n42\t3\t0.0\t4\t3\n43\t9\t0.0\t4\t9\n44\t6\t0.0\t4\t6\n45\t5\t0.0\t4\t5\n46\t9\t0.0\t4\t9\n47\t5\t0.0\t4\t5\n48\t5\t0.0\t4\t5\n49\t6\t0.0\t4\t6\n50\t5\t0.0\t5\t5\n51\t10\t0.0\t5\t10\n52\t11\t0.0\t5\t11\n53\t6\t0.0\t5\t6\n54\t10\t0.0\t5\t10\n55\t7\t0.0\t5\t7\n56\t14\t0.0\t5\t14\n57\t8\t0.0\t5\t8\n58\t16\t0.0\t5\t16\n59\t10\t0.0\t5\t10\n60\t17\t0.0\t6\t17\n61\t14\t0.0\t6\t14\n62\t5\t0.0\t6\t5\n63\t18\t0.0\t6\t18\n\n\nRUN STATISTICS FOR INPUT FILE: N61311_untrt_2.fastq.gz\n=============================================\n200000 sequences processed in total\nSequences removed because they became shorter than the length cutoff of 20 bp:\t1818 (0.9%)\nSequences removed because they were longer than the upper length cutoff:\t0 (0.0%)\nSequences removed because of too many N bases:\t0 (0.0%)\n\n=== Paired-end validation ===\n\nNumber of sequence pairs analysed:     200,000\n\nNumber of sequence pairs removed because at least one read was shorter than the length cutoff (0.91%):\n                                  1,818\nNumber of pairs removed for N content (0.00%):\n                                      0\n\nUnpaired read 1 kept:             1,190\nUnpaired read 2 kept:               287\n\n"
+    },
+    {
+     "path": "trimmed/N61311_untrt_2_val_2.fq.gz",
+     "size": 12039969,
+     "gz": true
+    }
+   ]
+  },
+  "star.index": {
+   "command": "STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v48.annotation.gtf --runThreadN 12",
+   "output": [
+    "\t/opt/conda/bin/STAR-avx2 --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v48.annotation.gtf --runThreadN 12",
+    "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
+    "Nov 03 08:09:55 ..... started STAR run",
+    "Nov 03 08:09:55 ... starting to generate Genome files",
+    "Nov 03 08:10:24 ..... processing annotations GTF",
+    "Nov 03 08:10:45 ... starting to sort Suffix Array. This may take a long time...",
+    "Nov 03 08:10:53 ... sorting Suffix Array chunks and saving them to disk...",
+    "Nov 03 08:34:24 ... loading chunks from disk, packing SA...",
+    "Nov 03 08:35:24 ... finished generating suffix array",
+    "Nov 03 08:35:24 ... generating Suffix Array index",
+    "Nov 03 08:37:42 ... completed Suffix Array index",
+    "Nov 03 08:37:43 ..... inserting junctions into the genome indices",
+    "Nov 03 08:40:46 ... writing Genome to disk ...",
+    "Nov 03 08:40:47 ... writing Suffix Array to disk ...",
+    "Nov 03 08:41:00 ... writing SAindex to disk",
+    "Nov 03 08:41:06 ..... finished successfully"
+   ],
+   "seconds": 1871.0,
+   "files": [
+    {
+     "path": "star_index/Genome",
+     "size": 3244306325
+    },
+    {
+     "path": "star_index/SA",
+     "size": 25195658032
+    },
+    {
+     "path": "star_index/SAindex",
+     "size": 1565873619
+    },
+    {
+     "path": "star_index/chrLength.txt",
+     "size": 1200,
+     "text": "248956422\n242193529\n198295559\n190214555\n181538259\n170805979\n159345973\n145138636\n138394717\n133797422\n135086622\n133275309\n114364328\n107043718\n101991189\n90338345\n83257441\n80373285\n58617616\n64444167\n46709983\n50818468\n156040895\n57227415\n16569\n209709\n201709\n191469\n182896\n185591\n92689\n164239\n137718\n176608\n161147\n179198\n161802\n155397\n179693\n211173\n15008\n2274\n1942\n2165\n1472\n1201\n12399\n998\n2276\n1444\n37690\n4416\n21476\n1040\n1652\n2699\n1368\n1048\n1026\n1121\n1428\n1428\n3530\n1803\n2855\n8320\n2805\n1650\n1451\n2656\n2378\n1136\n1048\n1045\n1930\n4215\n1750\n1658\n990\n1788\n1537\n1216\n1298\n2387\n1484\n971\n1308\n970\n1143\n1880\n2646\n1179\n2489\n2043\n2145\n1029\n2321\n1445\n981\n2140\n1884\n1361\n92983\n112505\n392061\n7992\n1774\n1233\n3920\n4055\n5353\n1951\n2318\n2415\n8127\n22689\n6361\n1300\n3253\n2186\n138126\n7642\n5674\n2983\n1899\n2168\n91309\n993\n1202\n1599\n31033\n1553\n7046\n6504\n1400\n4513\n2969\n6158\n44474\n4685\n5796\n3041\n175055\n32032\n127682\n66860\n40176\n42210\n176043\n40745\n41717\n161471\n153799\n40062\n38054\n176845\n39050\n100316\n194050\n38115\n39555\n172810\n43739\n448248\n1872759\n280839\n112551\n150754\n41543\n179772\n165050\n42811\n181920\n103838\n99375\n73985\n37240\n157432\n186739\n210658\n168472\n41891\n66486\n198735\n93321\n158759\n148850\n150742\n27745\n62944\n40191\n36723\n79590\n71251\n"
+    },
+    {
+     "path": "star_index/chrName.txt",
+     "size": 1997,
+     "text": "chr1\nchr2\nchr3\nchr4\nchr5\nchr6\nchr7\nchr8\nchr9\nchr10\nchr11\nchr12\nchr13\nchr14\nchr15\nchr16\nchr17\nchr18\nchr19\nchr20\nchr21\nchr22\nchrX\nchrY\nchrM\nGL000008.2\nGL000009.2\nGL000194.1\nGL000195.1\nGL000205.2\nGL000208.1\nGL000213.1\nGL000214.1\nGL000216.2\nGL000218.1\nGL000219.1\nGL000220.1\nGL000221.1\nGL000224.1\nGL000225.1\nGL000226.1\nKI270302.1\nKI270303.1\nKI270304.1\nKI270305.1\nKI270310.1\nKI270311.1\nKI270312.1\nKI270315.1\nKI270316.1\nKI270317.1\nKI270320.1\nKI270322.1\nKI270329.1\nKI270330.1\nKI270333.1\nKI270334.1\nKI270335.1\nKI270336.1\nKI270337.1\nKI270338.1\nKI270340.1\nKI270362.1\nKI270363.1\nKI270364.1\nKI270366.1\nKI270371.1\nKI270372.1\nKI270373.1\nKI270374.1\nKI270375.1\nKI270376.1\nKI270378.1\nKI270379.1\nKI270381.1\nKI270382.1\nKI270383.1\nKI270384.1\nKI270385.1\nKI270386.1\nKI270387.1\nKI270388.1\nKI270389.1\nKI270390.1\nKI270391.1\nKI270392.1\nKI270393.1\nKI270394.1\nKI270395.1\nKI270396.1\nKI270411.1\nKI270412.1\nKI270414.1\nKI270417.1\nKI270418.1\nKI270419.1\nKI270420.1\nKI270422.1\nKI270423.1\nKI270424.1\nKI270425.1\nKI270429.1\nKI270435.1\nKI270438.1\nKI270442.1\nKI270448.1\nKI270465.1\nKI270466.1\nKI270467.1\nKI270468.1\nKI270507.1\nKI270508.1\nKI270509.1\nKI270510.1\nKI270511.1\nKI270512.1\nKI270515.1\nKI270516.1\nKI270517.1\nKI270518.1\nKI270519.1\nKI270521.1\nKI270522.1\nKI270528.1\nKI270529.1\nKI270530.1\nKI270538.1\nKI270539.1\nKI270544.1\nKI270548.1\nKI270579.1\nKI270580.1\nKI270581.1\nKI270582.1\nKI270583.1\nKI270584.1\nKI270587.1\nKI270588.1\nKI270589.1\nKI270590.1\nKI270591.1\nKI270593.1\nKI270706.1\nKI270707.1\nKI270708.1\nKI270709.1\nKI270710.1\nKI270711.1\nKI270712.1\nKI270713.1\nKI270714.1\nKI270715.1\nKI270716.1\nKI270717.1\nKI270718.1\nKI270719.1\nKI270720.1\nKI270721.1\nKI270722.1\nKI270723.1\nKI270724.1\nKI270725.1\nKI270726.1\nKI270727.1\nKI270728.1\nKI270729.1\nKI270730.1\nKI270731.1\nKI270732.1\nKI270733.1\nKI270734.1\nKI270735.1\nKI270736.1\nKI270737.1\nKI270738.1\nKI270739.1\nKI270740.1\nKI270741.1\nKI270742.1\nKI270743.1\nKI270744.1\nKI270745.1\nKI270746.1\nKI270747.1\nKI270748.1\nKI270749.1\nKI270750.1\nKI270751.1\nKI270752.1\nKI270753.1\nKI270754.1\nKI270755.1\nKI270756.1\nKI270757.1\n"
+    },
+    {
+     "path": "star_index/chrNameLength.txt",
+     "size": 3197,
+     "text": "chr1\t248956422\nchr2\t242193529\nchr3\t198295559\nchr4\t190214555\nchr5\t181538259\nchr6\t170805979\nchr7\t159345973\nchr8\t145138636\nchr9\t138394717\nchr10\t133797422\nchr11\t135086622\nchr12\t133275309\nchr13\t114364328\nchr14\t107043718\nchr15\t101991189\nchr16\t90338345\nchr17\t83257441\nchr18\t80373285\nchr19\t58617616\nchr20\t64444167\nchr21\t46709983\nchr22\t50818468\nchrX\t156040895\nchrY\t57227415\nchrM\t16569\nGL000008.2\t209709\nGL000009.2\t201709\nGL000194.1\t191469\nGL000195.1\t182896\nGL000205.2\t185591\nGL000208.1\t92689\nGL000213.1\t164239\nGL000214.1\t137718\nGL000216.2\t176608\nGL000218.1\t161147\nGL000219.1\t179198\nGL000220.1\t161802\nGL000221.1\t155397\nGL000224.1\t179693\nGL000225.1\t211173\nGL000226.1\t15008\nKI270302.1\t2274\nKI270303.1\t1942\nKI270304.1\t2165\nKI270305.1\t1472\nKI270310.1\t1201\nKI270311.1\t12399\nKI270312.1\t998\nKI270315.1\t2276\nKI270316.1\t1444\nKI270317.1\t37690\nKI270320.1\t4416\nKI270322.1\t21476\nKI270329.1\t1040\nKI270330.1\t1652\nKI270333.1\t2699\nKI270334.1\t1368\nKI270335.1\t1048\nKI270336.1\t1026\nKI270337.1\t1121\nKI270338.1\t1428\nKI270340.1\t1428\nKI270362.1\t3530\nKI270363.1\t1803\nKI270364.1\t2855\nKI270366.1\t8320\nKI270371.1\t2805\nKI270372.1\t1650\nKI270373.1\t1451\nKI270374.1\t2656\nKI270375.1\t2378\nKI270376.1\t1136\nKI270378.1\t1048\nKI270379.1\t1045\nKI270381.1\t1930\nKI270382.1\t4215\nKI270383.1\t1750\nKI270384.1\t1658\nKI270385.1\t990\nKI270386.1\t1788\nKI270387.1\t1537\nKI270388.1\t1216\nKI270389.1\t1298\nKI270390.1\t2387\nKI270391.1\t1484\nKI270392.1\t971\nKI270393.1\t1308\nKI270394.1\t970\nKI270395.1\t1143\nKI270396.1\t1880\nKI270411.1\t2646\nKI270412.1\t1179\nKI270414.1\t2489\nKI270417.1\t2043\nKI270418.1\t2145\nKI270419.1\t1029\nKI270420.1\t2321\nKI270422.1\t1445\nKI270423.1\t981\nKI270424.1\t2140\nKI270425.1\t1884\nKI270429.1\t1361\nKI270435.1\t92983\nKI270438.1\t112505\nKI270442.1\t392061\nKI270448.1\t7992\nKI270465.1\t1774\nKI270466.1\t1233\nKI270467.1\t3920\nKI270468.1\t4055\nKI270507.1\t5353\nKI270508.1\t1951\nKI270509.1\t2318\nKI270510.1\t2415\nKI270511.1\t8127\nKI270512.1\t22689\nKI270515.1\t6361\nKI270516.1\t1300\nKI270517.1\t3253\nKI270518.1\t2186\nKI270519.1\t138126\nKI270521.1\t7642\nKI270522.1\t5674\nKI270528.1\t2983\nKI270529.1\t1899\nKI270530.1\t2168\nKI270538.1\t91309\nKI270539.1\t993\nKI270544.1\t1202\nKI270548.1\t1599\nKI270579.1\t31033\nKI270580.1\t1553\nKI270581.1\t7046\nKI270582.1\t6504\nKI270583.1\t1400\nKI270584.1\t4513\nKI270587.1\t2969\nKI270588.1\t6158\nKI270589.1\t44474\nKI270590.1\t4685\nKI270591.1\t5796\nKI270593.1\t3041\nKI270706.1\t175055\nKI270707.1\t32032\nKI270708.1\t127682\nKI270709.1\t66860\nKI270710.1\t40176\nKI270711.1\t42210\nKI270712.1\t176043\nKI270713.1\t40745\nKI270714.1\t41717\nKI270715.1\t161471\nKI270716.1\t153799\nKI270717.1\t40062\nKI270718.1\t38054\nKI270719.1\t176845\nKI270720.1\t39050\nKI270721.1\t100316\nKI270722.1\t194050\nKI270723.1\t38115\nKI270724.1\t39555\nKI270725.1\t172810\nKI270726.1\t43739\nKI270727.1\t448248\nKI270728.1\t1872759\nKI270729.1\t280839\nKI270730.1\t112551\nKI270731.1\t150754\nKI270732.1\t41543\nKI270733.1\t179772\nKI270734.1\t165050\nKI270735.1\t42811\nKI270736.1\t181920\nKI270737.1\t103838\nKI270738.1\t99375\nKI270739.1\t73985\nKI270740.1\t37240\nKI270741.1\t157432\nKI270742.1\t186739\nKI270743.1\t210658\nKI270744.1\t168472\nKI270745.1\t41891\nKI270746.1\t66486\nKI270747.1\t198735\nKI270748.1\t93321\nKI270749.1\t158759\nKI270750.1\t148850\nKI270751.1\t150742\nKI270752.1\t27745\nKI270753.1\t62944\nKI270754.1\t40191\nKI270755.1\t36723\nKI270756.1\t79590\nKI270757.1\t71251\n"
+    },
+    {
+     "path": "star_index/chrStart.txt",
+     "size": 2132
+    },
+    {
+     "path": "star_index/exonGeTrInfo.tab",
+     "size": 77215228
+    },
+    {
+     "path": "star_index/exonInfo.tab",
+     "size": 30871035
+    },
+    {
+     "path": "star_index/geneInfo.tab",
+     "size": 3298191
+    },
+    {
+     "path": "star_index/genomeParameters.txt",
+     "size": 757
+    },
+    {
+     "path": "star_index/sjdbInfo.txt",
+     "size": 15434713
+    },
+    {
+     "path": "star_index/sjdbList.fromGTF.out.tab",
+     "size": 16779872
+    },
+    {
+     "path": "star_index/sjdbList.out.tab",
+     "size": 13622149
+    },
+    {
+     "path": "star_index/transcriptInfo.tab",
+     "size": 26002974
+    }
+   ],
+   "note": "Not re-run for the game: file sizes and times are those of the same index built by nf-core/rnaseq 3.27.0 (STAR 2.7.11b, 12 threads, 31 min), with 526,983 annotated junctions from the GTF. The first line shows your command; the real build's own line had the pipeline's file names."
+  },
+  "star.align": {
+   "command": "STAR --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+   "output": [
+    "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
+    "Nov 11 19:01:20 ..... started STAR run",
+    "Nov 11 19:01:20 ..... loading genome",
+    "Nov 11 19:01:59 ..... started mapping",
+    "Nov 11 19:02:04 ..... finished mapping",
+    "Nov 11 19:02:05 ..... finished successfully"
+   ],
+   "seconds": 46.0,
+   "files": [
+    {
+     "path": "aligned/N61311_untrt.Aligned.out.bam",
+     "size": 28341011
+    },
+    {
+     "path": "aligned/N61311_untrt.Aligned.toTranscriptome.out.bam",
+     "size": 54602435
+    },
+    {
+     "path": "aligned/N61311_untrt.Log.final.out",
+     "size": 2000,
+     "text": "                                 Started job on |\tNov 11 19:01:20\n                             Started mapping on |\tNov 11 19:01:59\n                                    Finished on |\tNov 11 19:02:05\n       Mapping speed, Million of reads per hour |\t118.91\n\n                          Number of input reads |\t198182\n                      Average input read length |\t124\n                                    UNIQUE READS:\n                   Uniquely mapped reads number |\t186733\n                        Uniquely mapped reads % |\t94.22%\n                          Average mapped length |\t124.19\n                       Number of splices: Total |\t85971\n            Number of splices: Annotated (sjdb) |\t85640\n                       Number of splices: GT/AG |\t85216\n                       Number of splices: GC/AG |\t608\n                       Number of splices: AT/AC |\t66\n               Number of splices: Non-canonical |\t81\n                      Mismatch rate per base, % |\t0.09%\n                         Deletion rate per base |\t0.00%\n                        Deletion average length |\t1.50\n                        Insertion rate per base |\t0.01%\n                       Insertion average length |\t1.31\n                             MULTI-MAPPING READS:\n        Number of reads mapped to multiple loci |\t8393\n             % of reads mapped to multiple loci |\t4.23%\n        Number of reads mapped to too many loci |\t69\n             % of reads mapped to too many loci |\t0.03%\n                                  UNMAPPED READS:\n  Number of reads unmapped: too many mismatches |\t0\n       % of reads unmapped: too many mismatches |\t0.00%\n            Number of reads unmapped: too short |\t2924\n                 % of reads unmapped: too short |\t1.48%\n                Number of reads unmapped: other |\t63\n                     % of reads unmapped: other |\t0.03%\n                                  CHIMERIC READS:\n                       Number of chimeric reads |\t0\n                            % of chimeric reads |\t0.00%\n"
+    },
+    {
+     "path": "aligned/N61311_untrt.Log.out",
+     "size": 12238,
+     "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 aligned/N61311_untrt.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   trimmed/N61311_untrt_1_val_1.fq.gz   trimmed/N61311_untrt_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             aligned/N61311_untrt.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n##### Final user re-defined parameters-----------------:\nrunThreadN                        12\ngenomeDir                         star_index\nreadFilesIn                       trimmed/N61311_untrt_1_val_1.fq.gz   trimmed/N61311_untrt_2_val_2.fq.gz   \nreadFilesCommand                  zcat   \noutFileNamePrefix                 aligned/N61311_untrt.\noutSAMtype                        BAM   Unsorted   \nquantMode                         TranscriptomeSAM   \n\n-------------------------------\n##### Final effective command line:\n/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz   trimmed/N61311_untrt_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix aligned/N61311_untrt.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM   \n----------------------------------------\n\n",
+     "note": "only the first 30 lines of this file are loaded in the game; the real file has 332 lines"
+    },
+    {
+     "path": "aligned/N61311_untrt.Log.progress.out",
+     "size": 246,
+     "text": "           Time    Speed        Read     Read   Mapped   Mapped   Mapped   Mapped Unmapped Unmapped Unmapped Unmapped\n                    M/hr      number   length   unique   length   MMrate    multi   multi+       MM    short    other\nALL DONE!\n"
+    },
+    {
+     "path": "aligned/N61311_untrt.SJ.out.tab",
+     "size": 1234984,
+     "text": "chr1\t14765\t24845\t1\t1\t1\t0\t1\t7\nchr1\t15948\t16606\t2\t2\t1\t0\t1\t14\nchr1\t17369\t17605\t2\t2\t1\t0\t1\t8\nchr1\t17743\t17914\t2\t2\t1\t0\t1\t22\nchr1\t186470\t187128\t2\t2\t1\t0\t1\t14\nchr1\t187891\t188129\t2\t2\t1\t0\t1\t8\nchr1\t195417\t199836\t2\t2\t1\t0\t1\t15\nchr1\t601578\t607954\t2\t2\t1\t0\t1\t26\nchr1\t945147\t945517\t2\t2\t1\t1\t0\t4\nchr1\t946287\t946401\t2\t2\t1\t1\t0\t28\nchr1\t948233\t948489\t2\t2\t1\t1\t0\t16\nchr1\t952601\t953174\t2\t2\t1\t1\t0\t12\nchr1\t953289\t953781\t2\t2\t1\t1\t0\t25\nchr1\t956014\t956094\t2\t2\t1\t1\t0\t9\nchr1\t957274\t958928\t2\t2\t1\t1\t0\t23\nchr1\t962918\t963108\t1\t1\t1\t1\t0\t30\nchr1\t963254\t963336\t1\t1\t1\t1\t0\t25\nchr1\t964009\t964106\t1\t1\t1\t1\t0\t19\nchr1\t1013577\t1013983\t1\t1\t1\t1\t0\t31\nchr1\t1020374\t1022200\t1\t1\t1\t1\t0\t15\nchr1\t1022463\t1035276\t1\t1\t1\t1\t0\t17\nchr1\t1040881\t1041172\t1\t1\t1\t1\t0\t4\nchr1\t1042163\t1043238\t1\t1\t1\t1\t0\t19\nchr1\t1044258\t1044333\t1\t1\t1\t1\t0\t10\nchr1\t1046958\t1047326\t1\t1\t1\t1\t0\t6\nchr1\t1047455\t1047572\t1\t1\t1\t1\t0\t13\nchr1\t1047688\t1047775\t1\t1\t1\t1\t0\t20\nchr1\t1048366\t1048866\t1\t1\t1\t1\t0\t20\nchr1\t1049452\t1049565\t1\t1\t1\t1\t0\t17\nchr1\t1049796\t1049902\t1\t1\t1\t2\t0\t12\n",
+     "note": "only the first 30 lines of this file are loaded in the game; the real file has 33,607 lines"
+    }
+   ]
+  },
+  "salmon.index": {
+   "command": "salmon index --transcripts genome/gencode.v48.transcripts.fa --index salmon_index --kmerLen 31 --threads 8",
+   "output": [
+    "2026-11-11T19:02:07.898667Z  INFO salmon_index: replaced 100011 non-ACGT base(s) with random bases",
+    "2026-11-11T19:02:07.898683Z  INFO salmon_index: clipped poly-A tails from 6484 transcripts",
+    "2026-11-11T19:02:07.898685Z  INFO salmon_index: removed 16592 transcripts that were exact sequence duplicates (use --keepDuplicates to retain them)",
+    "2026-11-11T19:02:07.899139Z  INFO salmon_index: building compacted dBG (k=31, threads=8)",
+    "2026-11-11T19:02:07.904778Z  INFO cf1_rs::pipeline: RSS at start: current=679 MB, peak=679 MB",
+    "2026-11-11T19:02:07.904792Z  INFO cf1_rs::pipeline: Phase 1: Counting minimizer frequencies...",
+    "2026-11-11T19:02:07.904797Z  INFO cf1_rs::minimizer: Counting minimizer frequencies with m=15, w=17, k=31",
+    "2026-11-11T19:02:10.497694Z  INFO cf1_rs::minimizer: Histogram: 63315796 total minimizer occurrences across 65536 non-empty buckets",
+    "2026-11-11T19:02:10.499620Z  INFO cf1_rs::pipeline: RSS after P1: current=162 MB, peak=719 MB",
+    "2026-11-11T19:02:10.499630Z  INFO cf1_rs::pipeline: Phase 2: Partitioning minimizers and routing super k-mers...",
+    "2026-11-11T19:02:10.499720Z  INFO cf1_rs::minimizer: Partitioned into 128 bins (target 494654/bin)",
+    "2026-11-11T19:02:10.499781Z  INFO cf1_rs::superkmer: Routing super k-mers to 128 bins with m=15, w=17",
+    "2026-11-11T19:02:14.438444Z  INFO cf1_rs::superkmer: Finished routing super k-mers to bin files",
+    "2026-11-11T19:02:14.439802Z  INFO cf1_rs::pipeline: RSS after P2: current=119 MB, peak=727 MB",
+    "2026-11-11T19:02:14.439806Z  INFO cf1_rs::pipeline: Phase 3: Building global MPHF...",
+    "2026-11-11T19:02:14.439807Z  INFO cf1_rs::mphf: Reading canonical k-mers from 128 bins",
+    "2026-11-11T19:02:14.441523Z  INFO cf1_rs::mphf: P3a: RSS before dedup: current=119 MB, peak=727 MB",
+    "2026-11-11T19:02:18.059153Z  INFO cf1_rs::mphf: Total 177651220 distinct canonical k-mers across 128 bins (per-bin: min=1279080, max=1412532, avg=1387900)",
+    "2026-11-11T19:02:18.061115Z  INFO cf1_rs::mphf: P3a: RSS after dedup: current=1013 MB, peak=1221 MB",
+    "2026-11-11T19:02:18.499477Z  INFO cf1_rs::mphf: P3b: RSS after consolidation: current=1013 MB, peak=1221 MB",
+    "2026-11-11T19:02:18.499487Z  INFO cf1_rs::mphf: Building global MPHF for 177651220 distinct canonical k-mers (in-memory, threads=8)",
+    "2026-11-11T19:02:22.457182Z  INFO cf1_rs::mphf: MPHF construction complete",
+    "2026-11-11T19:02:22.566917Z  INFO cf1_rs::pipeline: RSS after P3 MPHF: current=1375 MB, peak=2924 MB",
+    "2026-11-11T19:02:22.582189Z  INFO cf1_rs::pipeline: RSS after P3 StateVector: current=1375 MB, peak=2924 MB",
+    "2026-11-11T19:02:22.650906Z  INFO cf1_rs::pipeline: Phase 4: Classifying k-mer vertices...",
+    "2026-11-11T19:02:22.650915Z  INFO cf1_rs::classify: Phase 4: Classifying k-mer vertices",
+    "2026-11-11T19:02:31.776628Z  INFO cf1_rs::classify: Classification complete",
+    "2026-11-11T19:02:31.777989Z  INFO cf1_rs::pipeline: RSS after P4: current=394 MB, peak=2924 MB",
+    "2026-11-11T19:02:31.778015Z  INFO cf1_rs::pipeline: Phase 5: Extracting unitigs and writing output...",
+    "2026-11-11T19:02:31.778018Z  INFO cf1_rs::output: Phase 5: Extracting unitigs and writing output",
+    "2026-11-11T19:02:40.912691Z  INFO cf1_rs::output: Extracted 2188093 unitigs, 177651220 vertices, avg length 111",
+    "2026-11-11T19:02:40.914014Z  INFO cf1_rs::pipeline: RSS after P5: current=349 MB, peak=2924 MB",
+    "2026-11-11T19:02:40.918555Z  INFO cf1_rs::output: Wrote JSON output to salmon_index/cdbg.json",
+    "2026-11-11T19:02:40.918567Z  INFO cf1_rs::pipeline: Pipeline complete.",
+    "2026-11-11T19:02:40.918606Z  INFO salmon_index: cDBG: 2188093 unitigs, 177651220 distinct k-mers",
+    "2026-11-11T19:02:40.918703Z  INFO salmon_index: building piscem index (m=19)",
+    "2026-11-11T19:02:40.919819Z  INFO piscem_rs::index::build: Parsing segment file: salmon_index/cdbg.cf_seg",
+    "2026-11-11T19:02:41.475804Z  INFO piscem_rs::index::build:   2188093 segments",
+    "2026-11-11T19:02:41.480704Z  INFO piscem_rs::index::build: Building SSHash dictionary (k=31, m=19)",
+    "2026-11-11T19:02:41.485986Z  INFO piscem_rs::index::mem_budget: sshash minimizer-sort RAM budget: 31 GiB (auto-detected; 62 GiB usable)",
+    "2026-11-11T19:02:41.487757Z  INFO sshash_lib::builder::config: Build Configuration:",
+    "2026-11-11T19:02:41.487788Z  INFO sshash_lib::builder::config:   k = 31",
+    "2026-11-11T19:02:41.487789Z  INFO sshash_lib::builder::config:   m = 19",
+    "2026-11-11T19:02:41.487791Z  INFO sshash_lib::builder::config:   num_threads = 8",
+    "2026-11-11T19:02:41.487792Z  INFO sshash_lib::builder::dictionary_builder: Building SSHash Dictionary",
+    "2026-11-11T19:02:41.487794Z  INFO sshash_lib::builder::dictionary_builder: Step 1: Encoding sequences...",
+    "2026-11-11T19:02:43.591785Z  INFO sshash_lib::builder::dictionary_builder:   Encoded 2188093 sequences",
+    "2026-11-11T19:02:43.591799Z  INFO sshash_lib::builder::dictionary_builder:   Total bases: 243294010",
+    "2026-11-11T19:02:43.593889Z  INFO sshash_lib::builder::dictionary_builder: Step 2: Extracting and coalescing minimizer tuples (in-memory)...",
+    "2026-11-11T19:02:45.128147Z  INFO sshash_lib::builder::dictionary_builder:   Extracted and coalesced 27306355 tuples",
+    "2026-11-11T19:02:45.128160Z  INFO sshash_lib::builder::dictionary_builder: Step 3: Classifying buckets (in-place)...",
+    "2026-11-11T19:02:45.958693Z  INFO sshash_lib::builder::buckets: Bucket Statistics:",
+    "2026-11-11T19:02:45.958705Z  INFO sshash_lib::builder::buckets:   Total buckets: 24127877",
+    "2026-11-11T19:02:45.958707Z  INFO sshash_lib::builder::buckets:   Total k-mers: 177651220",
+    "2026-11-11T19:02:45.958708Z  INFO sshash_lib::builder::buckets:   Total positions: 27306355",
+    "2026-11-11T19:02:45.958709Z  INFO sshash_lib::builder::buckets:   Singleton buckets: 23003971 (95.34%)",
+    "2026-11-11T19:02:45.958711Z  INFO sshash_lib::builder::buckets:   Light buckets (2-64): 1121344 (4.65%)",
+    "2026-11-11T19:02:45.958713Z  INFO sshash_lib::builder::buckets:   Heavy buckets (>64): 2562 (0.01%)",
+    "2026-11-11T19:02:45.958714Z  INFO sshash_lib::builder::buckets:   Max bucket size: 14682",
+    "2026-11-11T19:02:45.958715Z  INFO sshash_lib::builder::buckets:   Positions in light buckets: 3792807 (13.89%)",
+    "2026-11-11T19:02:45.958716Z  INFO sshash_lib::builder::buckets:   Positions in heavy buckets: 509577 (1.87%)",
+    "2026-11-11T19:02:45.958717Z  INFO sshash_lib::builder::dictionary_builder: Step 4: Building minimizers control map...",
+    "2026-11-11T19:02:49.542923Z  INFO sshash_lib::minimizers_control_map: Building PHast MPHF for 24127877 minimizers (partitioned=true)",
+    "2026-11-11T19:02:53.880454Z  INFO sshash_lib::builder::dictionary_builder:   Built MPHF for 24127877 minimizers",
+    "2026-11-11T19:02:53.880476Z  INFO sshash_lib::builder::dictionary_builder: Step 5: Building sparse and skew index...",
+    "2026-11-11T19:02:56.590698Z  INFO sshash_lib::sparse_and_skew_index:   Pass 1 (EF build): 2.71s — 24127877 buckets, 27306355 total super-kmers, max_bucket_size=14682",
+    "2026-11-11T19:02:57.238507Z  INFO sshash_lib::sparse_and_skew_index:   Pass 2 (fill offsets): 0.65s — 2562 heavy buckets collected",
+    "2026-11-11T19:02:57.243926Z  INFO sshash_lib::sparse_and_skew_index:     SkewIndex: max_bucket_size=14682, num_partitions=8",
+    "2026-11-11T19:02:58.374828Z  INFO sshash_lib::sparse_and_skew_index:   Pass 3 (skew index): 1.14s",
+    "2026-11-11T19:02:58.374841Z  INFO sshash_lib::builder::dictionary_builder:   Index built successfully",
+    "2026-11-11T19:02:58.374843Z  INFO sshash_lib::builder::dictionary_builder: Dictionary Build Complete",
+    "2026-11-11T19:02:58.374844Z  INFO sshash_lib::builder::dictionary_builder: Total memory: 170.94 MB",
+    "2026-11-11T19:02:58.374896Z  INFO piscem_rs::index::build:   Dictionary built: 2188093 strings",
+    "2026-11-11T19:02:58.438024Z  INFO piscem_rs::index::build: First pass over salmon_index/cdbg.cf_seq",
+    "2026-11-11T19:02:58.440835Z  INFO piscem_rs::index::build:   39 short references from JSON",
+    "2026-11-11T19:02:58.483579Z  INFO piscem_rs::index::build:   processed 10000 references",
+    "2026-11-11T19:02:58.523196Z  INFO piscem_rs::index::build:   processed 20000 references",
+    "2026-11-11T19:02:58.560201Z  INFO piscem_rs::index::build:   processed 30000 references",
+    "2026-11-11T19:02:58.599457Z  INFO piscem_rs::index::build:   processed 40000 references",
+    "2026-11-11T19:02:58.637558Z  INFO piscem_rs::index::build:   processed 50000 references",
+    "2026-11-11T19:02:58.677508Z  INFO piscem_rs::index::build:   processed 60000 references",
+    "2026-11-11T19:02:58.713174Z  INFO piscem_rs::index::build:   processed 70000 references",
+    "2026-11-11T19:02:58.750846Z  INFO piscem_rs::index::build:   processed 80000 references",
+    "2026-11-11T19:02:58.789624Z  INFO piscem_rs::index::build:   processed 90000 references",
+    "2026-11-11T19:02:58.828439Z  INFO piscem_rs::index::build:   processed 100000 references",
+    "2026-11-11T19:02:58.860079Z  INFO piscem_rs::index::build:   processed 110000 references",
+    "2026-11-11T19:02:58.899562Z  INFO piscem_rs::index::build:   processed 120000 references",
+    "2026-11-11T19:02:58.939441Z  INFO piscem_rs::index::build:   processed 130000 references",
+    "2026-11-11T19:02:58.976185Z  INFO piscem_rs::index::build:   processed 140000 references",
+    "2026-11-11T19:02:59.021066Z  INFO piscem_rs::index::build:   processed 150000 references",
+    "2026-11-11T19:02:59.073681Z  INFO piscem_rs::index::build:   processed 160000 references",
+    "2026-11-11T19:02:59.112482Z  INFO piscem_rs::index::build:   processed 170000 references",
+    "2026-11-11T19:02:59.144386Z  INFO piscem_rs::index::build:   processed 180000 references",
+    "2026-11-11T19:02:59.188724Z  INFO piscem_rs::index::build:   processed 190000 references",
+    "2026-11-11T19:02:59.221718Z  INFO piscem_rs::index::build:   processed 200000 references",
+    "2026-11-11T19:02:59.257093Z  INFO piscem_rs::index::build:   processed 210000 references",
+    "2026-11-11T19:02:59.289818Z  INFO piscem_rs::index::build:   processed 220000 references",
+    "2026-11-11T19:02:59.324424Z  INFO piscem_rs::index::build:   processed 230000 references",
+    "2026-11-11T19:02:59.359720Z  INFO piscem_rs::index::build:   processed 240000 references",
+    "2026-11-11T19:02:59.411952Z  INFO piscem_rs::index::build:   processed 250000 references",
+    "2026-11-11T19:02:59.452323Z  INFO piscem_rs::index::build:   processed 260000 references",
+    "2026-11-11T19:02:59.496790Z  INFO piscem_rs::index::build:   processed 270000 references",
+    "2026-11-11T19:02:59.541617Z  INFO piscem_rs::index::build:   processed 280000 references",
+    "2026-11-11T19:02:59.583844Z  INFO piscem_rs::index::build:   processed 290000 references",
+    "2026-11-11T19:02:59.630135Z  INFO piscem_rs::index::build:   processed 300000 references",
+    "2026-11-11T19:02:59.671458Z  INFO piscem_rs::index::build:   processed 310000 references",
+    "2026-11-11T19:02:59.712071Z  INFO piscem_rs::index::build:   processed 320000 references",
+    "2026-11-11T19:02:59.752478Z  INFO piscem_rs::index::build:   processed 330000 references",
+    "2026-11-11T19:02:59.798516Z  INFO piscem_rs::index::build:   processed 340000 references",
+    "2026-11-11T19:02:59.844353Z  INFO piscem_rs::index::build:   processed 350000 references",
+    "2026-11-11T19:02:59.878639Z  INFO piscem_rs::index::build:   processed 360000 references",
+    "2026-11-11T19:02:59.918594Z  INFO piscem_rs::index::build:   processed 370000 references",
+    "2026-11-11T19:02:59.963660Z  INFO piscem_rs::index::build:   processed 380000 references",
+    "2026-11-11T19:03:00.024230Z  INFO piscem_rs::index::build:   processed 390000 references",
+    "2026-11-11T19:03:00.058867Z  INFO piscem_rs::index::build:   395452 references, max_ref_len=347561",
+    "2026-11-11T19:03:00.058876Z  INFO piscem_rs::index::build: Second pass over salmon_index/cdbg.cf_seq to fill contig entries",
+    "2026-11-11T19:03:00.102788Z  INFO piscem_rs::index::build:   processing reference #0",
+    "2026-11-11T19:03:00.163182Z  INFO piscem_rs::index::build:   processing reference #10000",
+    "2026-11-11T19:03:00.217323Z  INFO piscem_rs::index::build:   processing reference #20000",
+    "2026-11-11T19:03:00.265967Z  INFO piscem_rs::index::build:   processing reference #30000",
+    "2026-11-11T19:03:00.312847Z  INFO piscem_rs::index::build:   processing reference #40000",
+    "2026-11-11T19:03:00.365539Z  INFO piscem_rs::index::build:   processing reference #50000",
+    "2026-11-11T19:03:00.422621Z  INFO piscem_rs::index::build:   processing reference #60000",
+    "2026-11-11T19:03:00.469194Z  INFO piscem_rs::index::build:   processing reference #70000",
+    "2026-11-11T19:03:00.524362Z  INFO piscem_rs::index::build:   processing reference #80000",
+    "2026-11-11T19:03:00.583318Z  INFO piscem_rs::index::build:   processing reference #90000",
+    "2026-11-11T19:03:00.634933Z  INFO piscem_rs::index::build:   processing reference #100000",
+    "2026-11-11T19:03:00.681170Z  INFO piscem_rs::index::build:   processing reference #110000",
+    "2026-11-11T19:03:00.739829Z  INFO piscem_rs::index::build:   processing reference #120000",
+    "2026-11-11T19:03:00.792418Z  INFO piscem_rs::index::build:   processing reference #130000",
+    "2026-11-11T19:03:00.846691Z  INFO piscem_rs::index::build:   processing reference #140000",
+    "2026-11-11T19:03:00.901758Z  INFO piscem_rs::index::build:   processing reference #150000",
+    "2026-11-11T19:03:00.984855Z  INFO piscem_rs::index::build:   processing reference #160000",
+    "2026-11-11T19:03:01.048902Z  INFO piscem_rs::index::build:   processing reference #170000",
+    "2026-11-11T19:03:01.107258Z  INFO piscem_rs::index::build:   processing reference #180000",
+    "2026-11-11T19:03:01.180190Z  INFO piscem_rs::index::build:   processing reference #190000",
+    "2026-11-11T19:03:01.235716Z  INFO piscem_rs::index::build:   processing reference #200000",
+    "2026-11-11T19:03:01.295287Z  INFO piscem_rs::index::build:   processing reference #210000",
+    "2026-11-11T19:03:01.344552Z  INFO piscem_rs::index::build:   processing reference #220000",
+    "2026-11-11T19:03:01.394957Z  INFO piscem_rs::index::build:   processing reference #230000",
+    "2026-11-11T19:03:01.444969Z  INFO piscem_rs::index::build:   processing reference #240000",
+    "2026-11-11T19:03:01.496882Z  INFO piscem_rs::index::build:   processing reference #250000",
+    "2026-11-11T19:03:01.550563Z  INFO piscem_rs::index::build:   processing reference #260000",
+    "2026-11-11T19:03:01.600370Z  INFO piscem_rs::index::build:   processing reference #270000",
+    "2026-11-11T19:03:01.659558Z  INFO piscem_rs::index::build:   processing reference #280000",
+    "2026-11-11T19:03:01.713009Z  INFO piscem_rs::index::build:   processing reference #290000",
+    "2026-11-11T19:03:01.769871Z  INFO piscem_rs::index::build:   processing reference #300000",
+    "2026-11-11T19:03:01.823668Z  INFO piscem_rs::index::build:   processing reference #310000",
+    "2026-11-11T19:03:01.879713Z  INFO piscem_rs::index::build:   processing reference #320000",
+    "2026-11-11T19:03:01.928356Z  INFO piscem_rs::index::build:   processing reference #330000",
+    "2026-11-11T19:03:01.990686Z  INFO piscem_rs::index::build:   processing reference #340000",
+    "2026-11-11T19:03:02.055668Z  INFO piscem_rs::index::build:   processing reference #350000",
+    "2026-11-11T19:03:02.103261Z  INFO piscem_rs::index::build:   processing reference #360000",
+    "2026-11-11T19:03:02.160033Z  INFO piscem_rs::index::build:   processing reference #370000",
+    "2026-11-11T19:03:02.220346Z  INFO piscem_rs::index::build:   processing reference #380000",
+    "2026-11-11T19:03:02.295486Z  INFO piscem_rs::index::build:   processing reference #390000",
+    "2026-11-11T19:03:02.332109Z  INFO piscem_rs::index::build:   ContigTable: 2188093 contigs, 18903748 entries",
+    "2026-11-11T19:03:02.332119Z  INFO piscem_rs::index::build: Building equivalence class table",
+    "2026-11-11T19:03:03.175628Z  INFO piscem_rs::index::build:   EqClassMap: 2188093 tiles, 1658831 ECs, 17001130 label entries",
+    "2026-11-11T19:03:03.175655Z  INFO piscem_rs::index::reference_index: Saving SSHash dictionary to salmon_index/index.ssi",
+    "2026-11-11T19:03:03.218323Z  INFO piscem_rs::index::reference_index: Saving contig table to salmon_index/index.ctab",
+    "2026-11-11T19:03:03.236348Z  INFO piscem_rs::index::reference_index: Saving reference info to salmon_index/index.refinfo",
+    "2026-11-11T19:03:03.244053Z  INFO piscem_rs::index::reference_index: Saving equivalence class table to salmon_index/index.ectab",
+    "2026-11-11T19:03:03.254365Z  INFO piscem_rs::index::reference_index: Index saved to salmon_index/index",
+    "2026-11-11T19:03:03.254376Z  INFO piscem_rs::index::build: Index built and saved to salmon_index/index",
+    "2026-11-11T19:03:03.254378Z  INFO piscem_rs::index::build: auto dict selection: 177651220 canonical k-mers (100000000 threshold), emitting Tiny artifacts: false",
+    "2026-11-11T19:03:03.256096Z  INFO piscem_rs::index::reference_index: Loading SSHash dictionary from salmon_index/index.ssi",
+    "2026-11-11T19:03:03.308651Z  INFO piscem_rs::index::reference_index:   k=31, 2188093 strings",
+    "2026-11-11T19:03:03.308662Z  INFO piscem_rs::index::reference_index: Loading contig table from salmon_index/index.ctab",
+    "2026-11-11T19:03:03.320313Z  INFO piscem_rs::index::reference_index:   2188093 contigs, 18903748 entries, entry_width=39 bits",
+    "2026-11-11T19:03:03.320323Z  INFO piscem_rs::index::reference_index: Loading reference info from salmon_index/index.refinfo",
+    "2026-11-11T19:03:03.334173Z  INFO piscem_rs::index::reference_index:   395452 references, max_ref_len=347561",
+    "2026-11-11T19:03:03.334191Z  INFO piscem_rs::index::reference_index: Loading equivalence class table from salmon_index/index.ectab",
+    "2026-11-11T19:03:03.342305Z  INFO piscem_rs::index::reference_index:   2188093 tiles, 1658831 ECs, 17001130 label entries",
+    "2026-11-11T19:03:03.342319Z  INFO piscem_rs::index::reference_index:   ref_shift=20, pos_mask=0x7ffff",
+    "2026-11-11T19:03:06.453567Z  INFO salmon_index: index built: 395452 references",
+    "indexed 395452 references (k=31, m=19)"
+   ],
+   "seconds": 60.7,
+   "files": [
+    {
+     "path": "salmon_index/duplicate_clusters.tsv",
+     "size": 597508,
+     "text": "RetainedRef\tDuplicateRef\nENST00000619216.1\tENST00000612080.1\nENST00000410691.1\tENST00000614007.1\nENST00000426406.4\tENST00000332831.5\nENST00000706530.1\tENST00000377898.4\nENST00000384703.1\tENST00000384780.1\nENST00000383925.1\tENST00000384782.1\nENST00000719616.1\tENST00000849135.1\nENST00000383925.1\tENST00000384659.1\nENST00000383925.1\tENST00000384278.1\nENST00000373204.6\tENST00000674426.1\nENST00000371933.8\tENST00000672422.2\nENST00000371222.4\tENST00000710273.1\nENST00000370791.9\tENST00000710932.1\nENST00000468959.1\tENST00000479889.2\nENST00000370083.9\tENST00000330330.10\nENST00000461518.1\tENST00000464691.1\nENST00000422549.1\tENST00000425410.1\nENST00000370083.9\tENST00000622339.5\nENST00000692795.1\tENST00000691731.1\nENST00000383925.1\tENST00000384010.1\nENST00000610293.1\tENST00000516296.1\nENST00000517021.2\tENST00000621941.1\nENST00000581164.2\tENST00000581138.4\nENST00000738310.1\tENST00000814311.1\nENST00000517021.2\tENST00000410922.1\nENST00000826219.1\tENST00000842764.1\nENST00000826338.1\tENST00000783914.1\nENST00000622301.1\tENST00000654923.1\nENST00000722348.1\tENST00000747737.1\n",
+     "note": "only the first 30 lines of this file are loaded in the game; the real file has 16,593 lines"
+    },
+    {
+     "path": "salmon_index/index.ctab",
+     "size": 93584672
+    },
+    {
+     "path": "salmon_index/index.ectab",
+     "size": 51497016
+    },
+    {
+     "path": "salmon_index/index.refinfo",
+     "size": 11473212
+    },
+    {
+     "path": "salmon_index/index.ssi",
+     "size": 166358898
+    },
+    {
+     "path": "salmon_index/index.ssi.mphf",
+     "size": 6856372
+    },
+    {
+     "path": "salmon_index/info.json",
+     "size": 889,
+     "text": "{\n  \"k\": 31,\n  \"m\": 19,\n  \"canonical\": true,\n  \"has_ec_table\": true,\n  \"num_refs\": 395452,\n  \"first_decoy_index\": null,\n  \"num_decoys\": 0,\n  \"index_version\": 2,\n  \"sshash_format_version\": 5,\n  \"keep_duplicates\": false,\n  \"salmon_version\": \"2.7.0\",\n  \"seq_hash\": \"6fc626c828b7a342ab0c6ff753055761989bf0e2306370e8766fedf45ad3adb3\",\n  \"name_hash\": \"406cb5875fb340a702c6a7ab652b53b86924a599e72d6d859236f2cf85ce9a98\",\n  \"seq_hash512\": \"085e47db8974b7eb6602f0ac83f1b5a18326c6da76f5dbd2861bd5f2bb0e86d3928c3cd71352d4664d5236f959815f35823ec2fb39e0c02776cffb8191cddd3b\",\n  \"name_hash512\": \"fa8d1b2db8681e3f5cafb1bc590b962225e5d85b416d178cbb968bbf03b047f0c5c0454e06f1000b7be07385d28c5c9d8b0944f363c2bccfdbae6fd9fbaf436c\",\n  \"decoy_seq_hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"decoy_name_hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n}"
+    },
+    {
+     "path": "salmon_index/refseq.bin",
+     "size": 577876087
+    },
+    {
+     "path": "salmon_index/refseq_offsets.json",
+     "size": 3881505,
+     "text": "[0,1379,2796,4334,5853,7615,8951,10211,11764,13400,14675,15921,17221,18471,19779,21173,22572,24014,25443,26830,28513,29980,31330,32750,34331,35747,36979,38161,38571,39203,39813,41726,43201,44989,46507,48131,49909,51672,53311,55188,56170,57921,59529,61514,62887,64663,66933,68600,69146,71022,72454,73854,75608,76818,78400,80332,81984,83615,85005,86481,88290,89881,91425,93215,95185,96756,98342,99820,1 …\n",
+     "note": "only the first 1 lines of this file are loaded in the game; the real file has 0 lines"
+    }
+   ]
+  },
+  "salmon.strand": {
+   "command": "salmon quant --index salmon_index --libType A --mates1 trimmed/N61311_untrt_1_val_1.fq.gz --mates2 trimmed/N61311_untrt_2_val_2.fq.gz --skipQuant --output strandcheck",
+   "output": [
+    "2026-11-11T19:03:06.847202Z  INFO piscem_rs::index::reference_index: Loading SSHash dictionary from salmon_index/index.ssi",
+    "2026-11-11T19:03:06.906471Z  INFO piscem_rs::index::reference_index:   k=31, 2188093 strings",
+    "2026-11-11T19:03:06.906483Z  INFO piscem_rs::index::reference_index: Loading contig table from salmon_index/index.ctab",
+    "2026-11-11T19:03:06.920572Z  INFO piscem_rs::index::reference_index:   2188093 contigs, 18903748 entries, entry_width=39 bits",
+    "2026-11-11T19:03:06.920581Z  INFO piscem_rs::index::reference_index: Loading reference info from salmon_index/index.refinfo",
+    "2026-11-11T19:03:06.931282Z  INFO piscem_rs::index::reference_index:   395452 references, max_ref_len=347561",
+    "2026-11-11T19:03:06.931307Z  INFO piscem_rs::index::reference_index: Loading equivalence class table from salmon_index/index.ectab",
+    "2026-11-11T19:03:06.940105Z  INFO piscem_rs::index::reference_index:   2188093 tiles, 1658831 ECs, 17001130 label entries",
+    "2026-11-11T19:03:06.940120Z  INFO piscem_rs::index::reference_index:   ref_shift=20, pos_mask=0x7ffff",
+    "2026-11-11T19:03:07.035722Z  INFO salmon::timing: phase complete phase=\"index_load\" elapsed_s=0.188569751",
+    "2026-11-11T19:03:07.054310Z  INFO piscem_rs::io::calibrate: using the serial decoder: 8 threads for 2 gzip input(s) is below the 50 threads per input needed before parallel decoding adds concurrency the serial path does not already have",
+    "2026-11-11T19:03:07.054845Z  INFO salmon_quant::decode: thread execution plan requested_budget=8 effective_budget=8 mapping_threads=8 decode_slots=0 parallel_decode=false reason=PolicyDeclined",
+    "2026-11-11T19:03:07.054856Z  INFO salmon_quant: mapping reads (selective-alignment mode, 8 threads)",
+    "2026-11-11T19:03:07.887409Z  INFO salmon_quant: mapped 189385 / 198182 fragments (95.56%)",
+    "2026-11-11T19:03:07.887429Z  INFO salmon::timing: phase complete phase=\"mapping\" elapsed_s=0.851711197",
+    "2026-11-11T19:03:07.888354Z  INFO salmon::timing: phase complete phase=\"eff_length_collapse\" elapsed_s=0.000923347",
+    "2026-11-11T19:03:07.908387Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=0.020027471",
+    "2026-11-11T19:03:07.908732Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.000349769",
+    "2026-11-11T19:03:07.924958Z  INFO salmon_quant: writing results to strandcheck",
+    "2026-11-11T19:03:07.944444Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.035710791",
+    "2026-11-11T19:03:07.947187Z  INFO salmon: deterministic: mapped 189385 / 198182 fragments (95.56%); quantifying from intermediate RAD",
+    "2026-11-11T19:03:07.947203Z  INFO salmon: --skipQuant: mapping only; the RAD at strandcheck/intermediate_mappings.rad is the output"
+   ],
+   "seconds": 1.4,
+   "files": [
+    {
+     "path": "strandcheck/aux_info/ambig_info.tsv",
+     "size": 1581831,
+     "text": "UniqueCount\tAmbigCount\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n",
+     "note": "only the first 30 lines of this file are loaded in the game; the real file has 395,453 lines"
+    },
+    {
+     "path": "strandcheck/aux_info/expected_bias.gz",
+     "size": 25,
+     "gz": true
+    },
+    {
+     "path": "strandcheck/aux_info/fld.gz",
+     "size": 400,
+     "gz": true
+    },
+    {
+     "path": "strandcheck/aux_info/meta_info.json",
+     "size": 2095,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"samp_type\": \"none\",\n  \"opt_type\": \"vb\",\n  \"quant_errors\": [],\n  \"num_libraries\": 1,\n  \"library_types\": [\n    \"IU\"\n  ],\n  \"frag_dist_length\": 1001,\n  \"frag_length_mean\": 158.53295555364335,\n  \"frag_length_sd\": 66.16898283033755,\n  \"frag_length_source\": \"reads\",\n  \"seq_bias_correct\": false,\n  \"gc_bias_correct\": false,\n  \"pos_bias_correct\": false,\n  \"num_bias_bins\": 0,\n  \"mapping_type\": \"mapping\",\n  \"keep_duplicates\": false,\n  \"index_seq_hash\": \"6fc626c828b7a342ab0c6ff753055761989bf0e2306370e8766fedf45ad3adb3\",\n  \"index_name_hash\": \"406cb5875fb340a702c6a7ab652b53b86924a599e72d6d859236f2cf85ce9a98\",\n  \"index_seq_hash512\": \"085e47db8974b7eb6602f0ac83f1b5a18326c6da76f5dbd2861bd5f2bb0e86d3928c3cd71352d4664d5236f959815f35823ec2fb39e0c02776cffb8191cddd3b\",\n  \"index_name_hash512\": \"fa8d1b2db8681e3f5cafb1bc590b962225e5d85b416d178cbb968bbf03b047f0c5c0454e06f1000b7be07385d28c5c9d8b0944f363c2bccfdbae6fd9fbaf436c\",\n  \"index_decoy_seq_hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"index_decoy_name_hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"num_valid_targets\": 395452,\n  \"num_decoy_targets\": 0,\n  \"num_eq_classes\": 0,\n  \"serialized_eq_classes\": false,\n  \"eq_class_properties\": [\n    \"range_factorized\",\n    \"gzipped\"\n  ],\n  \"length_classes\": [\n    542,\n    736,\n    1093,\n    2021,\n    205012\n  ],\n  \"num_processed\": 198182,\n  \"num_mapped\": 189385,\n  \"num_dovetail_fragments\": 889,\n  \"num_fragments_filtered_vm\": 814,\n  \"num_alignments_below_threshold_for_mapped_fragments_vm\": 232450,\n  \"percent_mapped\": 95.56115086132948,\n  \"num_decoy_fragments\": 0,\n  \"inference_truncated_mass\": 0.0,\n  \"num_bootstraps\": 0,\n  \"num_orphan\": 7648,\n  \"meta_info_complete\": true,\n  \"range_factorization_bins\": 4,\n  \"num_em_iterations\": 0,\n  \"em_converged\": true,\n  \"detected_library_type\": \"IU\",\n  \"inference_path\": \"none\",\n  \"total_time_seconds\": 1.077719807,\n  \"peak_rss_kb\": 1310836,\n  \"diagnostics\": [],\n  \"call\": \"quant\",\n  \"start_time\": \"Wed Nov 11 19:03:06 2026\",\n  \"end_time\": \"Wed Nov 11 19:03:07 2026\"\n}"
+    },
+    {
+     "path": "strandcheck/aux_info/observed_bias.gz",
+     "size": 24,
+     "gz": true
+    },
+    {
+     "path": "strandcheck/aux_info/observed_bias_3p.gz",
+     "size": 24,
+     "gz": true
+    },
+    {
+     "path": "strandcheck/cmd_info.json",
+     "size": 280,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"index\": \"salmon_index\",\n  \"libType\": \"A\",\n  \"output\": \"strandcheck\",\n  \"mates1\": [\n    \"trimmed/N61311_untrt_1_val_1.fq.gz\"\n  ],\n  \"mates2\": [\n    \"trimmed/N61311_untrt_2_val_2.fq.gz\"\n  ],\n  \"unmatedReads\": [],\n  \"threads\": 0,\n  \"sketch\": false\n}"
+    },
+    {
+     "path": "strandcheck/intermediate_mappings.rad",
+     "size": 23289237
+    },
+    {
+     "path": "strandcheck/libParams/flenDist.txt",
+     "size": 16071,
+     "text": "8.866923707195036e-29\t1.3216616097251234e-28\t1.9668570622148954e-28\t2.922338667167796e-28\t4.335044004150508e-28\t6.420394245081184e-28\t9.493691259174479e-28\t1.4015665762463632e-27\t2.065844275143226e-27\t3.040091468484865e-27\t4.466639898985322e-27\t6.552099020714384e-27\t9.595888305744613e-27\t1.4031210401576224e-26\t2.0483789804791376e-26\t2.985593696191554e-26\t4.344665250260148e-26\t6.312293101309003e-26 …\n\n",
+     "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+    },
+    {
+     "path": "strandcheck/lib_format_counts.json",
+     "size": 593,
+     "text": "{\n  \"read_files\": [\n    \"trimmed/N61311_untrt_1_val_1.fq.gz\",\n    \"trimmed/N61311_untrt_2_val_2.fq.gz\"\n  ],\n  \"expected_format\": \"IU\",\n  \"compatible_fragment_ratio\": 1.0,\n  \"num_compatible_fragments\": 189385,\n  \"num_incompatible_fragments\": 0,\n  \"num_assigned_fragments\": 189385,\n  \"num_frags_with_concordant_consistent_mappings\": 187820,\n  \"num_frags_with_inconsistent_or_orphan_mappings\": 8973,\n  \"strand_mapping_bias\": 0.4993770631455649,\n  \"IU\": 0,\n  \"ISF\": 93793,\n  \"ISR\": 94027,\n  \"OU\": 0,\n  \"OSF\": 0,\n  \"OSR\": 0,\n  \"MU\": 0,\n  \"MSF\": 0,\n  \"MSR\": 0,\n  \"U\": 0,\n  \"SF\": 4004,\n  \"SR\": 4969\n}"
+    },
+    {
+     "path": "strandcheck/logs/salmon_quant.log",
+     "size": 281,
+     "text": "salmon (rust port) v2.7.0\nstart: Wed Nov 11 19:03:06 2026\nend:   Wed Nov 11 19:03:07 2026\nlibrary type: IU\nmapping type: mapping\nobserved fragments: 198182\nmapped fragments:   189385\nmapping rate: 95.5612%\nnumber of equivalence classes: 0\nfragment length mean (sd): 158.53 (66.17)\n"
+    }
+   ]
+  },
+  "salmon.quant": {
+   "command": "salmon quant --targets genome/gencode.v48.transcripts.fa --alignments aligned/N61311_untrt.Aligned.toTranscriptome.out.bam --libType IU --threads 8 --output quant/N61311_untrt",
+   "output": [
+    "2026-11-11T19:03:09.808691Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (2128396 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+    "2026-11-11T19:03:09.840076Z  INFO salmon: deterministic: wrote 175950 / 175950 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+    "2026-11-11T19:03:09.854924Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 385669 references",
+    "2026-11-11T19:03:09.855029Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+    "2026-11-11T19:03:09.889042Z  INFO salmon_align::rad: mapped 175950 / 175950 fragments from RAD",
+    "2026-11-11T19:03:09.913225Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=0.073117047",
+    "2026-11-11T19:03:11.522209Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=1.608986598",
+    "2026-11-11T19:03:11.529224Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.007015782",
+    "2026-11-11T19:03:11.529258Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (2128396 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+    "2026-11-11T19:03:11.697421Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.168195066",
+    "2026-11-11T19:03:11.701064Z  INFO salmon: 175950 fragments from intermediate RAD, 175950 quantified (100.00%); 51113 equivalence classes"
+   ],
+   "seconds": 3.7,
+   "files": [
+    {
+     "path": "quant/N61311_untrt/aux_info/ambig_info.tsv",
+     "size": 1564099,
+     "text": "UniqueCount\tAmbigCount\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t0\n0\t1\n",
+     "note": "only the first 30 lines of this file are loaded in the game; the real file has 385,670 lines"
+    },
+    {
+     "path": "quant/N61311_untrt/aux_info/expected_bias.gz",
+     "size": 25,
+     "gz": true
+    },
+    {
+     "path": "quant/N61311_untrt/aux_info/fld.gz",
+     "size": 410,
+     "gz": true
+    },
+    {
+     "path": "quant/N61311_untrt/aux_info/meta_info.json",
+     "size": 2201,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"samp_type\": \"none\",\n  \"opt_type\": \"vb\",\n  \"quant_errors\": [],\n  \"num_libraries\": 1,\n  \"library_types\": [\n    \"IU\"\n  ],\n  \"frag_dist_length\": 1001,\n  \"frag_length_mean\": 161.61440864574615,\n  \"frag_length_sd\": 74.02580048713928,\n  \"frag_length_source\": \"alignments\",\n  \"seq_bias_correct\": false,\n  \"gc_bias_correct\": false,\n  \"pos_bias_correct\": false,\n  \"num_bias_bins\": 0,\n  \"mapping_type\": \"alignment\",\n  \"index_seq_hash\": \"\",\n  \"index_name_hash\": \"\",\n  \"index_seq_hash512\": \"\",\n  \"index_name_hash512\": \"\",\n  \"index_decoy_seq_hash\": \"\",\n  \"index_decoy_name_hash\": \"\",\n  \"num_valid_targets\": 385669,\n  \"num_decoy_targets\": 0,\n  \"num_eq_classes\": 51113,\n  \"serialized_eq_classes\": false,\n  \"eq_class_properties\": [\n    \"range_factorized\",\n    \"gzipped\"\n  ],\n  \"length_classes\": [\n    541,\n    733,\n    1088,\n    2018,\n    109224\n  ],\n  \"num_processed\": 175950,\n  \"num_mapped\": 175950,\n  \"num_dovetail_fragments\": 0,\n  \"num_fragments_filtered_vm\": 0,\n  \"num_alignments_below_threshold_for_mapped_fragments_vm\": 0,\n  \"percent_mapped\": 100.0,\n  \"num_decoy_fragments\": 0,\n  \"inference_truncated_mass\": 0.0,\n  \"num_bootstraps\": 0,\n  \"num_orphan\": 0,\n  \"range_factorization_bins\": 4,\n  \"meta_info_complete\": false,\n  \"incomplete_meta_info_fields\": [\n    {\n      \"field\": \"alignment_provenance\",\n      \"source\": \"bam\",\n      \"reason\": \"the source BAM's header carries no @PG records, so how its alignments were produced is not recorded anywhere in the file\"\n    }\n  ],\n  \"num_em_iterations\": 513,\n  \"em_converged\": true,\n  \"detected_library_type\": \"IU\",\n  \"inference_path\": \"deterministic\",\n  \"total_time_seconds\": 3.25219938,\n  \"peak_rss_kb\": 2304724,\n  \"diagnostics\": [\n    {\n      \"code\": \"bam_score_tags_unusable\",\n      \"severity\": \"warning\",\n      \"message\": \"no alignment in this BAM carries an AS tag (2128396 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead\"\n    }\n  ],\n  \"call\": \"quant\",\n  \"start_time\": \"Wed Nov 11 19:03:08 2026\",\n  \"end_time\": \"Wed Nov 11 19:03:11 2026\"\n}"
+    },
+    {
+     "path": "quant/N61311_untrt/aux_info/observed_bias.gz",
+     "size": 24,
+     "gz": true
+    },
+    {
+     "path": "quant/N61311_untrt/aux_info/observed_bias_3p.gz",
+     "size": 24,
+     "gz": true
+    },
+    {
+     "path": "quant/N61311_untrt/cmd_info.json",
+     "size": 230,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"aligned/N61311_untrt.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v48.transcripts.fa\",\n  \"libType\": \"IU\",\n  \"output\": \"quant/N61311_untrt\",\n  \"auxDir\": \"aux_info\"\n}"
+    },
+    {
+     "path": "quant/N61311_untrt/libParams/flenDist.txt",
+     "size": 18149,
+     "text": "8.663060019799574e-29\t1.2912746549993318e-28\t1.9216361099970248e-28\t2.85514977999792e-28\t4.235374932340429e-28\t6.272779887660743e-28\t9.27541725896878e-28\t1.3693424881861824e-27\t2.0183474605294518e-27\t2.9701952702936772e-27\t4.363945242964384e-27\t6.401456575752515e-27\t9.375264644321259e-27\t1.3708612126735628e-26\t2.0012837188153202e-26\t2.9169504823703034e-26\t4.2447749717752384e-26\t6.167164149031134e- …\n\n",
+     "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+    },
+    {
+     "path": "quant/N61311_untrt/lib_format_counts.json",
+     "size": 499,
+     "text": "{\n  \"read_files\": [],\n  \"expected_format\": \"IU\",\n  \"compatible_fragment_ratio\": 1.0,\n  \"num_compatible_fragments\": 175950,\n  \"num_incompatible_fragments\": 0,\n  \"num_assigned_fragments\": 175950,\n  \"num_frags_with_concordant_consistent_mappings\": 181296,\n  \"num_frags_with_inconsistent_or_orphan_mappings\": 0,\n  \"strand_mapping_bias\": 0.49945944753331567,\n  \"IU\": 0,\n  \"ISF\": 90550,\n  \"ISR\": 90746,\n  \"OU\": 0,\n  \"OSF\": 0,\n  \"OSR\": 0,\n  \"MU\": 0,\n  \"MSF\": 0,\n  \"MSR\": 0,\n  \"U\": 0,\n  \"SF\": 0,\n  \"SR\": 0\n}"
+    },
+    {
+     "path": "quant/N61311_untrt/logs/salmon_quant.log",
+     "size": 318,
+     "text": "salmon (rust port, alignment mode) v2.7.0\nstart: Wed Nov 11 19:03:08 2026\nend:   Wed Nov 11 19:03:11 2026\nlibrary type: IU\nmapping type: alignment\naligned fragments: 175950\nstrand-compatible (quantified): 175950\ncompatible rate: 100.0000%\nnumber of equivalence classes: 51113\nfragment length mean (sd): 161.61 (74.03)\n"
+    },
+    {
+     "path": "quant/N61311_untrt/quant.sf",
+     "size": 17675933,
+     "text": "Name\tLength\tEffectiveLength\tTPM\tNumReads\nENST00000832824.1\t1379\t1217.386\t0.000000\t0.000\nENST00000832825.1\t1417\t1255.386\t0.000000\t0.000\nENST00000832826.1\t1538\t1376.386\t0.000000\t0.000\nENST00000832827.1\t1519\t1357.386\t0.000000\t0.000\nENST00000832828.1\t1762\t1600.386\t0.000000\t0.000\nENST00000832829.1\t1336\t1174.386\t0.000000\t0.000\nENST00000832830.1\t1260\t1098.386\t0.000000\t0.000\nENST00000832837.1\t1553\t1391.386\t0.000000\t0.000\nENST00000832836.1\t1636\t1474.386\t0.000000\t0.000\nENST00000832832.1\t1275\t1113.386\t0.000000\t0.000\nENST00000832833.1\t1246\t1084.386\t0.000000\t0.000\nENST00000832831.1\t1300\t1138.386\t0.000000\t0.000\nENST00000832834.1\t1250\t1088.386\t0.000000\t0.000\nENST00000832835.1\t1308\t1146.386\t0.000000\t0.000\nENST00000832839.1\t1394\t1232.386\t0.000000\t0.000\nENST00000832841.1\t1399\t1237.386\t0.000000\t0.000\nENST00000832840.1\t1442\t1280.386\t0.000000\t0.000\nENST00000832838.1\t1429\t1267.386\t0.000000\t0.000\nENST00000832842.1\t1387\t1225.386\t0.000000\t0.000\nENST00000456328.3\t1683\t1521.386\t0.000000\t0.000\nENST00000832845.1\t1467\t1305.386\t0.000000\t0.000\nENST00000832843.1\t1350\t1188.386\t0.000000\t0.000\nENST00000832844.1\t1420\t1258.386\t0.000000\t0.000\nENST00000832847.1\t1581\t1419.386\t0.000000\t0.000\n",
+     "note": "only the first 25 lines of this file are loaded in the game; the real file has 385,670 lines"
+    }
+   ]
+  }
+ },
+ "errors": {
+  "fastqc.nodir": [
+   "Specified output directory '{x}' does not exist"
+  ],
+  "fastqc.nofile": [
+   "Skipping '{x}' which didn't exist, or couldn't be read"
+  ],
+  "fastqc.unknown": [
+   "Unknown option: {xl}"
+  ],
+  "trimgalore.nofile": [
+   "Error: Input file not found: {x}"
+  ],
+  "trim_galore.unknown": [
+   "error: unexpected argument '{x}' found",
+   "  tip: to pass '{x}' as a value, use '-- {x}'",
+   "Usage: trim_galore [OPTIONS] <INPUT>...",
+   "For more information, try '--help'."
+  ],
+  "STAR.unknown": [
+   "EXITING: FATAL INPUT ERROR: unrecognized parameter name \"{x}\" in input \"Command-Line-Initial\"",
+   "SOLUTION: use correct parameter name (check the manual)",
+   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+  ],
+  "star.nofasta": [
+   "\t/opt/conda/bin/STAR-avx2 --runMode genomeGenerate --genomeDir out --genomeFastaFiles {x} --runThreadN 2",
+   "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
+   "Nov 11 20:38:11 ..... started STAR run",
+   "Nov 11 20:38:11 ... starting to generate Genome files",
+   "EXITING because of INPUT ERROR: could not open genomeFastaFile: {x}",
+   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+  ],
+  "star.nogtf": [
+   "\t/opt/conda/bin/STAR-avx2 --runMode genomeGenerate --genomeDir idx_tmp --genomeFastaFiles toy.fa --sjdbGTFfile {x} --genomeSAindexNbases 6 --runThreadN 2",
+   "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
+   "Nov 11 20:38:11 ..... started STAR run",
+   "Nov 11 20:38:11 ... starting to generate Genome files",
+   "Nov 11 20:38:11 ..... processing annotations GTF",
+   "FATAL error, could not open file pGe.sjdbGTFfile={x}",
+   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+  ],
+  "star.noreads": [
+   "!!!!! WARNING:  Could not ls {x}",
+   "EXITING: because of fatal INPUT file error: could not open read file: {x}",
+   "SOLUTION: check that this file exists and has read permision.",
+   "Nov 11 20:38:11 ...... FATAL ERROR, exiting"
+  ],
+  "star.noindex": [
+   "\t/opt/conda/bin/STAR-avx2 --genomeDir {x} --readFilesIn ../trimmed/N61311_untrt_1_val_1.fq.gz ../trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 2",
+   "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
+   "Nov 11 20:38:12 ..... started STAR run",
+   "Nov 11 20:38:12 ..... loading genome",
+   "EXITING because of FATAL ERROR: could not open genome file {x}//genomeParameters.txt",
+   "SOLUTION: check that the path to genome files, specified in --genomeDir is correct and the files are present, and have user read permsissions",
+   "Nov 11 20:38:12 ...... FATAL ERROR, exiting"
+  ],
+  "salmon.unknown": [
+   "error: unexpected argument '{x}' found",
+   "Usage: salmon quant [OPTIONS] --output <OUTPUT>",
+   "For more information, try '--help'.",
+   "note: salmon 2.0 is the Rust rewrite and changed or removed some command-line options.",
+   "      See the migration guide (MIGRATION.md) for the C++ → 2.0 flag mapping, and note that",
+   "      indices must be rebuilt for 2.0 (the index format changed)."
+  ],
+  "salmon.nofile": [
+   "Error: index build failed",
+   "Caused by:",
+   "    0: preprocessing reference FASTA (non-ACGT replacement, dedup)",
+   "    1: opening {x}",
+   "    2: I/O error: No such file or directory (os error 2)"
+  ],
+  "salmon.noindex": [
+   "Error: deterministic mapping pass failed",
+   "Caused by:",
+   "    0: loading index {x}",
+   "    1: reading {x}/info.json",
+   "    2: No such file or directory (os error 2)"
+  ]
+ },
+ "fastqc": {
+  "N61311_untrt_1": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "WARN",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "N61311_untrt_1.fastq.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "200000",
+    "Total Bases": "12.6 Mbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "63",
+    "%GC": "50"
+   }
+  },
+  "N61311_untrt_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "N61311_untrt_2.fastq.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "200000",
+    "Total Bases": "12.6 Mbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "63",
+    "%GC": "50"
+   }
+  }
+ }
+}

@@ -1,0 +1,348 @@
+# Act I — Bench Deck. Hands-on bench steps (type: bench) drive the Microscope scenes. Facts: docs/science/facts-ledger.md
+- id: docking_vega
+  title: Welcome aboard
+  lo: [LO1, LO5]
+  facts: [F-LIB-005, F-DE-007, F-BIO-001, F-BIO-002, F-DE-009, F-RNA-003]
+  steps:
+    - type: info
+      speaker: vega
+      title: Welcome aboard Helix Station
+      body: >-
+        A hospital sent us airway smooth-muscle cells from four donors. Each
+        donor's cells were grown in two dishes: one left untreated, one given
+        dexamethasone, a glucocorticoid used to treat asthma. Look at them
+        through the Magic Microscope.
+    - type: microscope
+      scene: samples
+    - type: info
+      speaker: vega
+      title: The question
+      body: >-
+        Dexamethasone does not change the genes. It changes how much RNA each
+        gene makes. Which genes go up, which go down, and by how much? Nobody
+        can see that by eye, for thousands of genes at once. Answering it is
+        our whole expedition.
+    - type: info
+      speaker: vega
+      title: How to move
+      body: >-
+        Move with WASD or the arrow keys. Press E (or Space) next to people
+        and machines. Press N to open your Lab Notebook with the Reality Cards
+        you collect. A gold marker shows your next station; the blast doors
+        to the other decks open when you finish a stage.
+    - type: card
+      card: airway-study
+
+- id: briefing_allocation
+  title: The experimental design
+  completes: alloc
+  lo: [LO5]
+  facts: [F-BATCH-001, F-BATCH-002]
+  steps:
+    - type: info
+      speaker: vega
+      title: Eight tubes, two pairs of hands
+      body: >-
+        Here are the eight sample tubes: four donors, each untreated (teal)
+        and treated with dexamethasone (orange). You work as a team of two.
+        Each of you prepares four tubes with your own kit box: Kit A for one,
+        Kit B for the other.
+    - type: info
+      speaker: vega
+      title: Take some of each
+      body: >-
+        One rule: each of you takes untreated and dexamethasone tubes. No two
+        people pipette exactly alike. If one of you prepared all the treated
+        tubes, we could not separate the drug's effect from the person's. Keep
+        that in mind: we will see it again when we analyse the data.
+    - type: mcq
+      speaker: vega
+      prompt: Besides the kit box, what else differs between your tubes and your partner's?
+      facts: [F-BATCH-001]
+      options:
+        - text: The people, the day and the reagent lots.
+          correct: true
+          feedback: >-
+            Exactly. Anything that differs between how two people work becomes
+            a technical "batch" difference between their samples.
+        - text: Nothing that matters — every kit makes the same library.
+          misconception: batch-ignored
+          feedback: >-
+            Small differences in handling, reagents and timing add up. Real
+            studies have found technical factors dominating their data.
+        - text: Only how many reads each person's samples will get.
+          feedback: >-
+            Read numbers can differ, but so can everything about how the
+            libraries were made — people, day, reagents.
+    - type: allocation
+    - type: decision
+      speaker: vega
+      key: alloc_reason
+      prompt: Before we move on — why did you split the tubes this way?
+      options:
+        - value: donor_pairs
+          text: Keep each donor's untreated and treated tubes with the same person.
+          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+        - value: one_condition_per_kit
+          text: Split each donor's two tubes between us.
+          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+        - value: mixed
+          text: No special plan — each of us simply took some of each.
+          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+
+- id: library_liga
+  title: Building the library
+  completes: ligation
+  requires: alloc
+  lo: [LO1, LO2, LO3]
+  facts: [F-RNA-001, F-RNA-002, F-RNA-003, F-LIB-001, F-LIB-002, F-LIB-003, F-LIB-004, F-LIB-005, F-LIB-006, F-LIB-007, F-LIB-014, F-LIB-015, F-LIB-017, F-LIB-019]
+  steps:
+    - type: info
+      speaker: liga
+      title: Copies, not conversions
+      body: >-
+        Illumina sequencers read DNA, not RNA, and only a few hundred bases
+        per fragment. So we copy short pieces of the mRNA into DNA (cDNA) and add
+        adapters to both ends. The whole collection is called a library.
+    - type: decision
+      speaker: liga
+      key: rin_choice
+      prompt: >-
+        Tube 6 has an RNA integrity number (RIN; 10 = intact, 1 = degraded)
+        of 6.1. The other tubes are above 9. What do you do?
+      options:
+        - value: proceed
+          text: Proceed anyway — we are short of time.
+          feedback: >-
+            Recorded. Illumina recommends RIN 8 or higher for this kit. With
+            degraded RNA, poly-A capture over-represents the 3' ends of
+            transcripts — look for tube 6 in the MultiQC table later.
+        - value: reextract
+          text: Re-extract the RNA from the backup cells.
+          feedback: >-
+            Good decision. Illumina recommends RIN 8 or higher. Re-extraction
+            costs time, but the library will represent whole transcripts.
+    - type: info
+      speaker: liga
+      title: Catching the messenger RNA
+      body: >-
+        Most RNA in a cell is ribosomal RNA; without this step most reads
+        would come from it. Oligo-dT beads grab the poly(A) tails of messenger
+        RNAs, and the tail-less ribosomal RNA is washed away. Sit at the bench:
+        everything you need is in the kit. You do the work; the microscope
+        shows what happens inside the tube.
+    - type: bench
+      scene: polya
+      title: Catch the messenger RNA
+      items: [lysis_buffer, oligo_dt_beads, magnet, pipette, heat_block, ligase, adapters]
+      actions:
+        - say: Get the sample's RNA out of the cells (in the lab this happens before the RIN is measured).
+          use: lysis_buffer
+          done: All the RNA of the sample's cells is together in the tube. It is the RNA whose RIN you just read, and most of it is ribosomal RNA.
+        - say: Catch the RNAs that end in a poly(A) tail.
+          use: oligo_dt_beads
+          done: The T-strands on the beads pair with the poly(A) tails. The messenger RNAs are now held on the beads.
+        - say: Pull the beads to the side of the tube, with the mRNA on them.
+          use: magnet
+          done: The beads sit against the magnet. Everything without a tail is still floating in the liquid.
+          advance: false
+        - say: Take away the liquid, and with it the RNA that has no tail.
+          use: pipette
+          done: Most of the ribosomal RNA has gone with the liquid. The beads and their mRNA stay behind.
+        - say: Release the mRNA from the beads.
+          use: heat_block
+          done: Warming melted the A–T pairs. The mRNA is free again, ready to be cut.
+    - type: info
+      speaker: liga
+      title: Fragment and copy
+      body: >-
+        Heat and metal ions break the mRNA into short pieces. Random
+        primers and the enzyme reverse transcriptase copy each piece into
+        cDNA, and a second strand completes it.
+    - type: bench
+      scene: cdna
+      title: Cut the mRNA and copy it into DNA
+      items: [frag_mix, hexamers, rt_enzyme, second_strand, end_repair, oligo_dt_beads, ligase]
+      actions:
+        - say: Cut each mRNA into short pieces.
+          use: frag_mix
+          done: Heat and metal ions cut the mRNA. Short pieces are what the sequencer can read.
+        - say: Give the copying enzyme many places to start on the RNA.
+          use: hexamers
+          done: The six-base primers pair with the RNA pieces all along their length.
+        - say: Copy each RNA piece into DNA.
+          use: rt_enzyme
+          done: Reverse transcriptase built the first cDNA strand, complementary to the RNA.
+        - say: Replace the RNA with a second DNA strand.
+          use: second_strand
+          done: RNase H nicked the RNA and DNA polymerase I built the second strand. The cDNA is double-stranded.
+        - say: Prepare the ends for the adapters.
+          use: end_repair
+          done: The ends are blunt and each carries a single A, waiting for an adapter's T.
+    - type: info
+      speaker: liga
+      title: Which strand?
+      body: >-
+        Stranded kits build that second strand with dUTP, a marked DNA
+        building block, so the library remembers which strand the RNA came
+        from. The kit used for the airway samples (TruSeq RNA v2) did not:
+        the libraries are unstranded.
+    - type: info
+      speaker: liga
+      title: A meets T
+      body: >-
+        The fragment ends are repaired and given a single A overhang. Our
+        adapters carry a matching T overhang, so fragments join adapters
+        rather than each other.
+    - type: bench
+      scene: ligation
+      title: Attach the adapters
+      items: [adapters, ligase, hexamers, end_repair, magnet, pcr_primers]
+      actions:
+        - say: Add the Y-shaped pieces that carry this sample's index.
+          use: adapters
+          done: Each adapter has a single T overhang, facing the A on the fragment ends.
+        - say: Join adapter and fragment permanently.
+          use: ligase
+          done: Ligase sealed both ends. Step through the rest of the view to see what each adapter part is for.
+    - type: mcq
+      speaker: liga
+      prompt: What do the adapters carry?
+      facts: [F-LIB-007]
+      options:
+        - text: Flow-cell binding sites, primer sites and the sample's index.
+          correct: true
+          feedback: >-
+            Yes. The index is how reads from different tubes can be pooled
+            and sorted back out after sequencing.
+        - text: A piece of the gene, so that reads can be aligned later.
+          misconception: adapters-are-gene
+          feedback: >-
+            Adapters are synthetic: the same for every fragment except the
+            sample index. They contain no gene sequence — where a read runs
+            into an adapter, we trim it off later.
+        - text: A poly(A) tail, so that the beads can catch them again.
+          feedback: >-
+            The poly(A) capture happened earlier, on the RNA. Adapters carry
+            what the sequencer needs.
+    - type: card
+      card: adapters
+
+- id: pcr_polly
+  title: Amplifying the library
+  completes: pcr
+  requires: ligation
+  lo: [LO2]
+  facts: [F-LIB-008, F-LIB-014, F-LIB-015]
+  steps:
+    - type: info
+      speaker: polly
+      title: Doubling time!
+      body: >-
+        Each PCR cycle roughly doubles the finished library molecules. My
+        primers bind the adapters, so only fragments with adapters on both
+        ends get copied.
+    - type: bench
+      scene: pcr
+      title: Set up and run the PCR
+      items: [pcr_primers, polymerase, thermocycler, ligase, magnet, heat_block]
+      actions:
+        - say: Add what tells the polymerase where to start, on the adapter ends.
+          use: pcr_primers
+          done: Two primers are in the tube. One matches the P5 end of the adapters, the other the P7 end.
+          advance: false
+        - say: Add the enzyme that copies DNA, with its building blocks.
+          use: polymerase
+          done: Polymerase and nucleotides are in. Nothing happens yet at room temperature.
+          advance: false
+        - say: Cycle the tube through the three PCR temperatures.
+          use: thermocycler
+          done: Polly starts cycling. Step through the view to follow one cycle, then many.
+    - type: decision
+      speaker: polly
+      key: pcr_cycles
+      prompt: How many cycles shall I run?
+      options:
+        - value: 8
+          text: 8 cycles
+          feedback: >-
+            Gentle — but with modest input this may not give enough library to
+            load the sequencer. The kit used for the airway samples runs 15.
+        - value: 12
+          text: 12 cycles
+          feedback: >-
+            Sensible. Kits scale the cycle number to the input amount, usually
+            between 10 and 15; the kit used for the airway samples runs 15.
+        - value: 18
+          text: 18 cycles
+          feedback: >-
+            Plenty of library, but over-amplification adds bias and can leave
+            a bump of artefacts on the size trace. The kit used for the airway
+            samples runs 15.
+    - type: card
+      card: pcr
+
+- id: sequencing_lumen
+  title: Sequencing by synthesis
+  completes: fastq
+  requires: pcr
+  lo: [LO4, LO6]
+  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-LIB-005, F-LIB-013, F-SEQ-007, F-LIB-015]
+  steps:
+    - type: info
+      speaker: lumen
+      title: Pool the libraries
+      body: >-
+        Every team's libraries go into one tube and onto one flow cell: one
+        run has room for many samples. The index inside each adapter tells me
+        later which read belongs to which sample.
+    - type: info
+      speaker: lumen
+      title: One base per cycle
+      body: >-
+        Fragments bind my flow cell and are copied into clusters. Each cycle I
+        add one fluorescent, reversibly blocked base to every cluster, take a
+        picture, then remove the block and the dye.
+    - type: bench
+      scene: sbs
+      title: Load the sequencer
+      items: [pool_tube, flow_cell, thermocycler, magnet, pcr_primers]
+      actions:
+        - say: Put a measured share of every finished library together.
+          use: pool_tube
+          done: All eight libraries are in one tube. Only their indexes tell them apart now.
+          advance: false
+        - say: Give the pooled strands a surface to bind to, inside the Lumen.
+          use: flow_cell
+          done: The strands land on the flow cell. Step through the view to follow the sequencing.
+    - type: info
+      speaker: lumen
+      title: Mixed in, sorted out
+      body: >-
+        My reads come out mixed: every team's samples, all together. Sorting
+        them back by their index is called demultiplexing. Watch how it works.
+    - type: microscope
+      scene: demux
+    - type: info
+      speaker: lumen
+      title: Your FASTQ cartridge
+      body: >-
+        I read 75 bases from each end of every fragment — read 1 and read 2
+        of a pair. The real study behind this mission shared its reads
+        without the first 12 bases, so your files hold 63. Every base comes
+        with a quality score, written as one character.
+    - type: mcq
+      speaker: lumen
+      prompt: A base has quality Q30. What is the chance that this base call is wrong?
+      facts: [F-FASTQ-002]
+      options:
+        - text: 1 in 1,000
+          correct: true
+          feedback: Q = −10·log10(P). Q20 is 1 in 100, Q30 is 1 in 1,000, Q40 is 1 in 10,000.
+        - text: 30%
+          misconception: q30-percent
+          feedback: Phred scores are logarithmic, not percentages. Q30 means P(error) = 10^(−3).
+        - text: 1 in 30
+          feedback: The scale is logarithmic. Q30 means 1 in 1,000, not 1 in 30.
+    - type: card
+      card: fastq

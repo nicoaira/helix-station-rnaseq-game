@@ -1,0 +1,89 @@
+/**
+ * The human player's workstation: virtual filesystem + Checkpoint Protocol
+ * context (last successful params, Nextflow cache, run counter).
+ * Persisted alongside the solo save.
+ */
+import { FASTQ_HEADS, MANUAL_RUNS } from "@ttt/content";
+import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
+import { TERM_KEY } from "./store";
+
+export interface TerminalContext {
+  vfs: Vfs;
+  lastParams: Params | null;
+  cache: Record<string, string>;
+  runIndex: number;
+  history: string[];
+}
+
+let ctx: TerminalContext | null = null;
+
+export function terminal(): TerminalContext {
+  if (!ctx) ctx = restore() ?? fresh();
+  return ctx;
+}
+
+export function resetTerminal(): void {
+  ctx = fresh();
+  save();
+}
+
+function fresh(): TerminalContext {
+  return { vfs: buildStation(FASTQ_HEADS, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS)), lastParams: null, cache: {}, runIndex: 0, history: [] };
+}
+
+export function save(): void {
+  if (!ctx) return;
+  try {
+    localStorage.setItem(TERM_KEY, JSON.stringify({ fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100) }));
+  } catch {
+    /* ignore */
+  }
+}
+
+function restore(): TerminalContext | null {
+  try {
+    const raw = localStorage.getItem(TERM_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [] };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Put the workstation in the state it has after the given checkpoints (instructor
+ * preview / class "grant"): the manual stations' real output files, then the
+ * automated run. Uses the same playbacks and dummy run as players. The R
+ * stations prepare their own files when they open (they need the class's
+ * scenario pack, which loads later: deFixture.prepareDeFiles).
+ */
+export function prepareUpTo(checkpoints: readonly string[]): void {
+  const t = terminal();
+  const has = (c: string) => checkpoints.includes(c);
+  const manual: Array<[string, ToolConsoleId]> = [
+    ["refs", "refs"],
+    ["qc", "fastqc"],
+    ["trim", "trimgalore"],
+    ["align", "star"],
+    ["quant", "salmon"],
+  ];
+  replayUpTo(
+    t.vfs,
+    MANUAL_RUNS,
+    manual.filter(([cp]) => has(cp)).map(([, c]) => c),
+  );
+  if (has("auto") && t.runIndex === 0) {
+    t.vfs.write("samplesheet.csv", SAMPLESHEET_COMPLETE);
+    t.vfs.write("params.yaml", autoParamsComplete());
+    const argv = ["run", "nf-core/rnaseq", "-r", "3.27.0", "-profile", "docker", "-params-file", "params.yaml"];
+    const r = executeNextflow(t.vfs, argv, { chamber: "auto", lastParams: t.lastParams, cache: t.cache, runIndex: t.runIndex, seed: 11 });
+    if (r.ok && r.plan && r.params) {
+      t.lastParams = r.params;
+      t.cache = r.plan.cache;
+      t.runIndex += 1;
+      for (const f of r.files) t.vfs.write(f.path, f.content, { size: f.size });
+    }
+  }
+  save();
+}

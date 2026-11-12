@@ -1,0 +1,13 @@
+# Characters (docs/lore/world-bible.md §5)
+- { id: vega, name: Dr. Vega, role: Station Director, color: "#f2c14e" }
+- { id: liga, name: Liga, role: Library-prep mentor, color: "#7bd389" }
+- { id: polly, name: Polly, role: Thermocycler robot, color: "#ff8c69" }
+- { id: lumen, name: The Lumen, role: Sequencer, color: "#9b8cff" }
+- { id: archivist, name: The Archivist, role: Keeper of references, color: "#c9b8a6" }
+- { id: phred, name: Phred, role: QC Observatory keeper, color: "#6ec6ff" }
+- { id: cutter, name: Cutter, role: Trimming Mill foreman, color: "#e07a5f" }
+- { id: nav, name: Nav, role: Alignment pilot, color: "#8ecae6" }
+- { id: salma, name: Salma, role: Salmon Run guide, color: "#ff9fb2" }
+- { id: oracle, name: The Oracle of Dispersion, role: Statistics, color: "#b28dff" }
+- { id: wardens, name: The Twin Wardens, role: Guardians of the FDR Gate, color: "#ffd166" }
+- { id: haste, name: Haste Lab hologram, role: A cautionary tale, color: "#5ad1c8" }

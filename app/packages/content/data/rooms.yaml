@@ -1,0 +1,66 @@
+# Rooms of Helix Station (docs/lore/world-bible.md §4). Geometry lives in the client map.
+# The five Bench Deck areas (docking … sequencing) share one open-plan lab.
+- id: docking
+  name: Docking Bay
+  deck: bench
+  blurb: Where every trainee arrives. Dr. Vega is waiting.
+- id: briefing
+  name: Briefing Corner
+  deck: bench
+  blurb: The experimental design is decided here.
+- id: library
+  name: Library Bench
+  deck: bench
+  blurb: RNA becomes a library of DNA fragments with adapters.
+- id: pcr
+  name: PCR Station
+  deck: bench
+  blurb: Polly's thermocycler copies the finished library.
+- id: sequencing
+  name: Sequencing Core
+  deck: bench
+  blurb: The Lumen reads the libraries one base at a time.
+- id: launch
+  name: Launch Bay
+  deck: flow
+  blurb: Your reads arrive on the workstation, and the Archivist keeps the Reference Vault. The Conduit starts here.
+- id: qc
+  name: QC Observatory
+  deck: flow
+  blurb: Quality mountains, seen through Phred's telescopes.
+- id: trim
+  name: Trimming Mill
+  deck: flow
+  blurb: Giant shears for adapters and poor-quality ends.
+- id: align
+  name: Alignment Starfield
+  deck: flow
+  blurb: Reads find their place in the genome.
+- id: salmon
+  name: Salmon Run
+  deck: flow
+  blurb: Reads are counted, gene by gene.
+- id: control
+  name: Control Room
+  deck: observatory
+  blurb: The Flow Engine console, and the first look at the whole experiment.
+- id: oracle
+  name: Oracle of Dispersion
+  deck: observatory
+  blurb: "DESeq2 by hand: design formulas and contrasts."
+- id: fdr
+  name: FDR Gate
+  deck: observatory
+  blurb: Twenty thousand tests at once.
+- id: volcano
+  name: The Volcano
+  deck: observatory
+  blurb: The volcano plot, drawn by hand.
+- id: pathways
+  name: Pathway Gardens
+  deck: observatory
+  blurb: From a list of genes to biological processes.
+- id: council
+  name: Council Chamber
+  deck: observatory
+  blurb: The second pipeline, the Haste Lab hologram, and the Master Launch Key.

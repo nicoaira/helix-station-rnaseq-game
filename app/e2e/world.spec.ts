@@ -1,0 +1,126 @@
+import { expect, test } from "./fixtures";
+
+const text = (page: import("@playwright/test").Page) => page.evaluate(() => (window as any).__TTT__.text() as string);
+
+test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to face them", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  expect(await text(page)).toContain("objective=vega");
+  await page.keyboard.down("d");
+  await page.waitForTimeout(450);
+  const walking = await text(page);
+  await page.screenshot({ path: "e2e/artifacts/03-walking.png" });
+  await page.waitForTimeout(900);
+  await page.keyboard.up("d");
+  await page.waitForTimeout(300);
+  const stopped = await text(page);
+  expect(walking).toContain("facing=right");
+  expect(walking).toContain("anim=walk");
+  expect(stopped).toContain("anim=idle");
+  expect(stopped).toContain("near=vega");
+  await expect(page.getByTestId("interact-prompt")).toContainText("Dr. Vega");
+  await page.screenshot({ path: "e2e/artifacts/04-near-vega.png" });
+  expect(errors).toEqual([]);
+});
+
+test("open-plan lab: stations wait for earlier checkpoints instead of doors", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.goto("library"));
+  await page.evaluate(() => (window as any).__TTT__.open("liga"));
+  await expect(page.locator(".toast")).toContainText("Not yet");
+  expect(await text(page)).toContain("panel=none");
+  await page.evaluate(() => (window as any).__TTT__.grant("alloc"));
+  await page.evaluate(() => (window as any).__TTT__.open("liga"));
+  await expect(page.getByTestId("sequence-panel")).toBeVisible();
+  await page.screenshot({ path: "e2e/artifacts/05-liga-dialogue.png" });
+});
+
+test("every area renders (tour)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  for (const room of ["briefing", "library", "pcr", "sequencing", "launch", "qc", "trim", "align", "salmon", "control", "oracle", "fdr", "volcano", "pathways", "council"]) {
+    await page.evaluate((r) => (window as any).__TTT__.goto(r), room);
+    await page.waitForTimeout(500);
+    expect(await text(page)).toContain(`room=${room}`);
+    await page.screenshot({ path: `e2e/artifacts/06-tour-${room}.png` });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("keys do not stick after a dialogue: no ghost walking, the next E works first time", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.keyboard.down("d");
+  await page.waitForTimeout(1300);
+  await page.keyboard.press("e");
+  await expect(page.getByTestId("sequence-panel")).toBeVisible();
+  await page.keyboard.up("d"); // released while the dialogue is open
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sequence-panel")).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(await text(page)).toContain("anim=idle");
+  await page.keyboard.press("e");
+  await expect(page.getByTestId("sequence-panel")).toBeVisible();
+});
+
+test("the gold marker never hides under the HUD (wall-mounted Allocation Board)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.open("vega"));
+  for (let i = 0; i < 4; i++) await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(600);
+  const t = await text(page);
+  expect(t).toContain("objective=board");
+  const y = Number(/markerY=(\d+)/.exec(t)?.[1] ?? -1);
+  expect(y).toBeGreaterThanOrEqual(60);
+  await page.screenshot({ path: "e2e/artifacts/08-marker-board.png" });
+});
+
+test("keyboard only: Enter reads on, answers the question and continues", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.goto("briefing"));
+  await page.evaluate(() => (window as any).__TTT__.open("board"));
+  const badge = page.locator(".panel header .badge");
+  await expect(badge).toHaveText(/^1 \//);
+  await page.keyboard.press("Enter"); // next page
+  await expect(badge).toHaveText(/^2 \//);
+  await page.keyboard.press("Enter");
+  await expect(badge).toHaveText(/^3 \//);
+  await expect(page.getByTestId("option-0")).toBeFocused(); // options take focus when they appear
+  await page.keyboard.press("Enter"); // pick the (correct) first option
+  await expect(page.getByTestId("seq-next")).toBeFocused(); // focus moves on once it can
+  await page.keyboard.press("Enter");
+  await expect(badge).toHaveText(/^4 \//);
+});
+
+test("teams: a name and a colour chosen on the title screen; the partner follows the trainee", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("team-name").fill("  Los <b>Ribosomas</b>  ");
+  await page.getByTestId("team-color-1").click();
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await expect(page.getByTestId("hud-team")).toHaveText("Los bRibosomas"); // trimmed, no angle brackets, at most 18 characters typed
+  const state = (await page.evaluate(() => (window as any).__TTT__.state())) as { teams: Array<{ name: string; color: string }>; players: Record<string, { team: string }> };
+  expect(state.teams).toHaveLength(1);
+  expect(state.teams[0]!.color).toBe("#b28dff");
+  expect(state.players.you!.team).toBe("team-1");
+  expect(await page.evaluate(() => (window as any).__TTT__.text())).toMatch(/lanes=1 .*partner=yes/); // solo: one (green) lane
+  // the choice is remembered for the next game
+  await page.goto("/");
+  await expect(page.getByTestId("team-name")).toHaveValue("Los bRibosomas");
+});

@@ -1,0 +1,512 @@
+# Illustrated guides: classroom-style slides mixed with Magic Microscope
+# animations (ADR-0007). "Simple" shows pages without `advanced: true`;
+# "Advanced" shows all pages. `params` names the real option that sets the idea.
+# Guides with `deeper: true` hold detail beyond the class route (three 90-minute
+# sessions): they are offered beside the console as "after class" reading.
+- id: guide_refs
+  title: "The reference: three files from one release"
+  lo: [LO10]
+  facts: [F-REF-001, F-REF-002, F-REF-003, F-IDX-008]
+  pages:
+    - type: slide
+      title: Three files
+      table:
+        head: [File, What it holds, Who needs it]
+        rows:
+          - ["Genome (FASTA)", "the DNA sequence of every chromosome", "STAR"]
+          - ["Annotation (GTF)", "where each gene and exon lies on the genome", "STAR, and the counting"]
+          - ["Transcripts (FASTA)", "the sequence of every annotated transcript", "Salmon"]
+    - type: slide
+      title: One release
+      bullets:
+        - "Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same."
+        - "The three files must come from the same release. So must any index built from them."
+        - "This station uses GENCODE release 48. The website shows a newer release first."
+    - type: slide
+      title: From link to file
+      bullets:
+        - "On the release page, each file is a link. Copy the link address, give it to wget, then unpack the file."
+      code: "wget -P FOLDER LINK\ngunzip FOLDER/FILE.gz"
+      params:
+        - { flag: "-P FOLDER", note: "save the download into this folder" }
+    - type: slide
+      advanced: true
+      title: Which file, exactly?
+      bullets:
+        - "CHR: the reference chromosomes only. PRI: chromosomes plus the pieces not yet placed on them. ALL: also alternative copies of some regions, which confuse an aligner."
+        - "Comprehensive annotation: every annotated transcript. Basic: a chosen subset."
+        - "nf-core/rnaseq was run here with the primary assembly genome and the comprehensive annotation."
+        - "We keep the CHR annotation because the transcript file covers the same genes."
+
+- id: guide_fastqc
+  title: "FastQC: look before you analyse"
+  lo: [LO8]
+  facts: [F-QC-001, F-QC-002, F-QC-004, F-TOOL-001, F-FASTQ-002]
+  pages:
+    - type: slide
+      title: What FastQC does
+      bullets:
+        - It reads one FASTQ file and summarises all its reads.
+        - "Each check (module) gets a verdict: pass, warning or fail."
+        - It only looks. The reads are not changed.
+        - One report per file, so a paired-end sample gives two.
+    - type: slide
+      title: Three modules to read first
+      table:
+        head: [Module, What it shows, What to look for]
+        rows:
+          - [Per base sequence quality, "Phred quality at each position of the read", "Mostly above Q30; a gentle drop at the end is normal"]
+          - [Adapter Content, "Share of reads that contain adapter, by position", "A curve rising towards the end means read-through"]
+          - [Overrepresented sequences, "Any sequence above 0.1% of reads", "Adapter dimers, rRNA or contamination"]
+    - type: slide
+      title: A verdict is not a decision
+      bullets:
+        - FastQC's limits were set for genomic DNA.
+        - RNA-seq often fails Per base sequence content at the first 12 bases. Random primers cause that, not bad data.
+        - Read each flag in context, then decide.
+    - type: slide
+      title: From idea to command
+      bullets:
+        - Name the files to check, one after the other.
+        - Say where the reports go, and how many files to process at once.
+      code: "fastqc --threads N --outdir FOLDER FILE1 FILE2"
+      params:
+        - { flag: "--outdir", note: "folder for the reports; it must exist already" }
+        - { flag: "--threads", note: "number of files processed at the same time" }
+    - type: slide
+      advanced: true
+      title: In the pipeline
+      bullets:
+        - "nf-core/rnaseq runs FastQC twice per sample: on the raw reads, and again on the trimmed reads."
+        - "Reports land in results/fastqc/raw and results/fastqc/trim."
+        - MultiQC then gathers every report into one page.
+
+- id: guide_trim
+  title: "Trim Galore: cut what is not biology"
+  lo: [LO9]
+  facts: [F-TRIM-002, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-TOOL-002]
+  pages:
+    - type: slide
+      title: Two things to cut
+      bullets:
+        - "Low-quality ends: the last bases of a read are the least reliable."
+        - "Adapter: when the fragment is shorter than the read, the sequencer reads on into the adapter."
+        - Neither is part of the RNA, so both would only confuse the aligner.
+    - type: scene
+      scene: readthrough
+    - type: slide
+      title: What Trim Galore does, in order
+      table:
+        head: [Step, Rule, Option]
+        rows:
+          - ["1. Quality", "Cut the 3′ end while quality is below 20", "--quality"]
+          - ["2. Adapter", "Cut from where the adapter AGATCGGAAGAGC starts", "found automatically"]
+          - ["3. Length", "Remove the pair if either read is now under 20 bases", "--length"]
+      params:
+        - { flag: "--paired", note: "trim read 1 and read 2 together; pairs stay in step" }
+    - type: slide
+      title: From idea to command
+      bullets:
+        - The standard settings need no option.
+        - You only say that the reads are pairs, where the results go, and how many cores to use.
+      code: "trim_galore --paired --cores N --output_dir FOLDER READ1 READ2"
+      params:
+        - { flag: "--output_dir", note: "folder for trimmed reads and reports" }
+        - { flag: "--cores", note: "number of worker threads" }
+    - type: slide
+      advanced: true
+      title: Reading the real report
+      bullets:
+        - "Practice run: 200,000 read pairs in; 1,818 pairs (0.9%) removed as too short."
+        - "Reads with adapters: 33.1% of read 1. That sounds alarming, but 46,189 of those 66,194 reads lost a single base."
+        - "With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance."
+      params:
+        - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
+
+- id: guide_star
+  title: "STAR: find where each read came from"
+  lo: [LO10, LO11]
+  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001]
+  pages:
+    - type: slide
+      title: The job
+      bullets:
+        - "Each read is a short piece of an mRNA. STAR finds the place in the genome it came from."
+        - "Two difficulties: the genome is huge, and an mRNA has lost its introns."
+        - "To search quickly, STAR uses an index: a version of the genome prepared for fast searching, built once and reused for every sample. The station keeps one ready in index/star."
+    - type: scene
+      scene: align
+    - type: scene
+      scene: star_mmp
+      advanced: true
+    - type: scene
+      scene: star_translate
+      advanced: true
+    - type: slide
+      title: "The command: align one sample"
+      bullets:
+        - STAR loads the index, then places every read pair.
+        - It writes the alignments (BAM) and a summary, Log.final.out.
+      code: "STAR --genomeDir INDEX --readFilesIn READ1 READ2 --readFilesCommand zcat --outFileNamePrefix PREFIX --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM --runThreadN N"
+      params:
+        - { flag: "--genomeDir", note: "the folder of the index" }
+        - { flag: "--readFilesIn", note: "the two read files, read 1 first" }
+        - { flag: "--readFilesCommand zcat", note: "how to unpack .gz read files" }
+        - { flag: "--outSAMtype BAM Unsorted", note: "compact binary alignments, not sorted by position" }
+        - { flag: "--quantMode TranscriptomeSAM", note: "a second BAM, in transcript positions, for Salmon" }
+    - type: slide
+      advanced: true
+      title: What nf-core/rnaseq adds to the command
+      table:
+        head: [Option, Effect, STAR default]
+        rows:
+          - ["--twopassMode Basic", "Align twice; junctions found in pass 1 help pass 2", "None"]
+          - ["--outFilterMultimapNmax 20", "Report reads that fit up to 20 places", "10"]
+          - ["--alignSJDBoverhangMin 1", "One letter across a known junction is enough", "3"]
+          - ["--outSAMstrandField intronMotif", "Strand tag from the intron; odd introns dropped", "None"]
+          - ["--quantTranscriptomeSAMoutput BanSingleEnd", "Transcript BAM keeps only complete pairs", "also bans indels"]
+    - type: slide
+      title: Reading Log.final.out (the real practice run)
+      table:
+        head: [Line, Value, Meaning]
+        rows:
+          - [Number of input reads, "198,182", "read pairs that survived trimming"]
+          - [Uniquely mapped reads %, "94.22%", "pairs with exactly one place in the genome"]
+          - ["% of reads mapped to multiple loci", "4.23%", "pairs that fit 2 to 10 places"]
+          - ["% of reads unmapped: too short", "1.48%", "less than two thirds of the pair could be aligned"]
+          - ["Number of splices: Total", "85,971", "times a uniquely mapped read was split across an intron; 85,640 at annotated junctions"]
+
+- id: guide_star_index
+  title: "Going deeper: how STAR's index is built and used"
+  deeper: true
+  lo: [LO10]
+  facts: [F-IDX-001, F-IDX-002, F-IDX-003, F-IDX-004, F-IDX-005, F-IDX-008]
+  pages:
+    - type: slide
+      title: Why this is extra
+      bullets:
+        - "To align reads you only need to know that an index exists and where it is."
+        - "These pages show what is inside it, and how to build one. Take them at your own pace."
+    - type: scene
+      scene: why_index
+    - type: scene
+      scene: star_sa
+    - type: scene
+      scene: star_lookup
+    - type: scene
+      scene: star_sjdb
+    - type: slide
+      title: "The command: build the index"
+      bullets:
+        - Done once per genome and annotation, then reused for every sample.
+        - "The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. The real build took 31 minutes on 12 threads."
+      code: "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N"
+      params:
+        - { flag: "--runMode genomeGenerate", note: "build an index instead of aligning" }
+        - { flag: "--genomeFastaFiles", note: "the genome to sort and store" }
+        - { flag: "--sjdbGTFfile", note: "the annotation: known junctions go into the index" }
+        - { flag: "--genomeDir", note: "where the index is written" }
+
+- id: guide_salmon
+  title: "Salmon: from alignments to counts"
+  lo: [LO11, LO12]
+  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-005, F-NF-004]
+  pages:
+    - type: slide
+      title: The job
+      bullets:
+        - "A gene often has several transcripts that share exons. A read from a shared exon fits all of them."
+        - "Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly."
+        - "Here STAR has already done the first part. Salmon still uses its own index of the transcripts (ready in index/salmon) for one check: the library type."
+    - type: scene
+      scene: salmon_strand
+    - type: scene
+      scene: salmon_em
+      advanced: true
+    - type: scene
+      scene: length
+      advanced: true
+    - type: slide
+      title: "From idea to command"
+      bullets:
+        - "Command 1 uses Salmon's index to detect the library type. Command 2 counts from STAR's BAM file."
+      code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK\nsalmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output COUNTS"
+      params:
+        - { flag: "--libType A", note: "let Salmon detect the library type" }
+        - { flag: "--skipQuant", note: "map and report the type only" }
+        - { flag: "--alignments", note: "count from STAR's transcript BAM" }
+        - { flag: "--libType TYPE", note: "the library type your check reported" }
+    - type: slide
+      title: What Salmon writes
+      bullets:
+        - "quant.sf: one row per transcript."
+        - "NumReads is the estimated number of read pairs. It has decimals, because shared reads are split."
+        - "TPM compares transcripts within one sample. DESeq2 needs the counts, not TPM."
+      table:
+        head: [Name, Length, EffectiveLength, TPM, NumReads]
+        rows:
+          - ["transcript ID", "letters", "length that can start a fragment", "share per million", "estimated read pairs"]
+    - type: slide
+      advanced: true
+      title: Two details of the pipeline
+      bullets:
+        - "Decoys: nf-core/rnaseq puts the whole genome into Salmon's index too. A read that fits the genome better than any transcript is dropped instead of being forced onto a transcript."
+        - "No alignment score: STAR's transcript BAM carries no AS tag, so Salmon warns and treats every placement of a read as equally good. In the practice run it then sorted 175,950 read pairs into 51,113 groups."
+
+- id: guide_salmon_index
+  title: "Going deeper: Salmon's index, a dictionary of words"
+  deeper: true
+  lo: [LO11]
+  facts: [F-IDX-001, F-IDX-006, F-IDX-007, F-IDX-008]
+  pages:
+    - type: scene
+      scene: salmon_words
+    - type: slide
+      title: Two indexes, two questions
+      table:
+        head: ["", STAR, Salmon]
+        rows:
+          - [Built from, "the genome (+ known junctions)", "the transcript sequences"]
+          - [Stores, "every genome position, sorted", "each different 31-letter word, once"]
+          - [Answers, "where in the genome is this stretch?", "which transcripts contain this word?"]
+          - [Introns, "must be found", "not needed: transcripts are already spliced"]
+          - ["Size (human, this game)", "30 GB", "0.9 GB"]
+    - type: slide
+      title: "The command: build the index"
+      bullets:
+        - "One command, about a minute for the human transcripts."
+      code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --threads N"
+      params:
+        - { flag: "--transcripts", note: "the transcript sequences to index" }
+        - { flag: "--index", note: "where the index is written" }
+        - { flag: "--kmerLen 31", note: "the word length (default 31)" }
+
+- id: guide_nextflow
+  title: "Nextflow: the same commands, for every sample"
+  lo: [LO7, LO18]
+  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
+  pages:
+    - type: slide
+      title: Why automate
+      bullets:
+        - "By hand you ran 5 tool commands for one sample, on a practice file."
+        - "The experiment has 8 samples: 40 commands, typed without a mistake. And the two indexes must exist first."
+        - "A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
+    - type: slide
+      title: Your commands, inside the pipeline
+      table:
+        head: [What you ran by hand, Pipeline process, Where the setting lives]
+        rows:
+          - ["fastqc", "FASTQC", "on by default"]
+          - ["trim_galore --paired", "TRIMGALORE", "trimmer: trimgalore"]
+          - ["salmon quant --skipQuant", "SALMON_QUANT (strand check)", "samplesheet: strandedness auto"]
+          - ["STAR --readFilesIn", "STAR_ALIGN", "aligner: star_salmon"]
+          - ["salmon quant --alignments", "SALMON_QUANT", "aligner: star_salmon"]
+          - ["(the ready indexes)", "STAR_GENOMEGENERATE, SALMON_INDEX", "built from fasta: and gtf: when no index is given"]
+    - type: slide
+      title: "File 1: the samplesheet"
+      bullets:
+        - "One row per sample: its name, its two FASTQ files, its strandedness."
+        - "It replaces typing file names into every command."
+        - "auto asks the pipeline to run the strand check you ran by hand."
+      code: "sample,fastq_1,fastq_2,strandedness\nN61311_untrt,fastq/SRR1039508_1.fastq.gz,fastq/SRR1039508_2.fastq.gz,auto"
+    - type: slide
+      title: "File 2: the params file"
+      bullets:
+        - "One line per decision: which samples, which genome, which tools."
+        - "The file is also the record of the run: anyone can read what was done."
+      code: "input: samplesheet.csv\noutdir: results\nfasta: genome/GRCh38.primary_assembly.genome.fa\ngtf: genome/gencode.v48.annotation.gtf\ntrimmer: trimgalore\naligner: star_salmon"
+    - type: slide
+      title: The launch command
+      bullets:
+        - "One command starts everything, for all samples."
+      code: "nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml"
+      params:
+        - { flag: "-r 3.27.0", note: "the pipeline release: pinned, so the run can be repeated" }
+        - { flag: "-profile docker", note: "each tool runs in its own container, fixed version" }
+        - { flag: "-params-file", note: "the settings file you wrote" }
+    - type: slide
+      advanced: true
+      title: What the pipeline also does
+      bullets:
+        - "Checks every FASTQ file for errors, sorts and indexes the BAM files, marks duplicates."
+        - "Runs alignment quality checks (RSeQC, Qualimap, dupRadar) and a first PCA of all samples."
+        - "Joins the per-sample counts into one matrix, and gathers everything in a MultiQC report."
+    - type: slide
+      advanced: true
+      title: "Running again: -resume"
+      bullets:
+        - "Every task's result is kept in the work folder."
+        - "With -resume, Nextflow reuses a task when its inputs and command are unchanged, and runs only what changed."
+      params:
+        - { flag: "-resume", note: "reuse finished tasks; run only what changed" }
+
+# ---- Observatory Deck: the statistics by hand, then the second pipeline
+- id: guide_deseq
+  title: "DESeq2: which genes changed?"
+  lo: [LO14, LO15]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011, F-BATCH-001]
+  pages:
+    - type: slide
+      title: The job
+      bullets:
+        - "The pipeline gave one table: a row per gene, a column per sample, a count in each cell."
+        - "For each gene DESeq2 asks: do the counts differ between treated and untreated by more than the differences between replicates explain?"
+        - "It needs two more things from you: which samples belong to which group, and what else differs between samples."
+    - type: slide
+      title: Three calls
+      bullets:
+        - "Join the counts, the sample table and a design. Fit. Ask for one comparison."
+      code: "dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ dex)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"dex\", \"trt\", \"untrt\"), alpha = 0.05)"
+      params:
+        - { flag: "design =", note: "the columns of the sample table that explain the counts" }
+        - { flag: "contrast =", note: "the column, the group of interest, the reference group" }
+        - { flag: "alpha =", note: "the false discovery rate you accept" }
+    - type: slide
+      title: The design formula
+      bullets:
+        - "Read ~ cell + dex as: the counts depend on the donor (cell) and on the treatment (dex)."
+        - "Naming the donor lets DESeq2 compare each treated sample with the untreated sample of the same donor. A column added only to account for it, like the donor or the kit, is called a blocking factor."
+        - "If two columns say the same thing about the samples, their effects cannot be separated, and DESeq2 stops."
+      table:
+        head: [Design, What DESeq2 takes into account]
+        rows:
+          - ["~ dex", "the treatment only"]
+          - ["~ cell + dex", "the donor, then the treatment"]
+          - ["~ batch + dex", "the library kit, then the treatment"]
+          - ["~ cell + batch + dex", "donor and kit, then the treatment"]
+    - type: slide
+      title: Reading summary(res)
+      bullets:
+        - "LFC > 0 (up): genes higher in the group of interest, at your alpha."
+        - "LFC < 0 (down): genes lower in the group of interest."
+        - "The same data give different numbers with different designs. Nothing in the counts changed: only what the model knows."
+        - "Words in the output: dispersion is how much a gene varies between replicates. outliers and low counts are genes DESeq2 does not test."
+    - type: scene
+      scene: depth
+      advanced: true
+    - type: slide
+      advanced: true
+      title: What DESeq() does, in order
+      bullets:
+        - "Size factors: one number per sample that corrects for sequencing depth."
+        - "Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression."
+        - "A negative binomial model per gene, then a Wald test of the treatment effect."
+        - "outliers and low counts in the summary: genes left without an adjusted p-value, because one sample is extreme or the counts are too low to test."
+
+- id: guide_volcano
+  title: "The volcano plot: effect and evidence"
+  lo: [LO16]
+  facts: [F-DE-004, F-DE-005, F-DE-013]
+  pages:
+    - type: slide
+      title: Two axes, two questions
+      bullets:
+        - "Left to right: how much does the gene change? (log2 fold change: 1 is twice as much, -1 is half)"
+        - "Bottom to top: how sure are we? (minus log10 of the adjusted p-value: higher is surer)"
+        - "A gene stands out when it is far from the middle and high up."
+    - type: slide
+      title: Two thresholds
+      bullets:
+        - "padj below 0.05: on average at most about 5 false discoveries in 100 genes reported."
+        - "log2 fold change beyond 1: the gene at least doubles or halves."
+        - "Both together: sure enough and large enough."
+      code: "res$change[res$padj < 0.05 & res$log2FoldChange >  1] <- \"up\"\nres$change[res$padj < 0.05 & res$log2FoldChange < -1] <- \"down\""
+    - type: slide
+      title: From table to plot
+      bullets:
+        - "ggplot takes the results table and two columns: one for each axis."
+      code: "ggplot(res, aes(x = log2FoldChange, y = -log10(padj), colour = change)) + geom_point()"
+      params:
+        - { flag: "x =", note: "the column with the size of the change" }
+        - { flag: "y = -log10( )", note: "the adjusted p-value, turned so that small p is high" }
+    - type: slide
+      advanced: true
+      title: Genes that are missing from the plot
+      bullets:
+        - "DESeq2 gives no adjusted p-value to genes with very low counts or with an extreme sample. They cannot be placed."
+        - "Pipelines usually plot shrunken fold changes: genes with few reads are pulled towards the middle."
+
+- id: guide_enrich
+  title: "Enrichment: from a gene list to biology"
+  lo: [LO17]
+  facts: [F-ENRICH-001, F-ENRICH-002]
+  pages:
+    - type: slide
+      title: The job
+      bullets:
+        - "A list of hundreds of genes is not an answer."
+        - "Gene Ontology groups genes by biological process. An over-representation test asks: does my list hold more genes of this process than chance would give?"
+    - type: slide
+      title: Counting, with an example
+      bullets:
+        - "Fold enrichment = share in your list divided by share in the background. Here: 6% / 2% = 3 times more than expected."
+      table:
+        head: ["", Genes in the process, All genes, Share]
+        rows:
+          - ["Your list (up)", "30", "500", "6%"]
+          - ["Background (tested)", "300", "15,000", "2%"]
+    - type: slide
+      title: Four rules
+      bullets:
+        - "Background = the genes your experiment tested, not all human genes."
+        - "Up and down separately."
+        - "Adjusted p-values: thousands of processes are tested."
+        - "Report the size of the enrichment, not only p."
+    - type: slide
+      title: From idea to code
+      code: "ego <- enrichGO(gene = up, universe = tested, pAdjustMethod = \"BH\", OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\")"
+      params:
+        - { flag: "gene =", note: "the list to test: one direction at a time" }
+        - { flag: "universe =", note: "the background: the tested genes" }
+        - { flag: "pAdjustMethod =", note: "how to adjust for many tests (BH)" }
+    - type: slide
+      advanced: true
+      title: Reading the result with care
+      bullets:
+        - "Processes overlap: ten top terms can be the same thirty genes."
+        - "A term with three genes can have a large fold enrichment and mean little. The script lists terms with at least 10."
+        - "A term is named after where its genes were first studied (hair follicle, for example). Here it only says those genes changed."
+        - "Other methods rank all genes and need no cut-off (GSEA). All give hypotheses, not proof."
+
+- id: guide_autode
+  title: "The second pipeline: your three scripts, automated"
+  lo: [LO15, LO18]
+  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  pages:
+    - type: slide
+      title: The same idea again
+      bullets:
+        - "You ran three scripts by hand, for one comparison."
+        - "nf-core/differentialabundance does this kind of analysis from two small files, and writes a report."
+      table:
+        head: [Your choice by hand, Pipeline process, Where the choice lives now]
+        rows:
+          - ["design = ~ cell + dex", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable dex, blocking cell"]
+          - ["contrast = c(\"dex\", \"trt\", \"untrt\")", "DESEQ2_DIFFERENTIAL", "contrasts.csv: reference untrt, target trt"]
+          - ["padj_cut, lfc_cut (volcano)", "PLOT_DIFFERENTIAL", "defaults: q 0.05, fold change 2"]
+          - ["universe = tested (enrichment)", "GPROFILER2_GOST", "automatic: the genes that passed the filter"]
+    - type: slide
+      title: "File 1: the contrasts file"
+      bullets:
+        - "One row per comparison. It holds your design and your contrast."
+        - "Careful: the reference group comes first here, the group of interest second."
+      code: "id,variable,reference,target,blocking\ndex_trt_vs_untrt,dex,untrt,trt,cell"
+      params:
+        - { flag: "variable", note: "the column that holds the condition" }
+        - { flag: "reference / target", note: "the baseline group, then the group of interest" }
+        - { flag: "blocking", note: "the other columns of your design, joined with ;" }
+    - type: slide
+      title: "File 2: the params file, and the launch"
+      code: "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v48.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
+      params:
+        - { flag: "-r 2.0.0", note: "the pipeline release: pinned" }
+        - { flag: "-profile", note: "the analysis (DESeq2 + enrichment), then docker" }
+    - type: slide
+      advanced: true
+      title: Why its numbers differ from yours
+      bullets:
+        - "Not measured here: no full run of this pipeline was recorded. From its documentation:"
+        - "It drops genes with no reads, uses Salmon's gene lengths, and shrinks the fold changes of genes with few reads."
+        - "It reports a gene as changed at fold change 2 and q 0.05. Its DESeq2 alpha is 0.1; yours was 0.05."
+        - "Its enrichment tests up and down genes together, with another correction and more gene sets."

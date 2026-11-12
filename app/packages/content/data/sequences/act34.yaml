@@ -1,0 +1,552 @@
+# Acts III–IV. Act III: STAR and Salmon by hand, then the pipeline is automated (ADR-0007).
+# Act IV: the same pattern for the statistics: DESeq2, the volcano plot and the
+# enrichment by hand (an R script each), then nf-core/differentialabundance.
+# Steps marked `advanced: true` belong to the detailed route (skipped in class).
+- id: align_console
+  title: STAR, by hand
+  completes: align
+  requires: trim
+  lo: [LO10, LO11]
+  facts: [F-ALIGN-001, F-QC-003, F-IDX-001, F-IDX-008, F-TOOL-003, F-TOOL-004, F-TOOL-006, F-TOOL-007]
+  steps:
+    - type: info
+      speaker: nav
+      title: Every read finds its place
+      body: >-
+        STAR finds the place in the genome each read came from. When a read
+        spans two exons, STAR splits it across the intron. To search quickly
+        it uses the index the Archivist keeps ready in index/star.
+    - type: guide
+      guide: guide_star
+    - type: info
+      speaker: nav
+      title: One command
+      body: >-
+        Plug in your drive: the trimmed reads are on it. One command aligns
+        them. Its shape: STAR --genomeDir INDEX --readFilesIn READ1 READ2,
+        then the options the console asks for. The option names are long: copy
+        them from the manual.
+    - type: terminal
+      console: star
+    - type: mcq
+      speaker: nav
+      prompt: >-
+        STAR's summary of your run (Log.final.out) says: "Uniquely mapped
+        reads % | 94.22%" and "% of reads mapped to multiple loci | 4.23%".
+        What happened to that 4.23%?
+      facts: [F-TOOL-006, F-QUANT-001]
+      options:
+        - text: They fit several places in the genome equally well, and STAR reported each place.
+          correct: true
+          feedback: >-
+            Yes. Genes with close copies give such reads. STAR lists every
+            place; later Salmon decides how to share them.
+        - text: They were thrown away as errors.
+          misconception: multimappers-discarded
+          feedback: >-
+            They are kept. Only reads that fit more than 10 places were dropped
+            here ("too many loci": 0.03%).
+        - text: They did not match the genome at all.
+          feedback: >-
+            Those are the unmapped reads, listed lower in the file (1.48% "too
+            short"). Multi-mapping reads match well, in more than one place.
+    - type: mcq
+      speaker: nav
+      prompt: A read starts at the end of exon 2 and finishes at the start of exon 3. What does STAR do with it?
+      facts: [F-ALIGN-001]
+      options:
+        - text: It splits the read, placing one part on each exon and jumping over the intron.
+          correct: true
+          feedback: >-
+            Yes. STAR is splice-aware: it places both parts and records the
+            jump as a splice junction. In your run, reads were split like this
+            85,971 times, at 33,607 different junctions (the file SJ.out.tab).
+        - text: It discards the read, because it does not match the genome in one piece.
+          feedback: >-
+            A plain DNA aligner might, but STAR was built for RNA: it splits
+            reads across introns.
+        - text: It places the read inside the intron between the two exons.
+          feedback: >-
+            The intron was spliced out of the mRNA, so the read's bases do not
+            match it.
+    - type: card
+      card: star
+
+- id: salmon_salma
+  title: Salmon, by hand
+  completes: quant
+  requires: align
+  lo: [LO11, LO12]
+  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-IDX-008, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-NF-004]
+  steps:
+    - type: info
+      speaker: salma
+      title: Sharing the ambiguous reads
+      body: >-
+        Some reads fit several transcripts of the same gene equally well. I
+        share them out in proportion to how likely each transcript is, then
+        sum the transcripts of each gene.
+    - type: guide
+      guide: guide_salmon
+    - type: info
+      speaker: salma
+      title: Two commands
+      body: >-
+        Plug in your drive: STAR's alignments are on it. Salmon needs two
+        runs. The first checks which strand the reads come from; the console
+        lists what it needs, and its last hint is the whole command. Read its
+        result before you write the second run, which counts.
+    - type: terminal
+      console: salmon
+    - type: mcq
+      speaker: salma
+      prompt: >-
+        The strand check (lib_format_counts.json) counted 93,793 fragments
+        with read 1 on the sense strand (ISF) and 94,027 with read 1 on the
+        opposite strand (ISR). What kind of library is this?
+      facts: [F-TOOL-006, F-NF-004, F-LIB-005]
+      options:
+        - text: Unstranded — about half each way, so reads come from both strands.
+          correct: true
+          feedback: >-
+            Yes: 49.9% against 50.1%. The kit used for the airway samples does not
+            keep the strand, so Salmon's type is IU (paired-end, unstranded).
+        - text: Reverse-stranded — ISR has more fragments.
+          feedback: >-
+            nf-core/rnaseq calls a library stranded when at least 80% of
+            fragments lie on one strand.
+            A difference of 234 fragments out of 187,820 is chance.
+        - text: A failed library — a good one puts all reads on one strand.
+          misconception: red-flag-bad
+          feedback: >-
+            Unstranded kits are valid: they simply do not record the strand.
+            What matters is telling the tools which kind you have.
+    - type: card
+      card: counts-vs-tpm
+
+- id: flow_engine
+  title: Teach the Flow Engine
+  completes: auto
+  requires: quant
+  lo: [LO7, LO18]
+  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
+  steps:
+    - type: info
+      speaker: vega
+      title: One sample is done. Seven are left.
+      body: >-
+        Every segment of the Conduit is lit: you ran each tool by hand, on one
+        practice file. The experiment has eight full samples. Nobody types
+        that many commands without a mistake. Now write down what you did, once,
+        and let the Flow Engine repeat it. The Flow Engine runs Nextflow.
+    - type: guide
+      guide: guide_nextflow
+    - type: terminal
+      console: auto
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        By hand, Trim Galore used its default quality cutoff of 20. You want
+        30 for all eight samples in the automated run. What do you change?
+      facts: [F-NF-006, F-TRIM-001]
+      options:
+        - text: "One line in params.yaml: extra_trimgalore_args: \"--quality 30\""
+          correct: true
+          feedback: >-
+            Yes. The pipeline passes that text to Trim Galore for every sample,
+            and the params file keeps a record of it.
+        - text: Run trim_galore again by hand on each of the 16 files.
+          feedback: >-
+            That works once, but it is slow, easy to get wrong, and leaves no
+            record. The pipeline exists to avoid exactly this.
+        - text: Nothing — a pipeline cannot change a tool's options.
+          misconception: pipeline-black-box
+          feedback: >-
+            It can. Each tool's options are reachable through pipeline
+            parameters; you saw the same options by hand.
+    - type: card
+      card: samplesheet
+
+- id: control_room
+  title: The whole experiment at once
+  completes: pca
+  requires: auto
+  lo: [LO8, LO13]
+  facts: [F-QC-002, F-BATCH-001, F-LIB-010]
+  steps:
+    - type: info
+      speaker: vega
+      title: The MultiQC wall
+      body: >-
+        The automated run processed all eight samples. MultiQC gathered every
+        report of the run into one place. Scan it like a scientist: is any
+        sample unlike the others?
+    - type: chart
+      chart: multiqc
+    - type: mcq
+      advanced: true
+      speaker: vega
+      prompt: >-
+        Kit B samples show more duplicate reads. A colleague blames too many
+        PCR cycles. What mainly drives duplication in RNA-seq?
+      facts: [F-LIB-010]
+      options:
+        - text: How many unique molecules went in, and how deeply we sequenced.
+          correct: true
+          feedback: Right. Highly expressed genes also produce many identical reads naturally, so RNA-seq duplicates are usually kept.
+        - text: The number of PCR cycles, mostly.
+          misconception: pcr-causes-duplicates
+          feedback: Cycle number has a small effect. Low input (low library complexity) and deep sequencing drive duplication.
+        - text: Sequencing errors that must always be removed.
+          misconception: always-dedup
+          feedback: In RNA-seq many duplicates are real biology. Unique molecular identifiers (UMIs) are the tool for true PCR duplicates.
+    - type: info
+      speaker: vega
+      title: A map of all eight samples
+      body: >-
+        The pipeline's DESeq2 QC step also computed a principal component
+        analysis (PCA): a map where samples with similar expression profiles
+        sit close together. This one is computed from your class's data.
+        Remember the two kit boxes, Kit A and Kit B. Your Lab Notebook (key
+        N) shows which tubes went into which box.
+    - type: chart
+      chart: pca
+    - type: decision
+      speaker: vega
+      key: pca_guess
+      prompt: Use "Colour by" to try kit, treatment and donor. Which one splits the samples left–right (PC1)?
+      options:
+        - value: treatment
+          text: Treatment — dexamethasone vs untreated
+          feedback: Recorded. The Oracle will tell us whether the statistics agree.
+        - value: kit
+          text: The library kit (Kit A vs Kit B)
+          feedback: Recorded. If a technical factor drives PC1, the design formula will matter a lot.
+        - value: donor
+          text: The donor the cells came from
+          feedback: Recorded. Donors differ genetically — that is why they are our replicates.
+
+- id: oracle
+  title: DESeq2, by hand
+  completes: design
+  lo: [LO12, LO14, LO15]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-010, F-DE-011, F-DE-012]
+  steps:
+    - type: info
+      speaker: oracle
+      title: The cart stops here
+      body: >-
+        Past this door no step has been run by hand yet, so the rule holds
+        again. Take back your drive. It holds one count table,
+        de/gene_counts.tsv: the 16,139 genes with enough reads, in all eight
+        samples.
+    - type: mcq
+      speaker: oracle
+      prompt: Which pipeline output should go into DESeq2 for differential expression?
+      facts: [F-DE-001]
+      options:
+        - text: salmon.merged.gene_counts.tsv (estimated counts)
+          correct: true
+          feedback: Yes. DESeq2 needs counts because it estimates its own size factors.
+        - text: salmon.merged.gene_tpm.tsv (already normalised)
+          misconception: tpm-for-de
+          feedback: TPM is normalised within each sample to compare genes; it is not suitable DESeq2 input.
+        - text: The BAM files, one per sample
+          feedback: BAMs hold alignments, not counts. Quantification turns them into a matrix first.
+    - type: info
+      speaker: oracle
+      title: First, fair comparisons
+      advanced: true
+      body: >-
+        Samples are sequenced to different depths. DESeq2 first computes a
+        size factor for each sample, so that a gene's counts can be compared
+        fairly between samples.
+    - type: microscope
+      scene: depth
+      advanced: true
+    - type: mcq
+      advanced: true
+      speaker: oracle
+      prompt: >-
+        Sample B was sequenced twice as deeply as sample A. Gene X has 100
+        reads in A and 200 in B. After normalisation, gene X is…
+      facts: [F-DE-002]
+      options:
+        - text: about equally expressed in A and B
+          correct: true
+          feedback: Yes — twice the depth gives twice the reads. Size factors remove that difference.
+        - text: twice as expressed in B
+          misconception: counts-are-expression
+          feedback: Raw counts grow with sequencing depth. Normalisation removes that difference first.
+        - text: half as expressed in B
+          feedback: Normalisation divides by depth; it doesn't reverse the direction.
+    - type: guide
+      guide: guide_deseq
+    - type: info
+      speaker: oracle
+      title: Ask the right question
+      body: >-
+        DESeq2 is a package for R, a language for statistics. I know the
+        formula, but I never typed the code. The script has blanks: the
+        design says what explains the counts; the contrast says which two
+        groups to compare. Run it twice: with the treatment only, then with
+        the donor added. Watch the numbers change.
+    - type: terminal
+      console: deseq
+    - type: mcq
+      speaker: oracle
+      prompt: >-
+        The same counts gave different numbers of genes with different
+        designs. Which design should a scientist keep?
+      facts: [F-DE-003, F-BATCH-001]
+      options:
+        - text: The one that describes how the experiment was done, such as donor pairs and kits.
+          correct: true
+          feedback: >-
+            Yes. The design is decided from the experiment, before looking at
+            the results. If DESeq2 stops when you add the kit, the kit cannot
+            be separated from the donor or the treatment in your tube split.
+            The Council comes back to this.
+        - text: The one that gives the most genes.
+          misconception: design-shopping
+          feedback: >-
+            Choosing the model by its result is a way to fool yourself. More
+            genes can also mean more false discoveries.
+        - text: The simplest one, ~ dex, because extra terms change the data.
+          feedback: >-
+            Extra terms do not change the counts. They tell the model about
+            differences that are really there, such as the donor.
+    - type: card
+      card: design-formula
+
+- id: fdr_wardens
+  title: The FDR Gate
+  completes: fdr
+  lo: [LO16]
+  facts: [F-DE-004]
+  steps:
+    - type: info
+      speaker: wardens
+      title: Twenty thousand tests at once
+      body: >-
+        Test 20,000 genes at p < 0.05 and about 1,000 will look significant by
+        chance alone, even if nothing changed. So DESeq2 reports an adjusted
+        p-value, padj, which controls the false discovery rate (FDR). It is
+        the last column of the table you just made.
+    - type: microscope
+      scene: fdr
+    - type: mcq
+      speaker: wardens
+      prompt: You report all genes with padj < 0.05. What does that threshold control?
+      facts: [F-DE-004]
+      options:
+        - text: On average, at most about 5% of the genes I call are false discoveries.
+          correct: true
+          feedback: Yes — padj controls the false discovery rate of the whole list.
+        - text: Each gene in my list has a 95% chance of being truly changed.
+          misconception: padj-probability
+          feedback: padj is about the list, not a probability for a single gene.
+        - text: At most 5% of all 20,000 tested genes are false positives.
+          feedback: The 5% refers to the genes you call significant, not to all genes tested.
+    - type: card
+      card: padj
+
+- id: volcano
+  title: The volcano plot, by hand
+  completes: volcano
+  lo: [LO16]
+  facts: [F-DE-005, F-DE-007, F-DE-009, F-DE-013]
+  steps:
+    - type: info
+      speaker: vega
+      title: Effect size meets evidence
+      body: >-
+        A table of 16,000 rows is hard to read. Draw it: one dot per gene.
+        Right means up with dexamethasone, left means down, higher means
+        stronger evidence. The script needs your two thresholds and the two
+        columns to plot.
+    - type: guide
+      guide: guide_volcano
+    - type: terminal
+      console: volcano
+    - type: microscope
+      scene: volcano
+      advanced: true
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Gene A: log2 fold change 3, padj 1e-6. Gene B: log2 fold change 0.2,
+        padj 1e-30. Which gene changes more?
+      facts: [F-DE-005]
+      options:
+        - text: Gene A — about 8-fold (2³)
+          correct: true
+          feedback: Yes. Gene B is extremely well supported but changes only ~15%. Significance and effect size are different questions.
+        - text: Gene B — it has the smaller p-value
+          misconception: smallest-p-most-important
+          feedback: A tiny p-value means strong evidence, not a big change. log2 fold change 0.2 is only ~1.15-fold.
+        - text: The same — both are significant
+          feedback: Both pass the threshold, but A changes about 8-fold and B about 1.15-fold.
+    - type: controls
+    - type: card
+      card: volcano
+
+- id: pathway_gardens
+  title: Enrichment, by hand
+  completes: enrich
+  requires: volcano
+  lo: [LO17]
+  facts: [F-ENRICH-001, F-ENRICH-002]
+  steps:
+    - type: info
+      speaker: vega
+      title: A list is not an answer
+      body: >-
+        You have hundreds of changed genes. The Pathway Gardens group genes by
+        what they do. Ask which biological processes hold more of your genes
+        than chance would give. Four rules keep this test correct; the guide
+        lists them.
+    - type: guide
+      guide: guide_enrich
+    - type: terminal
+      console: enrich
+    - type: chart
+      chart: enrichment
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Your table lists "fat cell differentiation" among the processes of the
+        genes that go up. What can you write in your report?
+      facts: [F-ENRICH-001]
+      options:
+        - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
+          correct: true
+          feedback: >-
+            Yes. The test says the overlap is larger than chance. It does not
+            say what the cells do. An experiment has to show that.
+        - text: Dexamethasone turns airway muscle cells into fat cells.
+          misconception: enrichment-is-proof
+          feedback: >-
+            That is far more than the test shows. Genes belong to many
+            processes; the same genes can appear here for another reason.
+        - text: Nothing — enrichment results cannot be trusted.
+          feedback: >-
+            They can guide the next experiment, when the test is done
+            correctly: right background, one direction, adjusted p-values.
+    - type: mcq
+      advanced: true
+      speaker: vega
+      prompt: >-
+        A colleague runs the same test with all human genes as background and
+        finds many more enriched processes. Which result do you trust?
+      facts: [F-ENRICH-001]
+      options:
+        - text: The one with the tested genes as background.
+          correct: true
+          feedback: >-
+            Yes. Genes that are silent in airway muscle cells could never be in
+            your list. Counting them in the background makes everything these
+            cells express look enriched.
+        - text: The colleague's — more enriched processes means a better analysis.
+          misconception: wrong-background
+          feedback: >-
+            More is not better here. With the whole genome as background, most
+            of the extra processes only say "this is a muscle cell".
+        - text: The colleague's — all human genes is the neutral choice.
+          misconception: wrong-background
+          feedback: >-
+            It is not neutral: it compares your list with genes these cells
+            never use. That is one of the most common reasons for false
+            enrichment results.
+    - type: mcq
+      advanced: true
+      speaker: vega
+      prompt: >-
+        Process A: 19 of your genes, 3.6 times more than expected, adjusted p
+        0.002. Process B: 3 of your genes, 12 times more than expected,
+        adjusted p 0.04. Which deserves more trust?
+      facts: [F-ENRICH-001, F-ENRICH-002]
+      options:
+        - text: Process A — many genes, a clear excess and strong evidence.
+          correct: true
+          feedback: >-
+            Yes. Look at the size of the enrichment, the number of genes behind
+            it and the adjusted p together. Three genes can give a large ratio
+            by chance.
+        - text: Process B — it has the largest fold enrichment.
+          feedback: >-
+            Twelve times sounds large, but it rests on three genes. One gene
+            more or less would change it a lot.
+        - text: Neither — an enrichment only counts below p 0.001.
+          feedback: There is no such rule. Both pass the usual threshold; they differ in how much they rest on.
+    - type: card
+      card: enrichment
+
+- id: flow_engine_de
+  title: Teach the Flow Engine, again
+  completes: autode
+  requires: enrich
+  lo: [LO15, LO18]
+  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  steps:
+    - type: info
+      speaker: vega
+      title: Three scripts, one comparison
+      body: >-
+        You ran three scripts by hand, for one comparison. A real study has
+        many comparisons, and someone else must be able to repeat yours.
+        Write down what you did once more: this time for a second pipeline,
+        nf-core/differentialabundance.
+    - type: guide
+      guide: guide_autode
+    - type: terminal
+      console: autode
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        In R you wrote contrast = c("dex", "trt", "untrt"). Which row of
+        contrasts.csv (variable, reference, target) says the same?
+      facts: [F-DA-001, F-DE-011]
+      options:
+        - text: "dex, untrt, trt"
+          correct: true
+          feedback: >-
+            Yes. The contrasts file names the reference group first; R's
+            contrast names it last. Both compare treated with untreated.
+        - text: "dex, trt, untrt"
+          feedback: >-
+            That would make the treated samples the reference: every fold
+            change would flip its sign. In this file the reference comes first.
+        - text: "trt, untrt, dex"
+          feedback: The first field is the column of the sample table (dex), then its two values.
+    - type: card
+      card: reproducibility
+
+- id: council
+  title: The Council Chamber
+  completes: launchkey
+  requires: autode
+  lo: [LO5, LO15, LO18]
+  facts: [F-BATCH-002, F-BATCH-005, F-NF-003]
+  steps:
+    - type: info
+      speaker: haste
+      title: The Haste Lab's mistake
+      body: >-
+        Two years ago we published a dexamethasone signature of thousands of
+        genes. Nobody could reproduce it. We had prepared every untreated
+        sample with one kit on Monday and every treated sample with another on
+        Friday. Look at how your own tubes were divided, then look at ours.
+    - type: council
+    - type: card
+      card: confounding
+    - type: info
+      speaker: vega
+      title: The Master Launch Key
+      body: >-
+        You ran every tool and every script by hand. Then you wrote four small
+        files: a samplesheet and a params file for the reads, a contrasts file
+        and a params file for the statistics. With the two pinned releases,
+        anyone can repeat your analysis with two commands. Note the date too:
+        the enrichment step asks a web service, whose gene sets change. Those
+        files are the Master Launch Key.

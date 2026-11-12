@@ -1,0 +1,1135 @@
+/**
+ * Simulated workstation terminal (skill `terminal-simulation`): xterm.js +
+ * our own line editor; dummy `nextflow run` validated against the real
+ * nf-core/rnaseq 3.27.0 schema and played back (ADR-0004).
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import {
+  autoParamsTemplate,
+  checkContrasts,
+  COMMANDS,
+  consoleDone,
+  contrastsTemplate,
+  DE_PIPELINE,
+  DE_SCRIPTS,
+  DE_USAGE,
+  deParamsTemplate,
+  executeNextflow,
+  executeNextflowDe,
+  executeTool,
+  INVISIBLE,
+  MANUAL_OF,
+  parseCsv,
+  parseParamsYaml,
+  playbackDelay,
+  runShell,
+  SAMPLES,
+  scriptBlanks,
+  stepDone,
+  stepsOf,
+  t as tr,
+  TOOL_CONSOLE_IDS,
+  TOOL_NAMES,
+  TOOLS_OF,
+  validateParams,
+  validateSamplesheet,
+  type ChamberId,
+  type ConsoleId,
+  type DesignKey,
+  type ManualRuns,
+  type ToolConsoleId,
+} from "@ttt/shared";
+import { MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
+import { CONSOLES, GUIDES, MANUALS, ROOMS } from "../../content";
+import { deFixture, prepareDeFiles } from "../../deFixture";
+import { DESIGNS } from "../../scenario";
+import { me, useStore } from "../../store";
+import { save, terminal } from "../../terminalState";
+import { TEST_API } from "../../testflag";
+import { GuideView } from "../Guide";
+import { ManualView } from "../Manual";
+import { useManifest, usePack, VolcanoPlot, useGenes } from "./Charts";
+import { FastqcReport, knownReport } from "./Reports";
+
+const isToolConsole = (c: ConsoleId): c is ToolConsoleId => (TOOL_CONSOLE_IDS as readonly string[]).includes(c);
+const chamberOf = (c: ConsoleId): ChamberId | null => (c === "auto" || c === "launchkey" ? c : null);
+/** Consoles whose recordings depend on the class's tube split (loaded with the scenario pack). */
+const DE_CONSOLES: readonly ConsoleId[] = ["deseq", "volcano", "enrich", "autode"];
+/** Tool consoles whose stations sit on the Conduit. */
+const CONDUIT_CONSOLES: readonly ConsoleId[] = ["fastqc", "trimgalore", "star", "salmon"];
+/** Room where each tool lives (for "not installed here" messages). */
+const TOOL_HOME: Record<string, string> = { wget: "launch", gunzip: "launch", fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
+const baseName = (p: string): string => p.split("/").pop() ?? p;
+const FORMULA: Record<DesignKey, string> = Object.fromEntries(DESIGNS.map((d) => [d.key, d.formula])) as Record<DesignKey, string>;
+
+const PROMPT_COLOR = "\u001b[1;32mtrainee@helix\u001b[0m:\u001b[1;34m";
+
+/** How long a replayed tool run takes on screen (ms), whatever its real duration. */
+const replayMs = (realSeconds: number): number => Math.round(Math.min(9, Math.max(2.5, realSeconds)) * 1000);
+const fmtDuration = (s: number): string => (s >= 90 ? `${Math.round(s / 60)} min` : `${s < 10 ? s.toFixed(1) : Math.round(s)} s`);
+const MAX_UPLOAD = 200_000;
+
+/** Turn whatever a text editor saved into plain LF text; null if it is not a text file. */
+function normaliseText(raw: string): string | null {
+  if (raw.includes("\u0000")) return null;
+  const bad = (raw.match(/\ufffd/g) ?? []).length;
+  if (bad > 3 && bad > raw.length / 100) return null;
+  return raw.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+}
+
+export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleId; onDone: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState<{ path: string; text: string } | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [hints, setHints] = useState(0);
+  const termRef = useRef<Terminal | null>(null);
+  const spec = CONSOLES.get(consoleId);
+  /** Files this console asks students to edit on their own computer. */
+  const files = spec?.files ?? [];
+  const [target, setTarget] = useState(files[0] ?? "");
+  /** The console's files as they were when this step opened, so a wrong load can be undone. */
+  const opened = useRef<Record<string, string> | null>(null);
+  const [manual, setManual] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  /** Tool consoles: last command that did not meet its requirements. */
+  const [attempt, setAttempt] = useState<{ step: string; unmet: string[] } | null>(null);
+  /** An optional step (for those who want more detail) whose requirements are opened. */
+  const [extra, setExtra] = useState<string | null>(null);
+  const [plot, setPlot] = useState(false);
+  const [deeper, setDeeper] = useState<string | null>(null);
+  // Recordings: the tools' real runs; for the R stations, those of this class's tube split (scenario pack).
+  const game = useStore((s) => s.game);
+  const needsPack = DE_CONSOLES.includes(consoleId);
+  const { pack } = usePack(needsPack ? game?.allocation.lockedMask : null);
+  const manifest = useManifest();
+  const genes = useGenes();
+  /** The design of the last DESeq2 run made by hand, if any. */
+  const chosen = me(game)?.choices.design as DesignKey | undefined;
+  // a station opened without that run (instructor preview) works on a design this tube split can fit
+  const design: DesignKey | undefined = chosen ?? (pack ? (pack.designs.cell_dex.status === "ok" ? "cell_dex" : "dex") : undefined);
+  const fx = useMemo<ManualRuns | null>(() => (needsPack ? deFixture(pack, manifest, design) : MANUAL_RUNS), [needsPack, pack, manifest, design]);
+  const live = useRef({ fx, pack, design, chosen });
+  live.current = { fx, pack, design, chosen };
+  /** Designs tried at the DESeq2 station, with what came out, so they can be compared. */
+  const tried = useRef(new Map<DesignKey, string>());
+  /** Bumped whenever the workstation's files change, so the checklists re-read them. */
+  const [, setFsTick] = useState(0);
+  const tasksDone = useRef(new Set<number>());
+  const [, setTaskTick] = useState(0);
+  const reduced = useStore((s) => s.ui.reducedMotion);
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
+
+  useEffect(() => {
+    if (!host.current) return;
+    const t = terminal();
+    if (consoleId === "launchkey" && !t.vfs.exists("params_staged.yaml")) {
+      if (t.vfs.exists("params.yaml")) t.vfs.write("params_staged.yaml", t.vfs.readFile("params.yaml").content);
+      t.vfs.write("params.yaml", "# Master Launch Key: write the COMPLETE production params here (no skip lines).\n");
+      save();
+    }
+    if (consoleId === "auto" && !t.vfs.exists("params.yaml")) {
+      t.vfs.write("params.yaml", autoParamsTemplate());
+      save();
+    }
+    if (consoleId === "autode") {
+      if (!t.vfs.exists(DE_PIPELINE.contrasts)) t.vfs.write(DE_PIPELINE.contrasts, contrastsTemplate());
+      if (!t.vfs.exists(DE_PIPELINE.params)) t.vfs.write(DE_PIPELINE.params, deParamsTemplate());
+      save();
+    }
+    if (opened.current === null && !needsPack) opened.current = Object.fromEntries(files.map((f) => [f, t.vfs.exists(f) ? t.vfs.readFile(f).content : ""]));
+    const term = new Terminal({
+      fontFamily: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace',
+      fontSize: 14,
+      cursorBlink: true,
+      convertEol: true,
+      scrollback: 5000,
+      theme: { background: "#05070f", foreground: "#e8ecff", cursor: "#5ad1c8", selectionBackground: "#2c3a6e" },
+    });
+    const fit = new FitAddon();
+    term.loadAddon(fit);
+    term.open(host.current);
+    termRef.current = term;
+    // Paste and copy like any text field: Ctrl/Cmd+V pastes (a link copied from a web page, for example),
+    // Ctrl/Cmd+C copies when text is selected (otherwise it cancels the line, as in a real terminal).
+    term.attachCustomKeyEventHandler((e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === "v") return false; // leave it to the browser: its paste event reaches the terminal
+      if (mod && key === "c" && term.hasSelection()) return false;
+      return true;
+    });
+    const ro = new ResizeObserver(() => {
+      try {
+        fit.fit();
+      } catch {
+        /* not visible yet */
+      }
+    });
+    ro.observe(host.current);
+    setTimeout(() => {
+      try {
+        fit.fit();
+      } catch {
+        /* ignore */
+      }
+      term.focus();
+    }, 30);
+
+    let line = "";
+    let cursor = 0;
+    let busy = false;
+    let histIdx = t.history.length;
+
+    const prompt = () => term.write(`\r\n${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ `);
+    const redraw = () => {
+      term.write(`\r\u001b[2K${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ ${line}`);
+      const back = line.length - cursor;
+      if (back > 0) term.write(`\u001b[${back}D`);
+    };
+    const print = (lines: string[]) => lines.forEach((l) => term.write(`\r\n${l}`));
+
+    term.write(`\u001b[1;36m${tr(CONSOLES.get(consoleId)?.title)}\u001b[0m — type \u001b[1mhelp\u001b[0m for commands.`);
+    prompt();
+
+    // Replay a run line by line with real-run pacing (playbackDelay): the header at once,
+    // about a second per process, alignment/quantification a few seconds. Any key skips ahead.
+    let skipAhead = false;
+    let fastNext = false;
+    const stream = async (lines: string[]) => {
+      busy = true;
+      skipAhead = fastNext || reducedRef.current;
+      fastNext = false;
+      const long = lines.some((l) => l.includes("process >"));
+      if (long && !skipAhead) term.write("\r\n\u001b[2m(replaying a real nf-core/rnaseq run line by line — press any key to skip ahead)\u001b[0m");
+      for (const l of lines) {
+        term.write(`\r\n${l}`);
+        if (!skipAhead) await new Promise((r) => setTimeout(r, playbackDelay(l)));
+      }
+      busy = false;
+    };
+
+    const runNextflow = async (argv: string[]) => {
+      const chamber = chamberOf(consoleId);
+      const res = executeNextflow(t.vfs, argv, { chamber, lastParams: t.lastParams, cache: t.cache, runIndex: t.runIndex, seed: 11 });
+      await stream(res.lines);
+      if (res.ok && res.plan && res.params) {
+        t.lastParams = res.params;
+        t.cache = res.plan.cache;
+        t.runIndex += 1;
+        for (const f of res.files) t.vfs.write(f.path, f.content, { size: f.size });
+        save();
+        if (res.reached) {
+          term.write(
+            consoleId === "auto"
+              ? `\r\n\u001b[1;32m◆ ${res.plan.submitted} tasks ran on their own, for all ${SAMPLES.length} samples. The Conduit is fully lit: the courier cart now carries the data between stations.\u001b[0m`
+              : `\r\n\u001b[1;32m◆ ${res.plan.submitted} task(s) run, ${res.plan.cachedTotal} reused from the Cache Vault.\u001b[0m`,
+          );
+          setSuccess(true);
+          setFsTick((n) => n + 1);
+          onDone();
+        }
+      }
+    };
+
+    const station = (msg: string) => term.write(`\r\n\u001b[36m◆\u001b[0m ${msg}`);
+
+    // nf-core/differentialabundance: the by-hand R steps, repeated from a contrasts file and a params file.
+    const runNextflowDe = async (argv: string[]) => {
+      const p = live.current.pack;
+      if (!p) {
+        station("The station is still loading your class's count table. Try again in a moment.");
+        return;
+      }
+      const failing: Partial<Record<DesignKey, string>> = {};
+      for (const d of DESIGNS) if (p.designs[d.key].status === "error") failing[d.key] = p.designs[d.key].message ?? "";
+      const res = executeNextflowDe(t.vfs, argv, { design: live.current.chosen ?? null, failing, seed: 11 });
+      await stream(res.lines);
+      if (!res.ok) return;
+      for (const f of res.files) t.vfs.write(f.path, f.content, { size: f.size });
+      save();
+      term.write(
+        `\r\n\u001b[1;32m◆ ${res.submitted} tasks started on their own: DESeq2 with your contrast, the plots, the enrichment, and the report. One command now does the work of your three scripts.\u001b[0m`,
+      );
+      station("The list stops at the report step: that is where the recording stops, and later steps are unknown. Expect differences from your by-hand numbers (not measured here: no full run was recorded); the guide's Advanced page says why.");
+      setSuccess(true);
+      setFsTick((n) => n + 1);
+      onDone();
+    };
+    /** Tell the helper bot (if it is switched on) where the player is and what their last command lacked. */
+    const helperCtx = (attempt?: { command: string; unmet: string[] }) => {
+      const steps = isToolConsole(consoleId) ? stepsOf(consoleId) : [];
+      useStore.getState().setUi({ helper: { console: consoleId, attempt, done: steps.filter((st) => stepDone(t.vfs, st)).map((st) => st.id) } });
+    };
+    helperCtx();
+
+    // A tool run by hand: checked against this console's requirements, then played back from the real run.
+    const runTool = async (argv: string[]) => {
+      const toolConsole = isToolConsole(consoleId) ? consoleId : null;
+      if (needsPack && toolConsole && !live.current.pack) {
+        station("The station is still loading your class's count table. Try again in a moment.");
+        return;
+      }
+      const res = executeTool(t.vfs, argv, live.current.fx, toolConsole);
+      const reqText = new Map((spec?.steps ?? []).flatMap((st) => st.requirements.map((r) => [r.id, tr(r.text)] as const)));
+      if (res.problem?.kind === "wrong-console") {
+        if (res.problem.tool.startsWith("Rscript ")) {
+          station(`${res.problem.tool.slice(8)} belongs to another station of the Observatory Deck. This one runs: ${(spec?.files ?? []).map(baseName).join(", ")}.`);
+          return;
+        }
+        const home = ROOMS.get(TOOL_HOME[res.problem.tool] ?? "");
+        station(`${res.problem.tool} is not installed at this console${home ? ` — it lives in the ${tr(home.name)}` : ""}.`);
+        return;
+      }
+      if (res.problem?.kind === "help") {
+        const id = MANUALS.has(res.problem.manual) ? res.problem.manual : (spec?.manuals[0] ?? res.problem.manual);
+        station(`Opening the ${MANUALS.get(id)?.name ?? id} manual (also: the Manual button on the right).`);
+        setManual(id);
+        return;
+      }
+      if (res.problem?.kind === "script") {
+        const pr = res.problem;
+        if (pr.reason === "missing") {
+          print([`\u001b[31mFatal error: cannot open file '${pr.file}': No such file or directory\u001b[0m`]);
+          station(`That is R's real message. The scripts are in the folder ${DE_SCRIPTS.dir}: ls ${DE_SCRIPTS.dir}`);
+        } else if (pr.reason === "changed") {
+          station(`Not run: line ${pr.line} of ${pr.file} is no longer as it was. Only the ____ blanks may change: the station's recordings are of this exact script. Put the script back with ↺ in the file box, then fill in the blanks again.`);
+        } else station(`Not run: ${pr.left} blank${pr.left === 1 ? "" : "s"} (____) still in ${pr.file}. Open it with: edit ${DE_SCRIPTS.dir}/${pr.file}`);
+        return;
+      }
+      if (res.problem?.kind === "needs") {
+        station(`Not run: this script reads ${res.problem.file}, which is not on the workstation yet. Finish the station before this one first.`);
+        return;
+      }
+      print(res.ok ? [] : res.lines.map((l) => `\u001b[31m${l}\u001b[0m`));
+      if (res.problem?.kind === "unknown-option") {
+        station(`${argv[0]} has no option ${res.problem.option}. Option names are case-sensitive: check the spelling in the manual.`);
+        return;
+      }
+      if (res.problem?.kind === "missing-value") {
+        station(`${res.problem.option} needs a value after it (see the manual).`);
+        return;
+      }
+      if (res.problem?.kind === "usage") {
+        station(`That is not a complete ${res.problem.tool} command. Type: man ${res.problem.tool}`);
+        return;
+      }
+      if (res.problem?.kind === "environment") {
+        station("That is the tool's real error message. Check the path with ls — and whether a directory must be made first (mkdir).");
+        return;
+      }
+      if (res.problem?.kind === "not-recorded") {
+        station(`${res.problem.option} is a real option, but it would change the result, and this station holds one recording: of the standard command. Leave it out here.`);
+        return;
+      }
+      if (res.problem?.kind === "not-captured") {
+        station("The command is right, but this build has no recorded run for it yet (run tools/manual-capture, or the scenario builder for the R stations).");
+        return;
+      }
+      if (res.problem?.kind === "tool-error") {
+        if (res.step) helperCtx({ command: argv.join(" "), unmet: [] });
+        if (res.step?.startsWith("deseq."))
+          station(
+            "That is DESeq2's real error for this design with your class's tube split. One column of de/samples.csv can be worked out from the others, so DESeq2 cannot separate their effects. Look at the table (cat de/samples.csv). If both tubes of each donor used the same kit, ~ cell + dex already accounts for the kit. If every treated tube used one kit, no design can separate kit from treatment.",
+          );
+        else station("That is R's real error message for this script.");
+        return;
+      }
+      if (res.step) helperCtx({ command: argv.join(" "), unmet: res.unmet });
+      if (res.unmet.length) {
+        setAttempt({ step: res.step!, unmet: res.unmet });
+        const isScript = argv[0] === "Rscript";
+        station(isScript ? "Not run: as filled in, this script would not do what the station needs:" : "Not run: as written, this command would not do what the station needs:");
+        res.unmet.forEach((id) => term.write(`\r\n   \u001b[33m✗\u001b[0m ${reqText.get(id) ?? id}`));
+        station(
+          isScript
+            ? `Fix the blank in the script (edit ${argv[1] ?? "the script"}), save, then run it again (↑ brings the command back).`
+            : "Fix the command (↑ brings it back). The manual's example is the same kind of command: copy its shape and change the names.",
+        );
+        return;
+      }
+      if (!res.ok) return;
+      // playback of the real run
+      setAttempt(null);
+      const stepText = spec?.steps.find((st) => st.id === res.step);
+      if (res.step) {
+        busy = true;
+        skipAhead = fastNext || reducedRef.current;
+        fastNext = false;
+        const real = res.seconds ?? 0;
+        if (!skipAhead && real > 0) term.write(`\r\n\u001b[2m(replaying the real run of this command: ${fmtDuration(real)} in real life — press any key to skip ahead)\u001b[0m`);
+        const wait = replayMs(real) / Math.max(1, res.lines.length);
+        for (const l of res.lines) {
+          // a line that starts with a carriage return redraws the line above it (wget's progress bar)
+          term.write(l.startsWith("\r") ? `\r\u001b[2K${l.slice(1)}` : `\r\n${l}`);
+          if (!skipAhead) await new Promise((r) => setTimeout(r, wait));
+        }
+        busy = false;
+        for (const gone of res.remove) t.vfs.remove(gone);
+        for (const f of res.files) t.vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, note: f.note });
+        save();
+        setFsTick((n) => n + 1);
+        const wasDone = toolConsole ? consoleDone(t.vfs, toolConsole) : false;
+        const stepIsDone = !!toolConsole && stepsOf(toolConsole).some((st) => st.id === res.step && stepDone(t.vfs, st));
+        if (stepIsDone) term.write(`\r\n\u001b[1;32m◆ ${stepText ? tr(stepText.done) : "Done."}\u001b[0m`);
+        if (res.note) term.write(`\r\n\u001b[2m◆ ${res.note}\u001b[0m`);
+        if (res.step?.startsWith("deseq.") && res.variant) {
+          // the last design that ran is the one carried forward to the volcano and the enrichment
+          const key = res.variant as DesignKey;
+          const g = useStore.getState().game;
+          if (g) useStore.getState().dispatch({ type: "setChoice", playerId: g.humanId, key: "design", value: key });
+          const sum = live.current.pack?.designs[key]?.summary;
+          if (sum) tried.current.set(key, `${sum.n_sig.toLocaleString("en")} genes at padj < 0.05`);
+          if (tried.current.size === 1) station("The lines above \"estimating size factors\" are R loading its packages. They are not errors.");
+          if (tried.current.size > 1) {
+            station("Designs you have run so far:");
+            for (const [k, v] of tried.current) term.write(`\r\n     ${FORMULA[k].padEnd(22)} ${v}${k === key ? "   ← on your drive now" : ""}`);
+          }
+          station(`de/deseq2_results.csv now holds the result of ${FORMULA[key]}${sum ? `: ${sum.n_sig.toLocaleString("en")} genes at padj < 0.05` : ""}. A copy of this summary is kept in de/runs/${key}.txt. The last design you run is the one you carry forward.`);
+        }
+        const wasOptional = !!toolConsole && !!stepsOf(toolConsole).find((st) => st.id === res.step)?.optional;
+        if (toolConsole && wasDone && !wasOptional) {
+          term.write(
+            CONDUIT_CONSOLES.includes(consoleId)
+              ? "\r\n\u001b[1;32m◆ Every requirement of this station is met. Its segment of the Conduit lights up.\u001b[0m"
+              : "\r\n\u001b[1;32m◆ Every requirement of this station is met.\u001b[0m",
+          );
+          setSuccess(true);
+          onDone();
+        }
+      } else print(res.lines);
+    };
+
+    /** Launch Bay: the tasks are plain commands; tick them off as they are run. */
+    const noteTask = (cmd: string) => {
+      if (consoleId !== "launch") return;
+      const c = cmd.replace(/\s+/g, " ").trim();
+      const before = tasksDone.current.size;
+      if (/^zcat \S+\.fastq\.gz \| head/.test(c)) tasksDone.current.add(0);
+      if (/^zcat \S+\.fastq\.gz \| wc -l$/.test(c)) tasksDone.current.add(1);
+      if (/^ls( -\S+)* practice\/?$/.test(c)) tasksDone.current.add(2);
+      if (tasksDone.current.size !== before) {
+        setTaskTick((n) => n + 1);
+        if (tasksDone.current.size >= (spec?.tasks.length ?? 3)) {
+          station("You know what the reads look like. Take the data drive to the QC Observatory.");
+          setSuccess(true);
+          onDone();
+        }
+      }
+    };
+
+    const execute = async (cmd: string) => {
+      if (cmd.trim()) {
+        t.history.push(cmd);
+        histIdx = t.history.length;
+      }
+      const res = runShell(t.vfs, cmd);
+      print(res.out);
+      print(res.err.map((e) => `\u001b[31m${e}\u001b[0m`));
+      for (const eff of res.effects) {
+        if (eff.type === "clear") term.clear();
+        if (eff.type === "history") print(t.history.map((h, i) => `  ${i + 1}  ${h}`));
+        if (eff.type === "edit") {
+          const text = t.vfs.exists(eff.path) ? t.vfs.readFile(eff.path).content : "";
+          setEditing({ path: eff.path, text });
+        }
+        if (eff.type === "nextflow") {
+          if (consoleId === "autode") await runNextflowDe(eff.argv);
+          else if (eff.argv.includes(DE_PIPELINE.name)) station(`${DE_PIPELINE.name} is launched from the Council Chamber console, after you have done its steps by hand.`);
+          else await runNextflow(eff.argv);
+        }
+        if (eff.type === "tool") await runTool(eff.argv);
+        if (eff.type === "manual") {
+          const id = MANUAL_OF[eff.tool] ?? eff.tool.toLowerCase();
+          if (MANUALS.has(id)) setManual(id);
+          else term.write(`\r\nNo manual entry for ${eff.tool}`);
+        }
+        if (eff.type === "open") {
+          const name = eff.path.split("/").pop() ?? "";
+          if (knownReport(name)) {
+            term.write(`\r\n\u001b[2m(opening ${name} in the report viewer)\u001b[0m`);
+            setViewing(name);
+          } else if (name === "volcano.png") {
+            term.write("\r\n\u001b[2m(opening the plot: drawn by the game from the same numbers, so you can point at genes)\u001b[0m");
+            setPlot(true);
+          } else term.write(`\r\n\u001b[33mopen: this simulation can show FastQC HTML reports (qc/ after you ran FastQC; results/fastqc/raw/ after the pipeline ran) and de/volcano.png.\u001b[0m`);
+        }
+      }
+      if (!res.err.length) noteTask(cmd);
+      save();
+      setFsTick((n) => n + 1);
+      prompt();
+    };
+
+    const complete = () => {
+      const parts = line.slice(0, cursor).split(/\s+/);
+      const word = parts[parts.length - 1] ?? "";
+      const candidates: string[] = [];
+      if (parts.length <= 1) {
+        const here = isToolConsole(consoleId) ? TOOLS_OF[consoleId] : [];
+        candidates.push(...COMMANDS.filter((c) => c.startsWith(word) && (!TOOL_NAMES.includes(c) || here.includes(c))));
+      }
+      else {
+        const slash = word.lastIndexOf("/");
+        const dir = slash >= 0 ? word.slice(0, slash + 1) : "";
+        const base = slash >= 0 ? word.slice(slash + 1) : word;
+        try {
+          for (const [name, node] of t.vfs.list(dir || ".")) if (name.startsWith(base)) candidates.push(dir + name + (node.kind === "dir" ? "/" : ""));
+        } catch {
+          /* no such dir */
+        }
+      }
+      if (candidates.length === 1) {
+        const add = candidates[0]!.slice(word.length) + (candidates[0]!.endsWith("/") ? "" : " ");
+        line = line.slice(0, cursor) + add + line.slice(cursor);
+        cursor += add.length;
+        redraw();
+      } else if (candidates.length > 1) {
+        print([candidates.join("  ")]);
+        prompt();
+        term.write(line);
+      }
+    };
+
+    const sub = term.onData((data) => {
+      if (busy) {
+        skipAhead = true;
+        return;
+      }
+      if (data === "\r") {
+        const cmd = line;
+        line = "";
+        cursor = 0;
+        void execute(cmd);
+        return;
+      }
+      if (data === "\u007f") {
+        if (cursor > 0) {
+          line = line.slice(0, cursor - 1) + line.slice(cursor);
+          cursor--;
+          redraw();
+        }
+        return;
+      }
+      if (data === "\u0003") {
+        term.write("^C");
+        line = "";
+        cursor = 0;
+        prompt();
+        return;
+      }
+      if (data === "\u000c") {
+        term.clear();
+        redraw();
+        return;
+      }
+      // bash line-editing habits: Ctrl-A / Home, Ctrl-E / End, Ctrl-U, Ctrl-K, Ctrl-W, Delete
+      if (data === "\u0001" || data === "\u001b[H" || data === "\u001bOH" || data === "\u001b[1~") {
+        cursor = 0;
+        redraw();
+        return;
+      }
+      if (data === "\u0005" || data === "\u001b[F" || data === "\u001bOF" || data === "\u001b[4~") {
+        cursor = line.length;
+        redraw();
+        return;
+      }
+      if (data === "\u0015") {
+        line = line.slice(cursor);
+        cursor = 0;
+        redraw();
+        return;
+      }
+      if (data === "\u000b") {
+        line = line.slice(0, cursor);
+        redraw();
+        return;
+      }
+      if (data === "\u0017") {
+        const before = line.slice(0, cursor).replace(/\S+\s*$/, "");
+        line = before + line.slice(cursor);
+        cursor = before.length;
+        redraw();
+        return;
+      }
+      if (data === "\u001b[3~") {
+        if (cursor < line.length) {
+          line = line.slice(0, cursor) + line.slice(cursor + 1);
+          redraw();
+        }
+        return;
+      }
+      if (data === "\t") return complete();
+      if (data === "\u001b[A" || data === "\u001b[B") {
+        histIdx = Math.max(0, Math.min(t.history.length, histIdx + (data === "\u001b[A" ? -1 : 1)));
+        line = t.history[histIdx] ?? "";
+        cursor = line.length;
+        redraw();
+        return;
+      }
+      if (data === "\u001b[D") {
+        if (cursor > 0) {
+          cursor--;
+          term.write(data);
+        }
+        return;
+      }
+      if (data === "\u001b[C") {
+        if (cursor < line.length) {
+          cursor++;
+          term.write(data);
+        }
+        return;
+      }
+      if (data.startsWith("\u001b")) return;
+      // never let invisible control characters into the line (they would hide inside the command name)
+      const clean = data.replace(/[\r\n]+/g, " ").replace(INVISIBLE, "");
+      if (!clean) return;
+      line = line.slice(0, cursor) + clean + line.slice(cursor);
+      cursor += clean.length;
+      redraw();
+    });
+
+    if (TEST_API) {
+      // Test hook: replays run instantly unless { realtime: true } is passed.
+      (window as unknown as { __TTT_TERM__?: (s: string, o?: { realtime?: boolean }) => Promise<void> }).__TTT_TERM__ = async (s, o) => {
+        line = "";
+        cursor = 0;
+        fastNext = !o?.realtime;
+        term.write(s);
+        await execute(s);
+      };
+    }
+
+    return () => {
+      sub.dispose();
+      ro.disconnect();
+      term.dispose();
+      termRef.current = null;
+      useStore.getState().setUi({ helper: null });
+      if (TEST_API) delete (window as unknown as { __TTT_TERM__?: unknown }).__TTT_TERM__;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consoleId, onDone]);
+
+  // R stations: once the class's count table has loaded, put the scripts and tables on the workstation.
+  useEffect(() => {
+    if (!needsPack || !pack) return;
+    const t = terminal();
+    prepareDeFiles(t.vfs, pack, manifest?.n_genes ?? 0, { console: consoleId as "deseq" | "volcano" | "enrich" | "autode", design });
+    save();
+    if (opened.current === null) {
+      const templates = MANUAL_RUNS?.scripts ?? {};
+      // ↺ gives a script back with its blanks; other files as they were when the console opened
+      opened.current = Object.fromEntries(files.map((f) => [f, templates[baseName(f)] ?? (t.vfs.exists(f) ? t.vfs.readFile(f).content : "")]));
+    }
+    setFsTick((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsPack, pack, manifest, consoleId]);
+
+  /** Put a file into the workstation and check it, as nf-core/rnaseq would. */
+  const applyFile = (path: string, text: string, how: "editor" | "computer") => {
+    const t = terminal();
+    t.vfs.write(path, text.endsWith("\n") ? text : text + "\n");
+    save();
+    const term = termRef.current;
+    const name = path.split("/").pop();
+    if (term) term.write(how === "editor" ? `\r\n\u001b[2m(saved ${name})\u001b[0m` : `\r\n\u001b[1;36m◆ Loaded ${name} from your computer (it stays in this browser).\u001b[0m`);
+    const base = baseName(path);
+    const template = MANUAL_RUNS?.scripts?.[base];
+    if (template && term) {
+      const b = scriptBlanks(template, text);
+      if (b.ok) term.write(`\r\n\u001b[32m◆ ${base}: every blank is filled in. Run it: Rscript ${path}\u001b[0m`);
+      else if (b.reason === "blanks") term.write(`\r\n\u001b[33m◆ ${base}: ${b.left} blank${b.left === 1 ? "" : "s"} (____) left.\u001b[0m`);
+      else term.write(`\r\n\u001b[33m◆ ${base}: line ${b.line} is no longer as it was. Only the ____ blanks may change (↺ in the file box puts the script back).\u001b[0m`);
+    } else if (base === DE_PIPELINE.contrasts && term) {
+      const c = checkContrasts(text);
+      if (c.problems.length) {
+        term.write("\r\n\u001b[33m◆ contrasts.csv is not usable yet:\u001b[0m");
+        c.problems.forEach((x) => term.write(`\r\n   \u001b[33m✗\u001b[0m ${x}`));
+      } else term.write(`\r\n\u001b[32m◆ contrasts.csv describes the model ${FORMULA[c.design!]}, treated against untreated.\u001b[0m`);
+    } else if (base === DE_PIPELINE.params && term) {
+      const { params, errors } = parseParamsYaml(text);
+      const blanks = Object.entries(params).filter(([, v]) => typeof v === "string" && /^_+$/.test(v)).map(([k]) => k);
+      errors.forEach((e) => term.write(`\r\n\u001b[31m${e.replace("params.yaml", base)}\u001b[0m`));
+      if (blanks.length) term.write(`\r\n\u001b[33m◆ Still blank (____): ${blanks.join(", ")}.\u001b[0m`);
+      else if (!errors.length) term.write(`\r\n\u001b[32m◆ ${base} has no blanks left. Launch: ${DE_USAGE}\u001b[0m`);
+    } else if (base === "samplesheet.csv") {
+      const errs = validateSamplesheet("samplesheet.csv", text, (p) => t.vfs.exists(p));
+      const header = text.split("\n")[0] ?? "";
+      const semicolons = header.includes(";") && !header.includes(",");
+      if (semicolons) {
+        errs.splice(1); // keep nf-schema's first line: every row error comes from the semicolons
+        errs.push("\t-> ◆ This file uses semicolons (;). Spreadsheet programs set to Spanish or Catalan save CSV that way, but nf-core/rnaseq needs commas.");
+      }
+      const names = new Set(parseCsv(text).rows.map((r) => r.sample));
+      const missing = SAMPLES.filter((smp) => !names.has(smp.name)).map((smp) => smp.name);
+      if (!errs.length && missing.length) errs.push(`\t-> ◆ The Lumen sequenced 8 samples; no row yet for: ${missing.join(", ")}`);
+      if (term) {
+        if (errs.length) {
+          term.write(`\r\n\u001b[33m◆ The samplesheet check (same rules as nf-core/rnaseq) found problems:\u001b[0m`);
+          errs.forEach((e) => term.write(`\r\n${e.replace(/\t/g, "    ")}`));
+          if (errs.some((e) => e.includes("Entry "))) term.write("\r\n\u001b[2m◆ Entry 1 = the first sample row (line 2 of the file, under the header).\u001b[0m");
+        } else term.write("\r\n\u001b[32m◆ Samplesheet valid: 8 samples, paired-end, strandedness set.\u001b[0m");
+      }
+    } else if (base === "params.yaml" && how === "computer" && term) {
+      const { params, errors } = parseParamsYaml(text);
+      const blanks = Object.entries(params).filter(([, v]) => typeof v === "string" && /^_+$/.test(v)).map(([k]) => k);
+      for (const k of blanks) delete params[k];
+      const v = validateParams(params, new Set(), (p) => t.vfs.exists(p));
+      const all = [...errors, ...v.errors];
+      if (blanks.length) term.write(`\r\n\u001b[33m◆ Still blank (____): ${blanks.join(", ")}.\u001b[0m`);
+      if (all.length) {
+        term.write("\r\n\u001b[33m◆ Checked against the nf-core/rnaseq 3.27.0 parameter schema — Nextflow would stop with:\u001b[0m");
+        all.forEach((e) => term.write(`\r\n\u001b[31m${e}\u001b[0m`));
+      } else if (!blanks.length) term.write("\r\n\u001b[32m◆ params.yaml passes the schema check. Run nextflow to use it.\u001b[0m");
+      if (v.warnings.length) {
+        term.write("\r\nWARN: The following invalid input values have been detected:");
+        v.warnings.forEach((w) => term.write(`\r\n${w}`));
+      }
+    }
+    if (term) term.write(`\r\n${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ `);
+    setTimeout(() => termRef.current?.focus(), 30);
+  };
+
+  const saveEdit = () => {
+    if (!editing) return;
+    applyFile(editing.path, editing.text, "editor");
+    setEditing(null);
+  };
+
+  const [fileMsg, setFileMsg] = useState<string | null>(null);
+
+  const downloadFile = () => {
+    const t = terminal();
+    const text = t.vfs.exists(target) ? t.vfs.readFile(target).content : "";
+    const url = URL.createObjectURL(new Blob([text], { type: target.endsWith(".csv") ? "text/csv" : target.endsWith(".R") ? "text/plain" : "text/yaml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = baseName(target);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setFileMsg(`Saved ${baseName(target)} to your Downloads. Open it in a text editor, change it, save, then load it here.`);
+  };
+
+  const loadFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_UPLOAD) {
+      setFileMsg(`${file.name} is too big for a ${target} (${Math.round(file.size / 1000)} kB).`);
+      return;
+    }
+    const text = normaliseText(await file.text());
+    if (text === null) {
+      setFileMsg(`${file.name} is not a plain-text file. Save it as plain text (${target.endsWith(".csv") ? "CSV, comma-separated" : target.endsWith(".R") ? "an R script" : "YAML"}) and try again.`);
+      return;
+    }
+    const first = text.split("\n").find((l) => l.trim() && !l.trim().startsWith("#")) ?? "";
+    const looksCsv = first.includes(",") && !first.includes(":");
+    const looksYaml = /^\s*[A-Za-z_][\w-]*\s*:/.test(first) && !first.includes(",");
+    if (target.endsWith(".R") && (looksYaml || /^[\w.]+(,[\w.]*)+$/.test(first.trim()))) {
+      setFileMsg(`${file.name} does not look like an R script. Nothing was changed.`);
+      return;
+    }
+    if ((target.endsWith(".yaml") && looksCsv) || (target.endsWith(".csv") && looksYaml)) {
+      setFileMsg(`${file.name} looks like ${looksCsv ? "a samplesheet (comma-separated)" : "a YAML params file"}, not ${target}. Nothing was changed.`);
+      return;
+    }
+    setFileMsg(file.name === baseName(target) ? `Loaded ${file.name}.` : `Loaded ${file.name} as ${baseName(target)}.`);
+    applyFile(target, text, "computer");
+  };
+
+  const restoreFile = () => {
+    if (opened.current === null || opened.current[target] === undefined) return;
+    const t = terminal();
+    t.vfs.write(target, opened.current[target]);
+    save();
+    setFileMsg(MANUAL_RUNS?.scripts?.[baseName(target)] ? `${baseName(target)} is back to the original script, with its blanks.` : `${baseName(target)} is back to how it was when you opened this console.`);
+    setFsTick((n) => n + 1);
+  };
+
+  const g = spec;
+  const vfs = terminal().vfs;
+  const toolSteps = isToolConsole(consoleId) ? stepsOf(consoleId) : [];
+  const nextStep = toolSteps.find((st) => !st.optional && !stepDone(vfs, st));
+  const isOptional = (id: string) => !!toolSteps.find((x) => x.id === id)?.optional;
+  const mainSteps = (g?.steps ?? []).filter((st) => !isOptional(st.id));
+  const extraSteps = (g?.steps ?? []).filter((st) => isOptional(st.id));
+  // hints belong to the command the player is working on; a new command starts a new ladder
+  const stepText = g?.steps.find((st) => st.id === (extra ?? nextStep?.id));
+  const firstTool = isToolConsole(consoleId) ? TOOLS_OF[consoleId][0] : undefined;
+  const ladder = stepText?.hints.length ? stepText.hints : (g?.hints ?? []);
+  const ladderKey = stepText?.id ?? "console";
+  useEffect(() => setHints(0), [ladderKey]);
+  return (
+    <div style={{ position: "relative" }}>
+      <div
+        className="term-wrap"
+        onDragOver={(e) => {
+          if (files.length && e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!files.length || !e.dataTransfer.files.length) return;
+          e.preventDefault();
+          void loadFile(e.dataTransfer.files[0]);
+        }}
+      >
+        <div className="term" ref={host} data-testid="terminal" />
+        <div className="term-side">
+          {g && g.steps.length > 0 && (
+            <div className={`task ${success ? "done" : ""}`} data-testid="terminal-task">
+              <strong>{success ? "✔ Station requirements met" : "What this station needs"}</strong>
+              <ol className="req-steps">
+                {mainSteps.map((st) => {
+                  const code = toolSteps.find((x) => x.id === st.id);
+                  const done = !!code && stepDone(vfs, code);
+                  const current = !done && nextStep?.id === st.id;
+                  return (
+                    <li key={st.id} className={done ? "done" : current ? "current" : "later"} data-testid={`req-step-${st.id}`}>
+                      <div className="goal">
+                        {done ? "✔ " : ""}
+                        {tr(st.goal)}
+                      </div>
+                      {(current || (attempt?.step === st.id && !done)) && (
+                        <ul className="reqs">
+                          {st.requirements.map((r) => {
+                            const failed = attempt?.step === st.id && attempt.unmet.includes(r.id);
+                            const met = attempt?.step === st.id && !failed;
+                            return (
+                              <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
+                                <span aria-hidden>{failed ? "✗" : met ? "✓" : "•"}</span> {tr(r.text)}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+          {extraSteps.length > 0 && (
+            <div className="task extra-box" data-testid="extra-steps">
+              <strong>Going deeper (not needed in class)</strong>
+              {extraSteps.map((st) => {
+                const code = toolSteps.find((x) => x.id === st.id);
+                const done = !!code && stepDone(vfs, code);
+                const open = extra === st.id || (attempt?.step === st.id && !done);
+                return (
+                  <div key={st.id} className={`extra-step ${done ? "done" : ""}`} data-testid={`req-step-${st.id}`}>
+                    <div className="goal">
+                      {done ? "✔ " : ""}
+                      {tr(st.goal)}{" "}
+                      {!done && (
+                        <button className="linklike" onClick={() => setExtra(extra === st.id ? null : st.id)} data-testid={`extra-toggle-${st.id}`}>
+                          {open ? "hide" : "show what it needs"}
+                        </button>
+                      )}
+                    </div>
+                    {open && (
+                      <ul className="reqs">
+                        {st.requirements.map((r) => {
+                          const failed = attempt?.step === st.id && attempt.unmet.includes(r.id);
+                          const met = attempt?.step === st.id && !failed;
+                          return (
+                            <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
+                              <span aria-hidden>{failed ? "✗" : met ? "✓" : "•"}</span> {tr(r.text)}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {g && g.tasks.length > 0 && (
+            <div className={`task ${success ? "done" : ""}`} data-testid={g.steps.length ? "terminal-tasks" : "terminal-task"}>
+              <strong>{g.steps.length ? "Also try" : success ? "✔ Done" : "Your task"}</strong>
+              <ol style={{ paddingLeft: 18, margin: "6px 0 0" }}>
+                {g.tasks.map((x, k) => (
+                  <li key={tr(x)} className="mono" style={{ fontSize: 12, marginBottom: 4, opacity: tasksDone.current.has(k) ? 0.6 : 1 }}>
+                    {tasksDone.current.has(k) ? "✔ " : ""}
+                    {tr(x)}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {g && g.links.length > 0 && (
+            <div className="task help-box" data-testid="links-box">
+              <strong>🌐 On the real web</strong>
+              <div className="file-row">
+                {g.links.map((l) => (
+                  <a key={l.url} className="btn" href={l.url} target="_blank" rel="noopener noreferrer" data-testid="console-link">
+                    {tr(l.label)} ↗
+                  </a>
+                ))}
+              </div>
+              <div className="file-note">Opens in a new browser tab. Copy a link there (right-click → Copy link address), then paste it here after wget (Ctrl+V; on a Mac ⌘V).</div>
+            </div>
+          )}
+          {g && (g.manuals.length > 0 || g.guide || g.deeper.length > 0) && (
+            <div className="task help-box" data-testid="help-box">
+              <strong>Help</strong>
+              <div className="file-row">
+                {g.manuals.map((m) => (
+                  <button key={m} className="btn" onClick={() => setManual(m)} data-testid={`manual-${m}`}>
+                    📖 {MANUALS.get(m)?.name ?? m} manual
+                  </button>
+                ))}
+                {g.guide && (
+                  <button className="btn" onClick={() => setGuideOpen(true)} data-testid="guide-open">
+                    🎓 Illustrated guide
+                  </button>
+                )}
+                {g.deeper.map((id) => (
+                  <button key={id} className="btn" onClick={() => setDeeper(id)} data-testid={`deeper-${id}`}>
+                    🔭 {tr(GUIDES.get(id)?.title)}
+                  </button>
+                ))}
+              </div>
+              <div className="file-note">
+                The manual says how to run the tool; the guide explains what it does.{firstTool && firstTool !== "Rscript" ? ` In the terminal: man ${firstTool}` : ""}
+                {g.deeper.length > 0 ? " 🔭 = more detail, for after class." : ""}
+              </div>
+            </div>
+          )}
+          {files.length > 0 && (
+            <div className="task file-box" data-testid="file-box">
+              <strong>{target.endsWith(".R") ? "📄 Fill in the script" : "📄 Edit on your computer"}</strong>
+              {target.endsWith(".R") && (
+                <div className="file-row">
+                  <button
+                    className="btn primary"
+                    onClick={() => {
+                      const t = terminal();
+                      setEditing({ path: target, text: t.vfs.exists(target) ? t.vfs.readFile(target).content : "" });
+                    }}
+                    data-testid="file-edit-here"
+                  >
+                    ✏️ Open {baseName(target)} in the editor
+                  </button>
+                </div>
+              )}
+              {target.endsWith(".R") && <div className="file-note">Then run it in the terminal: Rscript {target}. Or work on your own computer:</div>}
+              {files.length > 1 && (
+                <div className="file-tabs" role="tablist">
+                  {files.map((f) => (
+                    <button key={f} role="tab" aria-selected={f === target} className={`btn ${f === target ? "primary" : ""}`} onClick={() => { setTarget(f); setFileMsg(null); }} data-testid={`file-tab-${baseName(f)}`}>
+                      {baseName(f)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ol className="file-steps">
+                <li>
+                  Download <span className="mono">{baseName(target)}</span>.
+                </li>
+                <li>
+                  Open it in a plain text editor — don't double-click it (that may open Excel). Windows: right-click → Open with → Notepad (Bloc de
+                  notas / Bloc de notes). Mac: right-click → Open With → TextEdit. Change it and save.
+                </li>
+                <li>Load it back here — or drop it on the terminal.</li>
+              </ol>
+              {target.endsWith("samplesheet.csv") && (
+                <div className="file-note" data-testid="file-tip">
+                  Keep commas between columns. Spreadsheet programs set to Spanish or Catalan save CSV with semicolons (;), which nf-core/rnaseq
+                  rejects.
+                </div>
+              )}
+              {target.endsWith(".R") && (
+                <div className="file-note" data-testid="file-tip">
+                  Replace each ____ and change nothing else. Quickest way: the built-in editor below (in the terminal: edit {target}).
+                </div>
+              )}
+              <div className="file-row">
+                <button className="btn" onClick={downloadFile} data-testid="file-download">
+                  ⬇ Download
+                </button>
+                <label className="btn primary" data-testid="file-load">
+                  ⬆ Load edited file
+                  <input
+                    type="file"
+                    accept=".csv,.yaml,.yml,.txt,.R,.r,text/plain,text/csv"
+                    onChange={(e) => {
+                      void loadFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                    data-testid="file-upload"
+                    hidden
+                  />
+                </label>
+              </div>
+              {fileMsg && (
+                <div className="file-msg" aria-live="polite" data-testid="file-msg">
+                  {fileMsg}
+                </div>
+              )}
+              <div className="file-note">
+                The file is read by this browser only; nothing is sent anywhere. No text editor?{" "}
+                <button
+                  className="linklike"
+                  onClick={() => {
+                    const t = terminal();
+                    setEditing({ path: target, text: t.vfs.exists(target) ? t.vfs.readFile(target).content : "" });
+                  }}
+                  data-testid="file-editor"
+                >
+                  Use the built-in editor
+                </button>
+                .
+                <div style={{ marginTop: 4 }}>
+                  <button className="linklike" onClick={restoreFile} data-testid="file-restore">
+                    ↺ Put back the file as it was when you opened this console
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {ladder.length > 0 && (
+            <div className="task" data-testid="terminal-hints" key={ladderKey}>
+              {ladder.slice(0, hints).map((h) => (
+                <div key={tr(h)} style={{ fontSize: 13, marginBottom: 6 }}>
+                  💡 {tr(h)}
+                </div>
+              ))}
+              {hints < ladder.length && (
+                <button className="btn" onClick={() => setHints(hints + 1)} data-testid="terminal-hint">
+                  {hints === 0 ? "Need a hint?" : "Another hint"}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="task" style={{ fontSize: 12, color: "var(--muted)" }} data-testid="provenance-note">
+            {consoleId === "refs" ? (
+              <>
+                Nothing is downloaded: your command is checked, then you see a <strong>recording of the same wget command run for real</strong>
+                {REFS_CAPTURE ? ` against GENCODE on ${REFS_CAPTURE.date} (${REFS_CAPTURE.versions.wget ?? "wget"})` : ""}. The speeds and times are those of that
+                day's connection. Lines starting with ◆ are the station speaking.
+              </>
+            ) : consoleId === "autode" ? (
+              <>
+                Dummy run: the game never executes Nextflow. Parameter names, the contrasts file and the list of processes come from{" "}
+                {DE_PIPELINE.name} {DE_PIPELINE.release} (its documentation and a stub run). No full run was recorded, so the result files are
+                placeholders. Lines starting with ◆ are the station speaking, not Nextflow.
+              </>
+            ) : needsPack ? (
+              <>
+                The game does not run R: your script is checked against the requirements, then you see what <strong>real R printed for the same
+                script</strong> (DESeq2 {manifest?.versions.DESeq2 ?? ""}, clusterProfiler {manifest?.versions.clusterProfiler ?? ""}). Counts: the
+                published airway data, with the Kit B effect simulated for your class's tube split. Lines starting with ◆ are the station speaking.
+              </>
+            ) : isToolConsole(consoleId) ? (
+              <>
+                The game does not run the tool: your command is checked against the requirements, then you see a <strong>recording of the same
+                command run for real</strong>
+                {MANUAL_RUNS ? ` on the first ${MANUAL_RUNS.read_pairs.toLocaleString("en")} read pairs of sample ${MANUAL_RUNS.sample} (${MANUAL_RUNS.date})` : ""}. Lines
+                starting with ◆ are the station speaking, not the tool.
+              </>
+            ) : chamberOf(consoleId) ? (
+              <>
+                Dummy run: the game never executes Nextflow. Commands are checked against the real nf-core/rnaseq 3.27.0 parameter schema; the
+                output is a playback built from real 3.27.0 runs. Lines starting with ◆ are the station speaking, not Nextflow.
+              </>
+            ) : (
+              <>The reads are real (first reads of each file from ENA). Lines starting with ◆ are the station speaking.</>
+            )}
+          </div>
+          <div className="task" style={{ fontSize: 12 }}>
+            <strong>Keys</strong>: ↑/↓ history · Tab completes file names · Ctrl-V pastes · Ctrl-A/Ctrl-E start/end of line · Ctrl-U clears · Ctrl-C cancels
+          </div>
+        </div>
+      </div>
+      {manual && MANUALS.has(manual) && (
+        <div className="editor" role="dialog" aria-label="Tool manual" data-testid="manual-viewer">
+          <div className="box doc-box">
+            <ManualView id={manual} onClose={() => { setManual(null); setTimeout(() => termRef.current?.focus(), 30); }} />
+          </div>
+        </div>
+      )}
+      {guideOpen && g?.guide && (
+        <div className="editor" role="dialog" aria-label="Illustrated guide" data-testid="guide-viewer">
+          <div className="box doc-box wide">
+            <GuideView id={g.guide} onClose={() => { setGuideOpen(false); setTimeout(() => termRef.current?.focus(), 30); }} />
+          </div>
+        </div>
+      )}
+      {deeper && GUIDES.has(deeper) && (
+        <div className="editor" role="dialog" aria-label="Going deeper" data-testid="deeper-viewer">
+          <div className="box doc-box wide">
+            <GuideView id={deeper} onClose={() => { setDeeper(null); setTimeout(() => termRef.current?.focus(), 30); }} />
+          </div>
+        </div>
+      )}
+      {plot && pack && genes && (
+        <div className="editor" role="dialog" aria-label="Volcano plot" data-testid="plot-viewer">
+          <div className="box" style={{ width: "min(900px, 96vw)", padding: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <strong className="mono" style={{ flex: 1 }}>
+                de/volcano.png — {FORMULA[design ?? "cell_dex"]}
+              </strong>
+              <button className="btn" onClick={() => { setPlot(false); setTimeout(() => termRef.current?.focus(), 30); }} data-testid="plot-close" autoFocus>
+                Close
+              </button>
+            </div>
+            <VolcanoPlot pack={pack} design={design ?? "cell_dex"} genes={genes} />
+            <div className="file-note">Drawn by the game from the numbers in de/deseq2_results.csv (real DESeq2), so that you can hover over genes. ggplot2 wrote a still image.</div>
+          </div>
+        </div>
+      )}
+      {viewing && (
+        <div className="editor" role="dialog" aria-label={`Report ${viewing}`} data-testid="report-viewer">
+          <div className="box" style={{ width: "min(1100px, 96vw)", padding: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <strong className="mono" style={{ flex: 1 }}>
+                {viewing}
+              </strong>
+              <button className="btn" onClick={() => setViewing(null)} data-testid="report-close" autoFocus>
+                Close
+              </button>
+            </div>
+            <FastqcReport file={viewing} />
+          </div>
+        </div>
+      )}
+      {editing && (
+        <div className="editor" role="dialog" aria-label={`Editing ${editing.path}`}>
+          <div className="box">
+            <header style={{ padding: "10px 14px", borderBottom: "1px solid var(--line)" }}>
+              <strong className="mono">{editing.path.split("/").pop()}</strong> <span style={{ color: "var(--muted)", fontSize: 13 }}>— edit, then Save (Ctrl+S)</span>
+            </header>
+            <textarea
+              autoFocus
+              spellCheck={false}
+              value={editing.text}
+              onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                  e.preventDefault();
+                  saveEdit();
+                }
+                if (e.key === "Escape") setEditing(null);
+              }}
+              data-testid="editor-text"
+            />
+            <footer style={{ display: "flex", gap: 8, justifyContent: "flex-end", padding: 10 }}>
+              <button className="btn" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              <button className="btn primary" onClick={saveEdit} data-testid="editor-save">
+                Save
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

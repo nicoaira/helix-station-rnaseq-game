@@ -1,0 +1,3 @@
+# Pass A: QC + trimming only
+skip_alignment: true
+skip_pseudo_alignment: true

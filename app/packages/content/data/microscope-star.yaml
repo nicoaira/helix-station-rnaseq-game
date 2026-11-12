@@ -1,0 +1,199 @@
+# Magic Microscope — STAR guide scenes (Alignment Starfield).
+# Toy examples and numbers follow the instructor's class deck (part "STAR +
+# Salmon"): the 14-letter genome TAGATTACAGATTC and the toy gene with exons
+# E1 1,001–1,400, E2 2,001–2,200, E3 3,001–3,500, E4 4,001–4,900 (T1 = all
+# four, 2,000 letters). Real-index and real-run numbers are those of
+# data/manual/manual_runs.json (star.index, star.align).
+# `detail` is shown only in the Advanced view; `params` link a step to the
+# real STAR option that sets it. Drawings: client/src/ui/steps/microscope/scenes-star.tsx.
+
+- id: star_sa
+  title: "Building STAR's index: sort every position"
+  facts: [F-IDX-001, F-IDX-002, F-IDX-005, F-TOOL-003]
+  lo: [LO10]
+  steps:
+    - caption: This toy genome has 14 letters. Every letter has a position, counted from 1.
+      params:
+        - flag: --genomeFastaFiles
+          note: Sets the FASTA file that holds the genome's letters.
+    - caption: STAR lists every position with all the letters that follow it. Position 1 gives the whole genome; position 14 gives only the last letter.
+      params:
+        - flag: --runMode genomeGenerate
+          note: Sets STAR to build an index instead of aligning reads.
+    - caption: Then it sorts the rows alphabetically, like words in a dictionary. Rows that start with the same letters end up together.
+    - caption: "STAR keeps only the column of positions, in this sorted order. The letters are not copied: they stay in the genome."
+      detail: This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.
+    - caption: "The index is saved as files: Genome holds the letters, SA the sorted positions. It is built once and reused for every sample."
+      detail: "This game's real human index (GRCh38 with GENCODE v48, STAR 2.7.11b): Genome 3.2 GB, SA 25.2 GB, SAindex 1.6 GB. Building it took 31 minutes with 12 threads."
+      params:
+        - flag: --genomeDir
+          note: Sets the folder where the index files are written.
+  simplifies: A real genome has billions of letters on many chromosomes. STAR also sorts the positions of the opposite strand and leaves out stretches of unknown letters (N).
+  labels:
+    position: position
+    genome: toy genome
+    follow: and the letters that follow it
+    sort: sort A → Z
+    sorted: sorted A → Z
+    keep1: STAR keeps only
+    keep2: "this column: file SA"
+    stay1: the letters stay
+    stay2: in the genome
+    f_letters: the letters
+    f_positions: sorted positions
+    once1: built once,
+    once2: reused for every sample
+
+- id: star_lookup
+  title: "Using the index: halve until found"
+  facts: [F-IDX-001, F-IDX-002, F-TOOL-003]
+  lo: [LO10]
+  steps:
+    - caption: A read starts with GATT. To find where it fits, STAR looks it up in the sorted rows, like a word in a dictionary.
+      params:
+        - flag: --genomeDir
+          note: Sets the folder of the index that STAR reads.
+    - caption: "STAR opens the list in the middle: CAGATTC. GATT comes later in the alphabet, so it keeps only the 7 rows below."
+    - caption: The middle of those 7 rows is TAGATTACAGATTC. GATT comes earlier, so it keeps only the 3 rows above.
+    - caption: "The middle of those 3 rows is GATTC. It starts with GATT: the read is found, at position 10."
+    - caption: "Rows that start with the same letters sit together. The row above also starts with GATT: the read fits 2 places, positions 3 and 10."
+      detail: A read that fits several places is a multi-mapper. STAR reports up to --outFilterMultimapNmax places (STAR's default is 10; nf-core sets 20). A read with more places is left unaligned.
+    - caption: Each step halves the list. The 3.1 billion positions of the human genome need about 32 steps instead of 3.1 billion comparisons.
+      detail: "STAR skips most halvings with the file SAindex: a table of where every possible first 14 letters starts in SA (--genomeSAindexNbases 14). The halving then runs only inside that small block."
+  simplifies: A real read is much longer than 4 letters. STAR keeps matching letter by letter for as long as some row still agrees with the read.
+  labels:
+    read: a read starts with
+    rows: sorted rows
+    position: position
+    mid: "middle row:"
+    later: GATT comes later → go down
+    left7: 7 rows left
+    earlier: GATT comes earlier → go up
+    left3: 3 rows left
+    found: "starts with GATT: found, position 10"
+    above: the row above also starts with GATT
+    places: "2 places: positions 3 and 10"
+    halves: each step halves the list
+    col_rows: rows in the list
+    col_steps: steps
+    t14: 14 (this toy)
+    t1m: 1 million
+    t1b: 1 billion
+    t3b: 3.1 billion (human)
+    doubles: the list doubles → one more step
+    sum1: about 32 steps,
+    sum2: not 3.1 billion comparisons
+
+- id: star_mmp
+  title: How STAR finds a spliced read
+  facts: [F-ALIGN-001, F-IDX-003, F-TOOL-003]
+  lo: [LO10]
+  steps:
+    - caption: This 100-letter read comes from a spliced mRNA. In the genome an intron separates its two parts, so it cannot match in one piece.
+      params:
+        - flag: --readFilesIn
+          note: Sets the FASTQ files that hold the reads.
+        - flag: --readFilesCommand zcat
+          note: Sets the command that opens compressed (.gz) read files.
+    - caption: "From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2."
+      detail: "With the sorted index this is fast: the halving search simply continues letter by letter until no row agrees any more. Here the match covers genome positions 2,150 to 2,200."
+    - caption: "Letter 52 does not match there: the genome continues into the intron, but the read continues in the next exon."
+    - caption: STAR starts a new search from letter 52. The remaining 49 letters match exactly at position 3,001, the start of exon E3.
+    - caption: STAR stitches both pieces into one alignment, written 51M800N49M. The 800 skipped letters are the intron, which starts with GT and ends with AG.
+      detail: "A mismatch also ends an exact match: STAR starts again after it and stitches the pieces while the alignment stays good enough. Searching this way, STAR also finds splices that are not in the annotation."
+  simplifies: "Not drawn to scale: the exons are cut off and the intron is shortened. STAR also gives every stitched alignment a score; this toy read matches without any mismatch."
+  labels:
+    genome: genome
+    e2: exon E2
+    e3: exon E3
+    intron: "intron: 800 letters"
+    read: "read: 100 letters"
+    l52: letter 52
+    n51: 51 letters
+    n49: 49 letters
+    longest1: longest exact match
+    longest2: from the start
+    again1: "restart at letter 52:"
+    again2: 49 letters match
+    z_read: read, letters 47–56
+    z_genome: genome, 2,196–2,205
+    z_e2: end of exon E2
+    z_intron: intron
+    one: one alignment, written
+    mn: M = aligned letters · N = skipped letters
+    gtag: "the skipped letters are the intron: it starts GT and ends AG"
+
+- id: star_sjdb
+  title: Known junctions are built into the index
+  facts: [F-IDX-004, F-ALIGN-001, F-TOOL-003]
+  lo: [LO10]
+  steps:
+    - caption: This read crosses a junction with only 3 letters in exon E2. Three letters match millions of places, so that piece cannot be placed.
+    - caption: "The annotation (a GTF file) lists the exons of every known transcript, so STAR knows which exons are joined: here E2 to E3."
+      params:
+        - flag: --sjdbGTFfile
+          note: Sets the annotation file (GTF) that lists the known junctions.
+    - caption: When building the index, STAR joins the last 100 letters of E2 to the first 100 of E3 and adds this sequence.
+      params:
+        - flag: --sjdbOverhang
+          note: "Sets the letters taken on each side (default 100; ideal: read length − 1)."
+    - caption: "Now the whole read matches the joined sequence in one piece. STAR places it back on the genome with the splice: 3M800N97M."
+    - caption: STAR does this for every annotated junction. A junction that is not in the annotation needs at least 5 letters on each side.
+      detail: This game's real index was given 526,983 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.
+  simplifies: Not drawn to scale, and only one junction of the toy gene is drawn. The joined sequences are sorted into the index together with the genome's own positions.
+  labels:
+    genome: genome
+    e2: exon E2
+    e3: exon E3
+    intron: intron
+    many: millions of matches in a real genome
+    n97: 97 letters
+    read1: "read: 3 letters of E2,"
+    read2: then 97 letters of E3
+    gtf: annotation (GTF)
+    known: "known junction: E2 → E3"
+    last100: last 100 of E2
+    first100: first 100 of E3
+    added1: added to
+    added2: the index
+    theread: the read
+    onepiece: found in one piece
+    back: "on the genome: position"
+    list1: annotated junctions
+    list2: "in this toy index: 4"
+    new5: a junction that is not annotated needs at least 5 letters on each side
+
+- id: star_translate
+  title: From genome positions to transcripts
+  facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001]
+  lo: [LO10, LO11]
+  steps:
+    - caption: "STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3."
+    - caption: The annotation says transcript T1 is exons E1 to E4 joined end to end. T1 has no introns and is 2,000 letters long.
+    - caption: "STAR translates the alignment: remove the introns and count along T1. Genome position 2,150 becomes T1 position 550; 51M800N49M becomes 100M."
+      detail: "E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550."
+    - caption: STAR writes one record for every annotated transcript the alignment fits. A read lying in an intron fits none, so Salmon never counts it.
+      detail: "Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2."
+      params:
+        - flag: --quantMode TranscriptomeSAM
+          note: Sets STAR to also write the alignments in transcript positions.
+    - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
+      detail: In this game's real practice run, STAR mapped 94.22% of 198,182 read pairs to exactly one place and counted 85,971 splices, 85,640 of them at annotated junctions.
+      params:
+        - flag: --outSAMtype BAM Unsorted
+          note: Sets the output format to BAM, not sorted by position.
+        - flag: --outFileNamePrefix
+          note: Sets the text put before the name of every output file.
+  simplifies: "Not drawn to scale: the introns are shortened, and only transcript T1 is drawn. For a gene on the reverse strand, positions are counted from the transcript's other end. STAR also writes two more log files, not shown."
+  labels:
+    genome: genome
+    read: read
+    t1: "transcript T1: its exons joined end to end, 2,000 letters"
+    t1pos: T1 position
+    formula: genome position − start of E2 + length of E1 + 1
+    rec1: 1 record, on T1
+    rec0: "read in an intron: no record"
+    f_genome: alignments on the genome
+    f_tx: alignments on transcripts → Salmon
+    f_log: summary of the run
+    f_sj: junctions found

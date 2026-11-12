@@ -1,0 +1,21 @@
+# Interactable stations. Positions are the letters in the client's station map.
+- { id: vega, room: docking, name: Dr. Vega (Station Director), kind: npc, color: "#f2c14e", sequence: docking_vega }
+- { id: board, room: briefing, name: Sample table, kind: bench, sequence: briefing_allocation }
+- { id: liga, room: library, name: Liga, kind: npc, color: "#7bd389", sequence: library_liga }
+- { id: polly, room: pcr, name: Polly the thermocycler, kind: machine, color: "#ff8c69", sequence: pcr_polly }
+- { id: lumen, room: sequencing, name: The Lumen sequencer, kind: machine, color: "#9b8cff", sequence: sequencing_lumen }
+- { id: launch_console, room: launch, name: Launch Bay workstation, kind: console, sequence: launch_bay }
+- { id: archivist, room: launch, name: The Archivist (Reference Vault), kind: npc, color: "#c9b8a6", sequence: archivist_reference }
+- { id: qc_console, room: qc, name: QC Observatory console, kind: console, sequence: qc_console }
+- { id: phred, room: qc, name: Phred, kind: npc, color: "#6ec6ff", sequence: qc_phred }
+- { id: trim_console, room: trim, name: Trimming Mill console, kind: console, sequence: trim_console }
+- { id: align_console, room: align, name: Alignment Starfield console, kind: console, sequence: align_console }
+- { id: salma, room: salmon, name: Salma, kind: npc, color: "#ff9fb2", sequence: salmon_salma }
+- { id: flow_console, room: control, name: Flow Engine console, kind: console, sequence: flow_engine }
+- { id: wall, room: control, name: The MultiQC wall, kind: screen, sequence: control_room }
+- { id: oracle, room: oracle, name: The Oracle of Dispersion, kind: npc, color: "#b28dff", sequence: oracle }
+- { id: wardens, room: fdr, name: The Twin Wardens, kind: npc, color: "#ffd166", sequence: fdr_wardens }
+- { id: volcano_screen, room: volcano, name: Volcano viewer, kind: screen, sequence: volcano }
+- { id: pathways, room: pathways, name: Pathway Gardens console, kind: console, sequence: pathway_gardens }
+- { id: de_console, room: council, name: Council console, kind: console, sequence: flow_engine_de }
+- { id: haste, room: council, name: Haste Lab hologram, kind: hologram, color: "#5ad1c8", sequence: council }

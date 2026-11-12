@@ -1,0 +1,11 @@
+{
+  "name": "@ttt/content",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@ttt/shared": "workspace:*",
+    "yaml": "2.9.1"
+  }
+}

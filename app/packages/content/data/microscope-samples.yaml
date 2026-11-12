@@ -1,0 +1,110 @@
+# Magic Microscope — the question (cells, RNA, samples) and demultiplexing
+# (drawings: app/packages/client/src/ui/steps/microscope/scenes-samples.tsx).
+# Real numbers: the three genes' means come from data/intro/airway-intro.json
+# (F-DE-009) and are filled in by the drawing code; the two indexes are those
+# found in the adapter reads of SRR1039508 and SRR1039509
+# (data/fastq/adapter_reads.json; FastQC names them TruSeq Adapter, Index 2
+# and Index 4, F-QC-004).
+# `{name}` inside a label is a placeholder filled in by the drawing code.
+
+- id: samples
+  title: 'The question: which genes change, and by how much?'
+  facts:
+  - F-BIO-001
+  - F-BIO-002
+  - F-LIB-005
+  - F-DE-007
+  - F-DE-009
+  - F-RNA-003
+  lo:
+  - LO1
+  steps:
+  - caption: Airway smooth-muscle cells from one donor grow in two dishes. One dish is left untreated; the other is given dexamethasone.
+    detail: The real study (Himes et al. 2014) used airway smooth-muscle cells from four donors, each untreated and treated with dexamethasone. The drawing shows the two dishes of one donor.
+  - caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
+  - caption: 'Each gene is copied into messenger RNA (mRNA). The amounts differ: with dexamethasone, far more FKBP5 mRNA, far less VCAM1, about the same SDHA.'
+    detail: Dexamethasone binds the glucocorticoid receptor. The bound receptor moves into the nucleus and turns the transcription of many genes up or down. The DNA sequence does not change.
+  - caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
+  - caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
+  - caption: 'One tube is one sample. Four donors, each untreated and with dexamethasone, give eight tubes: these are our samples.'
+  - caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
+    detail: In this study's data, 16,139 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
+  simplifies: Only three of thousands of genes are drawn. Each drawn mRNA stands for about 300 normalised counts (mean of 4 donors), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
+  labels:
+    untreated: untreated
+    dex: dexamethasone
+    mrna: mRNA
+    dex_mol: dexamethasone molecule
+    same_donor1: cells from
+    same_donor2: the same donor
+    cells_title: airway smooth-muscle cells in two culture dishes
+    nucleus: nucleus (DNA)
+    zoomed: one cell, magnified
+    same_genes: the same genes (DNA) in both cells
+    note: 'numbers: real data of this study (normalised counts, mean of 4 donors) · one drawn mRNA ≈ {n}'
+    many1: very many cells
+    many2: in each dish
+    cannot: we cannot look inside every cell
+    lysis: 'lysis: the cells are broken open'
+    all_rna: all its RNA
+    one_tube: one tube = one sample
+    donor: donor
+    tube: tube
+    sum: '4 donors × 2 conditions = 8 tubes: these are our samples'
+    ours: our 8 samples
+    alike: by eye, they all look alike
+    each_box: each box is one gene
+    more: … and thousands more genes
+    q1: Which genes went up (↑), went down (↓) or stayed the same (=)?
+    q2: And by how much?
+    q3: The rest of the expedition answers this question.
+- id: demux
+  title: 'One run, many samples: sorting reads by index'
+  facts:
+  - F-LIB-015
+  - F-QC-004
+  - F-SEQ-004
+  - F-SEQ-005
+  - F-SEQ-007
+  lo:
+  - LO4
+  steps:
+  - caption: 'Each sample became one library. Every molecule of a library carries the same 6-letter index inside its adapter: the sample''s own.'
+    detail: These are the real indexes of this study. Sample N61311_untrt (run SRR1039508) carries TruSeq index 2, CGATGT; sample N61311_dex (run SRR1039509) carries TruSeq index 4, TGACCA.
+  - caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
+  - caption: For every cluster the sequencer reads the insert (Read 1), then the index in a short separate read, then the insert's other end (Read 2).
+    detail: The index read uses its own primer on the same strand as Read 1. Then the complementary strand is rebuilt, and Read 2 is read on it, starting from the other end of the insert.
+  - caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
+    detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. This study used one index.
+  - caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'
+  simplifies: 'Only two samples and a few clusters are drawn; a real run reads millions of clusters. The sample colours are for you; the sequencer sees only letters. The file names are those of the public archive, and the Read 1 and Read 2 letters are the first real read pair of SRR1039508 as shared there. The study''s eight libraries were not all in one pool: they ran on more than one flow cell.'
+  labels:
+    untreated: untreated
+    dex: dexamethasone
+    sample: sample
+    adapter: adapter
+    insert: insert (cDNA)
+    index: index
+    lib_of: a library molecule of sample {sample}
+    idx_u: TruSeq index 2
+    idx_d: TruSeq index 4
+    every: every molecule carries
+    pool1: 'pool: all libraries'
+    pool2: in one tube
+    load: load
+    fc: 'one flow cell: clusters from both samples, mixed'
+    cluster_of: cluster from {sample}
+    one_cluster: one cluster of the flow cell (here from sample {sample})
+    r1: 'Read 1: the insert, from one end'
+    ri: 'Index read: the 6 index letters'
+    r2: 'Read 2: the insert, from the other end'
+    records: 'the sequencer records for this cluster, in this order:'
+    read1: Read 1
+    index_read: Index read
+    read2: Read 2
+    mixed: 'from the sequencer: mixed'
+    col_index: index
+    col_reads: Read 1 + 2
+    demux: demultiplexing software
+    demux_sub: reads the index of every read pair
+    note: 'the index was only used for sorting: it is not part of the biological read'

@@ -1,0 +1,10 @@
+{
+  "name": "@ttt/helper",
+  "private": true,
+  "type": "module",
+  "description": "Optional LLM helper bot: server handler (used by the Vite dev/preview server), its skill and its searchable documentation index.",
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
+    "vite": "8.3.6"
+  }
+}

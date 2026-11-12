@@ -1,0 +1,525 @@
+{
+  "generated": "2026-11-12 11:14 CET",
+  "seed": 20261108,
+  "m": 0.75,
+  "model_version": "kitB-v1",
+  "model": "Kit B samples: log2 shift delta_g = m*(0.6*z(log gene length)+0.8*N(0,1)); all samples Poisson-resampled",
+  "versions": {
+    "R": "R version 4.3.3 (2024-02-29)",
+    "DESeq2": "1.42.1",
+    "airway": "1.22.0",
+    "ggplot2": "4.0.2",
+    "clusterProfiler": "4.10.1",
+    "org.Hs.eg.db": "3.18.0",
+    "GO_source_date": "2023-07-27"
+  },
+  "scripts": {
+    "deseq": "01_deseq2.R",
+    "volcano": "02_volcano.R",
+    "enrich": "03_enrichment.R"
+  },
+  "rscript": {
+    "mask": 23,
+    "design": "~ cell + dex",
+    "preamble": {
+      "deseq": ["Loading required package: S4Vectors", "Loading required package: stats4", "Loading required package: BiocGenerics", "", "Attaching package: ‘BiocGenerics’", "", "The following objects are masked from ‘package:stats’:", "", "    IQR, mad, sd, var, xtabs", "", "The following objects are masked from ‘package:base’:", "", "    anyDuplicated, aperm, append, as.data.frame, basename, cbind,", "    colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,", "    get, grep, grepl, intersect, is.unsorted, lapply, Map, mapply,", "    match, mget, order, paste, pmax, pmax.int, pmin, pmin.int,", "    Position, rank, rbind, Reduce, rownames, sapply, setdiff, sort,", "    table, tapply, union, unique, unsplit, which.max, which.min", "", "", "Attaching package: ‘S4Vectors’", "", "The following object is masked from ‘package:utils’:", "", "    findMatches", "", "The following objects are masked from ‘package:base’:", "", "    expand.grid, I, unname", "", "Loading required package: IRanges", "Loading required package: GenomicRanges", "Loading required package: GenomeInfoDb", "Loading required package: SummarizedExperiment", "Loading required package: MatrixGenerics", "Loading required package: matrixStats", "", "Attaching package: ‘MatrixGenerics’", "", "The following objects are masked from ‘package:matrixStats’:", "", "    colAlls, colAnyNAs, colAnys, colAvgsPerRowSet, colCollapse,", "    colCounts, colCummaxs, colCummins, colCumprods, colCumsums,", "    colDiffs, colIQRDiffs, colIQRs, colLogSumExps, colMadDiffs,", "    colMads, colMaxs, colMeans2, colMedians, colMins, colOrderStats,", "    colProds, colQuantiles, colRanges, colRanks, colSdDiffs, colSds,", "    colSums2, colTabulates, colVarDiffs, colVars, colWeightedMads,", "    colWeightedMeans, colWeightedMedians, colWeightedSds,", "    colWeightedVars, rowAlls, rowAnyNAs, rowAnys, rowAvgsPerColSet,", "    rowCollapse, rowCounts, rowCummaxs, rowCummins, rowCumprods,", "    rowCumsums, rowDiffs, rowIQRDiffs, rowIQRs, rowLogSumExps,", "    rowMadDiffs, rowMads, rowMaxs, rowMeans2, rowMedians, rowMins,", "    rowOrderStats, rowProds, rowQuantiles, rowRanges, rowRanks,", "    rowSdDiffs, rowSds, rowSums2, rowTabulates, rowVarDiffs, rowVars,", "    rowWeightedMads, rowWeightedMeans, rowWeightedMedians,", "    rowWeightedSds, rowWeightedVars", "", "Loading required package: Biobase", "Welcome to Bioconductor", "", "    Vignettes contain introductory material; view with", "    'browseVignettes()'. To cite Bioconductor, see", "    'citation(\"Biobase\")', and for packages 'citation(\"pkgname\")'.", "", "", "Attaching package: ‘Biobase’", "", "The following object is masked from ‘package:MatrixGenerics’:", "", "    rowMedians", "", "The following objects are masked from ‘package:matrixStats’:", "", "    anyMissing, rowMedians", ""],
+      "volcano": [],
+      "enrich": ["", "clusterProfiler v4.10.1  For help: https://yulab-smu.top/biomedical-knowledge-mining-book/", "", "If you use clusterProfiler in published research, please cite:", "T Wu, E Hu, S Xu, M Chen, P Guo, Z Dai, T Feng, L Zhou, W Tang, L Zhan, X Fu, S Liu, X Bo, and G Yu. clusterProfiler 4.0: A universal enrichment tool for interpreting omics data. The Innovation. 2021, 2(3):100141", "", "Attaching package: ‘clusterProfiler’", "", "The following object is masked from ‘package:stats’:", "", "    filter", "", "Loading required package: AnnotationDbi", "Loading required package: stats4", "Loading required package: BiocGenerics", "", "Attaching package: ‘BiocGenerics’", "", "The following objects are masked from ‘package:stats’:", "", "    IQR, mad, sd, var, xtabs", "", "The following objects are masked from ‘package:base’:", "", "    anyDuplicated, aperm, append, as.data.frame, basename, cbind,", "    colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,", "    get, grep, grepl, intersect, is.unsorted, lapply, Map, mapply,", "    match, mget, order, paste, pmax, pmax.int, pmin, pmin.int,", "    Position, rank, rbind, Reduce, rownames, sapply, setdiff, sort,", "    table, tapply, union, unique, unsplit, which.max, which.min", "", "Loading required package: Biobase", "Welcome to Bioconductor", "", "    Vignettes contain introductory material; view with", "    'browseVignettes()'. To cite Bioconductor, see", "    'citation(\"Biobase\")', and for packages 'citation(\"pkgname\")'.", "", "Loading required package: IRanges", "Loading required package: S4Vectors", "", "Attaching package: ‘S4Vectors’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    rename", "", "The following object is masked from ‘package:utils’:", "", "    findMatches", "", "The following objects are masked from ‘package:base’:", "", "    expand.grid, I, unname", "", "", "Attaching package: ‘IRanges’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    slice", "", "", "Attaching package: ‘AnnotationDbi’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    select", "", ""]
+    },
+    "seconds": {
+      "deseq": 9,
+      "volcano": 1,
+      "enrich": 28.1
+    },
+    "error": {
+      "mask": 15,
+      "design": "~ cell + batch + dex",
+      "lines": ["Error in checkFullRank(modelMatrix) : ", "  the model matrix is not full rank, so the model cannot be fit as specified.", "  One or more variables or interaction terms in the design formula are linear", "  combinations of the others and must be removed.", "", "  Please read the vignette section 'Model matrix not full rank':", "", "  vignette('DESeq2')", "Calls: DESeqDataSetFromMatrix -> DESeqDataSet -> checkFullRank", "Execution halted"],
+      "seconds": 5
+    }
+  },
+  "n_genes": 16139,
+  "truth_n_sig": 4081,
+  "summary": [
+    {
+      "mask": 15,
+      "dex": 886,
+      "cell_dex": 3921,
+      "batch_dex": 2470
+    },
+    {
+      "mask": 23,
+      "dex": 1486,
+      "cell_dex": 2848,
+      "batch_dex": 1708,
+      "cell_batch_dex": 1754
+    },
+    {
+      "mask": 27,
+      "dex": 877,
+      "cell_dex": 1015,
+      "batch_dex": 2332,
+      "cell_batch_dex": 3526
+    },
+    {
+      "mask": 29,
+      "dex": 1477,
+      "cell_dex": 2819,
+      "batch_dex": 1752,
+      "cell_batch_dex": 2192
+    },
+    {
+      "mask": 30,
+      "dex": 843,
+      "cell_dex": 1043,
+      "batch_dex": 2186,
+      "cell_batch_dex": 3326
+    },
+    {
+      "mask": 39,
+      "dex": 892,
+      "cell_dex": 1016,
+      "batch_dex": 2342,
+      "cell_batch_dex": 3505
+    },
+    {
+      "mask": 43,
+      "dex": 1544,
+      "cell_dex": 2802,
+      "batch_dex": 1952,
+      "cell_batch_dex": 1762
+    },
+    {
+      "mask": 45,
+      "dex": 849,
+      "cell_dex": 1001,
+      "batch_dex": 2176,
+      "cell_batch_dex": 3377
+    },
+    {
+      "mask": 46,
+      "dex": 1448,
+      "cell_dex": 3033,
+      "batch_dex": 1770,
+      "cell_batch_dex": 2171
+    },
+    {
+      "mask": 51,
+      "dex": 964,
+      "cell_dex": 3934,
+      "batch_dex": 2829
+    },
+    {
+      "mask": 53,
+      "dex": 1474,
+      "cell_dex": 2746,
+      "batch_dex": 1963,
+      "cell_batch_dex": 1839
+    },
+    {
+      "mask": 54,
+      "dex": 915,
+      "cell_dex": 1022,
+      "batch_dex": 2422,
+      "cell_batch_dex": 3087
+    },
+    {
+      "mask": 57,
+      "dex": 880,
+      "cell_dex": 973,
+      "batch_dex": 2259,
+      "cell_batch_dex": 3082
+    },
+    {
+      "mask": 58,
+      "dex": 1519,
+      "cell_dex": 2910,
+      "batch_dex": 2069,
+      "cell_batch_dex": 1792
+    },
+    {
+      "mask": 60,
+      "dex": 923,
+      "cell_dex": 3898,
+      "batch_dex": 2642
+    },
+    {
+      "mask": 71,
+      "dex": 1524,
+      "cell_dex": 3035,
+      "batch_dex": 1791,
+      "cell_batch_dex": 1765
+    },
+    {
+      "mask": 75,
+      "dex": 858,
+      "cell_dex": 989,
+      "batch_dex": 2334,
+      "cell_batch_dex": 2958
+    },
+    {
+      "mask": 77,
+      "dex": 1471,
+      "cell_dex": 2805,
+      "batch_dex": 1959,
+      "cell_batch_dex": 1754
+    },
+    {
+      "mask": 78,
+      "dex": 848,
+      "cell_dex": 1012,
+      "batch_dex": 2277,
+      "cell_batch_dex": 2974
+    },
+    {
+      "mask": 83,
+      "dex": 1510,
+      "cell_dex": 2991,
+      "batch_dex": 1717,
+      "cell_batch_dex": 1732
+    },
+    {
+      "mask": 85,
+      "dex": 8766,
+      "cell_dex": 10143
+    },
+    {
+      "mask": 86,
+      "dex": 1328,
+      "cell_dex": 989,
+      "batch_dex": 1362,
+      "cell_batch_dex": 2438
+    },
+    {
+      "mask": 89,
+      "dex": 1422,
+      "cell_dex": 958,
+      "batch_dex": 1579,
+      "cell_batch_dex": 2630
+    },
+    {
+      "mask": 90,
+      "dex": 815,
+      "cell_dex": 584,
+      "batch_dex": 2067,
+      "cell_batch_dex": 3131
+    },
+    {
+      "mask": 92,
+      "dex": 1480,
+      "cell_dex": 2939,
+      "batch_dex": 1911,
+      "cell_batch_dex": 1686
+    },
+    {
+      "mask": 99,
+      "dex": 862,
+      "cell_dex": 1005,
+      "batch_dex": 2356,
+      "cell_batch_dex": 3359
+    },
+    {
+      "mask": 101,
+      "dex": 1307,
+      "cell_dex": 957,
+      "batch_dex": 1515,
+      "cell_batch_dex": 3011
+    },
+    {
+      "mask": 102,
+      "dex": 797,
+      "cell_dex": 545,
+      "batch_dex": 2095,
+      "cell_batch_dex": 3374
+    },
+    {
+      "mask": 105,
+      "dex": 842,
+      "cell_dex": 532,
+      "batch_dex": 2056,
+      "cell_batch_dex": 3163
+    },
+    {
+      "mask": 106,
+      "dex": 1334,
+      "cell_dex": 954,
+      "batch_dex": 1550,
+      "cell_batch_dex": 2430
+    },
+    {
+      "mask": 108,
+      "dex": 858,
+      "cell_dex": 1013,
+      "batch_dex": 2290,
+      "cell_batch_dex": 3424
+    },
+    {
+      "mask": 113,
+      "dex": 1367,
+      "cell_dex": 2816,
+      "batch_dex": 1868,
+      "cell_batch_dex": 1756
+    },
+    {
+      "mask": 114,
+      "dex": 872,
+      "cell_dex": 1023,
+      "batch_dex": 2299,
+      "cell_batch_dex": 2953
+    },
+    {
+      "mask": 116,
+      "dex": 1421,
+      "cell_dex": 2887,
+      "batch_dex": 1990,
+      "cell_batch_dex": 1742
+    },
+    {
+      "mask": 120,
+      "dex": 877,
+      "cell_dex": 993,
+      "batch_dex": 2314,
+      "cell_batch_dex": 2933
+    },
+    {
+      "mask": 135,
+      "dex": 851,
+      "cell_dex": 965,
+      "batch_dex": 2340,
+      "cell_batch_dex": 2934
+    },
+    {
+      "mask": 139,
+      "dex": 1477,
+      "cell_dex": 2639,
+      "batch_dex": 1967,
+      "cell_batch_dex": 1757
+    },
+    {
+      "mask": 141,
+      "dex": 850,
+      "cell_dex": 947,
+      "batch_dex": 2315,
+      "cell_batch_dex": 2984
+    },
+    {
+      "mask": 142,
+      "dex": 1409,
+      "cell_dex": 2919,
+      "batch_dex": 1824,
+      "cell_batch_dex": 1758
+    },
+    {
+      "mask": 147,
+      "dex": 882,
+      "cell_dex": 1010,
+      "batch_dex": 2311,
+      "cell_batch_dex": 3428
+    },
+    {
+      "mask": 149,
+      "dex": 1302,
+      "cell_dex": 913,
+      "batch_dex": 1544,
+      "cell_batch_dex": 2481
+    },
+    {
+      "mask": 150,
+      "dex": 819,
+      "cell_dex": 565,
+      "batch_dex": 2082,
+      "cell_batch_dex": 3151
+    },
+    {
+      "mask": 153,
+      "dex": 824,
+      "cell_dex": 547,
+      "batch_dex": 2106,
+      "cell_batch_dex": 3390
+    },
+    {
+      "mask": 154,
+      "dex": 1335,
+      "cell_dex": 950,
+      "batch_dex": 1548,
+      "cell_batch_dex": 2994
+    },
+    {
+      "mask": 156,
+      "dex": 851,
+      "cell_dex": 951,
+      "batch_dex": 2267,
+      "cell_batch_dex": 3392
+    },
+    {
+      "mask": 163,
+      "dex": 1550,
+      "cell_dex": 2730,
+      "batch_dex": 2008,
+      "cell_batch_dex": 1704
+    },
+    {
+      "mask": 165,
+      "dex": 832,
+      "cell_dex": 532,
+      "batch_dex": 2076,
+      "cell_batch_dex": 3162
+    },
+    {
+      "mask": 166,
+      "dex": 1409,
+      "cell_dex": 999,
+      "batch_dex": 1509,
+      "cell_batch_dex": 2585
+    },
+    {
+      "mask": 169,
+      "dex": 1331,
+      "cell_dex": 916,
+      "batch_dex": 1347,
+      "cell_batch_dex": 2430
+    },
+    {
+      "mask": 170,
+      "dex": 8783,
+      "cell_dex": 10162
+    },
+    {
+      "mask": 172,
+      "dex": 1363,
+      "cell_dex": 2695,
+      "batch_dex": 1643,
+      "cell_batch_dex": 1687
+    },
+    {
+      "mask": 177,
+      "dex": 853,
+      "cell_dex": 959,
+      "batch_dex": 2234,
+      "cell_batch_dex": 2971
+    },
+    {
+      "mask": 178,
+      "dex": 1523,
+      "cell_dex": 2964,
+      "batch_dex": 1966,
+      "cell_batch_dex": 1763
+    },
+    {
+      "mask": 180,
+      "dex": 879,
+      "cell_dex": 985,
+      "batch_dex": 2327,
+      "cell_batch_dex": 2925
+    },
+    {
+      "mask": 184,
+      "dex": 1413,
+      "cell_dex": 2641,
+      "batch_dex": 1795,
+      "cell_batch_dex": 1741
+    },
+    {
+      "mask": 195,
+      "dex": 904,
+      "cell_dex": 3958,
+      "batch_dex": 2672
+    },
+    {
+      "mask": 197,
+      "dex": 1466,
+      "cell_dex": 2738,
+      "batch_dex": 2089,
+      "cell_batch_dex": 1839
+    },
+    {
+      "mask": 198,
+      "dex": 804,
+      "cell_dex": 1019,
+      "batch_dex": 2294,
+      "cell_batch_dex": 3118
+    },
+    {
+      "mask": 201,
+      "dex": 860,
+      "cell_dex": 965,
+      "batch_dex": 2509,
+      "cell_batch_dex": 3114
+    },
+    {
+      "mask": 202,
+      "dex": 1430,
+      "cell_dex": 2943,
+      "batch_dex": 1973,
+      "cell_batch_dex": 1794
+    },
+    {
+      "mask": 204,
+      "dex": 915,
+      "cell_dex": 3951,
+      "batch_dex": 2813
+    },
+    {
+      "mask": 209,
+      "dex": 1351,
+      "cell_dex": 2846,
+      "batch_dex": 1795,
+      "cell_batch_dex": 2239
+    },
+    {
+      "mask": 210,
+      "dex": 823,
+      "cell_dex": 1007,
+      "batch_dex": 2177,
+      "cell_batch_dex": 3395
+    },
+    {
+      "mask": 212,
+      "dex": 1345,
+      "cell_dex": 2865,
+      "batch_dex": 1873,
+      "cell_batch_dex": 1756
+    },
+    {
+      "mask": 216,
+      "dex": 874,
+      "cell_dex": 982,
+      "batch_dex": 2348,
+      "cell_batch_dex": 3530
+    },
+    {
+      "mask": 225,
+      "dex": 829,
+      "cell_dex": 987,
+      "batch_dex": 2220,
+      "cell_batch_dex": 3364
+    },
+    {
+      "mask": 226,
+      "dex": 1472,
+      "cell_dex": 3062,
+      "batch_dex": 1771,
+      "cell_batch_dex": 2175
+    },
+    {
+      "mask": 228,
+      "dex": 836,
+      "cell_dex": 1032,
+      "batch_dex": 2313,
+      "cell_batch_dex": 3588
+    },
+    {
+      "mask": 232,
+      "dex": 1396,
+      "cell_dex": 2740,
+      "batch_dex": 1747,
+      "cell_batch_dex": 1724
+    },
+    {
+      "mask": 240,
+      "dex": 887,
+      "cell_dex": 3895,
+      "batch_dex": 2447
+    }
+  ]
+}

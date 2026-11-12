@@ -1,0 +1,443 @@
+results
+├── bbsplit
+│   ├── RAP1_IAA_30M_REP1.stats.txt
+│   ├── RAP1_UNINDUCED_REP1.stats.txt
+│   ├── RAP1_UNINDUCED_REP2.stats.txt
+│   ├── WT_REP1.stats.txt
+│   └── WT_REP2.stats.txt
+├── fastqc
+│   ├── filtered
+│   │   ├── RAP1_IAA_30M_REP1_filtered_1_fastqc.html
+│   │   ├── RAP1_IAA_30M_REP1_filtered_1_fastqc.zip
+│   │   ├── RAP1_IAA_30M_REP1_filtered_2_fastqc.html
+│   │   ├── RAP1_IAA_30M_REP1_filtered_2_fastqc.zip
+│   │   ├── RAP1_UNINDUCED_REP1_filtered_fastqc.html
+│   │   ├── RAP1_UNINDUCED_REP1_filtered_fastqc.zip
+│   │   ├── RAP1_UNINDUCED_REP2_filtered_fastqc.html
+│   │   ├── RAP1_UNINDUCED_REP2_filtered_fastqc.zip
+│   │   ├── WT_REP1_filtered_1_fastqc.html
+│   │   ├── WT_REP1_filtered_1_fastqc.zip
+│   │   ├── WT_REP1_filtered_2_fastqc.html
+│   │   ├── WT_REP1_filtered_2_fastqc.zip
+│   │   ├── WT_REP2_filtered_1_fastqc.html
+│   │   ├── WT_REP2_filtered_1_fastqc.zip
+│   │   ├── WT_REP2_filtered_2_fastqc.html
+│   │   └── WT_REP2_filtered_2_fastqc.zip
+│   ├── raw
+│   │   ├── RAP1_IAA_30M_REP1_raw_1_fastqc.html
+│   │   ├── RAP1_IAA_30M_REP1_raw_1_fastqc.zip
+│   │   ├── RAP1_IAA_30M_REP1_raw_2_fastqc.html
+│   │   ├── RAP1_IAA_30M_REP1_raw_2_fastqc.zip
+│   │   ├── RAP1_UNINDUCED_REP1_raw_fastqc.html
+│   │   ├── RAP1_UNINDUCED_REP1_raw_fastqc.zip
+│   │   ├── RAP1_UNINDUCED_REP2_raw_fastqc.html
+│   │   ├── RAP1_UNINDUCED_REP2_raw_fastqc.zip
+│   │   ├── WT_REP1_raw_1_fastqc.html
+│   │   ├── WT_REP1_raw_1_fastqc.zip
+│   │   ├── WT_REP1_raw_2_fastqc.html
+│   │   ├── WT_REP1_raw_2_fastqc.zip
+│   │   ├── WT_REP2_raw_1_fastqc.html
+│   │   ├── WT_REP2_raw_1_fastqc.zip
+│   │   ├── WT_REP2_raw_2_fastqc.html
+│   │   └── WT_REP2_raw_2_fastqc.zip
+│   └── trim
+│       ├── RAP1_IAA_30M_REP1_trimmed_1_val_1_fastqc.html
+│       ├── RAP1_IAA_30M_REP1_trimmed_1_val_1_fastqc.zip
+│       ├── RAP1_IAA_30M_REP1_trimmed_2_val_2_fastqc.html
+│       ├── RAP1_IAA_30M_REP1_trimmed_2_val_2_fastqc.zip
+│       ├── RAP1_UNINDUCED_REP1_trimmed_trimmed_fastqc.html
+│       ├── RAP1_UNINDUCED_REP1_trimmed_trimmed_fastqc.zip
+│       ├── RAP1_UNINDUCED_REP2_trimmed_trimmed_fastqc.html
+│       ├── RAP1_UNINDUCED_REP2_trimmed_trimmed_fastqc.zip
+│       ├── WT_REP1_trimmed_1_val_1_fastqc.html
+│       ├── WT_REP1_trimmed_1_val_1_fastqc.zip
+│       ├── WT_REP1_trimmed_2_val_2_fastqc.html
+│       ├── WT_REP1_trimmed_2_val_2_fastqc.zip
+│       ├── WT_REP2_trimmed_1_val_1_fastqc.html
+│       ├── WT_REP2_trimmed_1_val_1_fastqc.zip
+│       ├── WT_REP2_trimmed_2_val_2_fastqc.html
+│       └── WT_REP2_trimmed_2_val_2_fastqc.zip
+├── fq_lint
+│   ├── bbsplit
+│   │   ├── RAP1_IAA_30M_REP1.fq_lint.txt
+│   │   ├── RAP1_UNINDUCED_REP1.fq_lint.txt
+│   │   ├── RAP1_UNINDUCED_REP2.fq_lint.txt
+│   │   ├── WT_REP1.fq_lint.txt
+│   │   └── WT_REP2.fq_lint.txt
+│   ├── raw
+│   │   ├── RAP1_IAA_30M_REP1.fq_lint.txt
+│   │   ├── RAP1_UNINDUCED_REP1.fq_lint.txt
+│   │   ├── RAP1_UNINDUCED_REP2.fq_lint.txt
+│   │   ├── WT_REP1.fq_lint.txt
+│   │   └── WT_REP2.fq_lint.txt
+│   └── trimmed
+│       ├── RAP1_IAA_30M_REP1.fq_lint.txt
+│       ├── RAP1_UNINDUCED_REP1.fq_lint.txt
+│       ├── RAP1_UNINDUCED_REP2.fq_lint.txt
+│       ├── WT_REP1.fq_lint.txt
+│       └── WT_REP2.fq_lint.txt
+├── multiqc
+│   ├── multiqc_report_data
+│   │   ├── bbmap-bbsplit_plot.txt
+│   │   ├── bbmap.txt
+│   │   ├── bbsplit_stats_table.txt
+│   │   ├── fastqc_filtered_overrepresented_sequences_plot.txt
+│   │   ├── fastqc_filtered_per_base_n_content_plot.txt
+│   │   ├── fastqc_filtered_per_base_sequence_quality_plot.txt
+│   │   ├── fastqc_filtered_per_sequence_gc_content_plot_Counts.txt
+│   │   ├── fastqc_filtered_per_sequence_gc_content_plot_Percentages.txt
+│   │   ├── fastqc_filtered_per_sequence_quality_scores_plot.txt
+│   │   ├── fastqc_filtered_sequence_counts_plot.txt
+│   │   ├── fastqc_filtered_sequence_duplication_levels_plot.txt
+│   │   ├── fastqc_filtered-status-check-heatmap.txt
+│   │   ├── fastqc_filtered_top_overrepresented_sequences_table.txt
+│   │   ├── fastqc_raw_adapter_content_plot.txt
+│   │   ├── fastqc_raw_overrepresented_sequences_plot.txt
+│   │   ├── fastqc_raw_per_base_n_content_plot.txt
+│   │   ├── fastqc_raw_per_base_sequence_quality_plot.txt
+│   │   ├── fastqc_raw_per_sequence_gc_content_plot_Counts.txt
+│   │   ├── fastqc_raw_per_sequence_gc_content_plot_Percentages.txt
+│   │   ├── fastqc_raw_per_sequence_quality_scores_plot.txt
+│   │   ├── fastqc_raw_sequence_counts_plot.txt
+│   │   ├── fastqc_raw_sequence_duplication_levels_plot.txt
+│   │   ├── fastqc_raw-status-check-heatmap.txt
+│   │   ├── fastqc_raw_top_overrepresented_sequences_table.txt
+│   │   ├── fastqc_sequence_length_distribution_plot.txt
+│   │   ├── fastqc_trimmed_overrepresented_sequences_plot.txt
+│   │   ├── fastqc_trimmed_per_base_n_content_plot.txt
+│   │   ├── fastqc_trimmed_per_base_sequence_quality_plot.txt
+│   │   ├── fastqc_trimmed_per_sequence_gc_content_plot_Counts.txt
+│   │   ├── fastqc_trimmed_per_sequence_gc_content_plot_Percentages.txt
+│   │   ├── fastqc_trimmed_per_sequence_quality_scores_plot.txt
+│   │   ├── fastqc_trimmed_sequence_counts_plot.txt
+│   │   ├── fastqc_trimmed_sequence_duplication_levels_plot.txt
+│   │   ├── fastqc_trimmed-status-check-heatmap.txt
+│   │   ├── fastqc_trimmed_top_overrepresented_sequences_table.txt
+│   │   ├── llms-full.txt
+│   │   ├── multiqc_citations.txt
+│   │   ├── multiqc_data.json
+│   │   ├── multiqc_fastqc_fastqc_filtered.txt
+│   │   ├── multiqc_fastqc_fastqc_raw.txt
+│   │   ├── multiqc_fastqc_fastqc_trimmed.txt
+│   │   ├── multiqc_general_stats.txt
+│   │   ├── multiqc.log
+│   │   ├── multiqc.parquet
+│   │   ├── multiqc_software_versions.txt
+│   │   ├── multiqc_sources.txt
+│   │   ├── multiqc_trim_galore.txt
+│   │   ├── trim_galore_adapter_length_plot.txt
+│   │   ├── trim_galore_filtered_reads_plot.txt
+│   │   └── trim_galore_pair_validation_table.txt
+│   ├── multiqc_report.html
+│   ├── multiqc_report_plots
+│   │   ├── pdf
+│   │   ├── png
+│   │   └── svg
+│   └── star_salmon
+│       ├── multiqc_report_data
+│       ├── multiqc_report.html
+│       └── multiqc_report_plots
+├── pipeline_info
+│   ├── execution_report_2026-11-08_21-18-36.html
+│   ├── execution_report_2026-11-08_21-21-37.html
+│   ├── execution_report_2026-11-08_21-24-35.html
+│   ├── execution_report_2026-11-08_21-29-21.html
+│   ├── execution_report_2026-11-08_21-33-21.html
+│   ├── execution_timeline_2026-11-08_21-18-36.html
+│   ├── execution_timeline_2026-11-08_21-21-37.html
+│   ├── execution_timeline_2026-11-08_21-24-35.html
+│   ├── execution_timeline_2026-11-08_21-29-21.html
+│   ├── execution_timeline_2026-11-08_21-33-21.html
+│   ├── execution_trace_2026-11-08_21-18-36.txt
+│   ├── execution_trace_2026-11-08_21-21-37.txt
+│   ├── execution_trace_2026-11-08_21-24-35.txt
+│   ├── execution_trace_2026-11-08_21-29-21.txt
+│   ├── execution_trace_2026-11-08_21-33-21.txt
+│   ├── nf_core_rnaseq_software_mqc_versions.yml
+│   ├── params_2026-11-08_21-18-44.json
+│   ├── params_2026-11-08_21-21-51.json
+│   ├── params_2026-11-08_21-24-43.json
+│   ├── params_2026-11-08_21-29-29.json
+│   ├── params_2026-11-08_21-33-29.json
+│   ├── pipeline_dag_2026-11-08_21-18-36.html
+│   ├── pipeline_dag_2026-11-08_21-21-37.html
+│   ├── pipeline_dag_2026-11-08_21-24-35.html
+│   ├── pipeline_dag_2026-11-08_21-29-21.html
+│   └── pipeline_dag_2026-11-08_21-33-21.html
+├── salmon
+│   ├── deseq2_qc
+│   │   ├── deseq2.dds.RData
+│   │   ├── deseq2.pca.vals.txt
+│   │   ├── deseq2.plots.pdf
+│   │   ├── deseq2.sample.dists.txt
+│   │   ├── R_sessionInfo.log
+│   │   └── size_factors
+│   ├── RAP1_IAA_30M_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── RAP1_UNINDUCED_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── RAP1_UNINDUCED_REP2
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── salmon.merged.gene_counts_length_scaled.tsv
+│   ├── salmon.merged.gene_counts_scaled.tsv
+│   ├── salmon.merged.gene_counts.tsv
+│   ├── salmon.merged.gene_lengths.tsv
+│   ├── salmon.merged.gene.SummarizedExperiment.rds
+│   ├── salmon.merged.gene_tpm.tsv
+│   ├── salmon.merged.transcript_counts.tsv
+│   ├── salmon.merged.transcript_lengths.tsv
+│   ├── salmon.merged.transcript.SummarizedExperiment.rds
+│   ├── salmon.merged.transcript_tpm.tsv
+│   ├── salmon.merged.tx2gene_augmented.tsv
+│   ├── salmon.merged.tx2gene.tsv
+│   ├── WT_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   └── WT_REP2
+│       ├── aux_info
+│       ├── cmd_info.json
+│       ├── lib_format_counts.json
+│       ├── libParams
+│       ├── logs
+│       ├── quant.genes.sf
+│       └── quant.sf
+├── star_salmon
+│   ├── bigwig
+│   │   ├── RAP1_IAA_30M_REP1.bigWig
+│   │   ├── RAP1_IAA_30M_REP1.forward.bigWig
+│   │   ├── RAP1_IAA_30M_REP1.reverse.bigWig
+│   │   ├── RAP1_UNINDUCED_REP1.bigWig
+│   │   ├── RAP1_UNINDUCED_REP1.forward.bigWig
+│   │   ├── RAP1_UNINDUCED_REP1.reverse.bigWig
+│   │   ├── RAP1_UNINDUCED_REP2.bigWig
+│   │   ├── RAP1_UNINDUCED_REP2.forward.bigWig
+│   │   ├── RAP1_UNINDUCED_REP2.reverse.bigWig
+│   │   ├── WT_REP1.bigWig
+│   │   ├── WT_REP1.forward.bigWig
+│   │   ├── WT_REP1.reverse.bigWig
+│   │   ├── WT_REP2.bigWig
+│   │   ├── WT_REP2.forward.bigWig
+│   │   └── WT_REP2.reverse.bigWig
+│   ├── deseq2_qc
+│   │   ├── deseq2.dds.RData
+│   │   ├── deseq2.pca.vals.txt
+│   │   ├── deseq2.plots.pdf
+│   │   ├── deseq2.sample.dists.txt
+│   │   ├── R_sessionInfo.log
+│   │   └── size_factors
+│   ├── dupradar
+│   │   ├── box_plot
+│   │   ├── gene_data
+│   │   ├── histogram
+│   │   ├── intercepts_slope
+│   │   └── scatter_plot
+│   ├── featurecounts
+│   │   ├── RAP1_IAA_30M_REP1.biotype_counts_mqc.tsv
+│   │   ├── RAP1_IAA_30M_REP1.biotype_counts_rrna_mqc.tsv
+│   │   ├── RAP1_IAA_30M_REP1.featureCounts.tsv
+│   │   ├── RAP1_IAA_30M_REP1.featureCounts.tsv.summary
+│   │   ├── RAP1_UNINDUCED_REP1.biotype_counts_mqc.tsv
+│   │   ├── RAP1_UNINDUCED_REP1.biotype_counts_rrna_mqc.tsv
+│   │   ├── RAP1_UNINDUCED_REP1.featureCounts.tsv
+│   │   ├── RAP1_UNINDUCED_REP1.featureCounts.tsv.summary
+│   │   ├── RAP1_UNINDUCED_REP2.biotype_counts_mqc.tsv
+│   │   ├── RAP1_UNINDUCED_REP2.biotype_counts_rrna_mqc.tsv
+│   │   ├── RAP1_UNINDUCED_REP2.featureCounts.tsv
+│   │   ├── RAP1_UNINDUCED_REP2.featureCounts.tsv.summary
+│   │   ├── WT_REP1.biotype_counts_mqc.tsv
+│   │   ├── WT_REP1.biotype_counts_rrna_mqc.tsv
+│   │   ├── WT_REP1.featureCounts.tsv
+│   │   ├── WT_REP1.featureCounts.tsv.summary
+│   │   ├── WT_REP2.biotype_counts_mqc.tsv
+│   │   ├── WT_REP2.biotype_counts_rrna_mqc.tsv
+│   │   ├── WT_REP2.featureCounts.tsv
+│   │   └── WT_REP2.featureCounts.tsv.summary
+│   ├── log
+│   │   ├── RAP1_IAA_30M_REP1.Log.final.out
+│   │   ├── RAP1_IAA_30M_REP1.Log.out
+│   │   ├── RAP1_IAA_30M_REP1.Log.progress.out
+│   │   ├── RAP1_IAA_30M_REP1.SJ.out.tab
+│   │   ├── RAP1_UNINDUCED_REP1.Log.final.out
+│   │   ├── RAP1_UNINDUCED_REP1.Log.out
+│   │   ├── RAP1_UNINDUCED_REP1.Log.progress.out
+│   │   ├── RAP1_UNINDUCED_REP1.SJ.out.tab
+│   │   ├── RAP1_UNINDUCED_REP2.Log.final.out
+│   │   ├── RAP1_UNINDUCED_REP2.Log.out
+│   │   ├── RAP1_UNINDUCED_REP2.Log.progress.out
+│   │   ├── RAP1_UNINDUCED_REP2.SJ.out.tab
+│   │   ├── WT_REP1.Log.final.out
+│   │   ├── WT_REP1.Log.out
+│   │   ├── WT_REP1.Log.progress.out
+│   │   ├── WT_REP1.SJ.out.tab
+│   │   ├── WT_REP2.Log.final.out
+│   │   ├── WT_REP2.Log.out
+│   │   ├── WT_REP2.Log.progress.out
+│   │   └── WT_REP2.SJ.out.tab
+│   ├── picard_metrics
+│   │   ├── RAP1_IAA_30M_REP1.markdup.sorted.metrics.txt
+│   │   ├── RAP1_UNINDUCED_REP1.markdup.sorted.metrics.txt
+│   │   ├── RAP1_UNINDUCED_REP2.markdup.sorted.metrics.txt
+│   │   ├── WT_REP1.markdup.sorted.metrics.txt
+│   │   └── WT_REP2.markdup.sorted.metrics.txt
+│   ├── qualimap
+│   │   ├── RAP1_IAA_30M_REP1
+│   │   ├── RAP1_UNINDUCED_REP1
+│   │   ├── RAP1_UNINDUCED_REP2
+│   │   ├── WT_REP1
+│   │   └── WT_REP2
+│   ├── RAP1_IAA_30M_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── RAP1_IAA_30M_REP1.markdup.sorted.bam
+│   ├── RAP1_IAA_30M_REP1.markdup.sorted.bam.bai
+│   ├── RAP1_UNINDUCED_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── RAP1_UNINDUCED_REP1.markdup.sorted.bam
+│   ├── RAP1_UNINDUCED_REP1.markdup.sorted.bam.bai
+│   ├── RAP1_UNINDUCED_REP2
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── RAP1_UNINDUCED_REP2.markdup.sorted.bam
+│   ├── RAP1_UNINDUCED_REP2.markdup.sorted.bam.bai
+│   ├── rseqc
+│   │   ├── bam_stat
+│   │   ├── infer_experiment
+│   │   ├── inner_distance
+│   │   ├── junction_annotation
+│   │   ├── junction_saturation
+│   │   ├── read_distribution
+│   │   └── read_duplication
+│   ├── salmon.merged.gene_counts_length_scaled.tsv
+│   ├── salmon.merged.gene_counts_scaled.tsv
+│   ├── salmon.merged.gene_counts.tsv
+│   ├── salmon.merged.gene_lengths.tsv
+│   ├── salmon.merged.gene.SummarizedExperiment.rds
+│   ├── salmon.merged.gene_tpm.tsv
+│   ├── salmon.merged.transcript_counts.tsv
+│   ├── salmon.merged.transcript_lengths.tsv
+│   ├── salmon.merged.transcript.SummarizedExperiment.rds
+│   ├── salmon.merged.transcript_tpm.tsv
+│   ├── salmon.merged.tx2gene_augmented.tsv
+│   ├── salmon.merged.tx2gene.tsv
+│   ├── samtools_stats
+│   │   ├── RAP1_IAA_30M_REP1.markdup.sorted.bam.flagstat
+│   │   ├── RAP1_IAA_30M_REP1.markdup.sorted.bam.idxstats
+│   │   ├── RAP1_IAA_30M_REP1.markdup.sorted.bam.stats
+│   │   ├── RAP1_IAA_30M_REP1.sorted.bam.flagstat
+│   │   ├── RAP1_IAA_30M_REP1.sorted.bam.idxstats
+│   │   ├── RAP1_IAA_30M_REP1.sorted.bam.stats
+│   │   ├── RAP1_UNINDUCED_REP1.markdup.sorted.bam.flagstat
+│   │   ├── RAP1_UNINDUCED_REP1.markdup.sorted.bam.idxstats
+│   │   ├── RAP1_UNINDUCED_REP1.markdup.sorted.bam.stats
+│   │   ├── RAP1_UNINDUCED_REP1.sorted.bam.flagstat
+│   │   ├── RAP1_UNINDUCED_REP1.sorted.bam.idxstats
+│   │   ├── RAP1_UNINDUCED_REP1.sorted.bam.stats
+│   │   ├── RAP1_UNINDUCED_REP2.markdup.sorted.bam.flagstat
+│   │   ├── RAP1_UNINDUCED_REP2.markdup.sorted.bam.idxstats
+│   │   ├── RAP1_UNINDUCED_REP2.markdup.sorted.bam.stats
+│   │   ├── RAP1_UNINDUCED_REP2.sorted.bam.flagstat
+│   │   ├── RAP1_UNINDUCED_REP2.sorted.bam.idxstats
+│   │   ├── RAP1_UNINDUCED_REP2.sorted.bam.stats
+│   │   ├── WT_REP1.markdup.sorted.bam.flagstat
+│   │   ├── WT_REP1.markdup.sorted.bam.idxstats
+│   │   ├── WT_REP1.markdup.sorted.bam.stats
+│   │   ├── WT_REP1.sorted.bam.flagstat
+│   │   ├── WT_REP1.sorted.bam.idxstats
+│   │   ├── WT_REP1.sorted.bam.stats
+│   │   ├── WT_REP2.markdup.sorted.bam.flagstat
+│   │   ├── WT_REP2.markdup.sorted.bam.idxstats
+│   │   ├── WT_REP2.markdup.sorted.bam.stats
+│   │   ├── WT_REP2.sorted.bam.flagstat
+│   │   ├── WT_REP2.sorted.bam.idxstats
+│   │   └── WT_REP2.sorted.bam.stats
+│   ├── stringtie
+│   │   ├── RAP1_IAA_30M_REP1.ballgown
+│   │   ├── RAP1_IAA_30M_REP1.coverage.gtf
+│   │   ├── RAP1_IAA_30M_REP1.gene.abundance.txt
+│   │   ├── RAP1_IAA_30M_REP1.transcripts.gtf
+│   │   ├── RAP1_UNINDUCED_REP1.ballgown
+│   │   ├── RAP1_UNINDUCED_REP1.coverage.gtf
+│   │   ├── RAP1_UNINDUCED_REP1.gene.abundance.txt
+│   │   ├── RAP1_UNINDUCED_REP1.transcripts.gtf
+│   │   ├── RAP1_UNINDUCED_REP2.ballgown
+│   │   ├── RAP1_UNINDUCED_REP2.coverage.gtf
+│   │   ├── RAP1_UNINDUCED_REP2.gene.abundance.txt
+│   │   ├── RAP1_UNINDUCED_REP2.transcripts.gtf
+│   │   ├── WT_REP1.ballgown
+│   │   ├── WT_REP1.coverage.gtf
+│   │   ├── WT_REP1.gene.abundance.txt
+│   │   ├── WT_REP1.transcripts.gtf
+│   │   ├── WT_REP2.ballgown
+│   │   ├── WT_REP2.coverage.gtf
+│   │   ├── WT_REP2.gene.abundance.txt
+│   │   └── WT_REP2.transcripts.gtf
+│   ├── WT_REP1
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── WT_REP1.markdup.sorted.bam
+│   ├── WT_REP1.markdup.sorted.bam.bai
+│   ├── WT_REP2
+│   │   ├── aux_info
+│   │   ├── cmd_info.json
+│   │   ├── lib_format_counts.json
+│   │   ├── libParams
+│   │   ├── logs
+│   │   ├── quant.genes.sf
+│   │   └── quant.sf
+│   ├── WT_REP2.markdup.sorted.bam
+│   └── WT_REP2.markdup.sorted.bam.bai
+└── trimgalore
+    ├── RAP1_IAA_30M_REP1_trimmed_1.fastq.gz_trimming_report.txt
+    ├── RAP1_IAA_30M_REP1_trimmed_2.fastq.gz_trimming_report.txt
+    ├── RAP1_UNINDUCED_REP1_trimmed.fastq.gz_trimming_report.txt
+    ├── RAP1_UNINDUCED_REP2_trimmed.fastq.gz_trimming_report.txt
+    ├── WT_REP1_trimmed_1.fastq.gz_trimming_report.txt
+    ├── WT_REP1_trimmed_2.fastq.gz_trimming_report.txt
+    ├── WT_REP2_trimmed_1.fastq.gz_trimming_report.txt
+    └── WT_REP2_trimmed_2.fastq.gz_trimming_report.txt
+
+98 directories, 343 files

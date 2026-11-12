@@ -1,0 +1,119 @@
+[33mNextflow 26.10.5 is available - Please consider updating your version to it(B[m
+WARN: Unrecognized config option 'validation.defaultIgnoreParams'
+WARN: Unrecognized config option 'validation.monochromeLogs'
+
+-[2m----------------------------------------------------[0m-
+                                        [0;32m,--.[0;30m/[0;32m,-.[0m
+[0;34m        ___     __   __   __   ___     [0;32m/,-._.--~'[0m
+[0;34m  |\ | |__  __ /  ` /  \ |__) |__         [0;33m}  {[0m
+[0;34m  | \| |       \__, \__/ |  \ |___     [0;32m\`-._,-`-,[0m
+                                        [0;32m`._,._,'[0m
+[0;35m  nf-core/differentialabundance 2.0.0[0m
+-[2m----------------------------------------------------[0m-
+[base] Input/output options
+  study_name                  : airway_dex
+  input                       : samples.csv
+  contrasts                   : contrasts.csv
+  outdir                      : results_de
+  study_abundance_type        : counts
+
+[base] Abundance values
+  matrix                      : counts.tsv
+  feature_length_matrix       : lengths.tsv
+
+[base] Observations (e.g. samples) options
+  observations_name_col       : sample
+
+[base] Paramsheet options
+  paramset_name               : rnaseq_deseq2_gprofiler2
+
+[preprocessing] GTF parsing options
+  gtf                         : genes.gtf
+
+[preprocessing] Filtering
+  filtering_min_abundance     : 1
+  filtering_min_samples       : 1.0
+
+[differential] Differential analysis
+  differential_file_suffix    : .deseq2.results.tsv
+  differential_min_fold_change: 2.0
+  differential_max_pval       : 1.0
+
+[differential] Limma specific options
+  limma_p_value               : 1.0
+
+[functional] Functional analysis options
+  functional_method           : gprofiler2
+
+[functional] gprofiler2
+  gprofiler2_organism         : hsapiens
+
+Generic options
+  trace_report_suffix         : 2026-11-12_09-42-01
+
+Core Nextflow options
+  revision                    : 2.0.0
+  runName                     : magical_lumiere
+  container.QUARTONOTEBOOK    : (dynamic resolved)
+  launchDir                   : <launchDir>
+  workDir                     : <launchDir>/work
+  projectDir                  : <assets>/.repos/nf-core/differentialabundance/clones/30ed7741fc392127156c2fb10cfa3d69d216b54b
+  userName                    : <user>
+  profile                     : rnaseq_deseq2_gprofiler2
+  configFiles                 : <home>/.nextflow/config, <assets>/.repos/nf-core/differentialabundance/clones/30ed7741fc392127156c2fb10cfa3d69d216b54b/nextflow.config
+
+!! Only displaying parameters that differ from the pipeline defaults !!
+------------------------------------------------------
+* The pipeline
+    https://doi.org/10.5281/zenodo.7568000
+
+* The nf-core framework
+    https://doi.org/10.1038/s41587-020-0439-x
+* Software dependencies
+    https://github.com/nf-core/differentialabundance/blob/master/CITATIONS.md
+[WARN] WARN: nf-core pipelines do not accept positional arguments. The positional argument `true` has been detected. HINT: A common mistake is to provide multiple values separated by spaces e.g. `-profile test, docker`.
+[PIPELINE] nf-core/differentialabundance 2.0.0 | profile=rnaseq_deseq2_gprofiler2
+[WORKDIR] <launchDir>/work
+[PROCESS 4f/e623da] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:GTF_TO_TABLE (airway_dex)
+[PROCESS 72/46d978] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:VALIDATOR (samples.csv)
+[PROCESS 42/1f3814] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:CUSTOM_MATRIXFILTER (airway_dex)
+[PROCESS 24/9af713] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (contrast1_airway_dex)
+[PROCESS 9f/1f8fae] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_NORM (airway_dex)
+[PROCESS e1/0fb2d7] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:ABUNDANCE_DIFFERENTIAL_FILTER:CUSTOM_FILTERDIFFERENTIALTABLE (contrast1_airway_dex)
+[PROCESS b7/fef755] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:CSVTK_JOIN (contrast1_airway_dex)
+[PROCESS 19/2c28b3] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:PLOT_EXPLORATORY (dex)
+[PROCESS 28/a8f211] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:PLOT_DIFFERENTIAL (contrast1_airway_dex)
+[PROCESS 73/8c9273] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:SHINYNGS_APP (airway_dex)
+[PROCESS 9b/4a38ef] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:DIFFERENTIAL_FUNCTIONAL_ENRICHMENT:GPROFILER2_GOST (contrast1_airway_dex)
+[PROCESS a2/d48e1d] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:QUARTONOTEBOOK (airway_dex)
+[ERROR] ERROR ~ Error executing process > 'NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:QUARTONOTEBOOK (airway_dex)'
+
+Caused by:
+  Unable to evaluate output
+
+
+Command executed:
+
+  quarto -v
+
+Command exit status:
+  127
+
+Command output:
+  bash: line 1: quarto: command not found
+
+Work dir:
+  <launchDir>/work/a2/d48e1d8232e7289daf26dedb6a0ba5
+
+ -- Check '.nextflow.log' file for details
+[ERROR] NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:QUARTONOTEBOOK (airway_dex)
+exit: 0
+cmd: # Fix Quarto for Apptainer (see https://community.seqera.io/t/confusion-over-why-a-tool-works-in-docker-but-fails-in-singularity-when-the-installation-doesnt-differ-i-e-using-wave-micromamba/1244) ...
+workdir: <launchDir>/work/a2/d48e1d8232e7289daf26dedb6a0ba5
+-[0;35m[nf-core/differentialabundance][0;31m Pipeline completed with errors[0m-
+[FAILED] completed=12 failed=1 cached=0
+[WARN] WARN: Failed to render execution report -- see the log file for details
+[ERROR] ERROR ~ Pipeline failed. Please refer to troubleshooting docs for common issues: https://nf-co.re/docs/running/troubleshooting
+
+ -- Check '.nextflow.log' file for details
+[WARN] WARN: Failed to render execution timeline -- see the log file for details

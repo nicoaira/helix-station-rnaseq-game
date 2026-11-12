@@ -1,0 +1,486 @@
+/**
+ * Helix Station layout (docs/lore/world-bible.md §4), pure data + helpers
+ * (no DOM, no Phaser) so it can be unit-tested.
+ *
+ * - Act I happens in ONE open-plan laboratory (the Bench Deck lab). Its areas
+ *   (docking, briefing, library, pcr, sequencing) keep the old room ids, so
+ *   progress, the HUD and the Director console work unchanged. Stations in
+ *   the lab are gated by checkpoints (sequence `requires`), not doors.
+ * - The pipeline chambers (Flow Deck) and the Observatory keep blast doors:
+ *   each door carries the checkpoint id that opens it (Checkpoint Protocol).
+ *
+ * Coordinates are tiles (TILE world units). A room is its interior floor
+ * rectangle; its top wall is a cap row plus a 2-row wall face above the
+ * floor (3/4 top-down view); side and bottom walls are 1-tile caps.
+ */
+export const TILE = 32;
+export const MAP_W = 40;
+export const MAP_H = 61;
+
+export const Cell = { VOID: 0, FLOOR: 1, WALL: 2, DOOR: 3, PROP: 4, WATER: 5 } as const;
+export type CellType = (typeof Cell)[keyof typeof Cell];
+
+export type Theme = "lab" | "flow" | "obs";
+export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council";
+export type Dir = "down" | "up" | "left" | "right";
+
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+export interface Tile {
+  tx: number;
+  ty: number;
+}
+
+export interface RoomDef {
+  id: string;
+  theme: Theme;
+  floor: FloorKind;
+  rect: Rect;
+}
+
+/** Physical rooms. The lab is one room with several named areas (ZONES). */
+export const ROOMS: RoomDef[] = [
+  { id: "lab", theme: "lab", floor: "lab", rect: { x0: 1, y0: 3, x1: 38, y1: 18 } },
+  { id: "trim", theme: "flow", floor: "flow", rect: { x0: 1, y0: 22, x1: 12, y1: 28 } },
+  { id: "qc", theme: "flow", floor: "flow", rect: { x0: 14, y0: 22, x1: 25, y1: 28 } },
+  { id: "launch", theme: "flow", floor: "flow", rect: { x0: 27, y0: 22, x1: 38, y1: 28 } },
+  { id: "align", theme: "flow", floor: "stars", rect: { x0: 1, y0: 32, x1: 12, y1: 38 } },
+  { id: "salmon", theme: "flow", floor: "flow", rect: { x0: 14, y0: 32, x1: 25, y1: 38 } },
+  { id: "control", theme: "obs", floor: "obs", rect: { x0: 27, y0: 32, x1: 38, y1: 38 } },
+  { id: "volcano", theme: "obs", floor: "obs", rect: { x0: 1, y0: 42, x1: 12, y1: 48 } },
+  { id: "fdr", theme: "obs", floor: "obs", rect: { x0: 14, y0: 42, x1: 25, y1: 48 } },
+  { id: "oracle", theme: "obs", floor: "obs", rect: { x0: 27, y0: 42, x1: 38, y1: 48 } },
+  { id: "council", theme: "obs", floor: "council", rect: { x0: 1, y0: 52, x1: 25, y1: 59 } },
+];
+
+/** Arrival tiles of the single-area rooms. */
+const SPAWNS: Record<string, Tile> = {
+  launch: { tx: 33, ty: 24 },
+  qc: { tx: 21, ty: 26 },
+  trim: { tx: 6, ty: 25 },
+  align: { tx: 7, ty: 34 },
+  salmon: { tx: 20, ty: 35 },
+  control: { tx: 31, ty: 35 },
+  oracle: { tx: 32, ty: 45 },
+  fdr: { tx: 20, ty: 46 },
+  volcano: { tx: 7, ty: 45 },
+  council: { tx: 7, ty: 54 },
+};
+
+export interface ZoneDef {
+  id: string; // = content room id (rooms.yaml)
+  room: string;
+  rect: Rect;
+  spawn: Tile;
+}
+
+/** Named areas used for the HUD, progress and teleports. Lab areas share one room. */
+export const ZONES: ZoneDef[] = [
+  { id: "docking", room: "lab", rect: { x0: 1, y0: 3, x1: 8, y1: 18 }, spawn: { tx: 4, ty: 9 } },
+  { id: "briefing", room: "lab", rect: { x0: 9, y0: 3, x1: 16, y1: 18 }, spawn: { tx: 12, ty: 14 } },
+  { id: "library", room: "lab", rect: { x0: 17, y0: 3, x1: 26, y1: 18 }, spawn: { tx: 21, ty: 11 } },
+  { id: "pcr", room: "lab", rect: { x0: 27, y0: 3, x1: 31, y1: 18 }, spawn: { tx: 29, ty: 10 } },
+  { id: "sequencing", room: "lab", rect: { x0: 32, y0: 3, x1: 38, y1: 18 }, spawn: { tx: 34, ty: 7 } },
+  // the Pathway Gardens: a planted corner of the Council Chamber (listed before the chamber itself, so it wins there)
+  { id: "pathways", room: "council", rect: { x0: 1, y0: 52, x1: 6, y1: 59 }, spawn: { tx: 3, ty: 54 } },
+  ...ROOMS.filter((r) => r.id !== "lab").map((r) => ({ id: r.id, room: r.id, rect: r.rect, spawn: SPAWNS[r.id]! })),
+];
+
+
+
+export const SPAWN: Tile = { tx: 3, ty: 6 };
+
+export interface DoorDef {
+  /** Checkpoint that opens it; null = always open. */
+  cp: string | null;
+  /** "side" = gap in a vertical wall (cells stacked vertically); "bottom" = passage through a bottom wall + the face below. */
+  kind: "side" | "bottom";
+  x: number;
+  y: number;
+  /** Width (bottom doors) or height (side doors) in tiles. */
+  len: number;
+}
+
+export const DOORS: DoorDef[] = [
+  { cp: "fastq", kind: "bottom", x: 32, y: 19, len: 2 },
+  // the Launch Bay holds two stations: the workstation (reads) and the Reference Vault (refs); the door opens after both
+  { cp: "refs", kind: "side", x: 26, y: 24, len: 2 },
+  { cp: "qc", kind: "side", x: 13, y: 24, len: 2 },
+  { cp: "trim", kind: "bottom", x: 6, y: 29, len: 2 },
+  { cp: "align", kind: "side", x: 13, y: 34, len: 2 },
+  { cp: "quant", kind: "side", x: 26, y: 34, len: 2 },
+  { cp: "pca", kind: "bottom", x: 32, y: 39, len: 2 },
+  { cp: "design", kind: "side", x: 26, y: 44, len: 2 },
+  { cp: "fdr", kind: "side", x: 13, y: 44, len: 2 },
+  { cp: "volcano", kind: "bottom", x: 6, y: 49, len: 2 },
+];
+
+/** Cells covered by a door (bottom doors span the cap row and the 2-row wall face below it). */
+export function doorCells(d: DoorDef): Tile[] {
+  const out: Tile[] = [];
+  if (d.kind === "side") for (let i = 0; i < d.len; i++) out.push({ tx: d.x, ty: d.y + i });
+  else for (let i = 0; i < d.len; i++) for (let j = 0; j < 3; j++) out.push({ tx: d.x + i, ty: d.y + j });
+  return out;
+}
+
+/** Footprints (tiles) and blocking of every prop kind. Visuals live in gfx/props.ts. */
+export const PROP_KINDS = {
+  coat_rack: { w: 2, d: 1, block: true },
+  water_cooler: { w: 1, d: 1, block: true },
+  plant: { w: 1, d: 1, block: true },
+  plant_tall: { w: 1, d: 1, block: true },
+  filing: { w: 2, d: 1, block: true },
+  fume_hood: { w: 3, d: 1, block: true },
+  fridge: { w: 2, d: 1, block: true },
+  freezer: { w: 2, d: 1, block: true },
+  sink: { w: 2, d: 1, block: true },
+  shelf: { w: 2, d: 1, block: true },
+  wall_bench_qc: { w: 3, d: 1, block: true },
+  cylinders: { w: 1, d: 1, block: true },
+  server_rack: { w: 1, d: 1, block: true },
+  bench_prep: { w: 8, d: 2, block: true },
+  bench_scope: { w: 8, d: 2, block: true },
+  bench_pcr: { w: 4, d: 2, block: true },
+  table_round: { w: 3, d: 2, block: true },
+  chair_l: { w: 1, d: 1, block: false },
+  chair_r: { w: 1, d: 1, block: false },
+  chair_up: { w: 1, d: 1, block: false },
+  stool: { w: 1, d: 1, block: false },
+  desk_monitors: { w: 3, d: 1, block: true },
+  bin_bio: { w: 1, d: 1, block: true },
+  bin: { w: 1, d: 1, block: true },
+  bookshelf: { w: 4, d: 1, block: true },
+  crates: { w: 2, d: 2, block: true },
+  telescope: { w: 2, d: 2, block: true },
+  shears: { w: 4, d: 2, block: true },
+  genome_globe: { w: 2, d: 2, block: true },
+  river: { w: 12, d: 2, block: true },
+  control_desk: { w: 2, d: 1, block: true },
+  pillar: { w: 1, d: 1, block: true },
+  volcano_model: { w: 3, d: 3, block: true },
+  council_table: { w: 7, d: 3, block: true },
+  key_pedestal: { w: 1, d: 1, block: true },
+} as const;
+export type PropKind = keyof typeof PROP_KINDS;
+
+export interface PropPlace {
+  kind: PropKind;
+  tx: number;
+  ty: number;
+}
+
+export const PROPS: PropPlace[] = [
+  // ---- Bench Deck lab: along the top wall
+  { kind: "coat_rack", tx: 1, ty: 3 },
+  { kind: "plant_tall", tx: 7, ty: 3 },
+  { kind: "filing", tx: 15, ty: 3 },
+  { kind: "fume_hood", tx: 17, ty: 3 },
+  { kind: "fridge", tx: 20, ty: 3 },
+  { kind: "freezer", tx: 22, ty: 3 },
+  { kind: "sink", tx: 24, ty: 3 },
+  { kind: "shelf", tx: 26, ty: 3 },
+  { kind: "wall_bench_qc", tx: 28, ty: 3 },
+  { kind: "cylinders", tx: 32, ty: 3 },
+  { kind: "server_rack", tx: 37, ty: 3 },
+  { kind: "server_rack", tx: 38, ty: 3 },
+  // ---- lab: islands and furniture
+  { kind: "water_cooler", tx: 1, ty: 9 },
+  { kind: "plant", tx: 1, ty: 17 },
+  { kind: "table_round", tx: 11, ty: 7 },
+  { kind: "chair_r", tx: 10, ty: 7 },
+  { kind: "chair_l", tx: 14, ty: 7 },
+  { kind: "chair_up", tx: 12, ty: 9 },
+  { kind: "plant", tx: 9, ty: 17 },
+  { kind: "plant_tall", tx: 16, ty: 17 },
+  { kind: "bench_prep", tx: 18, ty: 7 },
+  { kind: "stool", tx: 20, ty: 6 },
+  { kind: "stool", tx: 23, ty: 6 },
+  { kind: "bench_scope", tx: 18, ty: 13 },
+  { kind: "stool", tx: 20, ty: 15 },
+  { kind: "stool", tx: 23, ty: 15 },
+  { kind: "bench_pcr", tx: 28, ty: 12 },
+  { kind: "bin_bio", tx: 27, ty: 17 },
+  { kind: "bin", tx: 28, ty: 17 },
+  { kind: "desk_monitors", tx: 36, ty: 9 },
+  { kind: "plant", tx: 38, ty: 17 },
+  // ---- Flow Deck
+  { kind: "bookshelf", tx: 35, ty: 22 },
+  { kind: "crates", tx: 37, ty: 27 },
+  { kind: "plant", tx: 27, ty: 28 },
+  { kind: "telescope", tx: 23, ty: 22 },
+  { kind: "plant", tx: 14, ty: 28 },
+  { kind: "shears", tx: 8, ty: 22 },
+  { kind: "bin", tx: 1, ty: 28 },
+  { kind: "genome_globe", tx: 9, ty: 36 },
+  { kind: "river", tx: 14, ty: 37 },
+  // ---- Observatory
+  { kind: "control_desk", tx: 36, ty: 36 },
+  { kind: "pillar", tx: 28, ty: 42 },
+  { kind: "pillar", tx: 37, ty: 42 },
+  { kind: "pillar", tx: 16, ty: 42 },
+  { kind: "pillar", tx: 23, ty: 42 },
+  { kind: "volcano_model", tx: 9, ty: 45 },
+  { kind: "council_table", tx: 10, ty: 56 },
+  { kind: "key_pedestal", tx: 20, ty: 54 },
+  { kind: "plant", tx: 1, ty: 59 },
+  { kind: "plant", tx: 25, ty: 59 },
+  // Pathway Gardens corner
+  { kind: "plant_tall", tx: 1, ty: 52 },
+  { kind: "plant", tx: 5, ty: 52 },
+  { kind: "plant", tx: 1, ty: 56 },
+  { kind: "plant_tall", tx: 5, ty: 58 },
+];
+
+/** Things painted on a wall face (no collision). x/y are tiles; y is the first face row. */
+export type WallDecorKind =
+  | "airlock" | "window" | "window_earth" | "poster_dogma" | "poster_pcr" | "poster_safety" | "clock" | "eyewash"
+  | "pipes" | "vault" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board";
+export interface WallDecor {
+  kind: WallDecorKind;
+  tx: number;
+  ty: number;
+  w: number;
+}
+export const WALL_DECOR: WallDecor[] = [
+  { kind: "airlock", tx: 2, ty: 1, w: 3 },
+  { kind: "window", tx: 5, ty: 1, w: 2 },
+  { kind: "poster_dogma", tx: 9, ty: 1, w: 1 },
+  { kind: "board", tx: 10, ty: 1, w: 4 },
+  { kind: "poster_safety", tx: 14, ty: 1, w: 1 },
+  { kind: "clock", tx: 16, ty: 1, w: 1 },
+  { kind: "eyewash", tx: 25, ty: 1, w: 1 },
+  { kind: "poster_pcr", tx: 30, ty: 1, w: 1 },
+  { kind: "window", tx: 34, ty: 1, w: 2 },
+  { kind: "pipes", tx: 1, ty: 20, w: 7 },
+  { kind: "pipes", tx: 27, ty: 20, w: 5 },
+  { kind: "vault", tx: 36, ty: 20, w: 2 },
+  { kind: "dome_window", tx: 14, ty: 20, w: 3 },
+  { kind: "star_chart", tx: 9, ty: 30, w: 3 },
+  { kind: "fish_ladder", tx: 15, ty: 30, w: 4 },
+  { kind: "window", tx: 22, ty: 30, w: 2 },
+  { kind: "window", tx: 1, ty: 40, w: 1 },
+  { kind: "gate_arch", tx: 18, ty: 40, w: 4 },
+  { kind: "window", tx: 29, ty: 40, w: 2 },
+  { kind: "window", tx: 34, ty: 40, w: 2 },
+  { kind: "window_earth", tx: 9, ty: 50, w: 6 },
+  { kind: "window", tx: 18, ty: 50, w: 2 },
+];
+
+/** Floor decals (drawn on the floor, no collision). */
+export type DecalKind = "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad";
+export interface Decal {
+  kind: DecalKind;
+  tx: number;
+  ty: number;
+  w: number;
+  d: number;
+}
+export const DECALS: Decal[] = [
+  { kind: "pad", tx: 2, ty: 4, w: 3, d: 3 },
+  { kind: "hazard_box", tx: 32, ty: 16, w: 2, d: 3 },
+  { kind: "hazard_box", tx: 32, ty: 5, w: 6, d: 1 },
+  { kind: "rug_round", tx: 10, ty: 6, w: 5, d: 4 },
+  { kind: "rug_round", tx: 18, ty: 23, w: 5, d: 4 },
+  { kind: "dais", tx: 34, ty: 43, w: 3, d: 3 },
+  { kind: "holo_pad", tx: 12, ty: 53, w: 3, d: 2 },
+];
+
+export type StationLook = "npc" | "robot" | "sequencer" | "board" | "console" | "screen_wall" | "screen" | "oracle" | "wardens" | "hologram" | "tube_table";
+
+export interface StationSpot {
+  /** Tile the station stands on (feet / footprint top-left). */
+  tx: number;
+  ty: number;
+  /** Footprint in tiles (0 = wall-mounted, no collision). */
+  w: number;
+  d: number;
+  /** Where a player stands to use it. */
+  use: Tile;
+  look: StationLook;
+  /** Wall-mounted stations: x/width on the wall face of the row above. */
+  wall?: { tx: number; w: number };
+}
+
+export const STATION_SPOTS: Record<string, StationSpot> = {
+  vega: { tx: 6, ty: 6, w: 1, d: 1, use: { tx: 6, ty: 7 }, look: "npc" },
+  // the team's sample table: eight tubes wait here (team 1's table; see TEAM_TABLES)
+  board: { tx: 10, ty: 12, w: 2, d: 1, use: { tx: 10, ty: 13 }, look: "tube_table" },
+  liga: { tx: 21, ty: 9, w: 1, d: 1, use: { tx: 21, ty: 10 }, look: "npc" },
+  polly: { tx: 29, ty: 7, w: 1, d: 1, use: { tx: 29, ty: 8 }, look: "robot" },
+  lumen: { tx: 33, ty: 3, w: 4, d: 2, use: { tx: 34, ty: 5 }, look: "sequencer" },
+  launch_console: { tx: 28, ty: 22, w: 3, d: 1, use: { tx: 29, ty: 23 }, look: "console" },
+  archivist: { tx: 36, ty: 24, w: 1, d: 1, use: { tx: 36, ty: 25 }, look: "npc" },
+  qc_console: { tx: 17, ty: 22, w: 3, d: 1, use: { tx: 18, ty: 23 }, look: "console" },
+  phred: { tx: 22, ty: 24, w: 1, d: 1, use: { tx: 22, ty: 25 }, look: "npc" },
+  trim_console: { tx: 2, ty: 22, w: 3, d: 1, use: { tx: 3, ty: 23 }, look: "console" },
+  align_console: { tx: 2, ty: 32, w: 3, d: 1, use: { tx: 3, ty: 33 }, look: "console" },
+  salma: { tx: 19, ty: 33, w: 1, d: 1, use: { tx: 19, ty: 34 }, look: "npc" },
+  flow_console: { tx: 27, ty: 32, w: 3, d: 1, use: { tx: 28, ty: 33 }, look: "console" },
+  wall: { tx: 34, ty: 32, w: 0, d: 0, use: { tx: 34, ty: 33 }, look: "screen_wall", wall: { tx: 31, w: 8 } },
+  oracle: { tx: 35, ty: 44, w: 1, d: 1, use: { tx: 35, ty: 45 }, look: "oracle" },
+  wardens: { tx: 19, ty: 43, w: 2, d: 1, use: { tx: 19, ty: 44 }, look: "wardens" },
+  volcano_screen: { tx: 4, ty: 42, w: 0, d: 0, use: { tx: 4, ty: 43 }, look: "screen", wall: { tx: 2, w: 4 } },
+  pathways: { tx: 2, ty: 52, w: 3, d: 1, use: { tx: 3, ty: 53 }, look: "console" },
+  de_console: { tx: 21, ty: 52, w: 3, d: 1, use: { tx: 22, ty: 53 }, look: "console" },
+  haste: { tx: 13, ty: 54, w: 1, d: 1, use: { tx: 13, ty: 55 }, look: "hologram" },
+};
+
+/**
+ * Sample tables: one per team (two tiles wide), each with four untreated and
+ * four treated tubes until its team has taken them. Table 0 is the `board`
+ * station (the only team in solo play); the others serve teams 2–6 in a class.
+ */
+export const TEAM_TABLES: Array<{ tx: number; ty: number; use: Tile }> = [
+  { tx: 10, ty: 12, use: { tx: 10, ty: 13 } },
+  { tx: 13, ty: 12, use: { tx: 13, ty: 13 } },
+  { tx: 10, ty: 15, use: { tx: 10, ty: 16 } },
+  { tx: 13, ty: 15, use: { tx: 13, ty: 16 } },
+  { tx: 4, ty: 12, use: { tx: 4, ty: 13 } },
+  { tx: 4, ty: 15, use: { tx: 4, ty: 16 } },
+];
+
+/** Characters who appear in sequences but have no station of their own: they stand by their console. */
+export const EXTRAS: Array<{ id: string; tx: number; ty: number }> = [
+  { id: "cutter", tx: 6, ty: 23 },
+  { id: "nav", tx: 5, ty: 33 },
+];
+
+// ----------------------------------------------------------------- Conduit
+/**
+ * The Conduit (ADR-0007): the pipeline's path through the Flow Deck, drawn on
+ * the floor. One node per station, in pipeline order; `cp` is the checkpoint
+ * that lights the node and the segment leading to it. Coordinates are tile
+ * units (x.5 = the middle of a tile); segments are axis-aligned.
+ */
+export interface ConduitNode {
+  cp: string;
+  x: number;
+  y: number;
+  /** Corner points of the segment that leads from the previous node to this one. */
+  via: Array<[number, number]>;
+}
+
+export const CONDUIT_NODES: ConduitNode[] = [
+  { cp: "reads", x: 29.5, y: 25.5, via: [[33, 22.4], [33, 25.5]] },
+  { cp: "qc", x: 18.5, y: 25.5, via: [] },
+  { cp: "trim", x: 3.5, y: 25.5, via: [] },
+  { cp: "align", x: 3.5, y: 34.5, via: [[3.5, 27.5], [7, 27.5], [7, 34.5]] },
+  { cp: "quant", x: 19.5, y: 34.5, via: [] },
+  { cp: "auto", x: 28.5, y: 34.5, via: [] },
+];
+
+/** Points of segment `i` (from node i-1, or the entry point, to node i), in tile units. */
+export function conduitSegment(i: number): Array<[number, number]> {
+  const n = CONDUIT_NODES[i]!;
+  const prev = CONDUIT_NODES[i - 1];
+  const start: Array<[number, number]> = prev ? [[prev.x, prev.y]] : [];
+  return [...start, ...n.via, [n.x, n.y]];
+}
+
+function inRect(r: Rect, tx: number, ty: number): boolean {
+  return tx >= r.x0 && tx <= r.x1 && ty >= r.y0 && ty <= r.y1;
+}
+
+export function buildGrid(): CellType[][] {
+  const g: CellType[][] = Array.from({ length: MAP_H }, () => new Array<CellType>(MAP_W).fill(Cell.VOID));
+  const set = (x: number, y: number, c: CellType) => {
+    if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) g[y]![x] = c;
+  };
+  for (const r of ROOMS) {
+    const { x0, y0, x1, y1 } = r.rect;
+    for (let y = y0 - 3; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (g[y]?.[x] !== Cell.FLOOR) set(x, y, Cell.WALL);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, Cell.FLOOR);
+  }
+  for (const p of PROPS) {
+    const k = PROP_KINDS[p.kind];
+    if (!k.block) continue;
+    for (let y = p.ty; y < p.ty + k.d; y++) for (let x = p.tx; x < p.tx + k.w; x++) set(x, y, p.kind === "river" ? Cell.WATER : Cell.PROP);
+  }
+  for (const s of Object.values(STATION_SPOTS)) for (let y = s.ty; y < s.ty + s.d; y++) for (let x = s.tx; x < s.tx + s.w; x++) set(x, y, Cell.PROP);
+  for (const e of EXTRAS) set(e.tx, e.ty, Cell.PROP);
+  for (const tb of TEAM_TABLES) for (let x = tb.tx; x < tb.tx + 2; x++) set(x, tb.ty, Cell.PROP);
+  for (const d of DOORS) for (const c of doorCells(d)) set(c.tx, c.ty, Cell.DOOR);
+  return g;
+}
+
+export function zone(id: string): ZoneDef {
+  const z = ZONES.find((zz) => zz.id === id);
+  if (!z) throw new Error(`unknown room ${id}`);
+  return z;
+}
+
+/** Named area (content room id) at a tile, or null in walls/doorways. */
+export function roomAt(tx: number, ty: number): string | null {
+  for (const z of ZONES) if (inRect(z.rect, tx, ty)) return z.id;
+  return null;
+}
+
+/** Arrival tile of an area (teleports, summons, loading a save). */
+export function roomCenter(id: string): Tile {
+  return zone(id).spawn;
+}
+
+export function stationSpot(id: string): StationSpot {
+  const s = STATION_SPOTS[id];
+  if (!s) throw new Error(`no position for station ${id}`);
+  return s;
+}
+
+/** Where to stand to use a station. */
+export function stationTile(id: string): Tile {
+  return stationSpot(id).use;
+}
+
+export const walkable = (c: CellType | undefined): boolean => c === Cell.FLOOR;
+
+/** Nearest walkable tile (BFS in rings), for goals that land on furniture. */
+export function nearestFloor(grid: CellType[][], t: Tile): Tile {
+  if (walkable(grid[t.ty]?.[t.tx])) return t;
+  for (let r = 1; r < 6; r++)
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const c = { tx: t.tx + dx, ty: t.ty + dy };
+        if (walkable(grid[c.ty]?.[c.tx])) return c;
+      }
+  return t;
+}
+
+/** Breadth-first path on the tile grid (4-neighbour). */
+export function findPath(
+  grid: CellType[][],
+  from: Tile,
+  to: Tile,
+  passable: (cell: CellType, tx: number, ty: number) => boolean,
+): Tile[] | null {
+  const key = (x: number, y: number) => y * MAP_W + x;
+  const prev = new Map<number, number>();
+  const q: Array<[number, number]> = [[from.tx, from.ty]];
+  prev.set(key(from.tx, from.ty), -1);
+  let head = 0;
+  while (head < q.length) {
+    const [x, y] = q[head++]!;
+    if (x === to.tx && y === to.ty) {
+      const path: Tile[] = [];
+      let k = key(x, y);
+      while (k !== -1) {
+        path.unshift({ tx: k % MAP_W, ty: Math.floor(k / MAP_W) });
+        k = prev.get(k)!;
+      }
+      return path;
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H || prev.has(key(nx, ny))) continue;
+      if (!passable(grid[ny]![nx]!, nx, ny)) continue;
+      prev.set(key(nx, ny), key(x, y));
+      q.push([nx, ny]);
+    }
+  }
+  return null;
+}

@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { broadcastTally, CHECKPOINTS, idleSeconds, progressIndex, t } from "@ttt/shared";
+import { QUIZZES, ROOMS } from "../content";
+import { useStore } from "../store";
+
+export function GmConsole() {
+  const game = useStore((s) => s.game);
+  const ui = useStore((s) => s.ui);
+  const dispatch = useStore((s) => s.dispatch);
+  const setUi = useStore((s) => s.setUi);
+  const [quizId, setQuizId] = useState([...QUIZZES.keys()][0] ?? "");
+  const [grant, setGrant] = useState(CHECKPOINTS[0]!.id);
+  const [summon, setSummon] = useState("briefing");
+  if (!game) return null;
+  const trainees = Object.values(game.players).filter((p) => p.kind === "bot");
+  const bc = game.broadcast;
+  const quiz = bc ? QUIZZES.get(bc.quizId) : undefined;
+  const tally = bc && quiz ? broadcastTally(bc, quiz.options.length) : [];
+  const answered = bc ? Object.keys(bc.answers).length : 0;
+  const votes = Object.keys(game.allocation.votes).length;
+
+  return (
+    <aside className="gm" data-testid="gm-console">
+      <div className="panel">
+        <header>
+          <h2>Director console</h2>
+          <span className="badge">{trainees.length} trainees</span>
+          <button className="btn" onClick={() => setUi({ gmOpen: false })} aria-label="Close director console">
+            ✕
+          </button>
+        </header>
+        <div className="body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className={`btn ${game.paused ? "primary" : "warn"}`} onClick={() => dispatch({ type: "gmPause", paused: !game.paused })} data-testid="gm-pause">
+              {game.paused ? "▶ Resume all" : "⏸ Pause all"}
+            </button>
+            <button className="btn" disabled={game.releasedSession >= 3} onClick={() => dispatch({ type: "gmReleaseSession", session: Math.min(3, game.releasedSession + 1) as 1 | 2 | 3 })} data-testid="gm-release">
+              Open session {Math.min(3, game.releasedSession + 1)}
+            </button>
+            <span className="badge">Open: session {game.releasedSession} of 3</span>
+            <button className="btn" onClick={() => setUi({ projector: true })} data-testid="gm-projector">
+              Projector view <span className="kbd">P</span>
+            </button>
+            <label style={{ fontSize: 13 }}>
+              Speed{" "}
+              <select value={ui.simSpeed} onChange={(e) => setUi({ simSpeed: Number(e.target.value) })} data-testid="gm-speed">
+                {[1, 2, 4, 8].map((x) => (
+                  <option key={x} value={x}>
+                    ×{x}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <select value={grant} onChange={(e) => setGrant(e.target.value)} aria-label="Checkpoint to grant">
+              {CHECKPOINTS.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <button className="btn" onClick={() => dispatch({ type: "gmGrant", checkpoint: grant })}>
+              Grant to all
+            </button>
+            <select value={summon} onChange={(e) => setSummon(e.target.value)} aria-label="Room to summon to">
+              {[...ROOMS.values()].map((r) => (
+                <option key={r.id} value={r.id}>
+                  {t(r.name)}
+                </option>
+              ))}
+            </select>
+            {game.summonRoom ? (
+              <button className="btn primary" onClick={() => dispatch({ type: "gmSummon", room: null })}>
+                Release summon
+              </button>
+            ) : (
+              <button className="btn" onClick={() => dispatch({ type: "gmSummon", room: summon })}>
+                Summon all
+              </button>
+            )}
+          </div>
+
+          <section>
+            <strong>Broadcast quiz</strong>
+            <div style={{ display: "flex", gap: 8, marginTop: 6, minWidth: 0 }}>
+              <select value={quizId} onChange={(e) => setQuizId(e.target.value)} style={{ flex: 1, minWidth: 0, width: "100%" }} aria-label="Quiz">
+                {[...QUIZZES.values()].map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {t(q.prompt)}
+                  </option>
+                ))}
+              </select>
+              {bc && !bc.closed ? (
+                <button className="btn primary" onClick={() => dispatch({ type: "gmCloseBroadcast" })}>
+                  Close ({answered}/{trainees.length})
+                </button>
+              ) : (
+                <button className="btn" onClick={() => dispatch({ type: "gmBroadcast", quizId })} data-testid="gm-broadcast">
+                  Broadcast
+                </button>
+              )}
+            </div>
+            {bc && quiz && (
+              <div className="tally" style={{ marginTop: 8 }} data-testid="gm-tally">
+                <div style={{ fontSize: 13, color: "var(--muted)" }}>{t(quiz.prompt)}</div>
+                {quiz.options.map((o, k) => (
+                  <div className="row" key={k}>
+                    <span>
+                      {o.correct ? "✓ " : ""}
+                      {t(o.text)}
+                    </span>
+                    <div className="bar">
+                      <div className={o.correct ? "correct" : ""} style={{ width: `${trainees.length ? (100 * (tally[k] ?? 0)) / trainees.length : 0}%` }} />
+                    </div>
+                    <span>{tally[k] ?? 0}</span>
+                  </div>
+                ))}
+                {bc.closed && <div className="feedback">{t(quiz.explain)}</div>}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <strong>Design board</strong>{" "}
+            <span className="badge">{game.allocation.locked ? `locked (mask ${game.allocation.lockedMask})` : `${votes} vote(s) — open the Allocation Board in the Briefing Corner to lock`}</span>
+          </section>
+
+          <section>
+            <strong>Trainees</strong>
+            <table className="data" style={{ marginTop: 6 }}>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Squad</th>
+                  <th>Room</th>
+                  <th>Progress</th>
+                  <th>Idle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trainees.map((p) => {
+                  const idx = progressIndex(p.checkpoints);
+                  return (
+                    <tr key={p.id} data-testid="gm-row">
+                      <td>
+                        {p.name}
+                        {p.needsHelp && <span className="help-flag" title="Needs help"> ? help</span>}
+                      </td>
+                      <td>{p.squad ? `${p.squad}${p.tube ? ` · tube ${p.tube}` : ""}` : "—"}</td>
+                      <td>{t(ROOMS.get(p.room)?.name ?? p.room)}</td>
+                      <td>
+                        {idx + 1}/{CHECKPOINTS.length}
+                      </td>
+                      <td>{idleSeconds(game, p)}s</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+
+          <section>
+            <strong>Log</strong>
+            <div style={{ fontSize: 12, color: "var(--muted)", maxHeight: 140, overflow: "auto" }}>
+              {game.events
+                .slice(-40)
+                .reverse()
+                .map((e, k) => (
+                  <div key={k}>{e.text}</div>
+                ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </aside>
+  );
+}

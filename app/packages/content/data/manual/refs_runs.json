@@ -1,0 +1,130 @@
+{
+ "source": "GENCODE human release 48 (GRCh38.p14), https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/",
+ "date": "2026-11-12",
+ "generator": "app/tools/manual-capture/capture_refs.py",
+ "versions": {
+  "wget": "GNU Wget 1.21.4 built on linux-gnu.",
+  "gunzip": "gzip 1.12"
+ },
+ "runs": {
+  "refs.gtf": {
+   "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz",
+   "output": [
+    "--2026-11-12 09:34:37--  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz",
+    "Resolving ftp.ebi.ac.uk (ftp.ebi.ac.uk)... 193.62.193.165",
+    "Connecting to ftp.ebi.ac.uk (ftp.ebi.ac.uk)|193.62.193.165|:443... connected.",
+    "HTTP request sent, awaiting response... 200 OK",
+    "Length: 58971717 (56M) [application/x-gzip]",
+    "Saving to: ‘genome/gencode.v48.annotation.gtf.gz’",
+    "",
+    "gencode.v48.annotation.g   0%[                                   ]       0  --.-KB/s",
+    "\rgencode.v48.annotation.g   7%[=>                                 ]   4.13M   361KB/s    eta 2m 8s",
+    "\rgencode.v48.annotation.g  14%[===>                               ]   7.96M   285KB/s    eta 2m 0s",
+    "\rgencode.v48.annotation.g  20%[======>                            ]  11.60M   450KB/s    eta 1m 56s",
+    "\rgencode.v48.annotation.g  27%[========>                          ]  15.57M   320KB/s    eta 1m 44s",
+    "\rgencode.v48.annotation.g  35%[===========>                       ]  19.89M   398KB/s    eta 91s",
+    "\rgencode.v48.annotation.g  42%[=============>                     ]  23.96M   410KB/s    eta 80s",
+    "\rgencode.v48.annotation.g  51%[=================>                 ]  29.12M   548KB/s    eta 65s",
+    "\rgencode.v48.annotation.g  62%[====================>              ]  34.96M   699KB/s    eta 48s",
+    "\rgencode.v48.annotation.g  71%[=======================>           ]  39.93M   532KB/s    eta 37s",
+    "\rgencode.v48.annotation.g  77%[==========================>        ]  43.55M   427KB/s    eta 29s",
+    "\rgencode.v48.annotation.g  84%[============================>      ]  47.39M   383KB/s    eta 21s",
+    "\rgencode.v48.annotation.g  94%[================================>  ]  53.07M   579KB/s    eta 7s",
+    "\rgencode.v48.annotation.g 100%[==================================>]  56.24M   299KB/s    in 2m 7s",
+    "",
+    "2026-11-12 09:36:52 (452 KB/s) - ‘genome/gencode.v48.annotation.gtf.gz’ saved [58971717/58971717]",
+    ""
+   ],
+   "bytes": 58971717,
+   "seconds": 135.0
+  },
+  "refs.fasta": {
+   "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz",
+   "output": [
+    "--2026-11-12 10:48:22--  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz",
+    "Resolving ftp.ebi.ac.uk (ftp.ebi.ac.uk)... 193.62.193.165",
+    "Connecting to ftp.ebi.ac.uk (ftp.ebi.ac.uk)|193.62.193.165|:443... connected.",
+    "HTTP request sent, awaiting response... 200 OK",
+    "Length: 845635028 (806M) [application/x-gzip]",
+    "Saving to: ‘genome/GRCh38.primary_assembly.genome.fa.gz’",
+    "",
+    "            GRCh38.prima   0%[                                   ]       0  --.-KB/s",
+    "\r                           7%[=>                                 ]  60.33M  2.17MB/s    eta 7m 23s",
+    "\rgenome.fa.gz              15%[====>                              ] 121.33M  1.52MB/s    eta 6m 40s",
+    "\rry_assembly.genome.fa.gz  21%[======>                            ] 176.63M   608KB/s    eta 6m 17s",
+    "\rGRCh38.primary_assembly.  26%[========>                          ] 216.10M  1.24MB/s    eta 6m 27s",
+    "\r            GRCh38.prima  33%[==========>                        ] 270.92M  2.04MB/s    eta 5m 50s",
+    "\r                          40%[=============>                     ] 327.80M  1.03MB/s    eta 5m 10s",
+    "\rgenome.fa.gz              47%[===============>                   ] 383.32M  1.95MB/s    eta 4m 34s",
+    "\rry_assembly.genome.fa.gz  57%[===================>               ] 467.34M  2.54MB/s    eta 3m 26s",
+    "\rGRCh38.primary_assembly.  69%[=======================>           ] 558.81M  1.65MB/s    eta 2m 21s",
+    "\r            GRCh38.prima  77%[==========================>        ] 626.62M  2.29MB/s    eta 1m 41s",
+    "\r                          87%[=============================>     ] 705.56M  2.17MB/s    eta 57s",
+    "\rgenome.fa.gz              93%[===============================>   ] 755.16M   752KB/s    eta 29s",
+    "\rGRCh38.primary_assembly. 100%[==================================>] 806.46M  1.70MB/s    in 7m 41s",
+    "",
+    "2026-11-12 10:56:05 (1.75 MB/s) - ‘genome/GRCh38.primary_assembly.genome.fa.gz’ saved [845635028/845635028]",
+    ""
+   ],
+   "bytes": 845635028,
+   "seconds": 463.0
+  },
+  "refs.transcripts": {
+   "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz",
+   "output": [
+    "--2026-11-12 09:36:52--  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz",
+    "Resolving ftp.ebi.ac.uk (ftp.ebi.ac.uk)... 193.62.193.165",
+    "Connecting to ftp.ebi.ac.uk (ftp.ebi.ac.uk)|193.62.193.165|:443... connected.",
+    "HTTP request sent, awaiting response... 200 OK",
+    "Length: 109374505 (104M) [application/x-gzip]",
+    "Saving to: ‘genome/gencode.v48.transcripts.fa.gz’",
+    "",
+    "gencode.v48.transcripts.   0%[                                   ]       0  --.-KB/s",
+    "\rgencode.v48.transcripts.   8%[=>                                 ]   8.35M   570KB/s    eta 3m 31s",
+    "\rgencode.v48.transcripts.  15%[====>                              ]  16.38M   276KB/s    eta 3m 12s",
+    "\rgencode.v48.transcripts.  23%[=======>                           ]  24.28M   449KB/s    eta 2m 57s",
+    "\rgencode.v48.transcripts.  31%[==========>                        ]  32.83M   479KB/s    eta 2m 36s",
+    "\rgencode.v48.transcripts.  37%[============>                      ]  39.42M   355KB/s    eta 2m 28s",
+    "\rgencode.v48.transcripts.  45%[==============>                    ]  47.03M   500KB/s    eta 2m 12s",
+    "\rgencode.v48.transcripts.  52%[=================>                 ]  55.15M   262KB/s    eta 1m 52s",
+    "\rgencode.v48.transcripts.  60%[====================>              ]  62.71M   561KB/s    eta 95s",
+    "\rgencode.v48.transcripts.  66%[======================>            ]  69.79M   349KB/s    eta 80s",
+    "\rgencode.v48.transcripts.  74%[========================>          ]  77.44M   562KB/s    eta 62s",
+    "\rgencode.v48.transcripts.  83%[============================>      ]  86.77M   624KB/s    eta 41s",
+    "\rgencode.v48.transcripts.  90%[==============================>    ]  94.72M   433KB/s    eta 22s",
+    "\rgencode.v48.transcripts. 100%[==================================>] 104.31M   587KB/s    in 3m 54s",
+    "",
+    "2026-11-12 09:40:54 (456 KB/s) - ‘genome/gencode.v48.transcripts.fa.gz’ saved [109374505/109374505]",
+    ""
+   ],
+   "bytes": 109374505,
+   "seconds": 242.0
+  }
+ },
+ "unzip": {
+  "command": "gunzip genome/*.gz",
+  "seconds": 21.4,
+  "files": [
+   {
+    "path": "genome/gencode.v48.annotation.gtf",
+    "size": 1810329219,
+    "text": "##description: evidence-based annotation of the human genome (GRCh38), version 48 (Ensembl 114)\n##provider: GENCODE\n##contact: gencode-help@ebi.ac.uk\n##format: gtf\n##date: 2025-01-19\nchr1\tHAVANA\tgene\t11121\t24894\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; level 2; tag \"overlaps_pseudogene\";\nchr1\tHAVANA\ttranscript\t11121\t14413\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832824.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-260\"; level 2; tag \"TAGENE\";\nchr1\tHAVANA\texon\t11121\t11211\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832824.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-260\"; exon_number 1; exon_id \"ENSE00004248723.1\"; level 2; tag \"TAGENE\";\nchr1\tHAVANA\texon\t12010\t12227\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832824.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-260\"; exon_number 2; exon_id \"ENSE00004248735.1\"; level 2; tag \"TAGENE\";\nchr1\tHAVANA\texon\t12613\t12721\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832824.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-260\"; exon_number 3; exon_id \"ENSE00003582793.1\"; level 2; tag \"TAGENE\";\nchr1\tHAVANA\texon\t13453\t14413\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832824.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-260\"; exon_number 4; exon_id \"ENSE00004248730.1\"; level 2; tag \"TAGENE\";\nchr1\tHAVANA\ttranscript\t11125\t14405\t.\t+\t.\tgene_id \"ENSG00000290825.2\"; transcript_id \"ENST00000832825.1\"; gene_type \"lncRNA\"; gene_name \"DDX11L16\"; transcript_type \"lncRNA\"; transcript_name \"DDX11L16-261\"; level 2; tag \"TAGENE\";\n"
+   },
+   {
+    "path": "genome/GRCh38.primary_assembly.genome.fa",
+    "size": 3151417447,
+    "text": ">chr1 1\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\nNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\n"
+   },
+   {
+    "path": "genome/gencode.v48.transcripts.fa",
+    "size": 653347687,
+    "text": ">ENST00000832824.1|ENSG00000290825.2|-|-|DDX11L16-260|DDX11L16|1379|lncRNA|\nCGCAGAGACGGGTAGAACCTCAGTAATCCGAAAAGCCGGGATCGACCGCCCCTTGCTTGC\nAGCCGGGCACTACAGGACCCGCTTGCTCACGGTGTCTGACTTCCAGCAACTGCTGGCCTG\nTGCCAGGGTGCAAGCTGAGCACTGGAGTGGAGTTTTCCTGTGGAGAGGAGCCATGCCTAG\nAGTGGGATGGGCCATTGTTCATCTTCTGGCCCCTGTTGTCTGCATGTAACTTAATACCAC\nAACCAGGCATAGGGGAAAGATTGGAGGAAAGATGAGTGAGAGCATCAACTTCTCTCACAA\nCCTAGGCCAGTGTGTGGTGATGCCAGGCATGCCCTTCCCCAGCATCAGGTCTCCAGAGCT\nGCAGAAGACGACGGCCGACTTGGATCACACTCTTGTGAGTGTCCCCAGTGTTGCAGAGTT\nTCACCAGAAGTAGGCCTCTTCCTGACAGGCAGCTGCACCACTGCCTGGCGCTGTGCCCTT\nCCTTTGCTCTGCCCGCTGGAGACGGTGTTTGTCATGGGCCTGGTCTGCAGGGATCCTGCT\nACAAAGGTGAAACCCAGGAGAGTGTGGAGTCCAGAGTGTTGCCAGGACCCAGGCACAGGC\nATTAGTGCCCGTTGGAGAAAACAGGGGAATCCCGAAGAAATGGTGGGTCCTGGCCATCCG\n"
+   }
+  ]
+ },
+ "errors": {
+  "gunzip.nofile": [
+   "gzip: {x}: No such file or directory"
+  ]
+ }
+}

@@ -1,0 +1,448 @@
+# Brief manuals of the real tools: only how to run them and what their
+# essential options do (option names and defaults from each tool's own --help,
+# in the versions nf-core/rnaseq 3.27.0 uses). `advanced: true` options are the
+# ones the pipeline sets for you; they appear in the Advanced view.
+- id: fastqc
+  name: FastQC
+  version: "0.12.1"
+  docs_url: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/
+  docs_label: FastQC project page and help (Babraham Bioinformatics)
+  facts: [F-TOOL-001, F-QC-001]
+  summary: >-
+    FastQC reads a FASTQ file and writes a quality report (an HTML page and a
+    .zip with the numbers). It checks the reads; it does not change them.
+  synopsis:
+    - "fastqc [options] FILE1 FILE2 ..."
+  options:
+    - flag: "--outdir"
+      arg: FOLDER
+      what: "Write the reports into FOLDER. The folder must already exist: FastQC does not create it. Short form: -o"
+    - flag: "--threads"
+      arg: N
+      what: "How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t"
+    - flag: "--noextract"
+      what: Leave the .zip of each report zipped.
+      advanced: true
+  examples:
+    - "mkdir reports\nfastqc --threads 2 --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz"
+  notes:
+    - "Each input file gives two outputs named after it: FILE_fastqc.html and FILE_fastqc.zip."
+    - "In nf-core/rnaseq this is the process FASTQC; MultiQC later gathers all the reports."
+
+- id: trimgalore
+  name: Trim Galore
+  version: "2.3.0"
+  docs_url: https://github.com/FelixKrueger/TrimGalore
+  docs_label: Trim Galore repository and user guide (GitHub)
+  facts: [F-TOOL-002, F-TRIM-004, F-TRIM-005]
+  summary: >-
+    Trim Galore cuts adapter sequence and low-quality bases from the 3′ end of
+    reads and writes new FASTQ files plus a report. The command is trim_galore.
+  synopsis:
+    - "trim_galore [options] READS.fastq.gz"
+    - "trim_galore --paired [options] READ1.fastq.gz READ2.fastq.gz"
+  options:
+    - flag: "--paired"
+      what: "The two files are read 1 and read 2 of the same fragments. Pairs are kept in step: if either read ends up too short, both are removed."
+    - flag: "--quality"
+      arg: N
+      what: "Cut bases with Phred quality below N from the 3′ end. Default: 20. Short form: -q"
+    - flag: "--length"
+      arg: N
+      what: "Remove reads shorter than N bases after trimming. Default: 20."
+    - flag: "--output_dir"
+      arg: FOLDER
+      what: "Write the trimmed files and reports into FOLDER (created if missing). Short form: -o"
+    - flag: "--cores"
+      arg: N
+      what: "Number of worker threads. Default: 1. Short form: -j"
+    - flag: "--stringency"
+      arg: N
+      what: "How many bases must match the adapter before it is cut. Default: 1, so even a single matching base at the read end is removed."
+      advanced: true
+    - flag: "--adapter"
+      arg: SEQ
+      what: "Adapter sequence to cut. Left out, Trim Galore detects it (Illumina: AGATCGGAAGAGC). Short form: -a"
+      advanced: true
+    - flag: "--fastqc"
+      what: Run FastQC on the trimmed files afterwards (nf-core/rnaseq does this).
+      advanced: true
+  examples:
+    - "trim_galore --paired --cores 4 --output_dir clean sampleA_1.fastq.gz sampleA_2.fastq.gz"
+  notes:
+    - "Paired outputs are named READ1_val_1.fq.gz and READ2_val_2.fq.gz; each input also gets a _trimming_report.txt."
+    - "In nf-core/rnaseq this is the process TRIMGALORE; extra options go in the parameter extra_trimgalore_args."
+
+- id: star
+  name: STAR
+  version: "2.7.11b"
+  docs_url: https://github.com/alexdobin/STAR/blob/master/doc/STARmanual.pdf
+  docs_label: STAR manual (PDF, GitHub)
+  facts: [F-TOOL-003, F-TOOL-004, F-IDX-002, F-IDX-004, F-IDX-005]
+  summary: >-
+    STAR aligns RNA-seq reads to a genome and can split a read across an
+    intron. It works in two commands: build an index of the genome once, then
+    align each sample's reads against it. Options are case-sensitive.
+  synopsis:
+    - "STAR --genomeDir INDEX --readFilesIn READ1 READ2 --outFileNamePrefix PREFIX [options]"
+    - "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N   (builds an index: Advanced)"
+  options:
+    - flag: "--runMode"
+      arg: MODE
+      what: "What to do: genomeGenerate builds an index. Left out, STAR aligns reads (alignReads)."
+      advanced: true
+    - flag: "--genomeDir"
+      arg: FOLDER
+      what: Folder where the index is written (when building) or read from (when aligning).
+    - flag: "--genomeFastaFiles"
+      arg: FILE
+      what: "The genome sequence to index. Plain text FASTA: it cannot be compressed."
+      advanced: true
+    - flag: "--sjdbGTFfile"
+      arg: FILE
+      what: "The annotation (GTF). STAR builds its known splice junctions into the index."
+      advanced: true
+    - flag: "--runThreadN"
+      arg: N
+      what: Number of threads.
+    - flag: "--readFilesIn"
+      arg: READ1 READ2
+      what: "The read files: read 1, then read 2."
+    - flag: "--readFilesCommand"
+      arg: COMMAND
+      what: "Command that prints a read file as plain text. For .gz files: zcat."
+    - flag: "--outFileNamePrefix"
+      arg: PREFIX
+      what: "Start of every output file name, folder included (for example out/sampleA.). STAR creates the folder if it is missing."
+    - flag: "--outSAMtype"
+      arg: TYPE [ORDER]
+      what: "Format of the alignments: BAM Unsorted, BAM SortedByCoordinate or SAM. Default: SAM (plain text, very large)."
+    - flag: "--quantMode"
+      arg: MODE
+      what: "TranscriptomeSAM also writes the alignments translated to transcript positions, for Salmon."
+    - flag: "--sjdbOverhang"
+      arg: N
+      what: "Index building: letters taken on each side of an annotated junction. Default 100; ideally read length − 1. nf-core/rnaseq keeps the default."
+      advanced: true
+    - flag: "--twopassMode"
+      arg: Basic
+      what: "Align twice: junctions discovered in the first pass are added to the index for the second. nf-core/rnaseq sets Basic."
+      advanced: true
+    - flag: "--outFilterMultimapNmax"
+      arg: N
+      what: "A read that fits more than N places is not reported (too many loci). STAR default 10; nf-core/rnaseq sets 20."
+      advanced: true
+    - flag: "--alignSJDBoverhangMin"
+      arg: N
+      what: "Fewest letters a read needs on one side of an annotated junction. STAR default 3; nf-core/rnaseq sets 1."
+      advanced: true
+    - flag: "--outSAMstrandField"
+      arg: intronMotif
+      what: "Adds a strand tag from the intron's letters and drops reads with inconsistent or unusual introns. Set by nf-core/rnaseq."
+      advanced: true
+  examples:
+    - "STAR --genomeDir my_index --readFilesIn sampleA_1.fq.gz sampleA_2.fq.gz --readFilesCommand zcat --runThreadN 8 --outFileNamePrefix out/sampleA. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+    - "STAR --runMode genomeGenerate --genomeDir my_index --genomeFastaFiles genome.fa --sjdbGTFfile genes.gtf --runThreadN 8"
+  notes:
+    - "Outputs of an alignment: PREFIXAligned.out.bam (genome), PREFIXAligned.toTranscriptome.out.bam (transcripts), PREFIXLog.final.out (summary), PREFIXSJ.out.tab (junctions found)."
+    - "In nf-core/rnaseq these are the processes STAR_GENOMEGENERATE and STAR_ALIGN."
+
+- id: salmon
+  name: Salmon
+  version: "2.7.0"
+  docs_url: https://github.com/COMBINE-lab/salmon
+  docs_label: Salmon repository and documentation (GitHub)
+  facts: [F-TOOL-005, F-IDX-006, F-IDX-007, F-QUANT-001]
+  summary: >-
+    Salmon estimates how many reads came from each transcript, sharing reads
+    that fit several transcripts. It has two sub-commands: salmon index builds
+    an index of the transcripts; salmon quant counts.
+  synopsis:
+    - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER"
+    - "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output FOLDER"
+    - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: Advanced)"
+  options:
+    - flag: "--transcripts"
+      arg: FILE
+      what: "salmon index: the transcript sequences (FASTA) to index. Short form: -t"
+      advanced: true
+    - flag: "--index"
+      arg: FOLDER
+      what: "The index folder: written by salmon index, read by salmon quant. Short form: -i"
+    - flag: "--kmerLen"
+      arg: K
+      what: "salmon index: length of the words in the index. Default: 31. Short form: -k"
+      advanced: true
+    - flag: "--threads"
+      arg: N
+      what: "Number of threads. Short form: -p"
+    - flag: "--libType"
+      arg: TYPE
+      what: "Library type: A lets Salmon detect it (default: A); IU = paired-end, unstranded; ISR / ISF = paired-end, stranded (reverse / forward). Short form: -l"
+    - flag: "--mates1 / --mates2"
+      arg: FILE
+      what: "Reads mode: the read-1 and read-2 FASTQ files. Short forms: -1 and -2"
+    - flag: "--skipQuant"
+      what: "Only map the reads and report the library type; do not count."
+    - flag: "--alignments"
+      arg: BAM
+      what: "Alignment mode: count from a BAM of reads already aligned to the transcripts (STAR's toTranscriptome file). Short form: -a"
+    - flag: "--targets"
+      arg: FILE
+      what: "Alignment mode: the transcript sequences the BAM refers to. Short form: -t"
+    - flag: "--output"
+      arg: FOLDER
+      what: "Folder for the results (quant.sf and run information). Short form: -o"
+    - flag: "--decoys"
+      arg: FILE
+      what: "salmon index: names of extra sequences (the genome) that compete with the transcripts; reads that fit them better are dropped. nf-core/rnaseq adds them."
+      advanced: true
+    - flag: "--geneMap"
+      arg: FILE
+      what: "A GTF that says which transcripts belong to which gene; also writes gene-level estimates. Passed by nf-core/rnaseq."
+      advanced: true
+  examples:
+    - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
+    - "salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType IU --threads 8 --output counts/sampleA"
+    - "salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8"
+  notes:
+    - "quant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads."
+    - "The library type is in lib_format_counts.json (expected_format)."
+    - "In nf-core/rnaseq these are the processes SALMON_INDEX and SALMON_QUANT."
+
+- id: wget
+  name: wget and gunzip
+  version: "GNU Wget 1.21.4"
+  docs_url: https://www.gnu.org/software/wget/manual/wget.html
+  docs_label: GNU Wget manual (gnu.org)
+  facts: [F-REF-002, F-REF-003]
+  summary: >-
+    wget downloads a file from a web address (a link) and saves it. gunzip
+    unpacks a file that was compressed with gzip (its name ends in .gz).
+  synopsis:
+    - "wget [options] LINK"
+    - "gunzip FILE.gz ..."
+  options:
+    - flag: "-P"
+      arg: FOLDER
+      what: "wget: save the file into FOLDER (wget creates the folder). Long form: --directory-prefix"
+    - flag: "-O"
+      arg: NAME
+      what: "wget: save the file under another name."
+      advanced: true
+    - flag: "-c"
+      what: "wget: continue a download that was interrupted."
+      advanced: true
+    - flag: "-k"
+      what: "gunzip: keep the .gz file as well (by default it is replaced by the unpacked file)."
+      advanced: true
+  examples:
+    - "wget -P downloads https://example.org/files/table.txt.gz"
+    - "gunzip downloads/table.txt.gz"
+    - "gunzip downloads/*.gz"
+  notes:
+    - "The link is the address of the file itself. In a browser: right-click the link, then Copy link address."
+    - "A star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz."
+    - "Reference files belong together: take the genome, the annotation and the transcripts from the same release of the same provider."
+
+- id: deseq2
+  name: DESeq2 (R)
+  version: "1.42.1"
+  docs_url: https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html
+  docs_label: "DESeq2 vignette: Analyzing RNA-seq data with DESeq2 (Bioconductor)"
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011]
+  summary: >-
+    DESeq2 is an R package. It takes the table of counts and the table of
+    samples, and tests each gene: do its counts differ between two groups by
+    more than the variation between replicates explains? A script is run with
+    Rscript FILE.R.
+  synopsis:
+    - "dds <- DESeqDataSetFromMatrix(countData = COUNTS, colData = SAMPLES, design = FORMULA)"
+    - "dds <- DESeq(dds)"
+    - "res <- results(dds, contrast = c(\"COLUMN\", \"GROUP OF INTEREST\", \"REFERENCE GROUP\"), alpha = FDR)"
+  options:
+    - flag: "design ="
+      arg: "~ a + b"
+      what: "A formula made of column names of the sample table: the things that explain the counts. Write the column you want to test last. Example: ~ cell + dex."
+    - flag: "contrast ="
+      arg: "c(column, A, B)"
+      what: "Which two groups to compare: the column, then the group of interest, then the reference group. A positive fold change means higher in the group of interest."
+    - flag: "alpha ="
+      arg: NUMBER
+      what: "The false discovery rate you will accept for your list of genes, for example 0.05."
+    - flag: "summary(res)"
+      what: "Prints how many genes go up and down at that alpha."
+    - flag: "lfcShrink()"
+      what: "Pulls the fold changes of genes with few reads towards zero, so they do not look like large effects by accident."
+      advanced: true
+  examples:
+    - "dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ batch + condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"treated\", \"control\"), alpha = 0.05)\nsummary(res)"
+  notes:
+    - "Columns of the results: baseMean (average count), log2FoldChange, lfcSE, stat, pvalue, padj (the adjusted p-value)."
+    - "DESeq2 needs the counts themselves. It works out a size factor for each sample; do not give it TPM."
+    - "If one column of the design can be worked out from the others (every treated tube used one kit, or both tubes of each donor used the same kit), DESeq2 cannot separate their effects and stops: the model matrix is not full rank."
+
+- id: ggplot2
+  name: ggplot2 (R)
+  version: "4.0.2"
+  docs_url: https://ggplot2.tidyverse.org/
+  docs_label: ggplot2 documentation (tidyverse.org)
+  facts: [F-DE-005, F-DE-013]
+  summary: >-
+    ggplot2 is an R package that draws plots from a table. You say which column
+    goes on which axis, then which shape to draw. A volcano plot is a scatter
+    plot of the DESeq2 results: one dot per gene.
+  synopsis:
+    - "ggplot(TABLE, aes(x = COLUMN, y = COLUMN, colour = COLUMN)) + geom_point()"
+    - "ggsave(\"FILE.png\", PLOT)"
+  options:
+    - flag: "aes(x = , y = )"
+      what: "Which columns of the table give the position of each dot."
+    - flag: "colour ="
+      arg: COLUMN
+      what: "Colour the dots by the values of a column."
+    - flag: "geom_point()"
+      what: "Draw one dot per row of the table."
+    - flag: "-log10()"
+      what: "Turns a small p-value into a large number: 0.01 becomes 2, 0.000001 becomes 6. The surest genes end up at the top."
+  examples:
+    - "p <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj))) + geom_point()\nggsave(\"volcano.png\", p)"
+  notes:
+    - "log2 fold change: 1 means twice as much, 2 means four times, -1 means half."
+    - "Use the adjusted p-value (padj) on the y axis, so the plot agrees with your list of genes."
+
+- id: clusterprofiler
+  name: clusterProfiler (R)
+  version: "4.10.1"
+  docs_url: https://yulab-smu.top/biomedical-knowledge-mining-book/
+  docs_label: "clusterProfiler book: Biomedical Knowledge Mining (Yu lab)"
+  facts: [F-ENRICH-001, F-ENRICH-002]
+  summary: >-
+    clusterProfiler is an R package for enrichment analysis. enrichGO asks, for
+    each Gene Ontology term: does my list of genes contain more genes of this
+    term than a list drawn by chance from the background would?
+  synopsis:
+    - "ego <- enrichGO(gene = LIST, universe = BACKGROUND, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")"
+  options:
+    - flag: "gene ="
+      arg: LIST
+      what: "The genes to test: for example the genes that go up. Test the genes that go down in a second run."
+    - flag: "universe ="
+      arg: LIST
+      what: "The background: every gene that could have been in your list, that is, the genes your experiment tested. Not all human genes."
+    - flag: "pAdjustMethod ="
+      arg: '"BH"'
+      what: "How to adjust the p-values for the thousands of terms tested. \"BH\" is the Benjamini-Hochberg method, the one DESeq2 uses for padj."
+    - flag: "ont ="
+      arg: '"BP"'
+      what: "Which part of Gene Ontology: BP is biological process."
+    - flag: "minGSSize / maxGSSize"
+      arg: N
+      what: "Skip terms with fewer than 10 or more than 500 genes (defaults): too small to trust, or too broad to mean much."
+      advanced: true
+  examples:
+    - "ego <- enrichGO(gene = up, universe = tested, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\nhead(as.data.frame(ego))"
+  notes:
+    - "GeneRatio: genes of your list in the term / genes of your list. BgRatio: the same for the background. Dividing the first by the second gives the fold enrichment: how many times more than chance."
+    - "Many GO terms share genes, so several top terms can be the same signal counted several times."
+    - "An enriched term is a hypothesis to test in the lab, not a result."
+
+- id: differentialabundance
+  name: nf-core/differentialabundance
+  version: "2.0.0"
+  docs_url: https://nf-co.re/differentialabundance/2.0.0/docs/usage
+  docs_label: nf-core/differentialabundance usage and parameters (nf-co.re)
+  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  summary: >-
+    A second pipeline, for the statistics. It takes the count table made by
+    nf-core/rnaseq, runs DESeq2 for each comparison you list, draws the plots,
+    can run an enrichment, and writes a report.
+  synopsis:
+    - "nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
+  options:
+    - flag: "-r"
+      arg: RELEASE
+      what: "Which release of the pipeline to run. Pinning it (2.0.0) makes the run repeatable."
+    - flag: "-profile"
+      arg: "ANALYSIS,docker"
+      what: "Two profiles joined by a comma: the analysis (rnaseq = DESeq2; rnaseq_deseq2_gprofiler2 = DESeq2, then an over-representation analysis) and docker (every tool in its container)."
+    - flag: "-params-file"
+      arg: FILE
+      what: "The YAML file with the settings."
+    - flag: "input:"
+      arg: FILE
+      what: "de_params.yaml — the sample table: one row per sample, with the columns that describe it."
+    - flag: "contrasts:"
+      arg: FILE
+      what: "de_params.yaml — the contrasts file: one row per comparison, with the columns id, variable, reference, target, blocking."
+    - flag: "matrix:"
+      arg: FILE
+      what: "de_params.yaml — the table of counts. With counts from nf-core/rnaseq, give the gene lengths too (feature_length_matrix)."
+    - flag: "gtf:"
+      arg: FILE
+      what: "de_params.yaml — the annotation the counts were made with (it gives the gene names)."
+    - flag: "deseq2_shrink_lfc:"
+      arg: "true"
+      what: "de_params.yaml — shrink the fold changes of genes with few reads (default: true)."
+      advanced: true
+    - flag: "differential_min_fold_change: / differential_max_qval:"
+      arg: "2 / 0.05"
+      what: "de_params.yaml — the thresholds the report uses to count changed genes (defaults)."
+      advanced: true
+  examples:
+    - "id,variable,reference,target,blocking\ntreated_vs_control,condition,control,treated,batch"
+  notes:
+    - "In the contrasts file the reference group comes before the target group: the opposite order from contrast = c(...) in R."
+    - "blocking lists the other columns of your design, joined with a semicolon (for example replicate;batch). Leave it empty for none."
+    - "The enrichment step of this profile uses g:Profiler, a web service, with the genes that passed the pipeline's filter as background."
+
+- id: nextflow
+  name: Nextflow + nf-core/rnaseq
+  version: "26.04.6 · 3.27.0"
+  docs_url: https://nf-co.re/rnaseq/3.27.0/docs/usage
+  docs_label: nf-core/rnaseq usage and parameters (nf-co.re)
+  facts: [F-NF-002, F-NF-003, F-NF-006]
+  summary: >-
+    Nextflow runs a pipeline: a fixed chain of tools, the same way for every
+    sample. nf-core/rnaseq is the pipeline; you tell it which samples
+    (samplesheet) and which settings (params file).
+  synopsis:
+    - "nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml"
+  options:
+    - flag: "-r"
+      arg: RELEASE
+      what: "Which release of the pipeline to run. Pinning it (3.27.0) makes the run repeatable."
+    - flag: "-profile"
+      arg: docker
+      what: "Run every tool inside its own container, with a fixed version."
+    - flag: "-params-file"
+      arg: FILE
+      what: "The YAML file with the pipeline's settings (one name: value per line)."
+    - flag: "-resume"
+      what: "Reuse the tasks that already finished and run only what changed."
+    - flag: "input:"
+      arg: FILE
+      what: "params.yaml — the samplesheet (.csv): columns sample, fastq_1, fastq_2, strandedness."
+    - flag: "outdir:"
+      arg: FOLDER
+      what: "params.yaml — where the results go."
+    - flag: "fasta: / gtf:"
+      arg: FILE
+      what: "params.yaml — the genome sequence and its annotation."
+    - flag: "trimmer:"
+      arg: TOOL
+      what: "params.yaml — trimgalore (default) or fastp."
+    - flag: "aligner:"
+      arg: ROUTE
+      what: "params.yaml — star_salmon (default): STAR aligns, Salmon counts."
+    - flag: "extra_trimgalore_args:"
+      arg: TEXT
+      what: "params.yaml — extra Trim Galore options for every sample, for example \"--quality 30\"."
+      advanced: true
+    - flag: "star_index: / salmon_index:"
+      arg: PATH
+      what: "params.yaml — reuse indexes that already exist instead of building them again."
+      advanced: true
+  notes:
+    - "Options with one dash (-r, -profile) belong to Nextflow; the pipeline's own settings go in the params file."
+    - "Samplesheet strandedness: forward, reverse, unstranded, or auto (the pipeline runs Salmon's check for you)."

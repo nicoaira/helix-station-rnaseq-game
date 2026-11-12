@@ -1,0 +1,296 @@
+# Act II — Flow Deck. Every tool is run by hand once (ADR-0007); hints fade to the full command.
+- id: launch_bay
+  title: Your reads have landed
+  completes: reads
+  lo: [LO6]
+  facts: [F-FASTQ-001, F-FASTQ-002, F-LIB-013, F-NF-006]
+  steps:
+    - type: info
+      speaker: vega
+      title: By hand first
+      body: >-
+        Years ago someone launched the whole pipeline with the wrong genome
+        and overwrote months of results: the Great Overwrite. Since then the
+        Conduit, the line that carried data from chamber to chamber, has been
+        dark. The rule: no step is automated until someone has run it by
+        hand. Run each tool once, and its segment of the Conduit lights up.
+    - type: info
+      speaker: vega
+      title: Your data drive
+      body: >-
+        Without the Conduit, results travel on foot. Each chamber puts its
+        output on this drive; you carry it to the next one. When every segment
+        is lit, you will teach the Flow Engine to do all of it for you.
+    - type: microscope
+      scene: fastq
+    - type: terminal
+      console: launch
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        In the first read of SRR1039508_1, base 26 has the quality character
+        '?' (ASCII code 63). What is its Phred quality?
+      facts: [F-FASTQ-002]
+      options:
+        - text: Q30 — the ASCII code minus 33
+          correct: true
+          feedback: Yes. 63 − 33 = 30, so a 1-in-1,000 chance that this base is wrong.
+        - text: Q63 — the ASCII code itself
+          misconception: no-phred-offset
+          feedback: FASTQ stores Q + 33 so that every score is a printable character. Subtract 33.
+        - text: A 30% chance that the base is wrong
+          misconception: q30-percent
+          feedback: Q30 means P(error) = 10^(−3) = 1 in 1,000. The scale is logarithmic.
+    - type: info
+      speaker: vega
+      title: A practice file
+      body: >-
+        One full sample holds about 23 million read pairs: each tool needs
+        minutes on it, and eight samples add up to hours. By hand you will use
+        the practice files: the first 200,000 read pairs of sample
+        N61311_untrt. Analysts test every command on a small file first.
+        Before you leave, see the Archivist: the tools also need a reference.
+
+- id: archivist_reference
+  title: The Reference Vault
+  completes: refs
+  requires: reads
+  lo: [LO10]
+  facts: [F-REF-001, F-REF-002, F-REF-003, F-IDX-008]
+  steps:
+    - type: info
+      speaker: archivist
+      title: Genome and annotation travel together
+      body: >-
+        The tools need reference files: the genome sequence (FASTA), the
+        annotation that says where genes are (GTF), and the transcript
+        sequences. Providers publish them in releases; a release is a dated
+        version of these files. All three must come from the same release:
+        here GENCODE release 48, for the human genome GRCh38.
+    - type: info
+      speaker: archivist
+      title: Fetch it yourself
+      body: >-
+        The Vault keeps no copies: every crew fetches the reference itself and
+        so knows which release it used. The button beside the terminal opens
+        GENCODE's page for release 48. Copy the link of a file there, then
+        download it with: wget -P genome LINK. I keep one thing ready for
+        you: the indexes, versions of the reference prepared for fast
+        searching, built once from release 48 and shared by everyone.
+    - type: terminal
+      console: refs
+    - type: mcq
+      speaker: archivist
+      prompt: A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
+      facts: [F-REF-001]
+      options:
+        - text: No — gene coordinates differ between builds.
+          correct: true
+          feedback: Right. Always pair a FASTA and a GTF from the same build and compatible releases.
+        - text: Yes — any human annotation works with any human genome.
+          misconception: any-annotation
+          feedback: Gene coordinates change between builds; mismatches silently ruin counts.
+        - text: Yes — the pipeline converts coordinates between builds.
+          misconception: auto-liftover
+          feedback: It does not. Converting between builds is a separate, deliberate step; mixing builds silently mislabels reads.
+    - type: card
+      card: reference-files
+
+- id: qc_console
+  title: FastQC, by hand
+  completes: qc
+  requires: refs
+  lo: [LO8]
+  facts: [F-QC-001, F-QC-002, F-QC-004, F-LIB-013, F-TOOL-001]
+  steps:
+    - type: info
+      speaker: phred
+      title: I only ever pressed the button
+      body: >-
+        The Flow Engine used to run FastQC for me. Now I must type the command,
+        and I never learned it. I know what the run must do; you find the
+        options. The manual is beside the terminal.
+    - type: guide
+      guide: guide_fastqc
+    - type: terminal
+      console: fastqc
+    - type: chart
+      advanced: true
+      chart: fastqc
+    - type: info
+      speaker: phred
+      title: Reading a real report
+      body: >-
+        You made two reports. You ran FastQC by hand, so the rule lets me
+        repeat it: here are the reports for all 16 files, named as the
+        pipeline will name them. Start with the verdict
+        list: ✔ pass, ! warning, ✖ fail. One module warns in N61311_dex_raw_1:
+        pick that file, open Overrepresented sequences and read the Possible
+        Source column.
+    - type: report
+      report: fastqc_raw
+    - type: mcq
+      speaker: phred
+      prompt: >-
+        In N61311_dex_raw_1 one sequence makes up 0.81% of all reads. FastQC's
+        Possible Source: "TruSeq Adapter, Index 4". What is it most likely?
+      facts: [F-QC-004, F-LIB-015]
+      options:
+        - text: "Adapter dimers: two adapters joined with no cDNA between them."
+          correct: true
+          feedback: >-
+            Yes. The read is pure adapter, including this sample's own index
+            (Index 4). FastQC warns once a sequence passes 0.1% of reads; under
+            1% is a small share — worth noting, not a reason to re-sequence.
+        - text: The run failed — any warning means the samples must be sequenced again.
+          misconception: red-flag-bad
+          feedback: >-
+            FastQC warns as soon as one sequence passes 0.1% of reads. Here it
+            is under 1% and every other module passes. Note it and move on.
+        - text: Adapters from another lab contaminated the sample.
+          misconception: adapters-are-contamination
+          feedback: >-
+            The index inside it (Index 4) is this sample's own barcode, so these
+            are our adapters — joined to each other instead of to cDNA.
+    - type: mcq
+      speaker: phred
+      prompt: >-
+        Most positions stay above Q30, with a small drop towards the end of the
+        read. What does that tell you?
+      facts: [F-FASTQ-002, F-QC-002]
+      options:
+        - text: Normal for Illumina reads — quality declines slightly along the read.
+          correct: true
+          feedback: Yes. A gentle 3' drop is expected; a collapse below Q20 would worry us.
+        - text: The run failed — quality should be flat along the read.
+          misconception: red-flag-bad
+          feedback: Sequencing chemistry loses a little accuracy every cycle, so a small drop is normal.
+        - text: The last bases must always be cut off before analysis.
+          feedback: Only poor-quality ends are trimmed; most of these bases are well above Q30.
+    - type: mcq
+      advanced: true
+      speaker: phred
+      prompt: >-
+        Not shown here: in most raw RNA-seq data, FastQC's "Per base sequence
+        content" module flags the first ~12 bases in red, because their
+        A/C/G/T are uneven. Is such data bad?
+      facts: [F-QC-001, F-LIB-013]
+      options:
+        - text: Not necessarily — this pattern is expected in RNA-seq.
+          correct: true
+          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. The airway authors trimmed those 12 bases before sharing, so your files pass this check. Interpret QC flags in context.
+        - text: Yes — any red flag means the run failed.
+          misconception: red-flag-bad
+          feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
+        - text: Yes — it means reads from another species got in.
+          feedback: Contamination looks different (for example GC-content peaks or overrepresented sequences). This pattern comes from random priming.
+    - type: card
+      card: fastqc
+
+- id: qc_phred
+  title: Phred's telescope
+  lo: [LO6, LO8]
+  facts: [F-FASTQ-002]
+  steps:
+    - type: info
+      speaker: phred
+      title: Reading quality characters
+      body: >-
+        In FASTQ, each quality character's ASCII code minus 33 is its Q score.
+        'J' is Q41, 'F' is Q37, '#' is Q2. Look at the first read of
+        SRR1039508: the N bases carry '#' — the machine was not confident.
+    - type: chart
+      chart: fastqc
+
+- id: trim_console
+  title: Trim Galore, by hand
+  completes: trim
+  requires: qc
+  lo: [LO9]
+  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-FASTQ-002, F-TOOL-002]
+  steps:
+    - type: info
+      speaker: cutter
+      title: The bits we glued on ourselves
+      body: >-
+        Remember the adapters you ligated? When a fragment is shorter than the
+        read, the sequencer reads past its end into the adapter. Those bases
+        are not biology, so we cut them off.
+    - type: guide
+      guide: guide_trim
+    - type: info
+      speaker: cutter
+      title: The Mill needs your help
+      body: >-
+        Plug in your drive: the raw reads are on it. The shears are driven by
+        a tool called Trim Galore. I know what the cut must achieve — the list
+        is on the console. Help me write the command.
+    - type: terminal
+      console: trimgalore
+    - type: microscope
+      advanced: true
+      scene: trimming
+    - type: mcq
+      speaker: cutter
+      prompt: >-
+        A real read from SRR1039509_1:
+        TCTACACCTACATTGGCCCCGTCCTGGTCTCTGCAGCCGGCAGATCGGAAGAGCACACGTCTG.
+        Bases 42 to 54 are AGATCGGAAGAGC. What does Trim Galore do with it?
+      facts: [F-TRIM-002, F-TRIM-005]
+      options:
+        - text: It keeps the first 41 bases, and the read pair stays in the data.
+          correct: true
+          feedback: >-
+            Yes. Everything from the adapter start (base 42) on is cut. 41
+            bases is well above the 20-base minimum, so the pair is kept. The
+            insert was shorter than the read, so the sequencer read on into the
+            adapter.
+        - text: It keeps the whole read — the adapter is part of the gene.
+          misconception: adapters-are-gene
+          feedback: >-
+            Adapter sequence is synthetic: we ligated it at the Library Bench.
+            Trim Galore cuts from base 42 on.
+        - text: It removes the read pair, because the read contains adapter.
+          feedback: >-
+            Only reads left shorter than 20 bases are removed. After the cut, 41
+            good bases remain, so the pair stays.
+    - type: mcq
+      speaker: cutter
+      prompt: >-
+        Your report says "Reads with adapters: 66,194 (33.1%)". Yet only 367
+        of the 200,000 reads (0.18%) contain the full adapter start. Why does
+        Trim Galore report so many?
+      facts: [F-TRIM-005, F-TRIM-008]
+      options:
+        - text: It cuts even one base that matches the adapter's first letter, and 46,189 reads lost just one base.
+          correct: true
+          feedback: >-
+            Yes. With stringency 1, a read ending in A (the adapter's first
+            letter) loses that base. About one read in four ends in A by
+            chance, so the count is high and the loss is tiny.
+        - text: A third of the library is adapter dimers, so the run failed.
+          misconception: red-flag-bad
+          feedback: >-
+            Look at the table in the report: most of those reads lost 1 to 3
+            bases. Real adapter needs many matching bases in a row.
+        - text: The report counts read pairs twice.
+          feedback: >-
+            The count is of single reads in one file. It is high because a
+            single matching base already counts as "adapter".
+    - type: decision
+      advanced: true
+      speaker: cutter
+      key: trim_quality
+      prompt: >-
+        Real numbers from the nf-core test data: a quality cutoff of 20
+        discarded 0.43% of read pairs as too short; a cutoff of 30 discarded
+        5.73%. Which cutoff would you choose for this good-quality run?
+      options:
+        - value: q20
+          text: 20 (Trim Galore's default)
+          feedback: Reasonable for high-quality reads — you keep almost all the data.
+        - value: q30
+          text: 30 (stricter)
+          feedback: Defensible for noisier runs, but here you would throw away about 13 times more read pairs for little gain.
+    - type: card
+      card: trimgalore

@@ -1,0 +1,222 @@
+# Magic Microscope — index basics and Salmon guide scenes
+# (drawings: app/packages/client/src/ui/steps/microscope/scenes-index.tsx).
+# The toy gene (T1, T2, T3), its letters and its numbers are those of the
+# instructor's Salmon class, so game and class agree.
+# Real numbers of this game's practice runs (packages/content/data/manual/
+# manual_runs.json) appear in `detail` texts and in the labels of
+# salmon_strand: if the runs are captured again, update them here.
+# `{name}` inside a label is a placeholder filled in by the drawing code.
+
+- id: why_index
+  title: Why aligners need an index
+  facts: [F-IDX-001, F-IDX-005, F-IDX-006]
+  lo: [LO10, LO11]
+  steps:
+    - caption: The human genome is a text of about 3.1 billion letters. A read is a short piece of sequence from somewhere in it.
+    - caption: Without an index, an aligner would slide the read along the genome one letter at a time, comparing at every position.
+    - caption: "3.1 billion tries per read × 30 million reads ≈ 93 million billion comparisons: about 3 years at an assumed billion comparisons per second."
+      detail: The speed is an assumption to make the number tangible, not a measured benchmark. 30 million reads is a typical size for one sample. Checking both strands of the genome would double the work.
+    - caption: "The fix works like the index at the back of a book: read the whole text once and note where everything is."
+    - caption: With the index, the aligner looks each read up and goes straight to the place where it fits. No sliding.
+    - caption: "Both tools do this: STAR builds an index of the genome, Salmon builds an index of the transcripts."
+      detail: An index is built once for a genome and its annotation, then reused for every sample and every project with the same reference. In this game's real runs, building took 31 minutes for STAR and 61 seconds for Salmon.
+      params:
+        - flag: STAR --runMode genomeGenerate
+          note: Tells STAR to build its genome index instead of aligning reads.
+        - flag: salmon index
+          note: The Salmon command that builds the index of the transcripts.
+  simplifies: The letters are invented and the drawn read has 10 letters (this study's reads have 63). Real aligners look up short pieces of a read and then check the rest; STAR also places reads that span an intron.
+  labels:
+    genome: "the human genome: about 3,100,000,000 letters"
+    zoom: "36 letters, magnified"
+    read: "one read"
+    ask: "Where in the genome does this read come from?"
+    try_fail: "try {n}: {m} of 10 letters match, so not here"
+    upto: "… one letter further each time, up to try 3,100,000,000"
+    m_read: "one read:"
+    m_tries: "3.1 billion tries"
+    m_sample: "one sample:"
+    m_reads: "30 million reads"
+    m_total: "93 million billion"
+    m_comp: "comparisons"
+    speed: "at a billion comparisons per second: about 3 years for one sample"
+    assume: "the speed is an assumption for illustration, not a measured benchmark"
+    slow: "far too slow: sliding is not an option"
+    book: "index at the back of a book"
+    book_w1: "exon"
+    book_w2: "gene"
+    book_w3: "intron"
+    page: "page"
+    book_use: "find the word, jump to its page"
+    same: "the same idea"
+    gidx: "index of the genome"
+    gidx_use: "piece of text → its place in the genome"
+    build1: "read the whole genome once:"
+    build2: "slow, but done only once"
+    found: "found: 10 of 10 letters match"
+    lookup: "one quick lookup, no sliding"
+    transcripts: "the transcripts: the RNA sequences of every gene"
+    builds: "builds it once"
+    idx_star: "index of the genome"
+    idx_salmon: "index of the transcripts"
+    out_star: "every read: a quick lookup of its place in the genome"
+    out_salmon: "every read: a quick lookup of the transcripts it fits"
+    once: "the slow work is done once; every sample then reuses the index"
+
+- id: salmon_words
+  title: "Salmon's index: a dictionary of words"
+  facts: [F-IDX-006, F-IDX-007]
+  lo: [LO11]
+  steps:
+    - caption: "One gene, three transcripts: T1, T2 and T3. All three contain exon E3, so they share its letters."
+    - caption: Salmon cuts every transcript into overlapping words of k letters, one starting at each letter. Drawn with k = 5; Salmon uses k = 31.
+      params:
+        - flag: --transcripts
+          note: The FASTA file of transcript sequences to cut into words.
+        - flag: --kmerLen 31
+          note: Sets the word length k to 31 letters.
+    - caption: Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3.
+      detail: This game's real index (GENCODE v48 transcripts, Salmon 2.7.0) holds 395,452 different transcript sequences; 16,592 exact duplicates were removed. Building it took 61 seconds. Letter numbers start at 0.
+      params:
+        - flag: --index
+          note: The folder where Salmon writes the finished dictionary (the index).
+    - caption: "To place a read, Salmon looks up the read's words. Here they point to T1, T2 and T3, at places that agree: its candidates."
+    - caption: A word must match exactly, letter for letter. One different letter spoils the words that cover it; the other words still find the place.
+    - caption: The words only say where to look. Salmon then aligns the whole read at each candidate and keeps the places that score well.
+      detail: When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as "decoys". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.
+  simplifies: Words are drawn with 5 letters instead of 31, and the read with 17. The real index stores stretches shared by several transcripts only once, and treats a word and its reverse complement as one word.
+  labels:
+    letters: "letters"
+    letter: "letter"
+    at: "at"
+    shared: "exon E3: the same 500 letters in T1, T2 and T3"
+    e3start: "start of E3"
+    knote: "drawn with words of k = 5 letters; Salmon uses words of k = 31"
+    word: "word"
+    each: "… and so on: a new word starts at every letter"
+    col_word: "word"
+    col_where: "where it occurs: transcript and letter number"
+    dict_more: "… one entry for every different word"
+    aread: "a read"
+    aread_mut: "a read with one different letter"
+    hit1: "its three words are in the dictionary"
+    hit2: "they point to T1, T2 and T3,"
+    hit3: "at places that fit together"
+    w_found: "found"
+    w_miss: "no exact match"
+    cand: "candidates:"
+    theread: "the read"
+    score: "16 of 17 letters match: a good alignment"
+    score2: "the whole read is compared, letter by letter"
+    res_t: "aligned and scored at each candidate"
+    kept: "good score, kept"
+    res_fits: "this read fits T1, T2 and T3"
+
+- id: salmon_strand
+  title: Which strand? Let Salmon find out
+  facts: [F-TOOL-005, F-TOOL-006, F-NF-004, F-LIB-005]
+  lo: [LO11]
+  steps:
+    - caption: "Before counting, Salmon must know the library type: does read 1 lie on the gene's sense strand, the opposite strand, or either?"
+    - caption: "Salmon can find out itself: it maps the read pairs with library type A (automatic), without counting anything yet."
+      params:
+        - flag: --libType A
+          note: "A = automatic: Salmon works out the library type from the mapped reads."
+        - flag: --skipQuant
+          note: Maps the reads only and skips the counting step.
+    - caption: "It then measures one number: the share of fragments whose read 1 lies on the sense strand."
+      params:
+        - flag: --libType A
+          note: "A = automatic: Salmon works out the library type from the mapped reads."
+        - flag: --skipQuant
+          note: Maps the reads only and skips the counting step.
+    - caption: "nf-core/rnaseq's rule: 20% or less is reverse-stranded (ISR), 45–55% unstranded (IU), 80% or more forward-stranded (ISF); anything else is undetermined, treated as unstranded."
+      detail: "nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type."
+    - caption: "Practice sample N61311_untrt: 49.9% of fragments have read 1 on the sense strand. The library is unstranded, so the real run uses IU."
+      params:
+        - flag: --libType IU
+          note: "IU = inward, unstranded: the library type passed to the real counting run."
+  simplifies: The drawing shows one transcript; the real check uses every read pair of the sample that maps. Pairs whose two reads did not map together are left out of the share.
+  labels:
+    # Real counts of the practice sample N61311_untrt (strandcheck/lib_format_counts.json:
+    # ISF and ISR). The drawing computes the share, the marker position and the verdict
+    # from these two numbers; the caption of the last step repeats the share.
+    n_sense: "93,793"
+    n_anti: "94,027"
+    sample: "practice sample N61311_untrt"
+    r1: "read 1"
+    r2: "read 2"
+    mrna: "an mRNA: a copy of the gene's sense strand"
+    t_fwd: "forward-stranded (ISF)"
+    t_rev: "reverse-stranded (ISR)"
+    t_un: "unstranded (IU)"
+    w_fwd: "read 1 on the sense strand"
+    w_rev: "read 1 on the opposite strand"
+    w_un: "both kinds, about half each"
+    question: "Which library type is this sample? Salmon must know before it counts."
+    ends: "read 1 and read 2 are the two ends of one fragment; they point towards each other"
+    maps: "Salmon maps the read pairs"
+    typeA: "library type A: find it automatically"
+    nocount: "map only, no counting yet"
+    s1note: "Salmon looks at where each read pair maps, and at which read points along the transcript"
+    fragments: "fragments"
+    share: "share with read 1 on the sense strand"
+    z_rev: "reverse-stranded (ISR)"
+    z_und: "undetermined"
+    z_un: "unstranded (IU)"
+    z_fwd: "forward-stranded (ISF)"
+    rule: "thresholds used by nf-core/rnaseq"
+    und_note: "undetermined: treated as unstranded"
+    v_fwd: "{pct}% → forward-stranded → library type ISF"
+    v_rev: "{pct}% → reverse-stranded → library type ISR"
+    v_un: "{pct}% → unstranded → library type IU"
+    v_und: "{pct}% → undetermined → treated as unstranded (IU)"
+    kit: "the airway libraries were made with an unstranded kit"
+
+- id: salmon_em
+  title: Sharing the reads that fit several transcripts
+  facts: [F-QUANT-001, F-QUANT-005, F-TOOL-005, F-TOOL-006]
+  lo: [LO11]
+  steps:
+    - caption: "Many fragments fit several transcripts. Salmon sorts them into buckets by the set of transcripts they fit: here, 400 fragments in four buckets."
+    - caption: "Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start."
+    - caption: "Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage."
+    - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."
+    - caption: "The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM algorithm."
+    - caption: "Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf."
+      detail: In this game's real practice run, Salmon sorted 175,950 fragments into 51,113 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+      params:
+        - flag: --alignments
+          note: The BAM file of reads that STAR aligned to the transcripts.
+        - flag: --targets
+          note: The transcript sequences (FASTA) that those alignments refer to.
+        - flag: --libType IU
+          note: "The library type found by the strand check: unstranded."
+        - flag: --output
+          note: The folder where Salmon writes quant.sf.
+  simplifies: The toy gene is invented and all its fragments are 250 letters long. Real Salmon also weighs how well each fragment fits each transcript (fragment length, strand, alignment score), and by default runs a variant of EM (VBEM).
+  labels:
+    letters: "letters"
+    tube: "in the tube"
+    tube1: "the tube holds T1 : T2 : T3 = 1 : 1 : 2 molecules"
+    tube2: "Salmon does not know this: it only sees the fragments"
+    eff: "effective length"
+    eff1: "toy fragments are 250 letters long, so none can start"
+    eff2: "in the last 250 letters of a transcript (hatched)"
+    buckets: "400 fragments, sorted by the transcripts they fit"
+    all_to: "all {n} to {t}"
+    pcnote: "round 1: each shared bucket is split in proportion to the coverages"
+    ambig: "339 of the 400 fragments fit more than one transcript"
+    t3none: "T3 has no fragment that fits only T3"
+    ratio: "one T1 molecule gives 1,750 ÷ 650 = 2.7 times as many fragments as one T3 molecule"
+    h_start1: "starting"
+    h_start2: "guess"
+    h_eff1: "÷ effective"
+    h_eff2: "length"
+    h_cov: "= coverage"
+    covdef: "coverage = fragments ÷ effective length: fragments per place where one can start"
+    round: "round"
+    h_sum: "= its pieces, added up"
+    stop: "the changes shrink every round; by round 80 the answer gives itself back"
+    truth: "the molecules in the tube"
+    numreads: "the final numbers are what Salmon reports as NumReads in quant.sf"

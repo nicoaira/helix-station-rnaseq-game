@@ -1,0 +1,211 @@
+# Reality Cards: every metaphor points to the real tool, command, file and what to look for.
+- id: airway-study
+  title: The real experiment behind the game
+  real_tool: RNA-seq of airway smooth-muscle cells (Himes et al. 2014, PLoS One)
+  real_output: "GEO GSE52778 · SRA SRP033351 · Bioconductor package 'airway'"
+  look_for: Four donors (cell lines), each untreated and treated with 1 µM dexamethasone for 18 h.
+  body: >-
+    Every sample in this game is a real sequencing run from this study. Each
+    donor is an independent biological replicate. The library kit was an
+    unstranded poly-A kit (TruSeq RNA v2), sequenced on an Illumina HiSeq 2000
+    as 75-base paired-end reads; the authors cut off the first 12 bases
+    before sharing them.
+  provenance: real
+  facts: [F-LIB-005, F-LIB-013, F-DE-007]
+  lo: [LO5]
+- id: adapters
+  title: Adapters and the library molecule
+  real_tool: TruSeq RNA v2 adapters (the kit used for the airway study)
+  real_output: "index adapter: GATCGGAAGAGCACACGTCTGAACTCCAGTCAC[6-base index]ATCTCGTATGCCGTCTTCTGCTTG"
+  look_for: Adapter dimers (a sharp peak well below the library) on the size trace; adapter sequence (AGATCGGAAGAGC…) at the ends of reads.
+  body: >-
+    Adapters are short, known DNA sequences ligated to both ends of every
+    fragment. In this kit, every finished library molecule reads P5 · Read 1
+    primer site · insert · Read 2 / index primer site · index · P7
+    (dual-index kits add a second index, i5, next to P5). P5 and P7 bind
+    the flow cell, the primer sites start Read 1, the index read and Read 2,
+    and the index tells which sample a read came from. A single A overhang on
+    the fragment pairs with a T overhang on the forked adapter.
+  provenance: real
+  facts: [F-LIB-006, F-LIB-007, F-LIB-009, F-LIB-015]
+  lo: [LO2]
+- id: pcr
+  title: PCR enrichment
+  real_tool: Library PCR (typically 10–15 cycles, scaled to input amount)
+  look_for: Enough yield without an over-amplification bump on the size trace.
+  body: >-
+    Primers bind the adapters, so only finished library molecules are copied;
+    each cycle roughly doubles them until reagents run out. Duplication in
+    RNA-seq is driven mainly by input amount and sequencing depth, not by the
+    cycle number.
+  provenance: schematic
+  facts: [F-LIB-008, F-LIB-010]
+  lo: [LO2]
+- id: fastq
+  title: FASTQ files
+  real_tool: Illumina demultiplexing → FASTQ
+  real_command: "zcat SRR1039508_1.fastq.gz | head -n 4"
+  real_output: "SRR1039508_1.fastq.gz, SRR1039508_2.fastq.gz (one pair per sample)"
+  look_for: Four lines per read; quality characters decode as ASCII − 33 (Phred+33).
+  body: >-
+    Each read has a header, the bases, a '+' line and one quality character
+    per base. Q30 means a 1-in-1,000 chance that the base call is wrong. The
+    reads you see in the game are the real first reads of each file.
+  provenance: real
+  facts: [F-FASTQ-001, F-FASTQ-002, F-SEQ-004]
+  lo: [LO4, LO6]
+- id: samplesheet
+  title: The nf-core samplesheet
+  real_tool: nf-core/rnaseq 3.27.0 input samplesheet
+  real_command: "--input samplesheet.csv"
+  real_output: "sample,fastq_1,fastq_2,strandedness"
+  look_for: One row per sample; strandedness 'auto' lets the pipeline infer it.
+  body: >-
+    The pipeline validates every row before it starts. With strandedness
+    'auto' it subsamples reads and uses Salmon to decide whether the library
+    is stranded; for this study it should report 'unstranded'.
+  provenance: real
+  facts: [F-NF-004]
+  lo: [LO7]
+- id: fastqc
+  title: FastQC and the quality mountains
+  real_tool: FastQC 0.12.1, aggregated by MultiQC 1.35
+  real_output: "results/fastqc/raw/*_fastqc.html"
+  look_for: Per-base quality (high, slight drop at the 3' end); expected 'fails' for RNA-seq.
+  body: >-
+    The mountains are FastQC's per-base quality plot. The game draws them from
+    the real first reads of each file. Some red flags are normal for RNA-seq:
+    random-hexamer priming biases the base composition of the first ~12
+    bases. The airway authors trimmed those bases before sharing their data,
+    so these files pass that check.
+  provenance: real
+  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-LIB-013]
+  lo: [LO8]
+- id: trimgalore
+  title: Trim Galore
+  real_tool: Trim Galore 2.3.0 (default --trimmer in nf-core/rnaseq 3.27.0)
+  real_command: "--trimmer trimgalore --extra_trimgalore_args '--quality 20'"
+  real_output: "results/trimgalore/*_trimming_report.txt"
+  look_for: Adapter content gone after trimming; how many reads were discarded.
+  body: >-
+    Reads that run past the end of a short insert contain adapter sequence.
+    Trim Galore finds where the adapter begins (AGATCGGAAGAGC) and cuts it
+    off, along with low-quality ends. Stricter quality trimming discards more
+    data: on the nf-core test data, raising the cutoff from 20 to 30
+    increased discarded read pairs from 0.43% to 5.73%.
+  provenance: real
+  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004]
+  lo: [LO9]
+- id: star
+  title: STAR spliced alignment
+  real_tool: STAR 2.7.11b (part of --aligner star_salmon)
+  real_output: "results/star_salmon/log/<sample>.Log.final.out"
+  look_for: "'Uniquely mapped reads %' and '% of reads mapped to multiple loci' — together typically ~70–90% for human RNA-seq."
+  body: >-
+    STAR places each read on the genome and can split a read across an intron
+    when it spans two exons. The reference FASTA and the GTF annotation must
+    come from the same genome build.
+  provenance: real
+  facts: [F-ALIGN-001, F-REF-001, F-QC-003]
+  lo: [LO10]
+- id: counts-vs-tpm
+  title: Counts vs TPM
+  real_tool: Salmon 2.7.0 + tximport (nf-core/rnaseq star_salmon)
+  real_output: "salmon.merged.gene_counts.tsv · salmon.merged.gene_tpm.tsv"
+  look_for: Estimated counts per gene and sample go to DESeq2 (Salmon's estimates can be fractional; they are rounded or imported with tximport); TPM is for within-sample comparison and plots.
+  body: >-
+    Salmon shares reads that fit several transcripts in proportion to how
+    likely each one is, then transcript estimates are summed to genes. DESeq2
+    needs raw counts because it estimates its own size factors; TPM values are
+    not 'already normalised' for differential expression.
+  provenance: real
+  facts: [F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-004, F-DE-001]
+  lo: [LO11, LO12]
+- id: design-formula
+  title: The design formula
+  real_tool: DESeq2 (DESeqDataSetFromMatrix(..., design = ~ cell + dex))
+  real_command: "dds <- DESeq(dds); results(dds, contrast = c('dex', 'trt', 'untrt'))"
+  look_for: Every known source of variation (donor, batch) in the formula; the condition last.
+  body: >-
+    The formula tells DESeq2 where variation comes from. Here `cell` is the
+    donor (cell line), a blocking factor. If batch and treatment are perfectly confounded, DESeq2 stops
+    with 'the model matrix is not full rank' — no statistics can separate them.
+  provenance: real
+  facts: [F-DE-002, F-DE-003, F-DE-008, F-BATCH-002]
+  lo: [LO14, LO15]
+- id: padj
+  title: Adjusted p-values (FDR)
+  real_tool: Benjamini–Hochberg adjustment (padj column in DESeq2 results)
+  look_for: padj < 0.05 controls the expected share of false discoveries among the genes you call.
+  body: >-
+    Testing 20,000 genes at p < 0.05 yields about 1,000 false positives when
+    nothing changes. The adjusted p-value controls the false discovery rate of
+    the list you report — it is not the probability that one gene is real.
+  provenance: real
+  facts: [F-DE-004]
+  lo: [LO16]
+- id: volcano
+  title: Volcano plots
+  real_tool: log2 fold change vs −log10(padj) from DESeq2 results
+  look_for: Large effects that are also well supported; known positive controls.
+  body: >-
+    The x-axis shows how much a gene changes (log2 fold change: 1 = doubled);
+    the y-axis shows how strong the evidence is. Significance and effect size
+    are different questions.
+  provenance: real
+  facts: [F-DE-005, F-DE-007]
+  lo: [LO16]
+- id: confounding
+  title: Batch effects and confounding
+  real_tool: Experimental design (balance, blocking, randomisation)
+  look_for: Samples clustering by kit, lane or day in a PCA.
+  body: >-
+    Real cautionary tale: human and mouse samples once clustered by species
+    until it turned out sequencing lanes were confounded with species. Batch
+    effects are normal; a design where batch equals condition cannot be fixed
+    afterwards.
+  provenance: real
+  facts: [F-BATCH-001, F-BATCH-002, F-BATCH-005]
+  lo: [LO5, LO13, LO15]
+- id: reproducibility
+  title: A reproducible production run
+  real_tool: nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml
+  look_for: Pinned release, containers, every parameter in one file kept with the results.
+  body: >-
+    In real projects you declare every parameter up front in one params file,
+    pin the pipeline release with -r, run in containers and deposit the raw
+    data (this study: GEO GSE52778 / SRA SRP033351) — then anyone can
+    reproduce your results.
+  provenance: real
+  facts: [F-NF-001, F-NF-002, F-NF-003]
+  lo: [LO18]
+- id: reference-files
+  title: Reference files
+  real_tool: GENCODE (gencodegenes.org), downloaded with wget
+  real_command: "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz"
+  real_output: "GRCh38.primary_assembly.genome.fa (3.2 GB) · gencode.v48.annotation.gtf (1.8 GB) · gencode.v48.transcripts.fa (0.6 GB)"
+  look_for: The same release number on every file, and the release written down with your results.
+  body: >-
+    An analysis needs three reference files: the genome sequence, the
+    annotation that places the genes on it, and the transcript sequences.
+    Providers such as GENCODE and Ensembl publish a new release a few times a
+    year. Take all three files from one release, and note which one: an index
+    built from one release does not match files from another.
+  provenance: real
+  facts: [F-REF-001, F-REF-002, F-REF-003]
+  lo: [LO10]
+- id: enrichment
+  title: Enrichment analysis
+  real_tool: clusterProfiler (R); g:Profiler in nf-core/differentialabundance
+  real_command: "enrichGO(gene = up, universe = tested, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")"
+  look_for: "Which background was used; up and down tested separately; adjusted p-values; the fold enrichment and the number of genes behind each term."
+  body: >-
+    An over-representation test asks whether a gene list holds more genes of a
+    biological process than a list drawn by chance from the background. The
+    background must be the genes the experiment could detect. Terms overlap,
+    and a term with only a few genes proves little. Read the result as a
+    hypothesis to test in the lab, not as what the drug does.
+  provenance: real
+  facts: [F-ENRICH-001, F-ENRICH-002]
+  lo: [LO17]
+

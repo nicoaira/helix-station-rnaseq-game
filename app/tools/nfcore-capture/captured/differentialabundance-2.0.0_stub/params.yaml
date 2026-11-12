@@ -1,0 +1,8 @@
+study_name: airway_dex
+input: samples.csv
+contrasts: contrasts.csv
+matrix: counts.tsv
+feature_length_matrix: lengths.tsv
+gtf: genes.gtf
+outdir: results_de
+gprofiler2_organism: hsapiens

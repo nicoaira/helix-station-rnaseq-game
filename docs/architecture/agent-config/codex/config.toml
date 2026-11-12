@@ -1,0 +1,21 @@
+# Project-scoped Codex configuration for rnaseq-game.
+# Codex loads .codex/config.toml only after this project is trusted.
+# Install: see docs/architecture/agent-config/README.md
+
+# Browser automation for visual QA of the canvas game (pinned version).
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.84", "--isolated", "--headless", "--caps=vision"]
+default_tools_approval_mode = "writes"
+
+# Performance traces, console and network inspection (telemetry disabled).
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@1.12.0", "--isolated", "--no-usage-statistics", "--no-performance-crux"]
+default_tools_approval_mode = "writes"
+
+# Up-to-date library docs (Phaser 4, xterm.js, Cloudflare, Bioconductor...).
+# Claude Code users already have Context7 at user level; Codex here does not.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+# bearer_token_env_var = "CONTEXT7_API_KEY"   # optional: higher rate limits

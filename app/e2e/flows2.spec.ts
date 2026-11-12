@@ -1,0 +1,520 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
+const api = (page: Page, expr: string) => page.evaluate(expr);
+const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
+
+const SAMPLES = [["N61311_untrt", "SRR1039508"], ["N61311_dex", "SRR1039509"], ["N052611_untrt", "SRR1039512"], ["N052611_dex", "SRR1039513"], ["N080611_untrt", "SRR1039516"], ["N080611_dex", "SRR1039517"], ["N061011_untrt", "SRR1039520"], ["N061011_dex", "SRR1039521"]];
+const SHEET = ["sample,fastq_1,fastq_2,strandedness", ...SAMPLES.map(([n, r]) => `${n},fastq/${r}_1.fastq.gz,fastq/${r}_2.fastq.gz,auto`)].join("\n");
+const PARAMS = ["input: samplesheet.csv", "outdir: results", "fasta: genome/GRCh38.primary_assembly.genome.fa", "gtf: genome/gencode.v48.annotation.gtf", "trimmer: trimgalore", "aligner: star_salmon"];
+const R1 = "practice/N61311_untrt_1.fastq.gz";
+const R2 = "practice/N61311_untrt_2.fastq.gz";
+const T1 = "trimmed/N61311_untrt_1_val_1.fq.gz";
+const T2 = "trimmed/N61311_untrt_2_val_2.fq.gz";
+const LAUNCH = "nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml";
+
+async function trackErrors(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  return errors;
+}
+
+async function jumpTo(page: Page, checkpoint: string) {
+  await page.goto("/");
+  await page.getByTestId("jump-select").selectOption(checkpoint);
+  await page.getByTestId("btn-jump").click();
+  await api(page, "window.__TTT__.ready()");
+  await page.waitForTimeout(300);
+}
+
+async function next(page: Page, times = 1) {
+  for (let i = 0; i < times; i++) await page.getByTestId("seq-next").click();
+}
+
+/** Turn every page of an illustrated guide (the sequence's Next stays locked until the last page). */
+async function readGuide(page: Page) {
+  for (let i = 0; i < 20; i++) {
+    const nx = page.getByTestId("guide-next");
+    if (await nx.isDisabled()) break;
+    await nx.click();
+  }
+}
+
+async function editFile(page: Page, file: string, content: string) {
+  await term(page, `edit ${file}`);
+  await page.getByTestId("editor-text").fill(content);
+  await page.getByTestId("editor-save").click();
+}
+
+test("Launch Bay: look at the reads, then pick up the data drive", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "reads");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=none/);
+  await api(page, "window.__TTT__.open('launch_console')");
+  await next(page, 3);
+  await term(page, "zcat fastq/SRR1039508_1.fastq.gz | head -n 4");
+  await term(page, "zcat fastq/SRR1039508_1.fastq.gz | wc -l");
+  await expect(page.getByTestId("terminal-task")).not.toContainText("Done");
+  await term(page, "ls -l practice");
+  await expect(page.locator(".xterm-rows")).toContainText("N61311_untrt_1.fastq.gz");
+  await expect(page.getByTestId("terminal-task")).toContainText("Done");
+  // tools are installed at their own station only
+  await term(page, "fastqc --help");
+  await expect(page.locator(".xterm-rows")).toContainText("not installed at this console");
+  await shot(page, "30-launch-bay");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(400);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=100000 .*drive=raw/);
+  expect(errors).toEqual([]);
+});
+
+test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "trim");
+  await api(page, "window.__TTT__.open('trim_console')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, `trim_galore --cores 4 --output_dir trimmed ${R1} ${R2}`);
+  await expect(page.getByTestId("req-trim.paired")).toHaveClass(/bad/);
+  await expect(page.getByTestId("req-trim.cores")).toHaveClass(/ok/);
+  await term(page, `trim_galore --paired --cores 4 --output_dir trimmed ${R1} ${R2}`);
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("Pairs removed:");
+  await term(page, "clear");
+  await term(page, "head -n 24 trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt");
+  await expect(page.locator(".xterm-rows")).toContainText("66,194 (33.1%)");
+  await shot(page, "31-trim-by-hand");
+  await next(page); // a real SRR1039509_1 read with the adapter at base 42 (the trimming scene is on the detailed route)
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("41");
+  await next(page); // the report's "33.1% with adapters"
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("stringency 1");
+  expect(errors).toEqual([]);
+});
+
+test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the strand check and the counting; index building is optional", async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await trackErrors(page);
+  await jumpTo(page, "align");
+  await api(page, "window.__TTT__.open('align_console')");
+  await next(page);
+  await expect(page.getByTestId("guide-guide_star")).toBeVisible();
+  // Simple and Advanced views: Advanced adds pages
+  const simple = await page.getByTestId("guide-count").innerText();
+  await page.getByTestId("level-advanced").click();
+  const advanced = await page.getByTestId("guide-count").innerText();
+  expect(Number(advanced.split("/")[1])).toBeGreaterThan(Number(simple.split("/")[1]));
+  await page.getByTestId("level-simple").click();
+  // the class route explains aligning; how the index is built is not in it
+  await expect(page.getByTestId("guide-slide")).toContainText("index/star");
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-align")).toBeVisible();
+  await shot(page, "32-star-guide");
+  await readGuide(page);
+  await next(page, 2);
+  // option names are case-sensitive: STAR's own error
+  await term(page, "STAR --runmode genomeGenerate");
+  await expect(page.locator(".xterm-rows")).toContainText("unrecognized parameter name");
+  const align = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${T1} ${T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
+  await term(page, align("star_index")); // an index of their own that was never built
+  await expect(page.getByTestId("req-align.index")).toHaveClass(/bad/);
+  await term(page, align("index/star")); // STAR creates the folder aligned itself
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await term(page, "clear");
+  await term(page, "cat aligned/N61311_untrt.Log.final.out");
+  await expect(page.locator(".xterm-rows")).toContainText("94.22%");
+  await shot(page, "33-star-by-hand");
+  // going deeper: the index guide and the optional index build never block the station
+  await expect(page.getByTestId("extra-steps")).toContainText("Build a STAR index yourself");
+  await page.getByTestId("deeper-guide_star_index").click();
+  await expect(page.getByTestId("deeper-viewer")).toContainText("how STAR's index is built");
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-why_index")).toBeVisible();
+  await page.getByTestId("guide-close").click();
+  await page.getByTestId("extra-toggle-star.index").click();
+  await expect(page.getByTestId("req-star.gtf")).toBeVisible();
+  await term(page, "STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v48.annotation.gtf --runThreadN 12");
+  await expect(page.getByTestId("req-step-star.index")).toHaveClass(/done/);
+  await expect(page.locator(".xterm-rows")).toContainText("finished successfully");
+  await shot(page, "33b-star-optional-index");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("splice-aware");
+  await next(page);
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(400);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111100 .*drive=bam/);
+
+  // ---- Salmon: two commands, with the ready index
+  await api(page, "window.__TTT__.goto('salmon')");
+  await api(page, "window.__TTT__.open('salma')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, `salmon quant --index index/salmon --libType A --mates1 ${T1} --mates2 ${T2} --skipQuant --output strandcheck`);
+  await expect(page.getByTestId("req-step-salmon.strand")).toHaveClass(/done/);
+  await term(page, "clear");
+  await term(page, "cat strandcheck/lib_format_counts.json");
+  await expect(page.locator(".xterm-rows")).toContainText('"expected_format": "IU"');
+  const quant = "salmon quant --targets genome/gencode.v48.transcripts.fa --alignments aligned/N61311_untrt.Aligned.toTranscriptome.out.bam --threads 8 --output quant/N61311_untrt";
+  await term(page, `${quant} --libType ISR`);
+  await expect(page.getByTestId("req-quant.libtype")).toHaveClass(/bad/);
+  await term(page, `${quant} --libType IU`);
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await expect(page.getByTestId("req-step-salmon.index")).not.toHaveClass(/done/); // optional, not run
+  await shot(page, "34-salmon-by-hand");
+  expect(errors).toEqual([]);
+});
+
+test("Reference Vault: links copied from the real GENCODE page, wget for three files of release 48, then gunzip", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "refs");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/next=refs/);
+  await api(page, "window.__TTT__.open('archivist')");
+  await next(page, 2);
+  const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
+  // the link to the real website opens in a new tab
+  const link = page.getByTestId("console-link");
+  await expect(link).toHaveAttribute("href", "https://www.gencodegenes.org/human/release_48.html");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await term(page, "ls");
+  await expect(page.locator(".xterm-rows")).not.toContainText("genome");
+  // the newest release is the wrong one
+  await term(page, `wget -P genome ${BASE}/release_50/gencode.v50.annotation.gtf.gz`);
+  await expect(page.getByTestId("req-gtf.release")).toHaveClass(/bad/);
+  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.annotation.gtf.gz`);
+  await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/);
+  await expect(page.locator(".xterm-rows")).toContainText("saved [58971717/58971717]");
+  await shot(page, "50-refs-wget");
+  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.p14.genome.fa.gz`); // the genome with alternative copies
+  await expect(page.getByTestId("req-fasta.file")).toHaveClass(/bad/);
+  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.primary_assembly.genome.fa.gz`);
+  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.transcripts.fa.gz`);
+  await expect(page.getByTestId("req-step-refs.transcripts")).toHaveClass(/done/);
+  await term(page, "clear");
+  await term(page, "gunzip genome/*.gz");
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
+  await term(page, "clear");
+  await term(page, "ls -l genome");
+  await expect(page.locator(".xterm-rows")).toContainText("gencode.v48.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).not.toContainText(".gz"); // each .gz was replaced by its unpacked file
+  await term(page, "head -n 2 genome/gencode.v48.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
+  await shot(page, "51-refs-done");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await expect(page.getByTestId("card-reference-files")).toBeVisible();
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(300);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*refs next=qc/);
+  expect(errors).toEqual([]);
+});
+
+test("Reference Vault: a link copied from a web page can be pasted into the terminal with Ctrl+V", async ({ page, context }) => {
+  const errors = await trackErrors(page);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await jumpTo(page, "refs");
+  await api(page, "window.__TTT__.open('archivist')");
+  await next(page, 2);
+  await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.type("wget -P genome ");
+  // a copied link often carries a line break at its end: it must not run the command twice or break it
+  await page.evaluate(() => navigator.clipboard.writeText("https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz\n"));
+  await page.keyboard.press("Control+V");
+  await expect(page.locator(".xterm-rows")).toContainText("gencode.v48.annotation.gtf.gz");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/, { timeout: 20000 });
+  expect(errors).toEqual([]);
+});
+
+test("Lab Notebook library: every guide and manual can be reopened after class, with the detailed pages", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "qc");
+  await page.getByTestId("btn-notebook").click();
+  await expect(page.getByTestId("library")).toBeVisible();
+  await page.getByTestId("library-guide_star_index").click(); // a "going deeper" guide
+  await expect(page.getByTestId("notebook-doc")).toContainText("how STAR's index is built");
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-why_index")).toBeVisible();
+  await page.getByTestId("guide-close").click();
+  await page.getByTestId("library-guide_deseq").click();
+  const simple = await page.getByTestId("guide-count").innerText();
+  await page.getByTestId("level-advanced").click();
+  const advanced = await page.getByTestId("guide-count").innerText();
+  expect(Number(advanced.split("/")[1])).toBeGreaterThan(Number(simple.split("/")[1]));
+  await page.getByTestId("level-simple").click();
+  await page.getByTestId("guide-close").click();
+  await page.getByTestId("library-manual-deseq2").click();
+  await expect(page.getByTestId("manual-page-deseq2")).toContainText("contrast =");
+  await expect(page.getByTestId("manual-docs-link")).toHaveAttribute("href", /^https:\/\/bioconductor\.org/);
+  await shot(page, "55-library");
+  await page.getByTestId("manual-close").click();
+  await expect(page.getByTestId("library")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Manual pages and guides: man <tool>, the link to the official documentation, Simple and Advanced", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "align");
+  await api(page, "window.__TTT__.open('align_console')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, "man STAR");
+  await expect(page.getByTestId("manual-page-star")).toBeVisible();
+  await expect(page.getByTestId("manual-page-star")).toContainText("--runMode");
+  const link = page.getByTestId("manual-docs-link");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await expect(link).toHaveAttribute("href", /^https:\/\/github\.com\/alexdobin\/STAR/);
+  await expect(page.getByTestId("manual-page-star")).not.toContainText("--twopassMode");
+  await page.getByTestId("level-advanced").click();
+  await expect(page.getByTestId("manual-page-star")).toContainText("--twopassMode");
+  await shot(page, "35-star-manual");
+  await page.getByTestId("level-simple").click();
+  await page.getByTestId("manual-close").click();
+  // the guide can be reopened beside the terminal; scenes link each idea to its option
+  await page.getByTestId("guide-open").click();
+  await expect(page.getByTestId("guide-viewer")).toBeVisible();
+  await page.getByTestId("guide-next").click(); // the job, then the alignment scene
+  await expect(page.getByTestId("microscope-align")).toBeVisible();
+  await page.getByTestId("guide-next").click(); // the command, with its options
+  await expect(page.getByTestId("param-chips").first()).toContainText("--genomeDir");
+  await shot(page, "36-star-guide-scene");
+  await page.getByTestId("guide-close").click();
+  expect(errors).toEqual([]);
+});
+
+test("Flow Engine: samplesheet and params edited on the computer, then one launch runs everything", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "auto");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111110 .*drive=counts .*cart=off/);
+  await api(page, "window.__TTT__.open('flow_console')");
+  await next(page);
+  await readGuide(page);
+  await next(page);
+  await expect(page.getByTestId("file-box")).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("file-download").click()]);
+  expect(download.suggestedFilename()).toBe("samplesheet.csv");
+  const original = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
+  expect(original.split("\n")[0]).toBe("sample,fastq_1,fastq_2,strandedness");
+  // a spreadsheet saved with semicolons (Spanish/Catalan locale) is rejected with an explanation
+  await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet.csv", mimeType: "text/csv", buffer: Buffer.from("\ufeff" + SHEET.replaceAll(",", ";").replaceAll("\n", "\r\n")) });
+  await expect(page.locator(".xterm-rows")).toContainText("semicolons");
+  await expect(page.locator(".xterm-rows")).not.toContainText("Entry 2");
+  await expect(page.getByTestId("file-tip")).toContainText("semicolons");
+  // the corrected file (Windows line endings + BOM are fine)
+  await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet (1).csv", mimeType: "text/csv", buffer: Buffer.from("\ufeff" + SHEET.replaceAll("\n", "\r\n") + "\r\n") });
+  await expect(page.getByTestId("file-msg")).toContainText("as samplesheet.csv");
+  await expect(page.locator(".xterm-rows")).toContainText("Samplesheet valid");
+  // ---- params.yaml: the template has blanks
+  await page.getByTestId("file-tab-params.yaml").click();
+  await term(page, LAUNCH);
+  await expect(page.locator(".xterm-rows")).toContainText("still has blanks");
+  // a wrong value is caught by the schema check; a samplesheet loaded here by mistake is refused
+  await page.getByTestId("file-upload").setInputFiles({ name: "params.yaml", mimeType: "text/yaml", buffer: Buffer.from([...PARAMS.slice(0, 4), "trimmer: trimmomatic", "aligner: star_salmon"].join("\n")) });
+  await expect(page.locator(".xterm-rows")).toContainText("Expected any of");
+  await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet.csv", mimeType: "text/csv", buffer: Buffer.from(SHEET) });
+  await expect(page.getByTestId("file-msg")).toContainText("looks like a samplesheet");
+  await page.getByTestId("file-restore").click();
+  await expect(page.getByTestId("file-msg")).toContainText("back to how it was");
+  await term(page, "clear");
+  await term(page, "cat params.yaml");
+  await expect(page.locator(".xterm-rows")).toContainText("trimmer: ____");
+  // the record must name the tools even though they are the defaults
+  await page.getByTestId("file-upload").setInputFiles({ name: "params.yaml", mimeType: "text/yaml", buffer: Buffer.from(PARAMS.slice(0, 4).join("\n")) });
+  await expect(page.getByTestId("file-msg")).toContainText("Loaded params.yaml");
+  await expect(page.locator(".xterm-rows")).toContainText("passes the schema check");
+  await term(page, LAUNCH);
+  await expect(page.locator(".xterm-rows")).toContainText("Write trimmer and aligner");
+  await term(page, "clear");
+  await page.getByTestId("file-upload").setInputFiles({ name: "params.yaml", mimeType: "text/yaml", buffer: Buffer.from(PARAMS.join("\r\n")) });
+  await expect(page.locator(".xterm-rows")).toContainText("passes the schema check");
+  await term(page, LAUNCH);
+  await expect(page.getByTestId("terminal-task")).toContainText("Done", { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("Pipeline completed successfully");
+  await shot(page, "39-flow-engine");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(600);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111111 .*drive=none .*cart=on/);
+  await api(page, "window.__TTT__.goto('qc')");
+  await page.waitForTimeout(2500);
+  await shot(page, "40-courier-cart");
+  expect(errors).toEqual([]);
+});
+
+test("Bench: set up the PCR, load the sequencer, then sort the reads by index", async ({ page }) => {
+  const errors = await trackErrors(page);
+  // pick an item up (click), use it on the tubes (click); the microscope panel that opens is closed again
+  const use = async (...ids: string[]) => {
+    for (const id of ids) {
+      await page.getByTestId(`bench-item-${id}`).click();
+      await page.getByTestId("bench-tube").click();
+      await page.waitForTimeout(900);
+      const close = page.getByTestId("bench-micro-close");
+      if (await close.count()) await close.click();
+    }
+  };
+  const inside = async () => {
+    if (!(await page.getByTestId("bench-micro").count())) await page.getByTestId("bench-micro-open").click();
+  };
+  await jumpTo(page, "pcr");
+  await api(page, "window.__TTT__.open('polly')");
+  await next(page);
+  await expect(page.getByTestId("bench")).toBeVisible();
+  await use("thermocycler"); // too early: nothing to cycle yet
+  await expect(page.getByTestId("bench-wrong")).toBeVisible();
+  await use("pcr_primers", "polymerase", "thermocycler");
+  await inside();
+  await expect(page.getByTestId("microscope-pcr")).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.getByTestId("microscope-next").click();
+    await page.waitForTimeout(900);
+  }
+  await page.waitForTimeout(800);
+  await shot(page, "34-bench-pcr");
+  await page.getByTestId("bench-micro-close").click();
+  await page.getByTestId("seq-close").click();
+  await api(page, "window.__TTT__.grant('pcr')");
+  await api(page, "window.__TTT__.goto('sequencing')");
+  await api(page, "window.__TTT__.open('lumen')");
+  await next(page, 2);
+  await use("pool_tube", "flow_cell");
+  await inside();
+  await expect(page.getByTestId("microscope-sbs")).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId("microscope-next").click();
+    await page.waitForTimeout(900);
+  }
+  await shot(page, "35-bench-sbs");
+  await page.getByTestId("bench-micro-close").click();
+  await next(page, 2);
+  await expect(page.getByTestId("microscope-demux")).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await page.getByTestId("microscope-next").click();
+    await page.waitForTimeout(500);
+  }
+  await expect(page.getByTestId("microscope-caption")).toContainText("FASTQ");
+  await shot(page, "35b-demux");
+  expect(errors).toEqual([]);
+});
+
+test("Rehearsal: the Director locks the design and gates Act II", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await page.goto("/");
+  await page.getByTestId("btn-rehearse").click();
+  await api(page, "window.__TTT__.ready()");
+  await page.getByTestId("gm-speed").selectOption("8");
+  await page.waitForTimeout(6000);
+  await api(page, "window.__TTT__.goto('briefing')");
+  await api(page, "window.__TTT__.open('board')");
+  await next(page, 2);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  for (const tube of [1, 2, 3, 4]) await page.getByTestId(`tube-${tube}`).click();
+  for (const tube of [5, 6, 7, 8]) {
+    await page.getByTestId(`tube-${tube}`).click();
+    await page.getByTestId(`tube-${tube}`).click();
+  }
+  await shot(page, "36-rehearsal-board-votes");
+  await page.getByTestId("lock-allocation").click();
+  await next(page);
+  await page.getByTestId("decision-donor_pairs").click();
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(25000);
+  const text = (await api(page, "window.__TTT__.text()")) as string;
+  await shot(page, "37-rehearsal-gate");
+  expect(text).toMatch(/:wait/); // trainees waiting at the Act II blast door
+  expect(text).toMatch(/lanes=5/); // one Conduit lane per team of two (9 trainees)
+  await page.getByTestId("gm-release").click();
+  await page.waitForTimeout(6000);
+  await shot(page, "38-rehearsal-act2");
+  expect(errors).toEqual([]);
+});
+
+test("Real FastQC reports: the two made by hand, and the archive of all 16", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "qc");
+  await api(page, "window.__TTT__.open('qc_console')");
+  await next(page);
+  await readGuide(page);
+  await next(page);
+  await term(page, "mkdir qc");
+  await term(page, `fastqc --threads 2 --outdir qc ${R1} ${R2}`);
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await term(page, "open qc/N61311_untrt_1_fastqc.html");
+  await expect(page.getByTestId("report-viewer")).toBeVisible();
+  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/N61311_untrt_1_fastqc.html");
+  const res = await page.request.get("/data/fastqc/manual/N61311_untrt_1_fastqc.html");
+  expect(res.ok()).toBe(true);
+  const html = await res.text();
+  expect(html).toContain("FastQC Report");
+  expect(html).toContain("N61311_untrt_1.fastq.gz");
+  await page.getByTestId("report-close").click();
+  await next(page, 2); // "Reading a real report", the reports (the quality chart is on the detailed route)
+  await expect(page.getByTestId("fastqc-reports")).toBeVisible();
+  await page.getByTestId("report-select").selectOption("N061011_dex_raw_2_fastqc.html");
+  await expect(page.getByTestId("report-download")).toHaveAttribute("download", "N061011_dex_raw_2_fastqc.html");
+  await shot(page, "42-fastqc-report");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("Index 4");
+  expect(errors).toEqual([]);
+});
+
+test("Helper bot: hidden when switched off; when on it knows the station and the last attempt", async ({ page }) => {
+  const errors = await trackErrors(page);
+  // switched off (the default): no button at all
+  await page.route("**/api/helper/status", (r) => r.fulfill({ json: { enabled: false, name: "K-mer", model: "" } }));
+  await jumpTo(page, "align");
+  await expect(page.getByTestId("helper-toggle")).toHaveCount(0);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/robots=0 robot=none/); // no bot, no robot
+  // switched on: the server's answer is mocked here (no AI service is called by the tests)
+  await page.unroute("**/api/helper/status");
+  await page.route("**/api/helper/status", (r) => r.fulfill({ json: { enabled: true, name: "K-mer", model: "claude-haiku-5-5" } }));
+  let sent: Record<string, unknown> = {};
+  await page.route("**/api/helper/ask", async (r) => {
+    sent = r.request().postDataJSON();
+    await r.fulfill({ json: { answer: "Your reads are compressed. Look for `--readFilesCommand` in the manual." } });
+  });
+  await jumpTo(page, "align");
+  await api(page, "window.__TTT__.open('align_console')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, `STAR --genomeDir index/star --readFilesIn ${T1} ${T2} --runThreadN 12`);
+  // the team's robot is in the world, beside one of the two members; the panel says which, and can change it
+  const before = /robots=1 robot=(\S+)/.exec((await api(page, "window.__TTT__.text()")) as string)?.[1];
+  expect(["you", "partner"]).toContain(before);
+  await page.getByTestId("helper-toggle").click();
+  await expect(page.getByTestId("helper-panel")).toContainText("Do not write names");
+  await expect(page.getByTestId(`helper-follow-${before}`)).toHaveAttribute("aria-pressed", "true");
+  const other = before === "you" ? "partner" : "you";
+  await page.getByTestId(`helper-follow-${other}`).click();
+  await expect.poll(async () => (await api(page, "window.__TTT__.text()")) as string).toContain(`robot=${other}`);
+  await page.getByTestId("helper-input").fill("why is my command not accepted?");
+  await page.getByTestId("helper-input").press("Enter");
+  await expect(page.getByTestId("helper-msg-assistant")).toContainText("--readFilesCommand");
+  await expect(page.getByTestId("helper-msg-assistant").locator("code")).toHaveText("--readFilesCommand");
+  expect(sent.console).toBe("star");
+  expect(sent.done).toEqual([]);
+  expect((sent.attempt as { unmet: string[] }).unmet).toContain("align.zcat");
+  expect((sent.attempt as { command: string }).command).toContain("--readFilesIn");
+  await shot(page, "43-helper-bot");
+  // typing in the helper does not turn the sequence's pages
+  await expect(page.getByTestId("terminal")).toBeVisible();
+  expect(errors).toEqual([]);
+});

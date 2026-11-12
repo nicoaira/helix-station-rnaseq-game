@@ -1,0 +1,330 @@
+/**
+ * Dummy run of nf-core/differentialabundance 2.0.0 (ADR-0007 §7): after
+ * DESeq2, the volcano plot and the enrichment were done by hand, two small
+ * files (a contrasts file and a params file) let the pipeline repeat them.
+ *
+ * What is real: parameter names, the contrasts-file columns and the analysis
+ * profiles (docs/usage.md and nextflow_schema.json of release 2.0.0); the
+ * header layout, the process names and their order up to the report step, and
+ * the shape of an error block (a stub run of 2.0.0: app/tools/nfcore-capture/
+ * captured/differentialabundance-2.0.0_stub). What is NOT recorded, and
+ * therefore reconstructed or left out: a full run with containers (no
+ * timings, no result files), processes after the report step, the process
+ * tags of a real run (the stub's placeholder contrast is called "contrast1"),
+ * and how the pipeline reports a design DESeq2 cannot fit.
+ */
+import type { DesignKey } from "./tools";
+import { parseCsv, parseParamsYaml, type Params } from "./params";
+import { runName, taskHash } from "./pipeline";
+import type { Vfs } from "./vfs";
+
+export const DE_PIPELINE = {
+  name: "nf-core/differentialabundance",
+  release: "2.0.0",
+  /** Commit of the 2.0.0 tag (from the stub run). */
+  revision: "30ed7741fc",
+  /** DESeq2 + g:Profiler over-representation: the two analyses done by hand. */
+  profile: "rnaseq_deseq2_gprofiler2",
+  samples: "de/samples.csv",
+  contrasts: "contrasts.csv",
+  params: "de_params.yaml",
+  matrix: "results/star_salmon/salmon.merged.gene_counts.tsv",
+  lengths: "results/star_salmon/salmon.merged.gene_lengths.tsv",
+  gtf: "genome/gencode.v48.annotation.gtf",
+  study: "airway_dex",
+  contrastId: "dex_trt_vs_untrt",
+} as const;
+
+const DP = DE_PIPELINE;
+
+/** Processes a 2.0.0 run with `-profile rnaseq_deseq2_gprofiler2` submits, in order, with their tags (stub run, 2026-11-12). */
+const DE_PROCESSES: ReadonlyArray<{ name: string; tag: "study" | "input" | "contrast" | "variable" }> = [
+  { name: "GTF_TO_TABLE", tag: "study" },
+  { name: "VALIDATOR", tag: "input" },
+  { name: "CUSTOM_MATRIXFILTER", tag: "study" },
+  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL", tag: "contrast" },
+  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_NORM", tag: "study" },
+  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:CUSTOM_FILTERDIFFERENTIALTABLE", tag: "contrast" },
+  { name: "CSVTK_JOIN", tag: "contrast" },
+  { name: "PLOT_EXPLORATORY", tag: "variable" },
+  { name: "PLOT_DIFFERENTIAL", tag: "contrast" },
+  { name: "SHINYNGS_APP", tag: "study" },
+  { name: "DIFFERENTIAL_FUNCTIONAL_ENRICHMENT:GPROFILER2_GOST", tag: "contrast" },
+  { name: "QUARTONOTEBOOK", tag: "study" },
+];
+const PREFIX = "NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:";
+const DESEQ2 = "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL";
+
+const CONSOLE = (msg: string) => `\u001b[36m◆\u001b[0m ${msg}`;
+
+/** contrasts.csv as handed out: one comparison, its four fields left blank. */
+export function contrastsTemplate(): string {
+  return ["id,variable,reference,target,blocking", `${DP.contrastId},____,____,____,____`, ""].join("\n");
+}
+
+/** de_params.yaml as handed out: one line per thing the player already used by hand. */
+export function deParamsTemplate(): string {
+  return [
+    "# de_params.yaml — the differential analysis you did by hand, written down once",
+    `study_name: ${DP.study}`,
+    `input: ${DP.samples}                 # the sample table you gave DESeq2`,
+    "contrasts: ____                       # the file that says which groups to compare",
+    "matrix: ____                          # the gene COUNTS table made by nf-core/rnaseq (ls results/star_salmon)",
+    `feature_length_matrix: ${DP.lengths}`,
+    "gtf: ____                             # the annotation those counts were made with",
+    "outdir: results_de",
+    "gprofiler2_organism: hsapiens         # the enrichment step needs the species",
+    "",
+  ].join("\n");
+}
+
+const BLOCKING: Record<DesignKey, string> = { dex: "", cell_dex: "cell", batch_dex: "batch", cell_batch_dex: "cell;batch" };
+
+export function contrastsComplete(design: DesignKey): string {
+  return ["id,variable,reference,target,blocking", `${DP.contrastId},dex,untrt,trt,${BLOCKING[design]}`, ""].join("\n");
+}
+
+export function deParamsComplete(): string {
+  return [
+    `study_name: ${DP.study}`,
+    `input: ${DP.samples}`,
+    `contrasts: ${DP.contrasts}`,
+    `matrix: ${DP.matrix}`,
+    `feature_length_matrix: ${DP.lengths}`,
+    `gtf: ${DP.gtf}`,
+    "outdir: results_de",
+    "gprofiler2_organism: hsapiens",
+    "",
+  ].join("\n");
+}
+
+export interface ContrastCheck {
+  /** Problems, in the station's words (empty when the file is usable). */
+  problems: string[];
+  /** The design this contrast describes (variable + blocking factors). */
+  design?: DesignKey;
+}
+
+/** Check a contrasts file against the documented 2.0.0 CSV format and this experiment's columns. */
+export function checkContrasts(text: string): ContrastCheck {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const problems: string[] = [];
+  if ((lines[0] ?? "").replace(/\s+/g, "") !== "id,variable,reference,target,blocking") {
+    return { problems: ["The first line must be the column names: id,variable,reference,target,blocking"] };
+  }
+  if (lines.length !== 2) return { problems: [`The file needs exactly one comparison under the header (it has ${Math.max(0, lines.length - 1)}).`] };
+  const cells = lines[1]!.split(",").map((c) => c.trim());
+  if (cells.some((c) => /^_+$/.test(c))) return { problems: ["contrasts.csv still has blanks (____). For no blocking factor, leave the last field empty."] };
+  if (cells.length > 5) return { problems: ["Too many commas in the comparison row. Several blocking factors are separated by a semicolon (;), not a comma."] };
+  const { rows } = parseCsv(lines.join("\n"));
+  const row = rows[0]!;
+  if (!row.id) problems.push("id is empty: it names the result files.");
+  if (row.variable !== "dex") problems.push(`variable must be a column of ${DP.samples} that holds the condition: ${row.variable ? `'${row.variable}' is not it` : "it is empty"}.`);
+  if (row.reference === "trt" && row.target === "untrt") problems.push("reference and target are swapped: the reference is the baseline group (untreated). Note the order: reference first here, last in R's contrast.");
+  else {
+    if (row.reference !== "untrt") problems.push(`reference must be a value of the dex column: the baseline group${row.reference ? ` ('${row.reference}' is not it)` : ""}.`);
+    if (row.target !== "trt") problems.push(`target must be a value of the dex column: the group of interest${row.target ? ` ('${row.target}' is not it)` : ""}.`);
+  }
+  const blocking = (row.blocking ?? "").split(";").map((b) => b.trim()).filter(Boolean);
+  const unknown = blocking.filter((b) => !["cell", "batch"].includes(b));
+  if (unknown.length) problems.push(`blocking: ${unknown.join(", ")} ${unknown.length > 1 ? "are" : "is"} not a column of ${DP.samples} (the columns are cell, dex, batch).`);
+  if (new Set(blocking).size !== blocking.length) problems.push("blocking names the same column twice.");
+  if (problems.length) return { problems };
+  const design = ["cell", "batch"].filter((b) => blocking.includes(b)).concat("dex").join("_") as DesignKey;
+  return { problems: [], design };
+}
+
+export interface DeContext {
+  /** Design of the last DESeq2 run made by hand (the Oracle's station). */
+  design: DesignKey | null;
+  /** Designs DESeq2 cannot fit with this class's tube split, with its real error text. */
+  failing: Partial<Record<DesignKey, string>>;
+  seed: number;
+}
+
+export interface DeRunResult {
+  lines: string[];
+  ok: boolean;
+  /** The run was launched but DESeq2 stopped it (a design that cannot be fitted). */
+  failed?: boolean;
+  submitted: number;
+  files: Array<{ path: string; content: string; size?: number }>;
+}
+
+const FORMULA: Record<DesignKey, string> = { dex: "~ dex", cell_dex: "~ cell + dex", batch_dex: "~ batch + dex", cell_batch_dex: "~ cell + batch + dex" };
+
+const BANNER = [
+  "-\u001b[2m----------------------------------------------------\u001b[0m-",
+  "                                        \u001b[0;32m,--.\u001b[0;30m/\u001b[0;32m,-.\u001b[0m",
+  "\u001b[0;34m        ___     __   __   __   ___     \u001b[0;32m/,-._.--~'\u001b[0m",
+  "\u001b[0;34m  |\\ | |__  __ /  ` /  \\ |__) |__         \u001b[0;33m}  {\u001b[0m",
+  "\u001b[0;34m  | \\| |       \\__, \\__/ |  \\ |___     \u001b[0;32m\\`-._,-`-,\u001b[0m",
+  "                                        \u001b[0;32m`._,._,'\u001b[0m",
+  `\u001b[0;35m  ${DP.name} ${DP.release}\u001b[0m`,
+  "-\u001b[2m----------------------------------------------------\u001b[0m-",
+];
+
+/** Header as nf-core/differentialabundance 2.0.0 prints it (groups and order from the stub run). */
+function renderHeader(p: Params, name: string, profile: string): string[] {
+  const row = (k: string, v: unknown) => `  \u001b[34m${k.padEnd(28)}\u001b[0m: \u001b[32m${String(v)}\u001b[0m`;
+  const group = (title: string, rows: string[]) => [`\u001b[1m${title}\u001b[0m`, ...rows, ""];
+  return [
+    " N E X T F L O W   ~  version 26.04.6",
+    "",
+    `Launching \`https://github.com/${DP.name}\` [${name}] - revision: ${DP.revision} [${DP.release}]`,
+    "",
+    ...BANNER,
+    ...group("[base] Input/output options", [row("study_name", p.study_name ?? "study"), row("input", p.input), row("contrasts", p.contrasts), row("outdir", p.outdir), row("study_abundance_type", "counts")]),
+    ...group("[base] Abundance values", [row("matrix", p.matrix), row("feature_length_matrix", p.feature_length_matrix)]),
+    ...group("[base] Observations (e.g. samples) options", [row("observations_name_col", "sample")]),
+    ...group("[base] Paramsheet options", [row("paramset_name", DP.profile)]),
+    ...group("[preprocessing] GTF parsing options", [row("gtf", p.gtf)]),
+    ...group("[preprocessing] Filtering", [row("filtering_min_abundance", 1), row("filtering_min_samples", "1.0")]),
+    ...group("[differential] Differential analysis", [row("differential_file_suffix", ".deseq2.results.tsv"), row("differential_min_fold_change", "2.0"), row("differential_max_pval", "1.0")]),
+    ...group("[differential] Limma specific options", [row("limma_p_value", "1.0")]),
+    ...group("[functional] Functional analysis options", [row("functional_method", "gprofiler2")]),
+    ...group("[functional] gprofiler2", [row("gprofiler2_organism", p.gprofiler2_organism)]),
+    ...group("Core Nextflow options", [row("revision", DP.release), row("runName", name), row("containerEngine", "docker"), row("launchDir", "/home/trainee/helix-station"), row("workDir", "/home/trainee/helix-station/work"), row("profile", profile)]),
+    "!! Only displaying parameters that differ from the pipeline defaults !!",
+    "------------------------------------------------------",
+    "",
+  ];
+}
+
+function parseArgv(argv: string[]): { sub: string; pipeline?: string; revision?: string; profile?: string; paramsFile?: string; resume: boolean; cli: string[]; unknown?: string } {
+  const out: ReturnType<typeof parseArgv> = { sub: argv[0] ?? "", resume: false, cli: [] };
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a.startsWith("--")) {
+      out.cli.push(a.slice(2).split("=")[0]!);
+      if (!a.includes("=") && argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("-")) i++;
+    } else if (a === "-resume") out.resume = true;
+    else if (a === "-r" || a === "-revision") out.revision = argv[++i] ?? "";
+    else if (a === "-profile") out.profile = argv[++i] ?? "";
+    else if (a === "-params-file") out.paramsFile = argv[++i] ?? "";
+    else if (a.startsWith("-")) out.unknown ??= a;
+    else out.pipeline ??= a;
+  }
+  return out;
+}
+
+export const DE_USAGE = `nextflow run ${DP.name} -r ${DP.release} -profile ${DP.profile},docker -params-file ${DP.params}`;
+
+/**
+ * Check a `nextflow run nf-core/differentialabundance …` command and its two
+ * files; when they describe the analysis done by hand, return the playback.
+ */
+export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeRunResult {
+  const res: DeRunResult = { lines: [], ok: false, submitted: 0, files: [] };
+  const say = (msg: string): DeRunResult => {
+    res.lines.push(CONSOLE(msg));
+    return res;
+  };
+  const a = parseArgv(argv);
+  if (a.unknown) {
+    res.lines.push(`Unknown option: ${a.unknown} -- Check the available commands and options and syntax with 'help'`);
+    return res;
+  }
+  if (a.sub !== "run") {
+    res.lines.push(`Usage: ${DE_USAGE}`);
+    return res;
+  }
+  if (a.pipeline !== DP.name) return say(`This console launches ${DP.name} (you asked for '${a.pipeline ?? ""}').`);
+  if (a.revision !== DP.release) return say(a.revision ? `Release ${a.revision} is not installed here; the station pins ${DP.name} ${DP.release}.` : `Pin the release with -r ${DP.release}: without it, the same command could run different code next year.`);
+  const profiles = (a.profile ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!profiles.some((x) => /^(docker|singularity|apptainer|conda)$/.test(x))) return say("Add docker to -profile so every tool runs in its pinned container (profiles are separated by a comma, without spaces).");
+  if (profiles.includes("rnaseq")) return say(`The rnaseq profile runs DESeq2 only. You also ran an enrichment by hand: use the profile that does both, ${DP.profile}.`);
+  if (!profiles.includes(DP.profile)) return say(`Choose the analysis with a profile: ${DP.profile} (DESeq2, then an over-representation analysis), with docker after a comma.`);
+  if (a.cli.length) return say(`Keep every setting in ${DP.params}, not on the command line (you passed --${a.cli[0]}): the file is the record of what was run.`);
+  if (!a.paramsFile) return say(`Give the settings file: -params-file ${DP.params}`);
+  if (!vfs.exists(a.paramsFile)) return say(`No params file at '${a.paramsFile}'. Check the name with: ls`);
+
+  const parsed = parseParamsYaml(vfs.readFile(a.paramsFile).content);
+  if (parsed.errors.length) {
+    res.lines.push(...parsed.errors.map((e) => CONSOLE(e.replace("params.yaml", a.paramsFile!))));
+    return res;
+  }
+  const p = parsed.params;
+  const blanks = Object.entries(p).filter(([, v]) => typeof v === "string" && /^_+$/.test(v)).map(([k]) => k);
+  if (blanks.length) return say(`${a.paramsFile} still has blanks (____) for: ${blanks.join(", ")}.`);
+  const missing = ["input", "contrasts", "matrix", "gtf", "outdir"].filter((k) => p[k] === undefined);
+  if (missing.length) return say(`${a.paramsFile} has no line for: ${missing.join(", ")}.`);
+
+  const name = runName(ctx.seed + 3);
+  res.lines.push(...renderHeader(p, name, profiles.join(",")));
+
+  // ---- parameter validation (nf-schema's wording for missing files)
+  const errors: string[] = [];
+  for (const k of ["input", "contrasts", "matrix", "feature_length_matrix", "gtf"]) {
+    const v = p[k];
+    if (typeof v === "string" && !vfs.exists(v)) errors.push(`* --${k} (${v}): the file or directory '${v}' does not exist`);
+  }
+  if (errors.length) {
+    res.lines.push("ERROR ~ Validation of pipeline parameters failed!", "", " -- Check '.nextflow.log' file for details", "The following invalid input values have been detected:", "", ...errors, "");
+    return res;
+  }
+  const same = (v: unknown, want: string) => typeof v === "string" && vfs.normalize(v) === vfs.normalize(want);
+  if (!same(p.input, DP.samples)) return say(`input must be the sample table DESeq2 read by hand: ${DP.samples}.`);
+  if (typeof p.matrix === "string" && /tpm/i.test(p.matrix)) return say("matrix points at a TPM table. DESeq2 needs counts: it estimates its own size factors (the Salmon station's question).");
+  if (!same(p.matrix, DP.matrix)) return say(`matrix must be the gene counts table of the automated run: ${DP.matrix}.`);
+  if (p.feature_length_matrix === undefined) return say(`Keep the line feature_length_matrix: ${DP.lengths}. With Salmon's counts the pipeline also needs the gene lengths.`);
+  if (!same(p.gtf, DP.gtf)) return say(`gtf must be the annotation the counts were made with: ${DP.gtf}.`);
+  if (p.gprofiler2_organism !== "hsapiens") return say("gprofiler2_organism must be hsapiens (human): the enrichment step needs the species.");
+
+  const c = checkContrasts(vfs.readFile(String(p.contrasts)).content);
+  if (c.problems.length) {
+    res.lines.push(CONSOLE(`${String(p.contrasts)} is not usable yet:`), ...c.problems.map((x) => `   \u001b[33m✗\u001b[0m ${x}`));
+    return res;
+  }
+  const design = c.design!;
+  if (ctx.design && design !== ctx.design) {
+    return say(`By hand you fitted ${FORMULA[ctx.design]}. This contrasts file describes ${FORMULA[design]}. Write the same model: blocking = ${BLOCKING[ctx.design] || "(empty)"} — or go back and run DESeq2 by hand with the model you prefer.`);
+  }
+
+  // ---- the run
+  const tagOf = { study: String(p.study_name ?? "study"), input: String(p.input).split("/").pop() ?? "", contrast: `contrast1_${String(p.study_name ?? "study")}`, variable: "dex" };
+  const line = (d: (typeof DE_PROCESSES)[number]) =>
+    `[\u001b[34m${taskHash(`${d.name}|${design}|${ctx.seed}`)}\u001b[0m] process > ${PREFIX}${d.name} (${tagOf[d.tag]}) [100%] 1 of 1 \u001b[32m✔\u001b[0m`;
+  const failing = ctx.failing[design];
+  if (failing !== undefined) {
+    const upTo = DE_PROCESSES.findIndex((d) => d.name === DESEQ2);
+    res.lines.push(`executor >  local (${upTo + 1})`, ...DE_PROCESSES.slice(0, upTo).map(line));
+    const full = `${PREFIX}${DESEQ2} (${tagOf.contrast})`;
+    res.lines.push(
+      `[\u001b[34m${taskHash(`${DESEQ2}|${design}|${ctx.seed}`)}\u001b[0m] process > ${full} [100%] 1 of 1, failed: 1 \u001b[31m✘\u001b[0m`,
+      `\u001b[31mERROR ~ Error executing process > '${full}'\u001b[0m`,
+      "",
+      "Caused by:",
+      `  Process \`${full}\` terminated with an error exit status (1)`,
+      "",
+      "Command error:",
+      "  Error in checkFullRank(modelMatrix) : ",
+      ...failing.split("\n").map((l) => `    ${l}`),
+      "",
+      " -- Check '.nextflow.log' file for details",
+      `-\u001b[0;35m[${DP.name}]\u001b[0;31m Pipeline completed with errors\u001b[0m-`,
+      "",
+      CONSOLE(`With your class's tube split, DESeq2 cannot fit ${FORMULA[design]}: the same error you met by hand. The error text is DESeq2's own. The lines around it are reconstructed from how Nextflow reports a failed process: this failure was not recorded from the pipeline.`),
+    );
+    res.failed = true;
+    return res;
+  }
+  res.submitted = DE_PROCESSES.length;
+  res.lines.push(`executor >  local (${res.submitted})`, ...DE_PROCESSES.map(line), `-\u001b[0;35m[${DP.name}]\u001b[0;32m Pipeline completed successfully\u001b[0m-`, "");
+  // No run with containers was recorded: the result folder gets one note, not invented file names.
+  res.files = [
+    {
+      path: `${String(p.outdir)}/README.txt`,
+      content: [
+        "nf-core/differentialabundance 2.0.0 writes its results here:",
+        "  report/   an HTML report (PCA, volcano plot, result tables, enrichment)",
+        "  tables/   differential/ (DESeq2 results per contrast), gprofiler2/ (enrichment), processed_abundance/",
+        "  plots/    the figures as files",
+        "(Folder names from the pipeline's documentation. No full run was recorded for the game, so the files are not shown.)",
+        "",
+      ].join("\n"),
+    },
+  ];
+  res.ok = true;
+  return res;
+}

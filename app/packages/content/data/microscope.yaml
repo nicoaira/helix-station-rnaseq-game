@@ -1,0 +1,381 @@
+# Magic Microscope scenes (skill `microscope-storyboard`). Schematic: each
+# scene says what it simplifies. One caption per animation step (≤ 25 words).
+# `labels` are the short texts drawn inside the scene (translatable); the
+# drawing code in app/packages/client/src/ui/steps/microscope/ falls back to
+# English if a label is missing. Library regions keep the same colours in
+# every scene (F-LIB-015): P5 orange, Read 1 site yellow, insert green,
+# Read 2 / index site purple, index pink, P7 blue.
+# `lo` names the learning outcomes (docs/pedagogy/course-map.md) each scene
+# serves. expression and overview are orientation scenes with no LO yet
+# (instructor decision pending, AGENTS.md §9).
+
+- id: expression
+  title: Same genes, different amounts
+  facts:
+  - F-BIO-001
+  - F-BIO-002
+  - F-DE-009
+  steps:
+  - caption: Both cells come from the same donor and carry the same genes in their DNA (the coloured bands).
+  - caption: Each gene is copied into messenger RNA (mRNA). Some genes make many copies, others only a few.
+  - caption: Both cells have the glucocorticoid receptor. Dexamethasone enters one cell and binds it; the receptor moves into the nucleus and turns genes up or down.
+  - caption: Now that cell makes far more FKBP5 messages and far fewer VCAM1; SDHA stays about the same.
+  - caption: 'RNA-seq estimates each amount by counting sequenced pieces of mRNA. Real airway means: FKBP5 315 → 4,818; VCAM1 943 → 77; SDHA 2,126 → 2,168.'
+  simplifies: Each drawn mRNA stands for about 300 normalised counts (every expressed gene gets at least one); real cells hold their own absolute numbers. Dexamethasone changes thousands of other genes too.
+  labels:
+    untreated: untreated
+    dex: dexamethasone
+    nucleus: nucleus (DNA)
+    gr: glucocorticoid receptor
+    chart_axis: normalised counts · mean of 4 donors
+    untr_short: untreated
+    dex_short: dex
+- id: overview
+  title: From cells to counts
+  facts:
+  - F-BIO-001
+  - F-LIB-014
+  - F-SEQ-001
+  - F-QUANT-002
+  - F-DE-001
+  steps:
+  - caption: Collect the cells and extract their RNA.
+  - caption: Keep the messenger RNA, cut it into short pieces and copy them into DNA (cDNA).
+  - caption: Add adapters to both ends of each piece. The whole collection is a sequencing library.
+  - caption: The sequencer reads millions of pieces; each read is a short string of letters.
+  - caption: The pipeline finds where each read comes from and counts the reads of every gene.
+  - caption: More RNA from a gene gives more reads for that gene. Statistics then compare the counts between conditions to find the genes that changed.
+  simplifies: Each panel hides many steps you will do in detail later. The tags show where on Helix Station each part happens.
+  labels:
+    p1: Cells → RNA
+    p2: Cut & copy
+    p3: Add adapters
+    p4: Sequence
+    p5: Map & count
+    p6: Compare
+    loc1: Library Bench
+    loc2: Library Bench
+    loc3: Library Bench · PCR
+    loc4: Sequencing Core
+    loc5: Flow Deck
+    loc6: Observatory
+    adapter_ends: adapters (P5 · P7)
+    insert: your cDNA
+- id: polya
+  title: Catching messenger RNA
+  facts:
+  - F-LIB-001
+  - F-LIB-014
+  - F-LIB-018
+  lo:
+  - LO1
+  - LO2
+  steps:
+  - caption: Total RNA is mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail.
+  - caption: Magnetic beads carry oligo-dT strands (T T T). They pair with the poly(A) tails and hold the mRNAs.
+  - caption: A magnet holds the beads while a wash removes everything without a tail — most of the ribosomal RNA.
+  - caption: Warming melts the A–T pairs and releases the mRNA, ready for fragmentation.
+  simplifies: Real beads carry very many oligo-dT strands; a few RNAs without a poly(A) tail (for example histone mRNAs) are lost.
+  labels:
+    tail: poly(A) tail (A)
+    oligo: oligo-dT on the bead (T)
+    rrna: ribosomal RNA (no tail)
+    bead: magnetic bead
+    magnet: magnet
+    mrna: mRNA
+    rrna_short: rRNA
+    warm: warm
+- id: cdna
+  title: From RNA to double-stranded cDNA
+  facts:
+  - F-RNA-002
+  - F-LIB-002
+  - F-LIB-003
+  - F-LIB-004
+  - F-LIB-005
+  - F-LIB-006
+  - F-LIB-014
+  - F-LIB-017
+  lo:
+  - LO1
+  - LO2
+  steps:
+  - caption: Heat (94 °C) and metal ions cut each mRNA into short fragments.
+  - caption: Random hexamers — six-base DNA primers — pair with the RNA at many places.
+  - caption: Reverse transcriptase extends each primer, building a DNA copy complementary to the RNA — the first cDNA strand.
+  - caption: RNase H nicks the RNA; the leftover RNA pieces prime DNA polymerase I, which builds the second strand. The cDNA is now double-stranded.
+  - caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
+  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The airway kit's second strand uses ordinary T, so its library is unstranded; stranded kits build that strand with U (dUTP), so it is not copied later. In the real kit one mix releases, cuts and primes the mRNA in a single 8-minute step at 94 °C, and end repair and A-tailing are two steps.
+  labels:
+    rna: RNA (U instead of T)
+    dna: DNA (cDNA)
+    ions: + divalent metal ions
+    rna5: RNA 5′
+    rt: reverse transcriptase
+    rnaseh: RNase H
+    pol1: DNA polymerase I
+    dscdna: double-stranded cDNA
+    atail: single A on each 3′ end
+    hexamer: random hexamer
+    cdna_lab: cDNA
+    second: 2nd strand
+    rna_primer: RNA piece = primer
+- id: ligation
+  title: Adapters meet the fragment
+  facts:
+  - F-LIB-006
+  - F-LIB-007
+  - F-LIB-009
+  - F-LIB-014
+  - F-LIB-015
+  lo:
+  - LO2
+  steps:
+  - caption: Each cDNA fragment (green) has a single A overhang; each Y-shaped adapter has a single T overhang.
+  - caption: A pairs with T, so adapters mostly join fragments rather than each other. DNA ligase seals both ends.
+  - caption: Each adapter part has a job. P5 and P7 bind the flow cell (the sequencer's glass slide); the primer sites start the sequencing reads.
+  - caption: The index is a short barcode that differs per sample, so many samples can share one sequencing run.
+  - caption: 'In this kit, after PCR every library molecule reads, in order: P5 · Read 1 site · insert · Read 2 site · index · P7.'
+  simplifies: Adapters are drawn short; real ones are about 60 bases per strand. Only the adapter ends next to the insert pair (the "Y"); PCR later completes both strands.
+  labels:
+    p5: P5
+    rd1: Read 1 primer site
+    insert: insert (cDNA)
+    rd2: Read 2 / index primer site
+    index: index
+    p7: P7
+    rd1_short: Read 1 site
+    rd2_short: Read 2 site
+    ligase: DNA ligase
+    sample: sample
+- id: pcr
+  title: PCR, cycle by cycle
+  facts:
+  - F-LIB-008
+  - F-LIB-014
+  - F-LIB-015
+  - F-LIB-016
+  lo:
+  - LO2
+  steps:
+  - caption: '98 °C: the two strands of each library molecule separate.'
+  - caption: '60 °C: primers bind the adapter ends — one matches P5 (orange), the other P7 (blue).'
+  - caption: '72 °C: the polymerase extends each primer, copying every part of the strand. One molecule becomes two.'
+  - caption: Copies roughly double each cycle until reagents run low (the plateau). Only molecules with adapters on both ends grow exponentially.
+  simplifies: Real PCR copies millions of molecules at once and the copies are not perfectly uniform; too many cycles add bias.
+  labels:
+    pol: DNA polymerase
+    primer5: P5 primer
+    primer7: P7 primer
+    x2: 1 molecule → 2 molecules
+    one_end: 'adapter on one end only: not copied exponentially'
+    cycle: cycle
+    up_to: up to
+    copies: copies
+    axis_cycles: PCR cycle
+    plateau: plateau
+    rd1_short: Read 1 site
+    rd2_short: Read 2 site
+- id: sbs
+  title: Sequencing by synthesis
+  facts:
+  - F-SEQ-001
+  - F-SEQ-002
+  - F-SEQ-004
+  - F-SEQ-005
+  - F-SEQ-007
+  - F-LIB-013
+  - F-LIB-015
+  lo:
+  - LO4
+  steps:
+  - caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos); each strand's end pairs with a matching one.
+  - caption: Bridge amplification copies each strand many times, making a cluster. Copies of both strands form; one kind is cut away, leaving identical strands.
+  - caption: The Read 1 primer binds the Read 1 site (yellow). Each cycle adds one fluorescent, blocked base, and a camera records its colour.
+  - caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
+  - caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
+  - caption: 'Read 2: each strand bridges again to rebuild its partner; the original is cut away. The purple Read 2 primer reads the insert''s other end.'
+  simplifies: Drawn with four dyes and bridge amplification, like the HiSeq 2000 used for this study; newer instruments use two colours. The letters are the real first bases of SRR1039508 as shared (the authors removed the first 12 sequenced bases). Each sample's reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.
+  labels:
+    block: blocked fluorescent base
+    flowcell: 'flow cell surface: P5 and P7 oligos'
+    nucs: fluorescent bases, each with a removable block
+    read1: Read 1
+    indexread: 'Index read: which sample?'
+    read2: Read 2 (other end)
+- id: readthrough
+  title: Adapter read-through
+  facts:
+  - F-TRIM-002
+  - F-TRIM-004
+  - F-TRIM-007
+  - F-LIB-005
+  - F-LIB-015
+  lo:
+  - LO9
+  steps:
+  - caption: When an insert is shorter than the read, the sequencer reads past the insert into the adapter.
+  - caption: The end of such a read is adapter sequence, starting AGATCGGAAGAGC — the Read 2 site (purple).
+  - caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
+  simplifies: The read shown is real (SRR1039508_1). Read-through needs an insert shorter than the 75 bases sequenced; most airway inserts are longer, so only 0.18% of the first 200,000 reads of SRR1039508_1 contain the full adapter start.
+  labels:
+    insert: short insert (cDNA)
+    read1: Read 1 →
+    adapter_seq: adapter sequence (Read 2 site)
+    trimmed: trimmed read
+- id: trimming
+  title: Trimming real reads
+  facts:
+  - F-TRIM-002
+  - F-TRIM-005
+  - F-TRIM-006
+  - F-TRIM-007
+  - F-FASTQ-002
+  - F-LIB-015
+  lo:
+  - LO9
+  steps:
+  - caption: 'Real reads from SRR1039508_1. Each base has a quality score: tall green bars mean high quality, short red bars low.'
+  - caption: 'Trim Galore looks at each read''s 3′ end: adapter sequence (purple, AGATCGGAAGAGC…) and low-quality bases (grey) will go.'
+  - caption: Cut! Even a single trailing adapter-like base goes. Reads under 20 bases are too short to place on the genome, so the pair is removed.
+  - caption: The trimmed reads go to a new file, N61311_untrt_1_val_1.fq.gz, with a trimming report. In the pipeline, FastQC then checks them again.
+  simplifies: Seven reads are shown; Trim Galore processed all 200,000 read pairs of the practice file (22.9 million in the full sample) and allows about one mismatch per ten adapter bases. nf-core/rnaseq keeps the trimmed FASTQ files only with save_trimmed set to true.
+  labels:
+    adapter: adapter (AGATCGGAAGAGC…)
+    lowq: low-quality 3′ end
+    q30: quality ≥ 30
+    q20: quality 20–29
+    qlow: quality < 20
+    real: real reads from SRR1039508_1 (63 bases each)
+    tooshort: '< 20 bases: pair removed'
+    stat: In the first
+    stat2: reads of this file,
+    stat3: contain the full AGATCGGAAGAGC
+- id: depth
+  title: Sequencing depth
+  facts:
+  - F-DE-010
+  - F-DE-002
+  lo:
+  - LO14
+  steps:
+  - caption: 'Two airway libraries were sequenced to different depths: 15.1 M and 30.8 M read pairs counted on genes.'
+  - caption: SDHA does not change with treatment, yet its raw count is 1,392 in one sample and 2,838 in the other. That is depth, not biology.
+  - caption: 'DESeq2 divides each sample by its size factor (0.668 and 1.399): SDHA becomes 2,083 and 2,028 — comparable again.'
+  simplifies: One icon stands for about a million read pairs. The two libraries come from different donors, both treated with dexamethasone.
+  labels:
+    reads: one icon ≈ 1 M read pairs counted on genes
+    stable: unchanged gene
+    reads_short: reads
+    raw: raw count
+    sf: DESeq2 divides each sample by its size factor
+- id: length
+  title: Longer genes, more reads
+  facts:
+  - F-QUANT-005
+  - F-DE-001
+  lo:
+  - LO12
+  steps:
+  - caption: Two genes with four RNA copies each — but gene B's transcript is three times longer.
+  - caption: Cut into ~250-base fragments, gene B gives three times more fragments, so three times more reads (48 vs 16).
+  - caption: TPM (transcripts per million) corrects for length to compare genes. DESeq2 compares one gene across samples, where length cancels out, so it uses counts.
+  simplifies: An invented example with round numbers; real fragment sizes vary and not every fragment is sequenced.
+  labels:
+    geneA: 'gene A: 1 kb transcript'
+    geneB: 'gene B: 3 kb transcript'
+    a: gene A
+    b: gene B
+    copies: copies
+    reads_short: reads
+    tpm_note: TPM — per kilobase, then scaled to a million per sample — compares genes within a sample
+    frag: fragments of
+- id: fastq
+  title: Inside a FASTQ file
+  facts:
+  - F-FASTQ-001
+  - F-FASTQ-002
+  - F-LIB-013
+  lo:
+  - LO6
+  steps:
+  - caption: This is the real first read of SRR1039508_1. A FASTQ file stores every read as four lines.
+  - caption: Line 2 holds the bases — 63 per read here, because the authors trimmed the first 12 of 75 before sharing.
+  - caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
+  - caption: Q30 means 1 wrong base in 1,000. Q2 means the base is almost a guess — exactly where this read has N (unknown base).
+  simplifies: Only one record is shown; this file holds 22.9 million of them, plus a matching Read 2 file.
+  labels:
+    l1: 'line 1: name'
+    l2: 'line 2: bases'
+    l4: 'line 4: quality'
+    n1: ① name
+    n2: ② sequence
+    n3: ③ +
+    n4: ④ quality
+- id: align
+  title: Reads find their place
+  facts:
+  - F-ALIGN-001
+  - F-QUANT-001
+  - F-QUANT-002
+  - F-QUANT-003
+  lo:
+  - LO10
+  - LO11
+  steps:
+  - caption: A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.
+  - caption: STAR finds where each read matches the genome. Many reads lie within a single exon.
+  - caption: 'A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.'
+  - caption: In the star_salmon route, Salmon uses STAR's alignments to estimate reads per transcript; the pipeline then sums transcripts into genes.
+  simplifies: One gene with three exons and four reads; real reads come from thousands of genes at once, and some fit more than one place.
+  labels:
+    exon: exon (in the mRNA)
+    intron: intron (spliced out)
+    read: read
+    mrna: mRNA / reads
+    genome: genome
+    intron_l: intron
+    split: 'split read: jumps the intron'
+    count: 'reads on this gene: 4 → estimated per transcript, summed per gene'
+- id: fdr
+  title: Twenty thousand tests
+  facts:
+  - F-DE-004
+  - F-DE-006
+  lo:
+  - LO16
+  steps:
+  - caption: 'Imagine 20,000 genes with no real change: each dot here stands for 50 of them.'
+  - caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
+  - caption: Benjamini–Hochberg adjusts the p-values. With no real changes, almost nothing passes padj < 0.05.
+  - caption: With real changes (gold), padj < 0.05 finds many, not all; on average at most 5% of the genes it reports are false.
+  simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment.
+  labels:
+    'null': 50 genes with no real change
+    fp: false discovery (passes by chance; dashed ring if reported)
+    'true': real change, reported (white ring)
+    missed: real change, missed
+    t1: 20,000 tests
+    t2: 'p < 0.05: ~1,000 by chance'
+    t3: padj < 0.05 (BH)
+    t4: real changes found (not all)
+    t5: ≤ 5% of reported genes false
+    t6: (on average)
+- id: volcano
+  title: Building a volcano plot
+  facts:
+  - F-DE-005
+  - F-DE-009
+  lo:
+  - LO16
+  steps:
+  - caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
+  - caption: Real airway results fly in. FKBP5 goes up (right), VCAM1 goes down (left), SDHA stays at the bottom in the middle.
+  - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
+  - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
+  simplifies: The grey dots are illustrative; the real volcano plot with every airway gene comes next.
+  labels:
+    others: other genes (schematic)
+    xax: log2 fold change (← down · up →)
+    yax: −log10 padj ↑
+    thr: padj < 0.05 and |log2FC| > 1

@@ -1,0 +1,522 @@
+{
+  "generated": "2026-11-08 21:24 CET",
+  "seed": 20261108,
+  "versions": {
+    "R": "R version 4.3.3 (2024-02-29)",
+    "DESeq2": "1.42.1",
+    "airway": "1.22.0",
+    "sva": "3.50.0"
+  },
+  "n_genes_tested": 16139,
+  "truth": {
+    "n_sig": 4081,
+    "n_null": 7000,
+    "pca": {
+      "pc1_pct": 43.4,
+      "pc2_pct": 25.2,
+      "pc1_r2": {
+        "dex": 0.94,
+        "batch": "NA",
+        "cell": 0.06
+      },
+      "pc2_r2": {
+        "dex": 0.01,
+        "batch": "NA",
+        "cell": 0.98
+      }
+    }
+  },
+  "positive_controls": [
+    {
+      "baseMean": 3411.96609646938,
+      "log2FoldChange": 2.94385880110011,
+      "padj": 1.27376067139695e-124,
+      "symbol": "DUSP1",
+      "_row": "ENSG00000120129"
+    },
+    {
+      "baseMean": 561.414367977579,
+      "log2FoldChange": 4.45533427835456,
+      "padj": 7.80826947241096e-78,
+      "symbol": "KLF15",
+      "_row": "ENSG00000163884"
+    },
+    {
+      "baseMean": 777.098912422347,
+      "log2FoldChange": 3.1877746818446,
+      "padj": 1.86495737022784e-81,
+      "symbol": "PER1",
+      "_row": "ENSG00000179094"
+    },
+    {
+      "baseMean": 2207.5036286793,
+      "log2FoldChange": 3.18616035523031,
+      "padj": 3.24194276393524e-19,
+      "symbol": "TSC22D3",
+      "_row": "ENSG00000157514"
+    },
+    {
+      "baseMean": 2566.32135377626,
+      "log2FoldChange": 4.042654613682,
+      "padj": 7.44384094849387e-26,
+      "symbol": "FKBP5",
+      "_row": "ENSG00000096060"
+    },
+    {
+      "baseMean": 385.200712986974,
+      "log2FoldChange": 7.3486888712048,
+      "padj": 2.72438479573866e-40,
+      "symbol": "ZBTB16",
+      "_row": "ENSG00000109906"
+    },
+    {
+      "baseMean": 3085.02220810875,
+      "log2FoldChange": 2.6272796982014,
+      "padj": 1.59476369770039e-45,
+      "symbol": "CRISPLD2",
+      "_row": "ENSG00000103196"
+    }
+  ],
+  "scenarios": {
+    "m0.25_blocked_naive": {
+      "magnitude": 0.25,
+      "scenario": "blocked",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 3749,
+      "recall_pct": 87.1,
+      "false_pos_from_null": 6,
+      "pca": {
+        "pc1_pct": 43,
+        "pc2_pct": 25.7,
+        "pc1_r2": {
+          "dex": 0.93,
+          "batch": 0.06,
+          "cell": 0.07
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0.5,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.25_crossed_naive": {
+      "magnitude": 0.25,
+      "scenario": "crossed",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 2072,
+      "recall_pct": 49.9,
+      "false_pos_from_null": 8,
+      "pca": {
+        "pc1_pct": 41.4,
+        "pc2_pct": 25.8,
+        "pc1_r2": {
+          "dex": 0.93,
+          "batch": 0,
+          "cell": 0.07
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.25_crossed_adjusted": {
+      "magnitude": 0.25,
+      "scenario": "crossed",
+      "fit": "adjusted",
+      "status": "ok",
+      "design": "~cell + batch + dex",
+      "n_sig": 3160,
+      "recall_pct": 75.4,
+      "false_pos_from_null": 2,
+      "pca": {
+        "pc1_pct": 41.4,
+        "pc2_pct": 25.8,
+        "pc1_r2": {
+          "dex": 0.93,
+          "batch": 0,
+          "cell": 0.07
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.25_confounded_naive": {
+      "magnitude": 0.25,
+      "scenario": "confounded",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 5669,
+      "recall_pct": 78.2,
+      "false_pos_from_null": 974,
+      "pca": {
+        "pc1_pct": 44.5,
+        "pc2_pct": 24.9,
+        "pc1_r2": {
+          "dex": 0.94,
+          "batch": 0.94,
+          "cell": 0.06
+        },
+        "pc2_r2": {
+          "dex": 0.01,
+          "batch": 0.01,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.25_confounded_adjusted": {
+      "magnitude": 0.25,
+      "scenario": "confounded",
+      "fit": "adjusted",
+      "status": "error",
+      "design": "~cell + batch + dex",
+      "message": "the model matrix is not full rank, so the model cannot be fit as specified.\n  One or more variables or interaction terms in the design formula are linear\n  combinations of the others and must be removed.\n\n  Please read the vignette section 'Model matrix not full rank':\n\n  vignette('DESeq2')"
+    },
+    "m0.50_blocked_naive": {
+      "magnitude": 0.5,
+      "scenario": "blocked",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 3828,
+      "recall_pct": 88,
+      "false_pos_from_null": 6,
+      "pca": {
+        "pc1_pct": 38.8,
+        "pc2_pct": 28.4,
+        "pc1_r2": {
+          "dex": 0.86,
+          "batch": 0.14,
+          "cell": 0.14
+        },
+        "pc2_r2": {
+          "dex": 0.08,
+          "batch": 0.54,
+          "cell": 0.92
+        }
+      }
+    },
+    "m0.50_crossed_naive": {
+      "magnitude": 0.5,
+      "scenario": "crossed",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 1055,
+      "recall_pct": 25.5,
+      "false_pos_from_null": 4,
+      "pca": {
+        "pc1_pct": 39.2,
+        "pc2_pct": 25.4,
+        "pc1_r2": {
+          "dex": 0.93,
+          "batch": 0.01,
+          "cell": 0.06
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0.01,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.50_crossed_adjusted": {
+      "magnitude": 0.5,
+      "scenario": "crossed",
+      "fit": "adjusted",
+      "status": "ok",
+      "design": "~cell + batch + dex",
+      "n_sig": 3288,
+      "recall_pct": 77.6,
+      "false_pos_from_null": 2,
+      "pca": {
+        "pc1_pct": 39.2,
+        "pc2_pct": 25.4,
+        "pc1_r2": {
+          "dex": 0.93,
+          "batch": 0.01,
+          "cell": 0.06
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0.01,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.50_confounded_naive": {
+      "magnitude": 0.5,
+      "scenario": "confounded",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 8347,
+      "recall_pct": 76.4,
+      "false_pos_from_null": 2667,
+      "pca": {
+        "pc1_pct": 48.3,
+        "pc2_pct": 23.1,
+        "pc1_r2": {
+          "dex": 0.96,
+          "batch": 0.96,
+          "cell": 0.04
+        },
+        "pc2_r2": {
+          "dex": 0.01,
+          "batch": 0.01,
+          "cell": 0.99
+        }
+      }
+    },
+    "m0.50_confounded_adjusted": {
+      "magnitude": 0.5,
+      "scenario": "confounded",
+      "fit": "adjusted",
+      "status": "error",
+      "design": "~cell + batch + dex",
+      "message": "the model matrix is not full rank, so the model cannot be fit as specified.\n  One or more variables or interaction terms in the design formula are linear\n  combinations of the others and must be removed.\n\n  Please read the vignette section 'Model matrix not full rank':\n\n  vignette('DESeq2')"
+    },
+    "m0.75_blocked_naive": {
+      "magnitude": 0.75,
+      "scenario": "blocked",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 3941,
+      "recall_pct": 89.6,
+      "false_pos_from_null": 8,
+      "pca": {
+        "pc1_pct": 40.2,
+        "pc2_pct": 30,
+        "pc1_r2": {
+          "dex": 0.17,
+          "batch": 0.81,
+          "cell": 0.83
+        },
+        "pc2_r2": {
+          "dex": 0.78,
+          "batch": 0.13,
+          "cell": 0.21
+        }
+      }
+    },
+    "m0.75_crossed_naive": {
+      "magnitude": 0.75,
+      "scenario": "crossed",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 543,
+      "recall_pct": 13.3,
+      "false_pos_from_null": 2,
+      "pca": {
+        "pc1_pct": 33.3,
+        "pc2_pct": 23.8,
+        "pc1_r2": {
+          "dex": 0.89,
+          "batch": 0.02,
+          "cell": 0.09
+        },
+        "pc2_r2": {
+          "dex": 0.04,
+          "batch": 0.02,
+          "cell": 0.94
+        }
+      }
+    },
+    "m0.75_crossed_adjusted": {
+      "magnitude": 0.75,
+      "scenario": "crossed",
+      "fit": "adjusted",
+      "status": "ok",
+      "design": "~cell + batch + dex",
+      "n_sig": 3425,
+      "recall_pct": 80.3,
+      "false_pos_from_null": 5,
+      "pca": {
+        "pc1_pct": 33.3,
+        "pc2_pct": 23.8,
+        "pc1_r2": {
+          "dex": 0.89,
+          "batch": 0.02,
+          "cell": 0.09
+        },
+        "pc2_r2": {
+          "dex": 0.04,
+          "batch": 0.02,
+          "cell": 0.94
+        }
+      }
+    },
+    "m0.75_crossed_combatseq": {
+      "magnitude": 0.75,
+      "scenario": "crossed",
+      "fit": "combat_seq",
+      "status": "ok",
+      "design": "ComBat_seq(batch, group = dex, covar = cell) then ~ cell + dex",
+      "n_sig": 4825,
+      "recall_pct": 95.1,
+      "false_pos_from_null": 19,
+      "pca": {
+        "pc1_pct": 43.7,
+        "pc2_pct": 25.6,
+        "pc1_r2": {
+          "dex": 0.94,
+          "batch": 0,
+          "cell": 0.06
+        },
+        "pc2_r2": {
+          "dex": 0.02,
+          "batch": 0,
+          "cell": 0.98
+        }
+      }
+    },
+    "m0.75_confounded_naive": {
+      "magnitude": 0.75,
+      "scenario": "confounded",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 10122,
+      "recall_pct": 78.3,
+      "false_pos_from_null": 3744,
+      "pca": {
+        "pc1_pct": 56.7,
+        "pc2_pct": 19.1,
+        "pc1_r2": {
+          "dex": 0.98,
+          "batch": 0.98,
+          "cell": 0.02
+        },
+        "pc2_r2": {
+          "dex": 0,
+          "batch": 0,
+          "cell": 0.99
+        }
+      }
+    },
+    "m0.75_confounded_adjusted": {
+      "magnitude": 0.75,
+      "scenario": "confounded",
+      "fit": "adjusted",
+      "status": "error",
+      "design": "~cell + batch + dex",
+      "message": "the model matrix is not full rank, so the model cannot be fit as specified.\n  One or more variables or interaction terms in the design formula are linear\n  combinations of the others and must be removed.\n\n  Please read the vignette section 'Model matrix not full rank':\n\n  vignette('DESeq2')"
+    },
+    "m1.00_blocked_naive": {
+      "magnitude": 1,
+      "scenario": "blocked",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 4027,
+      "recall_pct": 89.5,
+      "false_pos_from_null": 10,
+      "pca": {
+        "pc1_pct": 51,
+        "pc2_pct": 23,
+        "pc1_r2": {
+          "dex": 0.01,
+          "batch": 0.97,
+          "cell": 0.99
+        },
+        "pc2_r2": {
+          "dex": 0.93,
+          "batch": 0.01,
+          "cell": 0.07
+        }
+      }
+    },
+    "m1.00_crossed_naive": {
+      "magnitude": 1,
+      "scenario": "crossed",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 317,
+      "recall_pct": 7.7,
+      "false_pos_from_null": 2,
+      "pca": {
+        "pc1_pct": 36.2,
+        "pc2_pct": 23.9,
+        "pc1_r2": {
+          "dex": 0.03,
+          "batch": 0.95,
+          "cell": 0.02
+        },
+        "pc2_r2": {
+          "dex": 0.91,
+          "batch": 0.04,
+          "cell": 0.05
+        }
+      }
+    },
+    "m1.00_crossed_adjusted": {
+      "magnitude": 1,
+      "scenario": "crossed",
+      "fit": "adjusted",
+      "status": "ok",
+      "design": "~cell + batch + dex",
+      "n_sig": 3519,
+      "recall_pct": 81.4,
+      "false_pos_from_null": 5,
+      "pca": {
+        "pc1_pct": 36.2,
+        "pc2_pct": 23.9,
+        "pc1_r2": {
+          "dex": 0.03,
+          "batch": 0.95,
+          "cell": 0.02
+        },
+        "pc2_r2": {
+          "dex": 0.91,
+          "batch": 0.04,
+          "cell": 0.05
+        }
+      }
+    },
+    "m1.00_confounded_naive": {
+      "magnitude": 1,
+      "scenario": "confounded",
+      "fit": "naive",
+      "status": "ok",
+      "design": "~cell + dex",
+      "n_sig": 11267,
+      "recall_pct": 80.4,
+      "false_pos_from_null": 4439,
+      "pca": {
+        "pc1_pct": 61.3,
+        "pc2_pct": 17.4,
+        "pc1_r2": {
+          "dex": 0.99,
+          "batch": 0.99,
+          "cell": 0.01
+        },
+        "pc2_r2": {
+          "dex": 0,
+          "batch": 0,
+          "cell": 1
+        }
+      }
+    },
+    "m1.00_confounded_adjusted": {
+      "magnitude": 1,
+      "scenario": "confounded",
+      "fit": "adjusted",
+      "status": "error",
+      "design": "~cell + batch + dex",
+      "message": "the model matrix is not full rank, so the model cannot be fit as specified.\n  One or more variables or interaction terms in the design formula are linear\n  combinations of the others and must be removed.\n\n  Please read the vignette section 'Model matrix not full rank':\n\n  vignette('DESeq2')"
+    }
+  }
+}

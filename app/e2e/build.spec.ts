@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// Production-build checks (static files, as students will load them). Build and serve both, then run:
+//   pnpm -C app build       && pnpm -C app/packages/client preview --port 5299 --strictPort
+//   pnpm -C app build:e2e   && pnpm -C app/packages/client preview:e2e --port 5298 --strictPort
+//   BUILD_URL=http://127.0.0.1:5299 BUILD_E2E_URL=http://127.0.0.1:5298 npx playwright test e2e/build.spec.ts
+// BUILD_URL is the exact classroom build (no test API). BUILD_E2E_URL is the same production build made
+// with `--mode e2e`, which keeps window.__TTT__ so the Oracle flow can be scripted.
+const BUILD = process.env.BUILD_URL;
+const BUILD_E2E = process.env.BUILD_E2E_URL;
+
+function trackErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  return errors;
+}
+
+test("classroom build: loads from static files and exposes no test API", async ({ page }) => {
+  test.skip(!BUILD, "set BUILD_URL to test the classroom build");
+  const errors = trackErrors(page);
+  await page.goto(BUILD!);
+  await page.getByTestId("btn-solo").click();
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => typeof (window as unknown as { __TTT__?: unknown }).__TTT__)).toBe("undefined");
+  const pack = await page.request.get(new URL("data/scenarios/alloc_240.json", BUILD).toString());
+  expect(pack.ok()).toBe(true);
+  expect((await pack.json()).mask).toBe(240);
+  await page.screenshot({ path: "e2e/artifacts/41-build-classroom.png" });
+  expect(errors).toEqual([]);
+});
+
+test("production build (e2e mode): the DESeq2 station loads its recordings from static files", async ({ page }) => {
+  test.skip(!BUILD_E2E, "set BUILD_E2E_URL to test the e2e-mode production build");
+  const errors = trackErrors(page);
+  const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
+  await page.goto(BUILD_E2E!);
+  await page.getByTestId("jump-select").selectOption("design");
+  await page.getByTestId("btn-jump").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.open("oracle"));
+  await page.getByTestId("seq-next").click();
+  await page.getByTestId("option-0").click();
+  await page.getByTestId("seq-next").click();
+  for (let i = 0; i < 20; i++) {
+    const nx = page.getByTestId("guide-next");
+    if (await nx.isDisabled()) break;
+    await nx.click();
+  }
+  await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-next").click();
+  const rows = page.locator(".xterm-rows");
+  await expect.poll(async () => { await term("ls scripts"); return rows.innerText(); }).toContain("01_deseq2.R");
+  let k = 0;
+  const values = ["~ cell + dex", "trt", "untrt"];
+  const script = readFileSync(new URL("../packages/content/data/de/01_deseq2.R", import.meta.url), "utf8")
+    .split("\n")
+    .map((line) => (line.trim().startsWith("#") ? line : line.replace(/____/g, () => values[k++] ?? "____")))
+    .join("\n");
+  await term("edit scripts/01_deseq2.R");
+  await page.getByTestId("editor-text").fill(script);
+  await page.getByTestId("editor-save").click();
+  await term("Rscript scripts/01_deseq2.R");
+  await expect(rows).toContainText("3,895 genes at padj < 0.05");
+  await page.screenshot({ path: "e2e/artifacts/40-build-oracle.png" });
+  expect(errors).toEqual([]);
+});

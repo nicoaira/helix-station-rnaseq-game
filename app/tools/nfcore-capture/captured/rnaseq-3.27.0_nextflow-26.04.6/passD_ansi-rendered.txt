@@ -1,0 +1,161 @@
+Nextflow 26.10.5 is available - Please consider updating your version to itB
+
+ N E X T F L O W   ~  version 26.04.6
+
+WARN: This Nextflow version supports a new Multi-revision strategy for managing the SCM repositories, but 'nf-core/rnaseq:3.27.0' is single-revision legacy strategy - Please consider to update the repository with the 'nextflow pull -migrate' command.
+Launching `https://github.com/nf-core/rnaseq` [stupefied_allen] revision: a1fcdddd3b [3.27.0]
+
+WARN: Unrecognized config option 'manifest.diagram'
+
+------------------------------------------------------
+                                        ,--./,-.
+        ___     __   __   __   ___     /,-._.--~'
+  |\ | |__  __ /  ` /  \ |__) |__         }  {
+  | \| |       \__, \__/ |  \ |___     \`-._,-`-,
+                                        `._,._,'
+  nf-core/rnaseq 3.27.0
+------------------------------------------------------
+
+Input/output options
+  input                     : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/samplesheet/v3.10/samplesheet_test.csv
+  outdir                    : /home/trainee/helix-station/results
+
+Reference genome options
+  fasta                     : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/genome.fasta
+  gtf                       : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/genes_with_empty_tid.gtf.gz
+  gff                       : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/genes.gff.gz
+  transcript_fasta          : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/transcriptome.fasta
+  additional_fasta          : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/gfp.fa.gz
+  hisat2_index              : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/hisat2.tar.gz
+  salmon_index              : https://raw.githubusercontent.com/nf-core/test-datasets/cad884e7fbe5617dcd55bdd07d9ddf65b54febe4/reference/salmon_2.7.0.tar.gz
+
+Read trimming options
+  extra_trimgalore_args     : --quality 30
+
+Read filtering options
+  bbsplit_fasta_list        : https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/bbsplit_fasta_list.txt
+
+UMI options
+  umitools_bc_pattern       : NNNN
+  umi_discard_read          : 0
+
+Alignment options
+  pseudo_aligner            : salmon
+
+Quality Control
+  kraken_db                 : https://raw.githubusercontent.com/nf-core/test-datasets/eb0cbf73c3f103f8aeda9878ba200e92b4d045d8/data/genomics/sarscov2/genome/db/kraken2.tar.gz
+
+Process skipping options
+  skip_bbsplit              : false
+
+Institutional config options
+  config_profile_name       : Test profile
+  config_profile_description: Minimal test dataset to check pipeline function
+
+Generic options
+  trace_report_suffix       : 2026-11-08_22-07-10
+
+Core Nextflow options
+  revision                  : 3.27.0
+  runName                   : stupefied_allen
+  containerEngine           : docker
+  launchDir                 : /home/trainee/helix-station
+  workDir                   : /home/trainee/helix-station/work
+  projectDir                : /home/trainee/.nextflow/assets/nf-core/rnaseq
+  userName                  : trainee
+  profile                   : test,docker
+  configFiles               : /home/trainee/.nextflow/config, /home/trainee/.nextflow/assets/nf-core/rnaseq/nextflow.config
+
+!! Only displaying parameters that differ from the pipeline defaults !!
+------------------------------------------------------
+
+* The pipeline
+    https://doi.org/10.5281/zenodo.1400710
+
+* The nf-core framework
+    https://doi.org/10.1038/s41587-020-0439-x
+
+* Software dependencies
+    https://github.com/nf-core/rnaseq/blob/master/CITATIONS.md
+
+WARN: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Both '--gtf' and '--gff' parameters have been provided.
+  Using GTF file as priority.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+WARN: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  '--transcript_fasta' parameter has been provided.
+  Make sure transcript names in this file match those in the GFF/GTF file.
+
+  Please see:
+  https://github.com/nf-core/rnaseq/issues/753
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+executor >  local (1)
+[8e/b3ae31] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:GUNZIP_GTF (genes_with_empty_tid.gtf.gz)                                          [100%] 1 of 1, cached: 1 ✔
+[26/ace86a] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:CUSTOM_GTFFILTER (genes_with_empty_tid.filtered)                                  [100%] 1 of 1, cached: 1 ✔
+[3d/a48310] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:GUNZIP_ADDITIONAL_FASTA (gfp.fa.gz)                                               [100%] 1 of 1, cached: 1 ✔
+[24/d0b24a] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:CUSTOM_CATADDITIONALFASTA (genome_transcriptome)                                  [100%] 1 of 1, cached: 1 ✔
+[68/6cdd99] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:EAUTILS_GTF2BED (genome_gfp)                                                      [100%] 1 of 1, cached: 1 ✔
+[f4/27bac1] process > NFCORE_RNASEQ:PREPARE_GENOME_REFERENCES:SAMTOOLS_FAIDX (genome_gfp.fasta)                                                 [100%] 1 of 1, cached: 1 ✔
+[1a/5d81e0] process > NFCORE_RNASEQ:PREPARE_GENOME_INDICES:BBMAP_BBSPLIT (null)                                                                 [100%] 1 of 1, cached: 1 ✔
+[97/dab014] process > NFCORE_RNASEQ:PREPARE_GENOME_INDICES:STAR_GENOMEGENERATE (genome_gfp.fasta)                                               [100%] 1 of 1, cached: 1 ✔
+[34/e2bb98] process > NFCORE_RNASEQ:PREPARE_GENOME_INDICES:UNTAR_SALMON_INDEX (salmon_2.7.0.tar.gz)                                             [100%] 1 of 1, cached: 1 ✔
+[-        ] process > NFCORE_RNASEQ:RNASEQ:SAMTOOLS_INDEX                                                                                       -
+[89/2a03cd] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:CAT_FASTQ (WT_REP1)                                             [100%] 2 of 2, cached: 2 ✔
+[c7/6b9903] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FQ_LINT (WT_REP1)                                               [100%] 5 of 5, cached: 5 ✔
+[5f/506802] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (RAP1_IAA_30M_REP1)     [100%] 5 of 5, cached: 5 ✔
+[e3/3ea49a] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_FASTQC_UMITOOLS_TRIMGALORE:TRIMGALORE (RAP1_IAA_30M_REP1) [100%] 5 of 5, cached: 5 ✔
+[2a/c65c1e] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FQ_LINT_AFTER_TRIMMING (RAP1_IAA_30M_REP1)                      [100%] 5 of 5, cached: 5 ✔
+[aa/52a1e2] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:BBMAP_BBSPLIT (WT_REP2)                                         [100%] 5 of 5, cached: 5 ✔
+[13/acf8d3] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FQ_LINT_AFTER_BBSPLIT (RAP1_UNINDUCED_REP1)                     [100%] 5 of 5, cached: 5 ✔
+[ea/f1cf93] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQC_FILTERED (WT_REP2)                                       [100%] 5 of 5, cached: 5 ✔
+[5c/6ab4cb] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_SUBSAMPLE_FQ_SALMON:FQ_SUBSAMPLE (WT_REP1)                [100%] 1 of 1, cached: 1 ✔
+[ed/d2a924] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_QUANT (WT_REP1)                [100%] 1 of 1, cached: 1 ✔
+[02/980f46] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN (WT_REP1)                                                                      [100%] 5 of 5, cached: 5 ✔
+[5a/60556d] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:BAM_SORT_STATS_SAMTOOLS:SAMTOOLS_SORT (WT_REP1)                                           [100%] 5 of 5, cached: 5 ✔
+[b2/b3cdd8] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:BAM_SORT_STATS_SAMTOOLS:SAMTOOLS_INDEX (WT_REP1)                                          [100%] 5 of 5, cached: 5 ✔
+[33/74fefb] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:BAM_SORT_STATS_SAMTOOLS:BAM_STATS_SAMTOOLS:SAMTOOLS_STATS (WT_REP1)                       [100%] 5 of 5, cached: 5 ✔
+[be/e8b742] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:BAM_SORT_STATS_SAMTOOLS:BAM_STATS_SAMTOOLS:SAMTOOLS_FLAGSTAT (WT_REP1)                    [100%] 5 of 5, cached: 5 ✔
+[f3/887bb0] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:BAM_SORT_STATS_SAMTOOLS:BAM_STATS_SAMTOOLS:SAMTOOLS_IDXSTATS (WT_REP1)                    [100%] 5 of 5, cached: 5 ✔
+[87/9b406a] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_BAM_SALMON:SALMON_QUANT (WT_REP1)                                                           [100%] 5 of 5, cached: 5 ✔
+[f2/a49da7] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_BAM_SALMON:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:CUSTOM_TX2GENE (null)                        [100%] 1 of 1, cached: 1 ✔
+[c5/3e43ac] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_BAM_SALMON:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:TXIMETA_TXIMPORT (all_samples)               [100%] 1 of 1, cached: 1 ✔
+[3c/723966] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_BAM_SALMON:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_GENE_UNIFIED (all_samples)                [100%] 1 of 1, cached: 1 ✔
+[89/db62d4] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_BAM_SALMON:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_TRANSCRIPT_UNIFIED (all_samples)          [100%] 1 of 1, cached: 1 ✔
+[63/cf80bb] process > NFCORE_RNASEQ:RNASEQ:DESEQ2_QC_BAM_SALMON                                                                                 [100%] 1 of 1, cached: 1 ✔
+[66/49fe58] process > NFCORE_RNASEQ:RNASEQ:BAM_MARKDUPLICATES_PICARD:PICARD_MARKDUPLICATES (WT_REP1)                                            [100%] 5 of 5, cached: 5 ✔
+[67/7a5097] process > NFCORE_RNASEQ:RNASEQ:BAM_MARKDUPLICATES_PICARD:SAMTOOLS_INDEX (WT_REP1)                                                   [100%] 5 of 5, cached: 5 ✔
+[44/1cee4a] process > NFCORE_RNASEQ:RNASEQ:BAM_MARKDUPLICATES_PICARD:BAM_STATS_SAMTOOLS:SAMTOOLS_STATS (WT_REP1)                                [100%] 5 of 5, cached: 5 ✔
+[fb/366b00] process > NFCORE_RNASEQ:RNASEQ:BAM_MARKDUPLICATES_PICARD:BAM_STATS_SAMTOOLS:SAMTOOLS_FLAGSTAT (WT_REP1)                             [100%] 5 of 5, cached: 5 ✔
+[6a/b776e3] process > NFCORE_RNASEQ:RNASEQ:BAM_MARKDUPLICATES_PICARD:BAM_STATS_SAMTOOLS:SAMTOOLS_IDXSTATS (WT_REP1)                             [100%] 5 of 5, cached: 5 ✔
+[bb/ce6222] process > NFCORE_RNASEQ:RNASEQ:STRINGTIE_STRINGTIE (WT_REP1)                                                                        [100%] 5 of 5, cached: 5 ✔
+[-        ] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:PRESEQ_LCEXTRAP                                                                        -
+[51/93a077] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:SUBREAD_FEATURECOUNTS (WT_REP1)                                                        [100%] 5 of 5, cached: 5 ✔
+[8c/309748] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:CUSTOM_MULTIQCCUSTOMBIOTYPE (WT_REP1)                                                  [100%] 5 of 5, cached: 5 ✔
+[54/e01013] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:SAMTOOLS_SORT_QUALIMAP (WT_REP1)                                                       [100%] 5 of 5, cached: 5 ✔
+[02/65e3bd] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:QUALIMAP_RNASEQ (WT_REP1)                                                              [100%] 5 of 5, cached: 5 ✔
+[15/3557d8] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:DUPRADAR (WT_REP1)                                                                     [100%] 5 of 5, cached: 5 ✔
+[74/8f9ed8] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_BAMSTAT (WT_REP1)                                                      [100%] 5 of 5, cached: 5 ✔
+[6e/2c6048] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_INNERDISTANCE (WT_REP1)                                                [100%] 5 of 5, cached: 5 ✔
+[13/9bb4a2] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_INFEREXPERIMENT (WT_REP1)                                              [100%] 5 of 5, cached: 5 ✔
+[90/9da30c] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_JUNCTIONANNOTATION (WT_REP1)                                           [100%] 5 of 5, cached: 5 ✔
+[bd/178efe] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_JUNCTIONSATURATION (WT_REP1)                                           [100%] 5 of 5, cached: 5 ✔
+[3f/961049] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_READDISTRIBUTION (WT_REP1)                                             [100%] 5 of 5, cached: 5 ✔
+[4d/861e4e] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_READDUPLICATION (WT_REP1)                                              [100%] 5 of 5, cached: 5 ✔
+[16/9a5793] process > NFCORE_RNASEQ:RNASEQ:BEDTOOLS_GENOMECOV_FW (WT_REP1)                                                                      [100%] 5 of 5, cached: 5 ✔
+[93/162579] process > NFCORE_RNASEQ:RNASEQ:BEDTOOLS_GENOMECOV_REV (WT_REP1)                                                                     [100%] 5 of 5, cached: 5 ✔
+[46/5e2ca3] process > NFCORE_RNASEQ:RNASEQ:BEDTOOLS_GENOMECOV_COMBINED (WT_REP1)                                                                [100%] 5 of 5, cached: 5 ✔
+[7a/1329a1] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDCLIP (WT_REP1)                                     [100%] 5 of 5, cached: 5 ✔
+[5e/8ab25d] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDGRAPHTOBIGWIG (WT_REP1)                            [100%] 5 of 5, cached: 5 ✔
+[ce/69be3d] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDCLIP (WT_REP1)                                     [100%] 5 of 5, cached: 5 ✔
+[41/4923ff] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDGRAPHTOBIGWIG (WT_REP1)                            [100%] 5 of 5, cached: 5 ✔
+[5c/ab8110] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_COMBINED:UCSC_BEDCLIP (WT_REP1)                                    [100%] 5 of 5, cached: 5 ✔
+[2e/5e088f] process > NFCORE_RNASEQ:RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_COMBINED:UCSC_BEDGRAPHTOBIGWIG (WT_REP1)                           [100%] 5 of 5, cached: 5 ✔
+[85/1ca1e6] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:SALMON_QUANT (WT_REP1)                                                     [100%] 5 of 5, cached: 5 ✔
+[01/516ea3] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:CUSTOM_TX2GENE (null)                  [100%] 1 of 1, cached: 1 ✔
+[56/626b18] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:TXIMETA_TXIMPORT (all_samples)         [100%] 1 of 1, cached: 1 ✔
+[4b/d72663] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_GENE_UNIFIED (all_samples)          [100%] 1 of 1, cached: 1 ✔
+[97/97a015] process > NFCORE_RNASEQ:RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_TRANSCRIPT_UNIFIED (all_samples)    [100%] 1 of 1, cached: 1 ✔
+[ec/052db1] process > NFCORE_RNASEQ:RNASEQ:DESEQ2_QC_PSEUDO                                                                                     [100%] 1 of 1, cached: 1 ✔
+[e9/27a8f0] process > NFCORE_RNASEQ:RNASEQ:MULTIQC_RNASEQ:MULTIQC (multiqc_report)                                                              [100%] 1 of 1 ✔
+-[nf-core/rnaseq] Pipeline completed successfully -
+WARN: The operator `first` is useless when applied to a value channel which returns a single value by definition

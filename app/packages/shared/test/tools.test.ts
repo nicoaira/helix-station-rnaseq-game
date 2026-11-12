@@ -1,0 +1,368 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildStation,
+  checkContrasts,
+  consoleDone,
+  contrastsComplete,
+  contrastsTemplate,
+  DE_PIPELINE,
+  DE_USAGE,
+  deParamsComplete,
+  deParamsTemplate,
+  designOf,
+  executeNextflowDe,
+  executeTool,
+  expandGlobs,
+  GENCODE,
+  parseTool,
+  PRACTICE,
+  readyIndexFiles,
+  REF_GZ,
+  referenceFiles,
+  replayUpTo,
+  runShell,
+  SAMPLES,
+  scriptBlanks,
+  stepDone,
+  stepsOf,
+  tokenize,
+  TOOL_STEPS,
+  type ManualRuns,
+  type Vfs,
+} from "../src";
+
+const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.run}_2`, "@r\nACGT\n+\nIIII\n"]]));
+const P = PRACTICE;
+
+/** A tiny stand-in for the captured runs (the real file is checked in the content tests). */
+const FX: ManualRuns = {
+  source: "test",
+  date: "2026-11-11",
+  generator: "test",
+  sample: P.sample,
+  read_pairs: 10,
+  versions: { fastqc: "FastQC v0.12.1", STAR: "2.7.11b" },
+  runs: Object.fromEntries(
+    TOOL_STEPS.map((s) => [
+      s.id,
+      {
+        command: s.id,
+        output: [`ran ${s.id}`],
+        seconds: 1,
+        // gunzip's recording lists every file it can unpack
+        files: (s.id === "refs.unzip" ? referenceFiles().map((f) => f.path) : [s.doneFile, ...(s.id === "trimgalore.run" ? [P.t2] : [])]).map((path) => ({ path, size: 1, text: "x\n" })),
+      },
+    ]),
+  ),
+  errors: {
+    "fastqc.nodir": ["Specified output directory '{x}' does not exist"],
+    "STAR.unknown": ['EXITING: FATAL INPUT ERROR: unrecognized parameter name "{xb}" in input "Command-Line-Initial"'],
+    "fastqc.unknown": ["Unknown option: {xl}"],
+  },
+};
+
+/** The workstation as it is after the Reference Vault (reference files unpacked); `bare` = as it is at the very start. */
+function station(bare = false): Vfs {
+  const vfs = buildStation(
+    heads,
+    [
+      { path: P.r1, size: 10, text: "@r\nACGT\n+\nIIII\n", gz: true, lines: 800000 },
+      { path: P.r2, size: 10, text: "@r\nACGT\n+\nIIII\n", gz: true, lines: 800000 },
+    ],
+    readyIndexFiles(FX),
+  );
+  if (!bare) for (const f of referenceFiles()) vfs.write(f.path, f.text ?? "", { size: f.size });
+  return vfs;
+}
+const run = (vfs: Vfs, line: string, consoleId: Parameters<typeof executeTool>[3]) => executeTool(vfs, expandGlobs(vfs, tokenize(line)[0]!), FX, consoleId);
+const apply = (vfs: Vfs, r: ReturnType<typeof run>) => {
+  r.remove.forEach((gone) => vfs.remove(gone));
+  r.files.forEach((f) => vfs.write(f.path, f.text ?? "", { size: f.size }));
+};
+
+describe("tool command parsing", () => {
+  it("reads short and long options, = forms and positionals", () => {
+    const a = parseTool(tokenize("fastqc -t 2 --outdir=qc a.gz b.gz")[0]!);
+    expect(a.opts.get("--threads")).toEqual(["2"]);
+    expect(a.opts.get("--outdir")).toEqual(["qc"]);
+    expect(a.positional).toEqual(["a.gz", "b.gz"]);
+  });
+  it("reads STAR parameters with several values", () => {
+    const a = parseTool(tokenize("STAR --outSAMtype BAM Unsorted --readFilesCommand gunzip -c --runThreadN 12")[0]!);
+    expect(a.opts.get("outSAMtype")).toEqual(["BAM", "Unsorted"]);
+    expect(a.opts.get("readFilesCommand")).toEqual(["gunzip", "-c"]);
+  });
+  it("splits salmon sub-commands", () => {
+    const a = parseTool(tokenize("salmon quant --libType=IU -a x.bam")[0]!);
+    expect(a.sub).toBe("quant");
+    expect(a.opts.get("--libType")).toEqual(["IU"]);
+    expect(a.opts.has("--alignments")).toBe(true);
+  });
+});
+
+describe("FastQC console", () => {
+  const good = `fastqc --threads 2 --outdir qc ${P.r1} ${P.r2}`;
+  it("names the requirements a command does not meet", () => {
+    const r = run(station(), `fastqc --threads 8 ${P.r1}`, "fastqc");
+    expect(r.ok).toBe(false);
+    expect(r.step).toBe("fastqc.run");
+    expect(r.unmet.sort()).toEqual(["fastqc.outdir", "fastqc.reads", "fastqc.threads"]);
+  });
+  it("fails like FastQC when the output folder does not exist", () => {
+    const r = run(station(), good, "fastqc");
+    expect(r.ok).toBe(false);
+    expect(r.lines).toEqual(["Specified output directory 'qc' does not exist"]);
+    expect(r.problem?.kind).toBe("environment");
+  });
+  it("plays back the real run once every requirement is met", () => {
+    const vfs = station();
+    vfs.mkdirp("qc");
+    const r = run(vfs, good, "fastqc");
+    expect(r.ok).toBe(true);
+    expect(r.lines).toEqual(["ran fastqc.run"]);
+    apply(vfs, r);
+    expect(consoleDone(vfs, "fastqc")).toBe(true);
+  });
+  it("accepts short options and files in either order", () => {
+    const vfs = station();
+    vfs.mkdirp("qc");
+    expect(run(vfs, `fastqc -t 2 -o qc/ ${P.r2} ./${P.r1}`, "fastqc").ok).toBe(true);
+  });
+  it("shows the tool's own message for an option it does not have", () => {
+    const r = run(station(), `fastqc --Thread 2 ${P.r1}`, "fastqc");
+    expect(r.problem).toEqual({ kind: "unknown-option", option: "--Thread" });
+    expect(r.lines).toEqual(["Unknown option: thread"]);
+  });
+  it("only has its own tool installed", () => {
+    expect(run(station(), "STAR --runMode genomeGenerate", "fastqc").problem).toEqual({ kind: "wrong-console", tool: "STAR" });
+    expect(run(station(), "fastqc --help", "fastqc").problem).toEqual({ kind: "help", manual: "fastqc" });
+  });
+});
+
+describe("Trim Galore console", () => {
+  it("needs paired mode with read 1 first, and accepts the defaults left out or spelled out", () => {
+    const vfs = station();
+    expect(run(vfs, `trim_galore --cores 4 -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.paired"]);
+    expect(run(vfs, `trim_galore --paired --cores 4 -o trimmed ${P.r2} ${P.r1}`, "trimgalore").unmet).toEqual(["trim.paired"]);
+    expect(run(vfs, `trim_galore --paired --quality 30 --cores 4 -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.defaults"]);
+    expect(run(vfs, `trim_galore --paired -q 20 --length 20 -j 4 --output_dir trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
+  });
+});
+
+describe("Reference Vault console (wget, gunzip)", () => {
+  const base = `https://${GENCODE.host}${GENCODE.folder}`;
+  it("starts without the reference files, with the shared indexes ready", () => {
+    const vfs = station(true);
+    expect(vfs.exists("genome")).toBe(false);
+    expect(vfs.exists(`${P.starIndexReady}/SA`)).toBe(true);
+    expect(vfs.exists(`${P.salmonIndexReady}/info.json`)).toBe(true);
+    expect(vfs.exists(P.starIndex)).toBe(false);
+  });
+  it("checks the release, the file and the folder of each download", () => {
+    const vfs = station(true);
+    // the newest release instead of release 48
+    expect(run(vfs, `wget -P genome https://${GENCODE.host}/pub/databases/gencode/Gencode_human/release_50/gencode.v50.annotation.gtf.gz`, "refs")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.release", "gtf.file"] });
+    // the basic annotation instead of the comprehensive one
+    expect(run(vfs, `wget -P genome ${base}gencode.v48.basic.annotation.gtf.gz`, "refs")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.file"] });
+    // no folder
+    expect(run(vfs, `wget ${base}${GENCODE.gtf}`, "refs").unmet).toEqual(["gtf.dir"]);
+    // the genome with alternative copies instead of the primary assembly; protein-coding transcripts only
+    expect(run(vfs, `wget -P genome ${base}GRCh38.p14.genome.fa.gz`, "refs")).toMatchObject({ step: "refs.fasta", unmet: ["fasta.file"] });
+    expect(run(vfs, `wget -P genome ${base}gencode.v48.pc_transcripts.fa.gz`, "refs")).toMatchObject({ step: "refs.transcripts", unmet: ["transcripts.file"] });
+    // an option the recording does not cover
+    expect(run(vfs, `wget -q -P genome ${base}${GENCODE.gtf}`, "refs").problem).toEqual({ kind: "not-recorded", option: "--quiet" });
+    // ftp:// links and the long option are the same download
+    expect(run(vfs, `wget --directory-prefix=genome ftp://${GENCODE.host}${GENCODE.folder}${GENCODE.gtf}`, "refs").ok).toBe(true);
+  });
+  it("downloads three files, then unpacks them (also with a wildcard)", () => {
+    const vfs = station(true);
+    for (const f of [GENCODE.gtf, GENCODE.fasta, GENCODE.transcripts]) {
+      const r = run(vfs, `wget -P genome ${base}${f}`, "refs");
+      expect(r.ok, f).toBe(true);
+      apply(vfs, r);
+    }
+    expect(REF_GZ.every((gz) => vfs.exists(gz))).toBe(true);
+    expect(consoleDone(vfs, "refs")).toBe(false);
+    expect(run(vfs, "gunzip genome/nothing.gz", "refs").unmet).toEqual(["unzip.files"]);
+    // one file by name: only that one is unpacked, and its .gz is gone
+    const one = run(vfs, `gunzip genome/${GENCODE.gtf}`, "refs");
+    expect(one.files.map((f) => f.path)).toEqual([P.gtf]);
+    apply(vfs, one);
+    expect(vfs.exists(P.gtf) && !vfs.exists(`genome/${GENCODE.gtf}`)).toBe(true);
+    expect(stepsOf("refs").filter((s) => stepDone(vfs, s)).map((s) => s.id)).toEqual(["refs.gtf", "refs.fasta", "refs.transcripts"]); // a download stays done once unpacked
+    const rest = run(vfs, "gunzip genome/*.gz", "refs");
+    expect(rest.ok).toBe(true);
+    apply(vfs, rest);
+    expect([P.fasta, P.gtf, P.transcripts].every((f) => vfs.exists(f))).toBe(true);
+    expect(consoleDone(vfs, "refs")).toBe(true);
+  });
+  it("expands a wildcard like bash: sorted matches, or the pattern itself when nothing matches", () => {
+    const vfs = station();
+    expect(expandGlobs(vfs, ["ls", "genome/*.fa"])).toEqual(["ls", P.transcripts, P.fasta]); // gencode… sorts before GRCh38…, as in ls
+    expect(expandGlobs(vfs, ["ls", "genome/*.zip"])).toEqual(["ls", "genome/*.zip"]);
+    expect(runShell(vfs, "ls genome/*.gtf").out.join(" ")).toContain("gencode.v48.annotation.gtf");
+  });
+});
+
+describe("STAR console", () => {
+  const index = `STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles ${P.fasta} --sjdbGTFfile ${P.gtf} --runThreadN 12`;
+  const alignWith = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${P.t1} ${P.t2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix ${P.alignPrefix} --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
+  const align = alignWith(P.starIndexReady);
+  it("tells the two commands apart and checks each against its own requirements", () => {
+    const vfs = station();
+    expect(run(vfs, "STAR --runMode genomeGenerate --genomeDir star_index --runThreadN 4", "star")).toMatchObject({ step: "star.index", unmet: ["star.fasta", "star.gtf", "star.threads"] });
+    expect(run(vfs, `STAR --genomeDir ${P.starIndexReady} --readFilesIn ${P.t1} ${P.t2} --runThreadN 12`, "star")).toMatchObject({
+      step: "star.align",
+      unmet: ["align.zcat", "align.prefix", "align.bam", "align.quant"],
+    });
+  });
+  it("is case-sensitive, with STAR's own error text", () => {
+    const r = run(station(), "STAR --runmode genomeGenerate", "star");
+    expect(r.problem).toEqual({ kind: "unknown-option", option: "--runmode" });
+    expect(r.lines[0]).toContain('unrecognized parameter name "runmode"');
+  });
+  it("aligns with the station's ready index; building one is optional", () => {
+    const vfs = station();
+    expect(run(vfs, align, "star").problem?.kind).toBe("environment"); // no trimmed reads yet
+    replayUpTo(vfs, FX, ["trimgalore"]);
+    expect(run(vfs, alignWith(P.starIndex), "star").unmet).toEqual(["align.index"]); // an own index that was never built
+    const r = run(vfs, align, "star"); // STAR creates the folder aligned itself (F-TOOL-007)
+    expect(r.ok).toBe(true);
+    apply(vfs, r);
+    expect(consoleDone(vfs, "star")).toBe(true); // without the optional step
+    expect(stepsOf("star").map((s) => [s.id, !!s.optional])).toEqual([["star.align", false], ["star.index", true]]);
+    // the optional step: build an index, then it can be used too
+    apply(vfs, run(vfs, index, "star"));
+    expect(vfs.exists("star_index/SA")).toBe(true);
+    expect(run(vfs, alignWith(P.starIndex), "star").ok).toBe(true);
+  });
+  it("cannot build an index before the reference files are downloaded", () => {
+    expect(run(station(true), index, "star").problem?.kind).toBe("environment");
+  });
+  it("does not replay the recording for options that would change the result", () => {
+    const vfs = station();
+    replayUpTo(vfs, FX, ["trimgalore", "star"]);
+    expect(vfs.exists(P.starIndex)).toBe(false); // a jump to a later station leaves optional steps undone
+    const r = run(vfs, `${align} --outFilterMultimapNmax 1`, "star");
+    expect(r.ok).toBe(false);
+    expect(r.problem).toEqual({ kind: "not-recorded", option: "--outFilterMultimapNmax" });
+    // a default spelled out is the same run
+    expect(run(vfs, `${index} --sjdbOverhang 100`, "star").ok).toBe(true);
+    expect(run(vfs, `${index} --sjdbOverhang 62`, "star").problem).toEqual({ kind: "not-recorded", option: "--sjdbOverhang" });
+  });
+});
+
+describe("Salmon console", () => {
+  it("runs the strand check and the counting with the ready index; building an index is optional", () => {
+    const vfs = station();
+    replayUpTo(vfs, FX, ["trimgalore", "star"]);
+    const ready = P.salmonIndexReady;
+    // A is Salmon's default library type: leaving it out is the same run
+    expect(run(vfs, `salmon quant -i ${ready} -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
+    expect(run(vfs, `salmon quant -i ${ready} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant --gcBias -o strandcheck`, "salmon").problem).toEqual({ kind: "not-recorded", option: "--gcBias" });
+    expect(run(vfs, `salmon quant -i salmon_index -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").unmet).toEqual(["strand.index"]);
+    const strand = run(vfs, `salmon quant -i ${ready} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon");
+    expect(strand).toMatchObject({ ok: true, step: "salmon.strand" });
+    apply(vfs, strand);
+    expect(run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.libtype"] });
+    const quant = run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType=IU --threads 8 -o ${P.quantDir}`, "salmon");
+    expect(quant.ok).toBe(true);
+    apply(vfs, quant);
+    expect(consoleDone(vfs, "salmon")).toBe(true);
+    // the optional step
+    const idx = run(vfs, `salmon index -t ${P.transcripts} -i salmon_index -p 8`, "salmon");
+    expect(idx).toMatchObject({ ok: true, step: "salmon.index" });
+    apply(vfs, idx);
+    expect(run(vfs, `salmon quant -i salmon_index -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
+  });
+  it("lists every step's requirement ids exactly once", () => {
+    const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["salmon.strand", "salmon.quant", "salmon.index"]);
+  });
+});
+
+describe("R scripts with blanks", () => {
+  const T = ["# fill in ____ (a comment may show blanks)", "library(DESeq2)", "x <- f(a = ____, b = c(\"k\", \"____\"))   # note", "summary(x)", ""].join("\n");
+  it("reads the blanks, tolerant of spacing, strict about every other line", () => {
+    expect(scriptBlanks(T, T)).toEqual({ ok: false, reason: "blanks", left: 2 });
+    const filled = T.replace("a = ____", "a = ~ cell + dex").replace('"____"', '"trt"');
+    expect(scriptBlanks(T, filled)).toEqual({ ok: true, values: ["~ cell + dex", "trt"] });
+    expect(scriptBlanks(T, filled.replace("x <- f(", "x  <-  f("))).toMatchObject({ ok: true }); // re-spaced
+    expect(scriptBlanks(T, filled.replace("summary(x)", "print(x)"))).toEqual({ ok: false, reason: "changed", line: 4 });
+    expect(scriptBlanks(T, filled.replace("   # note", ""))).toEqual({ ok: false, reason: "changed", line: 3 });
+    expect(scriptBlanks(T, filled + "extra()\n")).toEqual({ ok: false, reason: "changed", line: 5 }); // a line added at the end
+    expect(scriptBlanks(T, filled.replace(/\n/g, "\r\n"))).toMatchObject({ ok: true }); // saved on Windows
+  });
+  it("maps a design formula to its recorded design, in any order", () => {
+    expect(designOf("~ dex").key).toBe("dex");
+    expect(designOf("~dex+cell").key).toBe("cell_dex");
+    expect(designOf("~ batch + cell + dex").key).toBe("cell_batch_dex");
+    expect(designOf("~ cell")).toEqual({ valid: true }); // a formula, but without the treatment
+    expect(designOf("~ treatment").valid).toBe(false);
+    expect(designOf("dex").valid).toBe(false);
+    expect(designOf("~ dex + dex").valid).toBe(false);
+  });
+});
+
+describe("nf-core/differentialabundance console", () => {
+  const D = DE_PIPELINE;
+  const launch = tokenize(DE_USAGE)[0]!.slice(1);
+  function ready(design: "dex" | "cell_dex" | "cell_batch_dex" = "cell_dex"): Vfs {
+    const vfs = station();
+    vfs.write(D.samples, "sample,cell,dex,batch\n");
+    vfs.write(D.matrix, "x");
+    vfs.write(D.lengths, "x");
+    vfs.write(D.contrasts, contrastsComplete(design));
+    vfs.write(D.params, deParamsComplete());
+    return vfs;
+  }
+  const ctx = { design: "cell_dex" as const, failing: {}, seed: 1 };
+  it("reads the contrasts file as documented for release 2.0.0", () => {
+    expect(checkContrasts(contrastsTemplate()).problems[0]).toContain("blanks");
+    expect(checkContrasts(contrastsComplete("cell_batch_dex"))).toEqual({ problems: [], design: "cell_batch_dex" });
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,\n")).toEqual({ problems: [], design: "dex" });
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,batch;cell\n").design).toBe("cell_batch_dex");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,trt,untrt,cell\n").problems[0]).toContain("swapped");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,cell,batch\n").problems[0]).toContain("semicolon");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,treatment,untrt,trt,donor\n").problems.length).toBe(2);
+    expect(checkContrasts("variable,reference,target\ndex,untrt,trt\n").problems[0]).toContain("column names");
+  });
+  it("launches when the two files describe the analysis done by hand", () => {
+    const r = executeNextflowDe(ready(), launch, ctx);
+    expect(r.ok, r.lines.join("\n")).toBe(true);
+    expect(r.submitted).toBe(12);
+    const text = r.lines.join("\n");
+    expect(text).toContain("nf-core/differentialabundance 2.0.0");
+    expect(text).toContain("ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (contrast1_airway_dex)");
+    expect(text).toContain("GPROFILER2_GOST");
+    expect(text).toContain("Pipeline completed successfully");
+    expect(text).toContain("Limma specific options"); // header groups as the real pipeline prints them
+    expect(r.files.map((f) => f.path)).toEqual(["results_de/README.txt"]); // no invented result files
+  });
+  it("explains what is missing from the command and the params file", () => {
+    const say = (argv: string[], vfs = ready()) => executeNextflowDe(vfs, argv, ctx).lines.join("\n");
+    expect(say(tokenize(`nextflow run ${D.name} -profile ${D.profile},docker -params-file ${D.params}`)[0]!.slice(1))).toContain("Pin the release");
+    expect(say(tokenize(`nextflow run ${D.name} -r 2.0.0 -profile rnaseq,docker -params-file ${D.params}`)[0]!.slice(1))).toContain(D.profile);
+    expect(say(tokenize(`nextflow run ${D.name} -r 2.0.0 -profile ${D.profile} -params-file ${D.params}`)[0]!.slice(1))).toContain("docker");
+    expect(say(tokenize(`nextflow run nf-core/rnaseq -r 2.0.0 -profile ${D.profile},docker -params-file ${D.params}`)[0]!.slice(1))).toContain(D.name);
+    const blank = ready();
+    blank.write(D.params, deParamsTemplate());
+    expect(say(launch, blank)).toContain("still has blanks (____) for: contrasts, matrix, gtf");
+    const tpm = ready();
+    tpm.write("results/star_salmon/salmon.merged.gene_tpm.tsv", "x");
+    tpm.write(D.params, deParamsComplete().replace("gene_counts", "gene_tpm"));
+    expect(say(launch, tpm)).toContain("DESeq2 needs counts");
+    const nofile = ready();
+    nofile.write(D.params, deParamsComplete().replace("gencode.v48.annotation.gtf", "genes.gtf"));
+    expect(say(launch, nofile)).toContain("* --gtf (genome/genes.gtf): the file or directory 'genome/genes.gtf' does not exist");
+  });
+  it("asks for the same model as the by-hand run, and reports a design DESeq2 cannot fit", () => {
+    expect(executeNextflowDe(ready("dex"), launch, ctx).lines.join("\n")).toContain("By hand you fitted ~ cell + dex");
+    const r = executeNextflowDe(ready("cell_batch_dex"), launch, { design: null, failing: { cell_batch_dex: "the model matrix is not full rank" }, seed: 1 });
+    expect(r.ok).toBe(false);
+    expect(r.failed).toBe(true);
+    expect(r.lines.join("\n")).toContain("the model matrix is not full rank");
+    expect(r.lines.join("\n")).toContain("Pipeline completed with errors");
+  });
+});

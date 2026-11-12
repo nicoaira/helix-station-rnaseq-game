@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildStation,
+  referenceFiles,
+  playbackDelay,
+  executeNextflow,
+  parseParamsYaml,
+  runShell,
+  SAMPLES,
+  SAMPLESHEET_COMPLETE,
+  starterParams,
+  tokenize,
+  validateParams,
+  validateSamplesheet,
+  type NextflowContext,
+  type Vfs,
+} from "../src";
+
+const READ = "@SRR1039508.1 HWI-ST177:290:C0TECACXX:1:1101:1225:2130/1\nCATTGCTGATACCAANNNNNNNNGCAT\n+\nHJJJJJJJJJJJJJJ########00?G\n";
+const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.run}_1`, READ.repeat(3)], [`${s.run}_2`, READ.repeat(3)]]));
+const strip = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "");
+
+/** The workstation after the Reference Vault: the reference files are downloaded and unpacked. */
+function station(): Vfs {
+  const vfs = buildStation(heads);
+  for (const f of referenceFiles()) vfs.write(f.path, f.text ?? "", { size: f.size, note: f.note });
+  vfs.write("samplesheet.csv", SAMPLESHEET_COMPLETE);
+  return vfs;
+}
+
+describe("shell", () => {
+  it("makes directories like GNU mkdir", () => {
+    const vfs = station();
+    expect(runShell(vfs, "mkdir qc").err).toEqual([]);
+    expect(vfs.isDir("qc")).toBe(true);
+    expect(runShell(vfs, "mkdir qc").err[0]).toBe("mkdir: cannot create directory ‘qc’: File exists");
+    expect(runShell(vfs, "mkdir a/b").err[0]).toBe("mkdir: cannot create directory ‘a/b’: No such file or directory");
+    expect(runShell(vfs, "mkdir -p a/b").err).toEqual([]);
+  });
+  it("hands tool commands and man pages to the console", () => {
+    expect(runShell(station(), "fastqc --threads 2 x").effects).toEqual([{ type: "tool", argv: ["fastqc", "--threads", "2", "x"] }]);
+    expect(runShell(station(), "man STAR").effects).toEqual([{ type: "manual", tool: "STAR" }]);
+  });
+  it("tokenizes quotes and pipes", () => {
+    expect(tokenize(`zcat a.gz | head -n 4`)).toEqual([["zcat", "a.gz"], ["head", "-n", "4"]]);
+    expect(tokenize(`--extra_trimgalore_args '--quality 30'`)).toEqual([["--extra_trimgalore_args", "--quality 30"]]);
+  });
+  it("shows real reads with zcat | head", () => {
+    const r = runShell(station(), "zcat fastq/SRR1039508_1.fastq.gz | head -n 4");
+    expect(r.out).toHaveLength(4);
+    expect(r.out[0]).toMatch(/^@SRR1039508\.1 HWI-ST177/);
+  });
+  it("wc -l reports the real line count when ENA pins it down", () => {
+    const r = runShell(station(), "zcat fastq/SRR1039508_1.fastq.gz | wc -l");
+    expect(r.out[0]).toBe(String(22935521 * 4));
+  });
+  it("cat prints params.yaml, even with invisible characters typed or pasted into the line", () => {
+    const vfs = station();
+    vfs.write("params.yaml", "input: samplesheet.csv\noutdir: results\n");
+    for (const line of ["cat params.yaml", "\u0001cat params.yaml", "cat\u200b params.yaml", "\u0005\u0015cat params.yaml\u007f"]) {
+      const r = runShell(vfs, line);
+      expect(r.err, JSON.stringify(line)).toEqual([]);
+      expect(r.out).toEqual(["input: samplesheet.csv", "outdir: results"]);
+    }
+  });
+  it("mimics coreutils errors", () => {
+    expect(runShell(station(), "cat nope.txt").err[0]).toBe("cat: nope.txt: No such file or directory");
+    expect(runShell(station(), "multiqc .").err[0]).toBe("bash: multiqc: command not found");
+    expect(runShell(station(), "star --help").err[0]).toMatch(/^bash: star: command not found/); // STAR is upper-case
+  });
+});
+
+describe("nf-schema messages (verbatim formats from real 3.27.0 runs)", () => {
+  const exists = () => true;
+  it("enum", () => {
+    const v = validateParams({ input: "s.csv", outdir: "r", aligner: "star" }, new Set(), exists);
+    expect(v.errors).toContain("* --aligner (star): Expected any of [[star_salmon, star_rsem, hisat2, bowtie2_salmon]]");
+  });
+  it("boolean typed on the command line", () => {
+    const v = validateParams({ input: "s.csv", outdir: "r", skip_alignment: "true" }, new Set(["skip_alignment"]), exists);
+    expect(v.errors).toContain("* --skip_alignment (true): Value is [string] but should be [boolean]");
+  });
+  it("pattern and missing file", () => {
+    const v = validateParams({ input: "samples.txt", outdir: "r" }, new Set(), () => false);
+    expect(v.errors).toContain(`* --input (samples.txt): "samples.txt" does not match regular expression [^\\S+\\.csv$] (The input must be a valid CSV file path with no spaces, ending in '.csv', and must exist.)`);
+    expect(v.errors).toContain("* --input (samples.txt): the file or directory 'samples.txt' does not exist (The input must be a valid CSV file path with no spaces, ending in '.csv', and must exist.)");
+  });
+  it("missing required and unknown params", () => {
+    const v = validateParams({ input: "s.csv", trimer: "fastp" }, new Set(), exists);
+    expect(v.errors).toContain("* Missing required parameter(s): outdir");
+    expect(v.warnings).toContain("* --trimer: fastp");
+  });
+  it("samplesheet strandedness", () => {
+    const errs = validateSamplesheet("bad_sheet.csv", "sample,fastq_1,fastq_2,strandedness\nN61311_untrt,r1.fastq.gz,r2.fastq.gz,stranded\n", exists);
+    expect(errs).toEqual([
+      "* --input (bad_sheet.csv): Validation of file failed:",
+      "\t-> Entry 1: Error for field 'strandedness' (stranded): Expected any of [[forward, reverse, unstranded, auto]] (Strandedness must be provided and be one of 'auto', 'forward', 'reverse' or 'unstranded')",
+    ]);
+  });
+});
+
+describe("Checkpoint Protocol dummy runs", () => {
+  const ctx = (over: Partial<NextflowContext> = {}): NextflowContext => ({ chamber: "qc", lastParams: null, cache: {}, runIndex: 0, seed: 7, ...over });
+  const CMD = ["run", "nf-core/rnaseq", "-r", "3.27.0", "-profile", "docker", "-params-file", "params.yaml"];
+
+  it("QC run succeeds with the starter params and runs only QC", () => {
+    const vfs = station();
+    vfs.write("params.yaml", starterParams());
+    const r = executeNextflow(vfs, CMD, ctx());
+    expect(r.ok).toBe(true);
+    expect(r.reached).toBe("qc");
+    const text = strip(r.lines.join("\n"));
+    expect(text).toContain("FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (N061011_dex) [100%] 8 of 8");
+    expect(text).toContain("[-        ] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN -");
+  });
+
+  it("refuses CLI booleans with the real error", () => {
+    const vfs = station();
+    vfs.write("params.yaml", parseParamsYaml(starterParams()).errors.length ? "" : starterParams());
+    const r = executeNextflow(vfs, [...CMD, "--skip_alignment"], ctx());
+    expect(r.ok).toBe(false);
+    expect(r.lines).toContain("* --skip_alignment (true): Value is [string] but should be [boolean]");
+  });
+
+  it("trimming relaunch needs -resume, then reuses QC from the cache", () => {
+    const vfs = station();
+    vfs.write("params.yaml", starterParams());
+    const qc = executeNextflow(vfs, CMD, ctx());
+    vfs.write("params.yaml", starterParams().replace("skip_trimming: true", "skip_trimming: false"));
+    const noResume = executeNextflow(vfs, CMD, ctx({ chamber: "trim", lastParams: qc.params!, cache: qc.plan!.cache, runIndex: 1 }));
+    expect(noResume.ok).toBe(false);
+    const r = executeNextflow(vfs, [...CMD, "-resume"], ctx({ chamber: "trim", lastParams: qc.params!, cache: qc.plan!.cache, runIndex: 1 }));
+    expect(r.ok).toBe(true);
+    const text = strip(r.lines.join("\n"));
+    expect(text).toMatch(/FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC \(N061011_dex\) \[100%\] 8 of 8, cached: 8/);
+    expect(text).toMatch(/TRIMGALORE \(N061011_dex\) \[100%\] 8 of 8 /);
+    expect(text).toMatch(/MULTIQC \(multiqc_report\) \[100%\] 1 of 1 /); // never cached
+  });
+
+  it("each console only accepts its own parameters", () => {
+    const vfs = station();
+    vfs.write("params.yaml", starterParams());
+    const qc = executeNextflow(vfs, CMD, ctx());
+    vfs.write("params.yaml", starterParams().replace("skip_trimming: true", "skip_trimming: false").replace("skip_alignment: true", "skip_alignment: false"));
+    const r = executeNextflow(vfs, [...CMD, "-resume"], ctx({ chamber: "trim", lastParams: qc.params!, cache: qc.plan!.cache, runIndex: 1 }));
+    expect(r.ok).toBe(false);
+    expect(strip(r.lines.join("\n"))).toContain("You also changed: skip_alignment");
+  });
+});
+
+describe("pipeline playback timing (line by line, like a real run)", () => {
+  it("prints the header quickly, processes about a second apart, alignment slower, cached steps fast", () => {
+    expect(playbackDelay(" N E X T F L O W   ~  version 26.04.6")).toBeLessThan(100);
+    expect(playbackDelay("[\u001b[34mab/12cd34\u001b[0m] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (N61311_untrt) [100%] 8 of 8 \u001b[32m✔\u001b[0m")).toBe(1000);
+    expect(playbackDelay("[\u001b[34mab/12cd34\u001b[0m] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN (N61311_untrt) [100%] 8 of 8 \u001b[32m✔\u001b[0m")).toBe(3000);
+    expect(playbackDelay("[\u001b[34mab/12cd34\u001b[0m] process > NFCORE_RNASEQ:RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (N61311_untrt) [100%] 8 of 8, cached: 8 \u001b[32m✔\u001b[0m")).toBeLessThan(300);
+    expect(playbackDelay("\u001b[2m[-        ] process > NFCORE_RNASEQ:RNASEQ:DESEQ2_QC_PSEUDO -\u001b[0m")).toBeLessThan(300);
+  });
+});
+
+describe("Trim Galore rules used by the trimming animation", () => {
+  it("cuts a full adapter, a 1-base partial match and low-quality 3′ ends; drops reads under 20 bases", async () => {
+    const { trimRead, qualityCut } = await import("../src");
+    const J = (n: number) => "J".repeat(n);
+    expect(trimRead("ACGTACGTACGTACGTACGTACGTACGTAGATCGGAAGAGCACACGT", J(48)).keep).toBe(28);
+    expect(trimRead("ACGTACGTACGTACGTACGTACGTACGTCCA", J(31))).toMatchObject({ keep: 30, adapterAt: 30 });
+    expect(trimRead("ACGTACGTACGTACGTACGTACGTACGTCCC", J(31))).toMatchObject({ keep: 31, adapterAt: null });
+    expect(qualityCut(J(25) + "#####", 20)).toBe(25);
+    expect(trimRead("ACGTACGTAAGATCGGAAGAGCACAC", J(26)).tooShort).toBe(true);
+  });
+});

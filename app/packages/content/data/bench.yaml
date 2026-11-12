@@ -1,0 +1,23 @@
+# Things on the lab bench (Act I hands-on steps). The steps follow the TruSeq RNA
+# v2 workflow of the airway study (F-LIB-014), split into single actions for
+# teaching (F-LIB-019): the real kit has no lysis reagent (it starts from
+# purified RNA), one mix elutes, fragments and primes in a single step, and end
+# repair and A-tailing are two reagents. `what` is shown when an item is the
+# wrong pick for the moment, so it must say what the item does.
+- { id: lysis_buffer, name: Lysis buffer, kind: bottle, color: "#9fd8ff", what: "Breaks cells open and protects their RNA." }
+- { id: oligo_dt_beads, name: Oligo-dT magnetic beads, kind: beads, color: "#c9a26b", what: "Beads with T-strands that hold RNAs ending in a poly(A) tail." }
+- { id: magnet, name: Magnet rack, kind: tool, color: "#ff6b6b", what: "Pulls magnetic beads to the side of the tube." }
+- { id: pipette, name: Pipette, kind: tool, color: "#dfe8ff", what: "Removes or adds liquid." }
+- { id: heat_block, name: Heat block, kind: machine, color: "#ff9f5a", what: "Warms a tube to a set temperature." }
+- { id: frag_mix, name: Fragmentation mix (94 °C), kind: bottle, color: "#f7c948", what: "Metal ions that, with heat, cut RNA into short pieces." }
+- { id: hexamers, name: Random hexamer primers, kind: bottle, color: "#7bd389", what: "Six-base DNA primers that pair with RNA at many places." }
+- { id: rt_enzyme, name: Reverse transcriptase, kind: bottle, color: "#b28dff", what: "The enzyme that copies RNA into DNA." }
+- { id: second_strand, name: Second-strand mix, kind: bottle, color: "#6ec6ff", what: "RNase H and DNA polymerase I: they replace the RNA with a second DNA strand." }
+- { id: end_repair, name: End-repair + A-tailing mix, kind: bottle, color: "#ff8fb1", what: "Makes the DNA ends blunt and adds a single A to each 3′ end." }
+- { id: adapters, name: Index adapters, kind: tube, color: "#ffd166", what: "Y-shaped adapters with this sample's index and a single T overhang." }
+- { id: ligase, name: DNA ligase, kind: bottle, color: "#5ad1c8", what: "The enzyme that seals two DNA ends together." }
+- { id: pcr_primers, name: PCR primer mix, kind: bottle, color: "#ffa860", what: "Two primers that match the adapter ends (P5 and P7)." }
+- { id: polymerase, name: PCR master mix (polymerase), kind: bottle, color: "#8ecae6", what: "DNA polymerase and nucleotides for copying DNA." }
+- { id: thermocycler, name: Thermocycler (Polly), kind: machine, color: "#ff8c69", what: "Cycles the tube through the three PCR temperatures." }
+- { id: pool_tube, name: Pooling tube, kind: tube, color: "#e8ecff", what: "One tube that receives a measured share of every library." }
+- { id: flow_cell, name: Flow cell, kind: tool, color: "#9b8cff", what: "The sequencer's glass slide, where library strands bind." }

@@ -1,0 +1,118 @@
+SUMMARISING RUN PARAMETERS
+=========================
+Input filename: WT_REP1_trimmed_2.fastq.gz
+Trimming mode: paired-end
+Trim Galore version: 2.3.0
+Quality Phred score cutoff: 30
+Quality encoding type selected: ASCII+33
+Adapter sequence: 'AGATCGGAAGAGC' (user-specified or auto-detected)
+Maximum trimming error rate: 0.1
+Minimum required adapter overlap (stringency): 1 bp
+Minimum required sequence length for both reads before a sequence pair gets removed: 20 bp
+Output file will be GZIP compressed
+
+
+Trim Galore 2.3.0 — adapter trimming built in
+This is cutadapt 4.0 (compatible; for MultiQC backwards compatibility)
+Command line parameters: -j 1 -e 0.1 -q 30 -O 1 -a AGATCGGAAGAGC WT_REP1_trimmed_2.fastq.gz
+Processing reads on 1 core in single-end mode ...
+
+=== Summary ===
+
+Total reads processed:              100,000
+Reads with adapters:                 43,076 (43.1%)
+Reads written (passing filters):    100,000 (100.0%)
+
+Total basepairs processed:     10,100,000 bp
+Quality-trimmed:                  513,993 bp (5.1%)
+Total written (filtered):       9,429,002 bp (93.4%)
+
+=== Adapter 1 ===
+
+Sequence: AGATCGGAAGAGC; Type: regular 3'; Length: 13; Trimmed: 43076 times.
+
+No. of allowed errors:
+1-9 bp: 0; 10-13 bp: 1
+
+Overview of removed sequences
+length	count	expect	max.err	error counts
+1	27620	25000.0	0	27620
+2	5527	6250.0	0	5527
+3	2539	1562.5	0	2539
+4	794	390.6	0	794
+5	506	97.7	0	506
+6	458	24.4	0	458
+7	441	6.1	0	441
+8	350	1.5	0	350
+9	362	0.4	0	362
+10	363	0.1	1	363
+11	199	0.0	1	199
+12	337	0.0	1	337
+13	205	0.0	1	205
+14	454	0.0	1	454
+15	106	0.0	1	106
+16	198	0.0	1	198
+17	363	0.0	1	363
+18	53	0.0	1	53
+19	231	0.0	1	231
+20	110	0.0	2	110
+21	105	0.0	2	105
+22	164	0.0	2	164
+23	148	0.0	2	148
+24	147	0.0	2	147
+25	91	0.0	2	91
+26	120	0.0	2	120
+27	93	0.0	2	93
+28	157	0.0	2	157
+29	51	0.0	2	51
+30	126	0.0	3	126
+31	47	0.0	3	47
+32	54	0.0	3	54
+33	71	0.0	3	71
+34	68	0.0	3	68
+35	42	0.0	3	42
+36	39	0.0	3	39
+37	34	0.0	3	34
+38	36	0.0	3	36
+39	24	0.0	3	24
+40	24	0.0	4	24
+41	33	0.0	4	33
+42	29	0.0	4	29
+43	9	0.0	4	9
+44	19	0.0	4	19
+45	22	0.0	4	22
+46	14	0.0	4	14
+47	9	0.0	4	9
+48	19	0.0	4	19
+49	12	0.0	4	12
+50	12	0.0	5	12
+51	12	0.0	5	12
+52	4	0.0	5	4
+53	5	0.0	5	5
+54	1	0.0	5	1
+55	1	0.0	5	1
+56	2	0.0	5	2
+57	4	0.0	5	4
+58	1	0.0	5	1
+59	3	0.0	5	3
+61	2	0.0	6	2
+62	3	0.0	6	3
+63	3	0.0	6	3
+
+
+RUN STATISTICS FOR INPUT FILE: WT_REP1_trimmed_2.fastq.gz
+=============================================
+100000 sequences processed in total
+Sequences removed because they became shorter than the length cutoff of 20 bp:	5730 (5.7%)
+Sequences removed because they were longer than the upper length cutoff:	0 (0.0%)
+Sequences removed because of too many N bases:	0 (0.0%)
+
+=== Paired-end validation ===
+
+Number of sequence pairs analysed:     100,000
+
+Number of sequence pairs removed because at least one read was shorter than the length cutoff (5.73%):
+                                  5,730
+Number of pairs removed for N content (0.00%):
+                                      0
+

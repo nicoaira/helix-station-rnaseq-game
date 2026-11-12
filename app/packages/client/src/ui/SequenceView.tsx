@@ -1,0 +1,359 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { CHECKPOINTS, t, type Step } from "@ttt/shared";
+import { CARDS, ROOMS, SEQUENCES, SPEAKERS } from "../content";
+import { me, useStore } from "../store";
+import { RealityCard } from "./Notebook";
+import { CrawlContext, CrawlText } from "./crawl";
+import { portrait } from "../game/gfx/characters";
+import { zone } from "../game/map";
+import { AllocationStep } from "./steps/Allocation";
+import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
+import { TerminalStep } from "./steps/TerminalStep";
+import { ChartStep } from "./steps/Charts";
+import { ControlsStep } from "./steps/Controls";
+import { CouncilStep } from "./steps/Council";
+import { FastqcReportsStep } from "./steps/Reports";
+import { GuideView } from "./Guide";
+import { BenchStep } from "./steps/Bench";
+
+/** Steps that must be completed before "Next" is enabled. */
+const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "bench"]);
+
+/** Steps shown as a dialogue box at the bottom of the screen (the world stays visible). */
+const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
+
+export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onClose: () => void }) {
+  const seq = SEQUENCES.get(sequenceId)!;
+  // Class route ("Simple") skips the steps marked advanced; "Advanced" shows every step (for after class).
+  const level = useStore((s) => s.ui.guideLevel);
+  const isShown = useCallback((st: Step) => level === "advanced" || !("advanced" in st && st.advanced), [level]);
+  const shown = useMemo(() => seq.steps.map((st, k) => (isShown(st) ? k : -1)).filter((k) => k >= 0), [seq, isShown]);
+  const nHidden = seq.steps.length - shown.length;
+  const nAdvanced = seq.steps.filter((st) => "advanced" in st && st.advanced).length;
+  /** Index into seq.steps (all steps), so progress survives a change of route. */
+  const [iRaw, setI] = useState(() => shown[0] ?? 0);
+  // if the current step is hidden by a change of route, stand on the next shown one (or the last)
+  const i = shown.includes(iRaw) ? iRaw : (shown.find((k) => k > iRaw) ?? shown[shown.length - 1] ?? 0);
+  const pos = shown.indexOf(i);
+  const [done, setDone] = useState<Record<number, boolean>>({});
+  const step = seq.steps[i]!;
+  const last = pos === shown.length - 1;
+  const game = useStore((s) => s.game);
+  const p = me(game);
+  const already = !!(seq.completes && p?.checkpoints.includes(seq.completes));
+  const canNext = !GATED.has(step.type) || done[i] || already;
+
+  // dialogue crawl: Next (or Space/Enter, or a click on the text) first completes the text
+  const [skipToken, setSkipToken] = useState(0);
+  const busyIds = useRef(new Set<string>());
+  const [busy, setBusy] = useState(false);
+  const report = useCallback((id: string, b: boolean) => {
+    if (b) busyIds.current.add(id);
+    else busyIds.current.delete(id);
+    setBusy(busyIds.current.size > 0);
+  }, []);
+  const crawl = useMemo(() => ({ skipToken, report }), [skipToken, report]);
+  const skip = () => setSkipToken((n) => n + 1);
+
+  const markDone = useMemo(() => () => setDone((d) => ({ ...d, [i]: true })), [i]);
+
+  const finish = () => {
+    const s = useStore.getState();
+    const g = s.game;
+    if (g && seq.completes && !g.players[g.humanId]?.checkpoints.includes(seq.completes)) {
+      s.dispatch({ type: "reach", playerId: g.humanId, checkpoint: seq.completes });
+      const idx = CHECKPOINTS.findIndex((c) => c.id === seq.completes);
+      const cp = CHECKPOINTS[idx];
+      const nextCp = CHECKPOINTS[idx + 1];
+      const nextRoom = nextCp ? ROOMS.get(nextCp.room) : undefined;
+      let where = "";
+      if (nextRoom && cp && nextCp!.room !== cp.room) {
+        const sameRoom = zone(nextCp!.room).room === zone(cp.room).room;
+        where = sameRoom ? ` Next: ${t(nextRoom.name)} — follow the gold marker.` : ` Next: ${t(nextRoom.name)}, through the open blast door.`;
+      }
+      s.toast(`✔ ${cp?.label ?? seq.completes}.${where}`);
+    }
+    onClose();
+  };
+
+  const onNext = () => {
+    if (busy) return skip();
+    if (!canNext) return;
+    if (last) finish();
+    else setI(shown[pos + 1]!);
+  };
+
+  // Keyboard: Space/Enter act like an RPG "A" button wherever focus is (unless a
+  // control has it): complete the text, then advance. Tab stays inside the panel.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const live = useRef({ onNext });
+  live.current = { onNext };
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const target = e.target as HTMLElement | null;
+      if (e.key === "Tab") {
+        const items = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])")].filter(
+          (el) => el.offsetParent !== null,
+        );
+        if (!items.length) return;
+        const first = items[0]!;
+        const lastEl = items[items.length - 1]!;
+        const inside = !!target && panel.contains(target) && target !== panel;
+        if (!inside || (e.shiftKey && target === first) || (!e.shiftKey && target === lastEl)) {
+          e.preventDefault();
+          (e.shiftKey ? lastEl : first).focus();
+        }
+        return;
+      }
+      if (e.key !== " " && e.key !== "Enter") return;
+      if (target?.closest("button, input, textarea, select, a, .xterm, [contenteditable='true']")) return;
+      if (target && target !== document.body && !panel.contains(target)) return;
+      e.preventDefault();
+      live.current.onNext();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Keep keyboard focus useful: when it is lost (a button became disabled, options
+  // vanished, the text was clicked), put it on Next as soon as Next can be used.
+  useEffect(() => {
+    const a = document.activeElement as HTMLElement | null;
+    const lost = !a || a === document.body || (a as HTMLButtonElement).disabled || !panelRef.current?.contains(a);
+    if (!lost) return;
+    if ((canNext || busy) && nextRef.current && !nextRef.current.disabled) nextRef.current.focus();
+    else panelRef.current?.focus();
+  }, [canNext, busy, i]);
+
+  const onBodyClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (busy) return skip();
+    // like a text box in an RPG: clicking finished dialogue text moves on
+    if (step.type === "info" && (e.target as HTMLElement).closest(".crawl")) onNext();
+  };
+
+  const dialogue = DIALOGUE.has(step.type);
+  const wide = ["terminal", "chart", "controls", "council", "allocation", "microscope", "report", "guide", "bench"].includes(step.type);
+  return (
+    <div className={`overlay ${dialogue ? "dialogue-mode" : ""}`}>
+      <CrawlContext.Provider value={crawl}>
+        <div
+          className={`panel ${wide ? "wide" : ""} ${dialogue ? "dialogue" : ""}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="seq-title"
+          data-testid="sequence-panel"
+          ref={panelRef}
+          tabIndex={-1}
+        >
+          <header>
+            <h2 id="seq-title">{t(seq.title)}</h2>
+            <span className="badge" data-testid="seq-count">
+              {pos + 1} / {shown.length}
+            </span>
+            {nAdvanced > 0 && <LevelToggle />}
+            <button className="btn" onClick={onClose} aria-label="Close" data-testid="seq-close">
+              ✕
+            </button>
+          </header>
+          <div className="body" onClick={onBodyClick}>
+            <StepView step={step} onDone={markDone} key={i} />
+          </div>
+          <div className="sr-only" aria-live="polite">
+            {announce(step)}
+          </div>
+          <footer>
+            <span className="left">
+              {busy
+                ? "Click the text or press Space to show it all."
+                : already
+                  ? "Checkpoint already reached — feel free to revisit."
+                  : step.type === "bench" && !canNext
+                    ? "Do the bench actions (drag the right item onto your tubes) to continue."
+                    : step.type === "guide" && !canNext
+                    ? "Turn the guide's pages (Next page ▶) to continue."
+                    : GATED.has(step.type) && !canNext
+                      ? "Complete this step to continue."
+                    : nHidden > 0
+                      ? `Advanced adds ${nHidden} more step${nHidden > 1 ? "s" : ""} here, for after class.`
+                    : ""}
+            </span>
+            <button className="btn" disabled={pos <= 0} onClick={() => setI(shown[pos - 1]!)}>
+              Back
+            </button>
+            {last ? (
+              <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-finish" ref={nextRef}>
+                Finish
+              </button>
+            ) : (
+              <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-next" ref={nextRef}>
+                {busy ? "Next ▸" : "Next"}
+              </button>
+            )}
+          </footer>
+        </div>
+      </CrawlContext.Provider>
+    </div>
+  );
+}
+
+/** What a screen reader hears when a new page of dialogue opens. */
+function announce(step: Step): string {
+  const who = "speaker" in step && step.speaker ? `${SPEAKERS.get(step.speaker)?.name ?? ""}: ` : "";
+  if (step.type === "info") return `${who}${step.title ? t(step.title) + ". " : ""}${t(step.body)}`;
+  if (step.type === "mcq" || step.type === "decision") return `${who}${t(step.prompt)}`;
+  return "";
+}
+
+function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
+  switch (step.type) {
+    case "info":
+      return <Speech speaker={step.speaker} title={t(step.title)} body={t(step.body)} />;
+    case "mcq":
+      return <Mcq step={step} onDone={onDone} />;
+    case "decision":
+      return <Decision step={step} onDone={onDone} />;
+    case "card":
+      return <CardStep id={step.card} />;
+    case "microscope":
+      return <MicroscopeStep scene={step.scene} />;
+    case "allocation":
+      return <AllocationStep onDone={onDone} />;
+    case "terminal":
+      return <TerminalStep console={step.console} onDone={onDone} />;
+    case "chart":
+      return <ChartStep chart={step.chart} />;
+    case "controls":
+      return <ControlsStep onDone={onDone} />;
+    case "council":
+      return <CouncilStep />;
+    case "report":
+      return <FastqcReportsStep />;
+    case "guide":
+      return <GuideView id={step.guide} onDone={onDone} />;
+    case "bench":
+      return <BenchStep step={step} onDone={onDone} />;
+  }
+}
+
+export function Speech({ speaker, title, body, onDone, cue = true }: { speaker?: string; title?: string; body: string; onDone?: () => void; cue?: boolean }) {
+  const sp = speaker ? SPEAKERS.get(speaker) : undefined;
+  return (
+    <div className="speaker">
+      {sp && (
+        <div className="portrait" style={{ borderColor: sp.color }} aria-hidden>
+          <img src={portrait(sp.id, sp.color)} alt="" width={84} height={84} />
+        </div>
+      )}
+      <div className="bubble">
+        {sp && (
+          <div className="who">
+            <span className="name" style={{ background: sp.color }}>
+              {sp.name}
+            </span>
+            <span className="role">{sp.role}</span>
+          </div>
+        )}
+        {title && <h3>{title}</h3>}
+        <CrawlText text={body} onDone={onDone} className={cue ? "cue" : ""} />
+      </div>
+    </div>
+  );
+}
+
+function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: () => void }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
+  const firstOpt = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (ready) firstOpt.current?.focus();
+  }, [ready]);
+  const opt = picked !== null ? step.options[picked] : null;
+  return (
+    <div>
+      <Speech speaker={step.speaker} body={t(step.prompt)} onDone={() => setReady(true)} cue={false} />
+      {ready && <div className="options" role="radiogroup">
+        {step.options.map((o, k) => (
+          <button
+            key={k}
+            className={`option ${picked === k ? (o.correct ? "correct" : "wrong") : ""}`}
+            disabled={picked !== null && step.options[picked]!.correct}
+            aria-pressed={picked === k}
+            ref={k === 0 ? firstOpt : undefined}
+            onClick={() => {
+              setPicked(k);
+              onDone();
+            }}
+            data-testid={`option-${k}`}
+          >
+            {picked === k ? (o.correct ? "✓ " : "✗ ") : ""}
+            {t(o.text)}
+          </button>
+        ))}
+      </div>}
+      {opt && (
+        <div className={`feedback ${opt.correct ? "" : "bad"}`} aria-live="polite" key={picked}>
+          <strong>{opt.correct ? "Correct. " : "Not quite. "}</strong>
+          <CrawlText text={t(opt.feedback)} className="inline" />
+          {!opt.correct && <div style={{ marginTop: 6, color: "var(--muted)" }}>Try another option — or continue and come back later.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Decision({ step, onDone }: { step: Extract<Step, { type: "decision" }>; onDone: () => void }) {
+  const game = useStore((s) => s.game);
+  const dispatch = useStore((s) => s.dispatch);
+  const current = me(game)?.choices[step.key];
+  useEffect(() => {
+    if (current !== undefined) onDone();
+  }, [current, onDone]);
+  const chosen = step.options.find((o) => o.value === current);
+  const [ready, setReady] = useState(false);
+  const firstOpt = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (ready && current === undefined) firstOpt.current?.focus();
+  }, [ready, current]);
+  return (
+    <div>
+      <Speech speaker={step.speaker} body={t(step.prompt)} onDone={() => setReady(true)} cue={false} />
+      {ready && <div className="options">
+        {step.options.map((o) => (
+          <button
+            key={String(o.value)}
+            className={`option ${current === o.value ? "chosen" : ""}`}
+            ref={o === step.options[0] ? firstOpt : undefined}
+            onClick={() => game && dispatch({ type: "setChoice", playerId: game.humanId, key: step.key, value: o.value })}
+            data-testid={`decision-${o.value}`}
+          >
+            {t(o.text)}
+          </button>
+        ))}
+      </div>}
+      {chosen && (
+        <div className="feedback" key={String(chosen.value)}>
+          <CrawlText text={t(chosen.feedback)} className="inline" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardStep({ id }: { id: string }) {
+  const game = useStore((s) => s.game);
+  const dispatch = useStore((s) => s.dispatch);
+  useEffect(() => {
+    if (game && !game.players[game.humanId]?.cards.includes(id)) dispatch({ type: "collectCard", playerId: game.humanId, card: id });
+  }, [id, game, dispatch]);
+  const card = CARDS.get(id);
+  if (!card) return null;
+  return (
+    <div>
+      <div style={{ color: "var(--accent)", fontWeight: 700, marginBottom: 8 }}>Reality Card collected — this is what it looks like in a real lab:</div>
+      <RealityCard card={card} />
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+Command line parameters: -j 1 -e 0.1 -q 20 -O 1 -a AGATCGGAAGAGC WT_REP1_trimmed_1.fastq.gz
+Number of sequence pairs removed because at least one read was shorter than the length cutoff (0.43%):
+434
+Command line parameters: -j 1 -e 0.1 -q 30 -O 1 -a AGATCGGAAGAGC WT_REP1_trimmed_1.fastq.gz
+Number of sequence pairs removed because at least one read was shorter than the length cutoff (5.73%):
+5,730

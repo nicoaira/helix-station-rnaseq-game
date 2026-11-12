@@ -1,0 +1,46 @@
+# --- secrets -------------------------------------------------------------
+.env
+.env.*
+!.env.example
+**/secrets/
+
+# --- JS / build ----------------------------------------------------------
+node_modules/
+dist/
+dist-e2e/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# --- tests & QA artefacts ------------------------------------------------
+app/e2e/artifacts/
+playwright-report/
+test-results/
+
+# --- agent-local state ---------------------------------------------------
+.claude/settings.local.json
+.claude/worktrees/
+.claude/agent-memory-local/
+CLAUDE.local.md
+evals/results/
+
+# --- Nextflow / R scratch ------------------------------------------------
+.nextflow*
+work/
+results/
+.Rhistory
+.RData
+.Rproj.user/
+
+# --- OS / editor ---------------------------------------------------------
+.DS_Store
+*~
+
+# --- local machine paths for capture tools (never commit) ------------------
+app/tools/manual-capture/local.env
+
+# --- local tool caches -----------------------------------------------------
+.repowise/
+
+# --- stray debug logs at the app root (captured fixtures under tools/ stay tracked)
+app/*.log

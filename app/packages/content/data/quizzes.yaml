@@ -1,0 +1,49 @@
+# Quizzes the Director can broadcast to the whole class (GM console).
+- id: q_adapters
+  prompt: What does the index inside an adapter do?
+  lo: [LO2]
+  explain: The index is a short known sequence that identifies the sample, so pooled libraries can be sorted after sequencing.
+  options:
+    - { text: It identifies which sample a read came from, correct: true, feedback: Correct. }
+    - { text: It is part of the gene we want to measure, misconception: adapters-are-gene, feedback: Adapters are synthetic. }
+    - { text: It is aligned to the genome with the insert, misconception: adapters-are-gene, feedback: Adapter and index sequences are synthetic; they are read separately or trimmed. }
+- id: q_phred
+  prompt: "In a FASTQ file, what does the quality character '#' (Q2) tell you?"
+  lo: [LO6]
+  explain: "Q2 means the base call is very likely wrong — Illumina writes such low-confidence bases with '#', often as N."
+  options:
+    - { text: The base call is very unreliable, correct: true, feedback: Correct. }
+    - { text: The base is a comment and should be ignored, feedback: "'#' is just the character for Q2 in Phred+33." }
+    - { text: The base was sequenced twice, feedback: Quality is about confidence, not repetition. }
+- id: q_tpm
+  prompt: Which matrix goes into DESeq2?
+  lo: [LO12]
+  explain: Raw (estimated) counts; DESeq2 does its own normalisation. TPM is for within-sample comparisons and plots.
+  options:
+    - { text: Gene counts, correct: true, feedback: Correct. }
+    - { text: Gene TPM, misconception: tpm-for-de, feedback: TPM is not suitable DESeq2 input. }
+    - { text: Counts divided by each sample's library size, misconception: tpm-for-de, feedback: DESeq2 does its own normalisation; give it raw (estimated) counts. }
+- id: q_padj
+  prompt: "padj < 0.05 means…"
+  lo: [LO16]
+  explain: It keeps the expected proportion of false discoveries among the genes you call significant at or below 5%.
+  options:
+    - { text: "On average, at most about 5% of my significant genes are false discoveries", correct: true, feedback: Correct. }
+    - { text: Each significant gene is 95% likely to be real, misconception: padj-probability, feedback: padj is about the list. }
+    - { text: The gene changed by at least 5%, feedback: That would be an effect size, not a p-value. }
+- id: q_confounding
+  prompt: One partner prepared all untreated tubes with Kit A, the other all treated tubes with Kit B. Can a batch term in the design fix this?
+  lo: [LO15]
+  explain: No. When batch equals condition the model matrix is not full rank — the two effects cannot be separated. Only the design can prevent it.
+  options:
+    - { text: No — batch and treatment are perfectly confounded, correct: true, feedback: Correct. }
+    - { text: Yes — add batch to the design formula, misconception: correct-anything, feedback: DESeq2 will refuse the model. }
+    - { text: Yes — run ComBat-seq first, misconception: correct-anything, feedback: No correction can separate identical factors. }
+- id: q_duplicates
+  prompt: What mainly drives the duplication rate of an RNA-seq library?
+  lo: [LO8]
+  explain: Library complexity (input amount) relative to sequencing depth; highly expressed genes also produce natural duplicates.
+  options:
+    - { text: Input amount and sequencing depth, correct: true, feedback: Correct. }
+    - { text: The number of PCR cycles, misconception: pcr-causes-duplicates, feedback: Cycle number has a minor effect. }
+    - { text: The read length, feedback: Read length is not the main driver. }

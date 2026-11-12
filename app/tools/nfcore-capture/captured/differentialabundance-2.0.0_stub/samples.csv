@@ -1,0 +1,9 @@
+sample,cell,dex,batch
+N61311_untrt,N61311,untrt,A
+N61311_dex,N61311,trt,B
+N052611_untrt,N052611,untrt,B
+N052611_dex,N052611,trt,A
+N080611_untrt,N080611,untrt,A
+N080611_dex,N080611,trt,B
+N061011_untrt,N061011,untrt,B
+N061011_dex,N061011,trt,A

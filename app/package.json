@@ -1,0 +1,28 @@
+{
+  "name": "rnaseq-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @ttt/client dev",
+    "build": "pnpm --filter @ttt/client build",
+    "preview": "pnpm --filter @ttt/client preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "verify": "pnpm typecheck && pnpm test",
+    "e2e": "playwright test",
+    "scenarios": "Rscript tools/scenario-builder/build_scenarios.R packages/client/public/data/scenarios",
+    "build:e2e": "pnpm --filter @ttt/client build:e2e",
+    "intro-data": "Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/airway-intro.json",
+    "qc-assets": "python3 -I tools/qc-reports/build_qc_assets.py ${QC_WORK:-/tmp/ttt-qc-work}",
+    "manual-capture": "python3 -I tools/manual-capture/capture_manual.py ${MANUAL_WORK:-/tmp/ttt-manual-work}",
+    "refs-capture": "python3 -I tools/manual-capture/capture_refs.py ${REFS_WORK:-/tmp/ttt-refs-work}",
+    "helper-docs": "python3 -I tools/helper-bot/build_docs.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "24",
+    "typescript": "7.0.2",
+    "vite": "8.3.6",
+    "vitest": "5.1.0"
+  }
+}
