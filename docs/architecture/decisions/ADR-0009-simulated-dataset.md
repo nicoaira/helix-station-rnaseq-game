@@ -1,9 +1,8 @@
 # ADR-0009 — A simulated dataset with a fictitious drug replaces the airway data
 
-- Status: **ACCEPTED in principle** by the instructor's decisions of 2026-11-12
-  (listed below). **Two points await confirmation:** the cell type (melanoma
-  lines) and the invented drug name. Implementation in progress: the game
-  still ships the airway data until the rebuild is complete.
+- Status: **ACCEPTED** by the instructor's decisions of 2026-11-12 (listed
+  below). Implementation in progress: the game still ships the airway data
+  until the rebuild is complete.
 - Changes golden rule 2 ("never fabricate scientific results") and ADR-0003
   (scenario packs from real airway counts): results are now *real tool output
   on simulated reads*, with the simulation labelled wherever students meet it.
@@ -54,10 +53,15 @@ outside the repository):
    nf-core/rnaseq 3.27.0, FastQC, Trim Galore, STAR and Salmon. Counts, QC
    reports, logs and DE results shown to students are those tools' outputs.
 
-My defaults where the instructor has not spoken (to confirm): melanoma cell
-lines; invented line names HM27, HM41, HM58, HM73; sample names
-`<line>_sensitive` / `<line>_resistant`; an invented drug name with the real
-"-rafenib" stem.
+9. **Melanoma cell lines** (confirmed by the instructor).
+10. **The drug is called HXS-6014**: the instructor asked for an invented name
+    "that looks like a code" and for a check that it is not real. On
+    2026-11-12 the code had no record in PubChem (name lookup), ChEMBL (exact
+    name), ClinicalTrials.gov (0 studies) or a web search. That shows it is
+    not a published compound, not that no company uses it internally.
+
+My defaults where the instructor has not spoken: invented line names HM27,
+HM41, HM58, HM73; sample names `<line>_sensitive` / `<line>_resistant`.
 
 ## Consequences
 

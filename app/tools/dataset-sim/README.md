@@ -6,7 +6,8 @@
 
 ## The story the data serve (fictitious)
 
-A new drug binds and inhibits BRAF V600E. In four melanoma cell lines it stops
+A new drug, HXS-6014 (an invented code; no record in PubChem, ChEMBL or
+ClinicalTrials.gov on 2026-11-12), binds and inhibits BRAF V600E. In four melanoma cell lines it stops
 the growth; after some weeks the cells grow again. Each line gives two
 samples, both grown with the drug: the **sensitive** cells and the
 **resistant** cells derived from them. Eight libraries, paired by cell line.
