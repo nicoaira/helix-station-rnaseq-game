@@ -44,3 +44,6 @@ app/tools/manual-capture/local.env
 
 # --- stray debug logs at the app root (captured fixtures under tools/ stay tracked)
 app/*.log
+
+# --- dataset simulation: machine paths ------------------------------------
+app/tools/dataset-sim/local.env

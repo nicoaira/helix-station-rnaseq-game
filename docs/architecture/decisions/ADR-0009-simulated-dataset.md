@@ -1,0 +1,82 @@
+# ADR-0009 — A simulated dataset with a fictitious drug replaces the airway data
+
+- Status: **ACCEPTED in principle** by the instructor's decisions of 2026-11-12
+  (listed below). **Two points await confirmation:** the cell type (melanoma
+  lines) and the invented drug name. Implementation in progress: the game
+  still ships the airway data until the rebuild is complete.
+- Changes golden rule 2 ("never fabricate scientific results") and ADR-0003
+  (scenario packs from real airway counts): results are now *real tool output
+  on simulated reads*, with the simulation labelled wherever students meet it.
+- Tool: `app/tools/dataset-sim/` (its README holds the real / idealised table).
+
+## Context
+
+The airway dataset is real but tells no story students care about. The
+instructor asked for a motivating example: a drug stops working, RNA-seq
+finds out why, a second drug follows. He wants "a really clean signature",
+real genes and pathways, and accepts invented data.
+
+Two real settings were checked in the literature first (research notes kept
+outside the repository):
+
+- **Melanoma, BRAF inhibitor, EGFR.** The EGFR rise is real in laboratory
+  resistant lines, but in the founding paper an EGFR inhibitor did not restore
+  sensitivity (Sun et al. 2014, doi:10.1038/nature13121), and the switch is a
+  minority event in patients.
+- **Colorectal cancer, BRAF inhibitor, cetuximab.** The ending is true and
+  approved (BEACON CRC; Kopetz et al. 2019, doi:10.1056/NEJMoa1908075), but
+  EGFR mRNA does not change: RNA-seq shows the loss of ERK-dependent brake
+  genes. The instructor found this "a little complicated" for the course.
+
+## Decision (the instructor's, 2026-11-12)
+
+1. **A fictitious story.** "We found a new drug that binds and inhibits BRAF
+   V600E." In cell lines "it stops the growth, then after some weeks the cells
+   grow again." Students use the RNA-seq data to find the bypass; a final
+   question asks which protein a second drug should block.
+2. **A simple mechanism.** Resistant cells make much more EGFR and of its
+   growth factors. EGFR switches on RAS, RAS switches on CRAF, and CRAF
+   carries the signal around the blocked BRAF. EGFR is in the DE table and
+   EGFR-pathway terms lead the enrichment.
+3. **Real names, idealised numbers.** Genes, pathways and the bypass route are
+   real; every signature gene moves in the direction published for resistant
+   melanoma lines (GEO GSE65185). Sizes are tidied, all lines respond alike,
+   no other gene changes.
+4. **Paired design, eight libraries**: four cell lines, sensitive and
+   resistant cells of each. This keeps the game's structure (four donors ×
+   two conditions): tubes, kits and design formulas keep working.
+5. **Libraries of about 25 million read pairs, not all the same size**, to
+   show technical variation (21.0 to 26.3 million in the simulation).
+6. **Stranded reads, strandedness not explained** in the game.
+7. **GENCODE release 50.**
+8. Reads come from `rnaseq-readsim` (written for this project, public:
+   https://github.com/nicoaira/rnaseq-readsim) and go through the **real**
+   nf-core/rnaseq 3.27.0, FastQC, Trim Galore, STAR and Salmon. Counts, QC
+   reports, logs and DE results shown to students are those tools' outputs.
+
+My defaults where the instructor has not spoken (to confirm): melanoma cell
+lines; invented line names HM27, HM41, HM58, HM73; sample names
+`<line>_sensitive` / `<line>_resistant`; an invented drug name with the real
+"-rafenib" stem.
+
+## Consequences
+
+- **A Reality Card is mandatory** at the end of the story: the drug, the
+  experiment and the data are invented; the pathway is real; in real melanoma
+  cells one EGFR blocker was not enough; a BRAF blocker plus an EGFR blocker is
+  an approved pair in BRAF V600E colorectal cancer.
+- Golden rule 2 becomes: never present simulated results as measurements;
+  simulated data are produced only by the documented generator and are
+  labelled in the game.
+- Everything derived from airway must be rebuilt: scenario packs, tool
+  recordings, FASTQ heads, FastQC reports, pipeline log fixtures, facts
+  (F-QC-004, F-TRIM-007/008/009/010, F-FASTQ-003 and others describe airway
+  reads), quizzes that quote airway numbers, the Act I question and the
+  positive-control genes of Act IV.
+- Teaching points that relied on quirks of the real airway reads (adapter
+  dimers, the 12 bases removed by the authors) disappear; the simulated reads
+  are cleaner. New ones must come from what the real tools report on the new
+  reads.
+- The batch artefact (Kit A / Kit B) stays a documented addition at the count
+  level, as in ADR-0003.
+- Science, pedagogy and lore reviews are needed for the whole rewrite.
