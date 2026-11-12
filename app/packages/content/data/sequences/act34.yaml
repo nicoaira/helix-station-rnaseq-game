@@ -23,10 +23,9 @@
       title: Fetch the reference, then align
       body: >-
         First fetch the reference: the genome and its annotation, from the
-        GENCODE website. The button beside the terminal opens the page; copy
-        each link and download it with wget -P genome LINK. Then one command
-        aligns your trimmed reads. Its shape: STAR --genomeDir INDEX
-        --readFilesIn READ1 READ2, then the options the console asks for.
+        GENCODE website. The button beside the terminal opens the page.
+        Download each file with wget, unpack it, then align your trimmed
+        reads.
     - type: terminal
       console: star
     - type: mcq
@@ -101,19 +100,17 @@
       title: Sharing the ambiguous reads
       body: >-
         Some reads fit several transcripts of the same gene equally well. I
-        share them out in proportion to how likely each transcript is, then
-        sum the transcripts of each gene.
+        share them out in proportion to how likely each transcript is. The
+        pipeline then sums the transcripts of each gene.
     - type: guide
       guide: guide_salmon
     - type: info
       speaker: salma
       title: One more file, then two commands
       body: >-
-        Plug in your drive: STAR's alignments are on it. Salmon counts
-        against the transcript sequences, so fetch that file first, as you did
-        for the genome. Then two runs. The first checks which strand the
-        reads come from; read its result before you write the second run,
-        which counts.
+        Plug in your drive: STAR's alignments are on it. First fetch the
+        transcript sequences, as you did for the genome. Then two runs: one
+        checks which strand the reads come from, the second counts.
     - type: terminal
       console: salmon
     - type: mcq

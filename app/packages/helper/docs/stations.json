@@ -38,7 +38,8 @@
  "trimgalore": {
   "title": "Trimming Mill console",
   "tasks": [
-   ""
+   "",
+   "Read what was cut: cat trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt"
   ],
   "steps": [
    {
@@ -49,7 +50,7 @@
      "trim.defaults": "Add no quality or length option: the standard settings (quality 20, length 20, adapter found automatically) are what we want.",
      "trim.outdir": "Write the results into a folder called trimmed.",
      "trim.cores": "Use 4 cores (4 processor cores work at once: faster).",
-     "trim.fastqc": "Ask Trim Galore to check the quality of the trimmed reads when it has finished (a FastQC report for each trimmed file)."
+     "trim.fastqc": "Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file)."
     },
     "command": "trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
    }
@@ -70,7 +71,7 @@
   "steps": [
    {
     "id": "refs.gtf",
-    "goal": "1. Download the gene annotation (a GTF file).",
+    "goal": "1. Download the gene annotation: a GTF file that says where each gene and exon lies on the genome.",
     "requirements": {
      "gtf.release": "Take it from GENCODE human release 48 (the page the button opens; check its title: \"Release 48\"). GENCODE's home page offers a newer release: not that one.",
      "gtf.file": "In the table \"GTF / GFF3 files\", take \"Comprehensive gene annotation\", region CHR (the chromosomes), in GTF format.",
@@ -80,7 +81,7 @@
    },
    {
     "id": "refs.fasta",
-    "goal": "2. Download the genome sequence (a FASTA file).",
+    "goal": "2. Download the genome sequence: a FASTA file with the DNA letters of every chromosome.",
     "requirements": {
      "fasta.release": "The same release as the annotation (release 48). Genome and annotation must match.",
      "fasta.file": "In the table \"Fasta files\", take \"Genome sequence, primary assembly (GRCh38)\", region PRI (primary assembly).",
@@ -92,23 +93,23 @@
     "id": "star.unzip",
     "goal": "3. Unpack the two files.",
     "requirements": {
-     "unzip.star": "Unpack the two .gz files you downloaded into genome/. The tools read the unpacked files."
+     "unzip.star": "Unpack the two .gz files you downloaded into genome/. STAR's index builder cannot read .gz files, and you will look inside the files with head."
     },
-    "command": ""
+    "command": "gunzip genome/*.gz"
    },
    {
     "id": "star.align",
     "goal": "4. Align the trimmed reads to the genome.",
     "requirements": {
-     "align.index": "Use the station's ready-made STAR index, in the folder index/star.",
+     "align.index": "Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.",
      "align.reads": "Align the two trimmed read files from trimmed/, read 1 first.",
-     "align.zcat": "The read files are compressed (.gz). Tell STAR which command unpacks them.",
+     "align.zcat": "The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).",
      "align.prefix": "Make every output file name start with aligned/N61311_untrt. (with the final dot). STAR creates the folder aligned if it is missing.",
      "align.bam": "Write the alignments as a BAM file, unsorted.",
      "align.quant": "Also write the alignments translated to transcript positions. Salmon needs that file.",
      "align.threads": "Use 12 threads (12 processor cores work at once: faster)."
     },
-    "command": "STAR --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+    "command": "STAR --genomeDir index/star --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
    },
    {
     "id": "star.index",
@@ -149,7 +150,7 @@
   "steps": [
    {
     "id": "refs.transcripts",
-    "goal": "1. Download the transcript sequences (a FASTA file).",
+    "goal": "1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.",
     "requirements": {
      "transcripts.release": "Take it from GENCODE human release 48 (the page the button opens; check its title: \"Release 48\").",
      "transcripts.file": "In the table \"Fasta files\", take \"Transcript sequences\": all transcripts, not only the protein-coding ones.",
@@ -163,7 +164,7 @@
     "requirements": {
      "unzip.salmon": "Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file."
     },
-    "command": ""
+    "command": "gunzip genome/*.gz"
    },
    {
     "id": "salmon.strand",
@@ -175,7 +176,7 @@
      "strand.skip": "Only map the reads and report the library type. Skip the counting.",
      "strand.out": "Write the result into a folder called strandcheck."
     },
-    "command": "salmon quant --index salmon_index --libType A --mates1 trimmed/N61311_untrt_1_val_1.fq.gz --mates2 trimmed/N61311_untrt_2_val_2.fq.gz --skipQuant --output strandcheck"
+    "command": "salmon quant --index index/salmon --libType A --mates1 trimmed/N61311_untrt_1_val_1.fq.gz --mates2 trimmed/N61311_untrt_2_val_2.fq.gz --skipQuant --output strandcheck"
    },
    {
     "id": "salmon.quant",
@@ -198,11 +199,11 @@
      "sidx.k": "Keep Salmon's standard word length (31 letters): no option is needed for it.",
      "sidx.threads": "Use 8 threads."
     },
-    "command": "salmon index --transcripts genome/gencode.v48.transcripts.fa --index salmon_index --kmerLen 31 --threads 8"
+    "command": "salmon index --transcripts genome/gencode.v48.transcripts.fa --index salmon_index --threads 8"
    }
   ],
   "hints": [
-   "Same table. The row is \"Transcript sequences\". The row under it (\"Protein-coding transcript sequences\") is a smaller file: not that one.",
+   "On the GENCODE page, in the table \"Fasta files\", the row is \"Transcript sequences\". The row under it (\"Protein-coding transcript sequences\") is a smaller file: not that one.",
    "wget -P genome LINK — the file name is gencode.v48.transcripts.fa.gz",
    "gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome",
    "gunzip FILE.gz — or with a star: genome/*.gz means \"every file in genome whose name ends in .gz\".",

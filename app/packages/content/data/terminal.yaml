@@ -54,15 +54,16 @@
     - id: trim.cores
       text: 'Use 4 cores (4 processor cores work at once: faster).'
     - id: trim.fastqc
-      text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a FastQC report for each trimmed file).
-    done: 'Trimmed reads and their two quality reports are in trimmed/. Read the trimming report: cat trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt'
+      text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
+    done: 'Trimmed reads and their two quality reports are in trimmed/. Open the report of read 1 (see the list on the right).'
     hints:
     - 'Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.'
     - 'Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2'
     - trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
   tasks:
-  - text: 'Open the quality report of the trimmed read 1 and compare it with the one you made before trimming: open trimmed/N61311_untrt_1_val_1_fastqc.html'
+  - text: 'Open the quality report of the trimmed read 1: open trimmed/N61311_untrt_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/N61311_untrt_1_fastqc.html)'
     match: '^open (\./)?trimmed/N61311_untrt_1_val_1_fastqc\.html$'
+  - 'Read what was cut: cat trimmed/N61311_untrt_1.fastq.gz_trimming_report.txt'
   hints: []
 - id: star
   title: Alignment Starfield console
@@ -73,15 +74,16 @@
   guide: guide_star
   deeper:
   - guide_star_index
+  - guide_refs
   links:
   - label: GENCODE, human release 48
     url: https://www.gencodegenes.org/human/release_48.html
   tasks:
-  - text: 'Look at the first lines of the annotation: head -n 7 genome/gencode.v48.annotation.gtf'
+  - text: 'Look at the first lines of the annotation: head -n 7 genome/gencode.v48.annotation.gtf — the lines starting with ## describe the file: find the version. Each of the other lines places one feature (a gene, a transcript, an exon…) on a chromosome.'
     match: '^(head|less|cat) .*genome/gencode\.v\d+\.annotation\.gtf$'
   steps:
   - id: refs.gtf
-    goal: 1. Download the gene annotation (a GTF file).
+    goal: '1. Download the gene annotation: a GTF file that says where each gene and exon lies on the genome.'
     requirements:
     - id: gtf.release
       text: 'Take it from GENCODE human release 48 (the page the button opens; check its title: "Release 48"). GENCODE''s home page offers a newer release: not that one.' 
@@ -95,7 +97,7 @@
     - 'wget -P __ LINK — the link starts with https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/ and ends with the file name.'
     - wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz
   - id: refs.fasta
-    goal: 2. Download the genome sequence (a FASTA file).
+    goal: '2. Download the genome sequence: a FASTA file with the DNA letters of every chromosome.'
     requirements:
     - id: fasta.release
       text: The same release as the annotation (release 48). Genome and annotation must match.
@@ -112,8 +114,8 @@
     goal: 3. Unpack the two files.
     requirements:
     - id: unzip.star
-      text: Unpack the two .gz files you downloaded into genome/. The tools read the unpacked files.
-    done: 'Both files are unpacked: ls -l genome'
+      text: Unpack the two .gz files you downloaded into genome/. STAR's index builder cannot read .gz files, and you will look inside the files with head.
+    done: 'Both files are unpacked. Look at the annotation: head -n 7 genome/gencode.v48.annotation.gtf'
     hints:
     - 'gunzip replaces FILE.gz by the unpacked FILE. See the names with: ls genome'
     - 'gunzip FILE1.gz FILE2.gz — or both at once with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
@@ -122,11 +124,11 @@
     goal: 4. Align the trimmed reads to the genome.
     requirements:
     - id: align.index
-      text: Use the station's ready-made STAR index, in the folder index/star.
+      text: Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.
     - id: align.reads
       text: Align the two trimmed read files from trimmed/, read 1 first.
     - id: align.zcat
-      text: The read files are compressed (.gz). Tell STAR which command unpacks them.
+      text: The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).
     - id: align.prefix
       text: Make every output file name start with aligned/N61311_untrt. (with the final dot). STAR creates the folder aligned if it is missing.
     - id: align.bam
@@ -169,15 +171,16 @@
   guide: guide_salmon
   deeper:
   - guide_salmon_index
+  - guide_refs
   links:
   - label: GENCODE, human release 48
     url: https://www.gencodegenes.org/human/release_48.html
   tasks:
-  - text: 'Look at the first lines of the transcript file: head -n 3 genome/gencode.v48.transcripts.fa'
+  - text: 'Look at the first lines of the transcript file: head -n 3 genome/gencode.v48.transcripts.fa — a line starting with > names a transcript; the lines after it are its sequence.'
     match: '^(head|less|cat) .*genome/gencode\.v\d+\.transcripts\.fa$'
   steps:
   - id: refs.transcripts
-    goal: 1. Download the transcript sequences (a FASTA file).
+    goal: '1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.'
     requirements:
     - id: transcripts.release
       text: 'Take it from GENCODE human release 48 (the page the button opens; check its title: "Release 48").'
@@ -187,7 +190,7 @@
       text: Save it into the folder genome.
     done: 'The transcript sequences are in genome/, still compressed (.gz).'
     hints:
-    - 'Same table. The row is "Transcript sequences". The row under it ("Protein-coding transcript sequences") is a smaller file: not that one.'
+    - 'On the GENCODE page, in the table "Fasta files", the row is "Transcript sequences". The row under it ("Protein-coding transcript sequences") is a smaller file: not that one.'
     - 'wget -P genome LINK — the file name is gencode.v48.transcripts.fa.gz'
     - wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz
   - id: salmon.unzip
@@ -195,7 +198,7 @@
     requirements:
     - id: unzip.salmon
       text: Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
-    done: 'The transcript sequences are unpacked: ls -l genome'
+    done: 'The transcript sequences are unpacked. Look at them: head -n 3 genome/gencode.v48.transcripts.fa'
     hints:
     - 'gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome'
     - 'gunzip FILE.gz — or with a star: genome/*.gz means "every file in genome whose name ends in .gz".'

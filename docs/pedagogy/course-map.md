@@ -82,12 +82,12 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 1 | Sequencing Core: loading, SBS, demultiplexing (`fastq`) | 10 | — |
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
-| 2 | QC Observatory: FastQC by hand, reports (`qc`) | 13 | pipeline page |
+| 2 | QC Observatory: FastQC by hand, reports (`qc`) | 11 | pipeline page; the "above Q30" question |
 | 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "33.1% with adapters" question |
 | 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
 | 2 | Salmon Run: wget + gunzip (transcripts), strand check + counting (`quant`) | 18 | **index: scene + build command**; length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
-| | **Session 2 total** | **77 + 15** | 2 min over the 90: to be checked in rehearsal |
+| | **Session 2 total** | **75 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19: check in rehearsal |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
 | 3 | Oracle: DESeq2 by hand, several designs (`design`) | 16 | depth scene; what DESeq() does inside |
 | 3 | FDR Gate (`fdr`) | 5 | — |
@@ -112,8 +112,9 @@ station stay shut until then); fast teams can use the Advanced material.
   all teams load the sequencer; demultiplexing by index.
 - Launch Bay: the terminal (`ls`, `zcat | head`, `zcat … | wc -l`), Phred, the
   practice files and the data drive. The trainee counts the reads of one
-  file: the station does not say that a record is four lines; a question
-  after the console asks for the number of reads (22,935,521).
+  file: the station shows that a read takes four lines but never says to
+  divide; a question after the console asks for the number of reads
+  (22,935,521).
 - Exit ticket: LO2, LO4, LO5.
 
 ### Session 2 — Acts II–III: every tool by hand, then the pipeline (ADR-0007)
@@ -127,6 +128,11 @@ station stay shut until then); fast teams can use the Advanced material.
 - Trimming Mill: **Trim Galore by hand**, with its own quality check of the
   trimmed reads (`--fastqc`); compare the two reports of read 1. *Why does
   the trimmed report fail "Per base sequence content"?* (F-TRIM-009)
+  Debrief with both reports on the projector: "Overrepresented sequences"
+  went from WARN to PASS (most adapter-dimer pairs had an unreadable read 2
+  and were removed as too short; 182 remain, just under FastQC's 0.1% limit,
+  F-TRIM-010); one module went red and "Sequence Length Distribution" went
+  orange (side effects of the cut: the reads are no longer all 63 bases).
 - Alignment Starfield: **STAR by hand**, one command, with the ready index;
   read `Log.final.out`. The index is mentioned in one sentence.
 - Salmon Run: **Salmon by hand**: strandedness check, then counting from

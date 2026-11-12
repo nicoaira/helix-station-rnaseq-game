@@ -3,7 +3,7 @@
   title: Your reads have landed
   completes: reads
   lo: [LO6]
-  facts: [F-FASTQ-001, F-FASTQ-002, F-LIB-013, F-NF-006]
+  facts: [F-FASTQ-001, F-FASTQ-002, F-FASTQ-003, F-LIB-013, F-NF-006]
   steps:
     - type: info
       speaker: vega
@@ -37,7 +37,11 @@
           misconception: lines-are-reads
           feedback: That is the number of lines. Look again at the read you printed. How many lines did it take?
         - text: "45,871,042"
-          feedback: That would be two lines per read. Print one read again and count its lines.
+          feedback: >-
+            That is half the line count: two lines per read. It is also what
+            both files of the pair hold together, but the question is about
+            one file. Think back to the read you printed. How many lines did
+            it take?
     - type: mcq
       speaker: vega
       prompt: >-
@@ -58,7 +62,7 @@
       speaker: vega
       title: A practice file
       body: >-
-        One full sample holds about 23 million read pairs: each tool needs
+        This sample holds about 23 million read pairs: each tool needs
         minutes on it, and eight samples add up to hours. By hand you will use
         the practice files: the first 200,000 read pairs of sample
         N61311_untrt. Analysts test every command on a small file first.
@@ -120,6 +124,7 @@
             The index inside it (Index 4) is this sample's own barcode, so these
             are our adapters — joined to each other instead of to cDNA.
     - type: mcq
+      advanced: true
       speaker: phred
       prompt: >-
         Most positions stay above Q30, with a small drop towards the end of the
@@ -174,7 +179,7 @@
   completes: trim
   requires: qc
   lo: [LO9]
-  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-TRIM-009, F-FASTQ-002, F-TOOL-002]
+  facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-007, F-TRIM-008, F-TRIM-009, F-TRIM-010, F-FASTQ-002, F-TOOL-002]
   steps:
     - type: info
       speaker: cutter
@@ -228,7 +233,7 @@
         Your report says "Reads with adapters: 66,194 (33.1%)". Yet only 367
         of the 200,000 reads (0.18%) contain the full adapter start. Why does
         Trim Galore report so many?
-      facts: [F-TRIM-005, F-TRIM-008]
+      facts: [F-TRIM-005, F-TRIM-007, F-TRIM-008]
       options:
         - text: It cuts even one base that matches the adapter's first letter, and 46,189 reads lost just one base.
           correct: true
@@ -250,17 +255,15 @@
       prompt: >-
         Compare the two reports of read 1. Before trimming, "Per base sequence
         content" passed. After trimming it fails: at the last position (63)
-        not one read has an A. What happened?
+        not one read has an A. The adapter is AGATCGGAAGAGC. What happened?
       facts: [F-TRIM-005, F-TRIM-008, F-TRIM-009]
       options:
         - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 63 bases long never end in A.
           correct: true
           feedback: >-
-            Yes. The adapter starts with A, and one matching base is enough to
-            cut. The reads that ended in A lost that base, so none is left at
-            position 63. The red mark describes what the trimmer did, not a
-            problem in the sample. Those single bases are also why the
-            trimming report says "Reads with adapters: 33.1%".
+            Yes. The adapter starts with A, and Trim Galore cuts even one
+            matching base at the read end. The red mark describes what the
+            trimmer did, not a problem in the sample.
         - text: Trimming damaged the reads. Align the untrimmed files instead.
           misconception: red-flag-bad
           feedback: >-
@@ -268,11 +271,12 @@
             known and harmless: single As at the read end that could not be
             told apart from the adapter's first base. The trimmed reads are
             the ones to align.
-        - text: The sequencer cannot read an A at the end of a read.
+        - text: It is the random-primer effect that FastQC flags in RNA-seq. It can be ignored.
+          misconception: fail-always-expected
           feedback: >-
-            Before trimming, position 63 had 25% A, like every other
-            position. The sequencer read it without trouble. The reads changed
-            at the Mill, not at the sequencer.
+            That effect sits at the start of the read, and this file passed
+            before trimming. Here the change is at the last position and
+            appeared after trimming, so the trimmer caused it.
     - type: decision
       advanced: true
       speaker: cutter

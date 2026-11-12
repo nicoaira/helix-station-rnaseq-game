@@ -35,7 +35,7 @@
   version: "2.3.0"
   docs_url: https://github.com/FelixKrueger/TrimGalore
   docs_label: Trim Galore repository and user guide (GitHub)
-  facts: [F-TOOL-002, F-TRIM-004, F-TRIM-005]
+  facts: [F-TOOL-002, F-TRIM-004, F-TRIM-005, F-TRIM-006, F-TRIM-009, F-TRIM-010]
   summary: >-
     Trim Galore cuts adapter sequence and low-quality bases from the 3′ end of
     reads and writes new FASTQ files plus a report. The command is trim_galore.
@@ -66,12 +66,13 @@
       what: "Adapter sequence to cut. Left out, Trim Galore detects it (Illumina: AGATCGGAAGAGC). Short form: -a"
       advanced: true
     - flag: "--fastqc"
-      what: "Check the quality of the trimmed files when the trimming is done: one FastQC report (.html and .zip) per trimmed file, written next to it. Trim Galore 2.x does this check itself, in FastQC's report format. nf-core/rnaseq also checks the reads again after trimming."
+      what: "Check the quality of the trimmed files when the trimming is done: one FastQC report (.html and .zip) per trimmed file, written next to it."
   examples:
     - "trim_galore --paired --cores 4 --output_dir clean sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:
     - "Paired outputs are named READ1_val_1.fq.gz and READ2_val_2.fq.gz; each input also gets a _trimming_report.txt."
     - "In nf-core/rnaseq this is the process TRIMGALORE; extra options go in the parameter extra_trimgalore_args."
+    - "With --fastqc, Trim Galore 2.3.0 does the quality check itself (built in since 2.1.0; older versions start the FastQC program), in FastQC's report format. nf-core/rnaseq asks Trim Galore for the same check."
 
 - id: star
   name: STAR

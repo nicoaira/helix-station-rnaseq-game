@@ -93,7 +93,7 @@ describe("helper bot: answering", () => {
     expect(system[1]!.text).toContain("--quantMode TranscriptomeSAM"); // the command, for rung 4 only
     const user = first.messages.at(-1)!.content as string;
     expect(user).toContain("Last command typed: STAR --genomeDir star_index");
-    expect(user).toContain("Tell STAR which command unpacks them"); // requirement text, not its id
+    expect(user).toContain("Tell STAR which command prints them as text"); // requirement text, not its id
     // the lookup result goes back as a tool_result holding a short passage
     const toolResult = (calls[1]!.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0]!;
     expect(toolResult.type).toBe("tool_result");

@@ -112,7 +112,7 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await expect(page.locator(".feedback")).toContainText("41");
   await next(page); // why the report of the trimmed reads fails one module (the "33.1% with adapters" question is on the detailed route)
   await page.getByTestId("option-0").click();
-  await expect(page.locator(".feedback")).toContainText("position 63");
+  await expect(page.locator(".feedback")).toContainText("even one matching base");
   expect(errors).toEqual([]);
 });
 

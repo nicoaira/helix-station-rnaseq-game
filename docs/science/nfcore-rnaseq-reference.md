@@ -187,8 +187,8 @@ tool's `--help` in the pipeline's containers). Paths are the game's.
 
 ```bash
 mkdir qc
-fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
-trim_galore --paired --cores 4 --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
+fastqc --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
+trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
 STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
      --sjdbGTFfile genome/gencode.v48.annotation.gtf --runThreadN 12
 STAR --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz \
@@ -201,7 +201,7 @@ salmon quant --targets genome/gencode.v48.transcripts.fa --alignments aligned/N6
 ```
 
 Differences from what the pipeline runs (stated in the game's manuals and
-guides): the pipeline adds `--gzip`/`--fastqc_args` to Trim Galore; many extra
+guides): the pipeline adds `--gzip` to Trim Galore and asks for its quality check with `--fastqc_args '-t N'` (the game: `--fastqc`); many extra
 STAR options (`--twopassMode Basic`, `--outFilterMultimapNmax 20`,
 `--alignSJDBoverhangMin 1`, `--outSAMstrandField intronMotif`,
 `--quantTranscriptomeSAMoutput BanSingleEnd`, `--outSAMattributes NH HI AS NM

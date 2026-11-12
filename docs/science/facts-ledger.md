@@ -1,6 +1,6 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.7** (2026-11-12: F-TRIM-009, quality check of the trimmed reads. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
+> Status: **v0.7** (2026-11-12: F-TRIM-009/010, quality check of the trimmed reads; F-REF-004; F-FASTQ-003; F-QC-004 and F-TRIM-006 amended. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
 > F-REF-002/003, F-IDX-008, F-DE-011/012/013, F-ENRICH-001 verified, F-ENRICH-002/003, section DA.
 > v0.5 2026-11-11, manual-first pipeline, ADR-0007: sections IDX and TOOL added,
 > F-TRIM-008, F-NF-006; all from tool help texts, the pinned pipeline code and real runs of
@@ -248,6 +248,19 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   30% error." *Source:* Cock_2009. *Verified:* [lit]. (Instrument-specific
   quality binning values: [UNVERIFIED].)
 
+- **F-FASTQ-003 — Size of the Launch Bay file.**
+  - ENA run SRR1039508 (N61311_untrt) holds 22,935,521 read pairs
+    (base_count 2,889,875,646 = 22,935,521 × 126).
+  - Each of its two FASTQ files therefore has 22,935,521 records, that is
+    91,742,084 lines (4 per record, F-FASTQ-001; derived, not counted). File
+    sizes: 1,243,786,980 and 1,230,997,455 bytes.
+
+  *Simplify:* "about 23 million reads in this file". *Avoid:* "The number of
+  lines is the number of reads." *Source:* ENA portal API, filereport for
+  SRR1039508 (read_count, base_count, fastq_bytes);
+  `app/packages/shared/src/terminal/station.ts`. *Verified:* [run] 2026-11-12
+  (science reviewer, ENA API).
+
 ## QC
 
 - **F-QC-001 — Expected FastQC "fails".** Random-hexamer priming biases base
@@ -271,7 +284,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   - These reads are pure adapter: two adapters joined with no cDNA (adapter
     dimers). Their adapter start was inside the 12 bases the authors removed
     (F-LIB-013). So Trim Galore's rules keep 562 of the 563 such reads in
-    SRR1039508_1.
+    SRR1039508_1 (read 1 on its own; in the paired run 377 of these pairs are
+    removed because read 2 falls below 20 bases, F-TRIM-010).
 
   *Simplify:* "A small share of adapter dimers: noted, not a reason to
   re-sequence." *Avoid:* "Any warning means the run failed."
@@ -322,7 +336,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
     `<sample>_trimmed_2_val_2.fq.gz`.
   - nf-core/rnaseq publishes them only with `--save_trimmed`
     (default `false`).
-  - FastQC runs again on them:
+  - Trim Galore's built-in quality check runs on them (the pipeline passes
+    `--fastqc_args`; F-TRIM-009, F-TRIM-010):
     `results/fastqc/trim/<sample>_trimmed_1_val_1_fastqc.html`.
   - The reports are saved as
     `results/trimgalore/<sample>_trimmed_1.fastq.gz_trimming_report.txt`.
@@ -366,7 +381,7 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   - Read 1, before → after trimming: 200,000 → 198,182 sequences; length
     63 → 20–63.
   - "Overrepresented sequences": WARN → PASS (before: one sequence, 563
-    reads, 0.28%, "TruSeq Adapter, Index 2").
+    reads, 0.28%, "TruSeq Adapter, Index 2"; why: F-TRIM-010).
   - "Adapter Content": PASS before and after (Illumina Universal Adapter
     0.19% → 0.00% at the last window).
   - "Sequence Length Distribution": PASS → WARN (the reads now differ in
@@ -382,6 +397,33 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   check is Trim Galore's own. *Source:* real run, 2026-11-12
   (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
   `fastqc`); `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-12.
+
+- **F-TRIM-010 — Why "Overrepresented sequences" passes after trimming; the built-in check equals FastQC.**
+  - In the practice run, 377 of the 563 adapter-dimer pairs of read 1
+    (F-QC-004) are removed by the pair filter because their read 2 is
+    quality-trimmed below 20 bases; none is removed through read 1. 186
+    remain, 182 of them still sharing the first 50 bases: 0.092% of 198,182
+    reads, just under FastQC's 0.1% limit, so the module passes. The dimer
+    sequence itself is not cut (its adapter start was removed by the authors,
+    F-LIB-013).
+  - Java FastQC 0.12.1 run on the same trimmed files gives the same 11
+    verdicts and the same per-base values as Trim Galore 2.3.0's built-in
+    check.
+  - Of the 128,694 trimmed read-1 reads still 63 bases long, none ends in A
+    (C 47,930, T 47,240, G 33,524); 50,615 of the 200,000 raw reads ended in A.
+  - The check is built in since Trim Galore 2.1.0; earlier versions started
+    an external `fastqc`. nf-core/rnaseq 3.27.0 runs TRIMGALORE with
+    `--fastqc_args '-t N'` and publishes its `*.{html,zip}` to `fastqc/trim`:
+    the same built-in check.
+
+  *Simplify:* "Most adapter-dimer pairs had an unreadable read 2 and were
+  removed as too short; the few left are below FastQC's limit." *Avoid:*
+  "Trimming cut the adapter dimers out"; "PASS means none are left".
+  *Source:* science-reviewer's re-run of the recorded command and of FastQC
+  0.12.1 (`quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0`) on its output;
+  Trim Galore CHANGELOG (2.1.0); `conf/modules/trimgalore.config` (3.27.0).
+  *Verified:* [run][pipeline] 2026-11-12 (by the science reviewer; not
+  re-run by the author).
 
 ## REF / ALIGN / QUANT
 
@@ -413,6 +455,26 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `>ENST…|ENSG…|…|gene type|`. *Source:* `wget --help`, `gunzip --help`;
   `app/tools/manual-capture/capture_refs.py`. *Verified:* [help][run]
   2026-11-12.
+
+- **F-REF-004 — GENCODE's transcript file covers more than the CHR annotation.**
+  - On the release 48 page, "Transcript sequences"
+    (`gencode.v48.transcripts.fa.gz`) is region ALL: "Nucleotide sequences of
+    all transcripts on the reference chromosomes, scaffolds, assembly patches
+    and alternate loci (haplotypes)".
+  - It holds at least 412,044 sequences (Salmon index: 395,452 kept + 16,592
+    exact duplicates removed), while the CHR annotation has 385,669
+    transcripts (GENCODE statistics, release 48; `num_valid_targets` in the
+    recorded `salmon quant`).
+  - In alignment mode Salmon uses only the transcripts named in the BAM
+    (F-TOOL-009).
+
+  *Simplify:* "The transcript file holds every annotated transcript, including
+  some on alternative copies of regions." *Avoid:* "The transcript file and
+  the CHR annotation list exactly the same transcripts." *Source:*
+  gencodegenes.org/human/release_48.html and stats_48.html, read 2026-11-12;
+  `manual_runs.json` (`salmon.index` info.json, `salmon.quant`
+  meta_info.json). *Verified:* [lit][run] 2026-11-12 (science reviewer).
+
 - **F-ALIGN-001 — Spliced alignment.** STAR aligns reads to the genome and can
   split a read across an intron. *Source:* Dobin_2012. *Verified:* [lit].
 - **F-QUANT-001 — Salmon.** Estimates transcript abundances, sharing

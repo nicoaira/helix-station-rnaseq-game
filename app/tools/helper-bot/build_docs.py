@@ -191,7 +191,8 @@ def main() -> None:
 
     # ---- stations: what each console asks for (so the bot can coach without giving the answer first)
     stations = {}
-    for c in yaml.safe_load((DATA / "terminal.yaml").read_text()):
+    consoles = yaml.safe_load((DATA / "terminal.yaml").read_text())
+    for c in consoles:
         stations[c["id"]] = {
             "title": t(c["title"]),
             "tasks": [t(x) for x in c.get("tasks", [])],
@@ -204,9 +205,13 @@ def main() -> None:
     if refs.exists():
         r = json.loads(refs.read_text())
         runs["runs"].update({**r["runs"], "refs.unzip": {"command": r["unzip"]["command"]}})
+    # the command the station accepts: the last hint of the step when it is a full command (the recording may use
+    # other folder names: it built its own index, the class uses the ready-made one), else the recorded command
+    TOOLS = ("fastqc ", "trim_galore ", "STAR ", "salmon ", "wget ", "gunzip ", "Rscript ")
+    solved = {s["id"]: t(s["hints"][-1]) for c in consoles for s in c.get("steps", []) if s.get("hints") and t(s["hints"][-1]).startswith(TOOLS)}
     for c in stations.values():
         for s in c["steps"]:
-            s["command"] = runs["runs"].get(s["id"], {}).get("command", "")
+            s["command"] = solved.get(s["id"]) or runs["runs"].get(s["id"], {}).get("command", "")
 
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.json").write_text(json.dumps(chunks, ensure_ascii=False, indent=0) + "\n")

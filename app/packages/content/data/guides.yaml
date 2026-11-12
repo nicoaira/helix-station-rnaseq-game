@@ -4,9 +4,10 @@
 # Guides with `deeper: true` hold detail beyond the class route (three 90-minute
 # sessions): they are offered beside the console as "after class" reading.
 - id: guide_refs
+  deeper: true
   title: "The reference: three files from one release"
   lo: [LO10]
-  facts: [F-REF-001, F-REF-002, F-REF-003, F-IDX-008]
+  facts: [F-REF-001, F-REF-002, F-REF-003, F-REF-004, F-IDX-008]
   pages:
     - type: slide
       title: Three files
@@ -36,7 +37,7 @@
         - "CHR: the reference chromosomes only. PRI: chromosomes plus the pieces not yet placed on them. ALL: also alternative copies of some regions, which confuse an aligner."
         - "Comprehensive annotation: every annotated transcript. Basic: a chosen subset."
         - "nf-core/rnaseq was run here with the primary assembly genome and the comprehensive annotation."
-        - "We keep the CHR annotation because the transcript file covers the same genes."
+        - "The transcript file also holds transcripts from alternative copies of regions. Salmon counts only those named in STAR's alignments."
 
 - id: guide_fastqc
   title: "FastQC: look before you analyse"
@@ -72,12 +73,11 @@
       code: "fastqc --outdir FOLDER FILE1 FILE2"
       params:
         - { flag: "--outdir", note: "folder for the reports; it must exist already" }
-        - { flag: "--threads", note: "number of files processed at the same time" }
 
 - id: guide_trim
   title: "Trim Galore: cut what is not biology"
   lo: [LO9]
-  facts: [F-TRIM-002, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-TOOL-002]
+  facts: [F-TRIM-002, F-TRIM-005, F-TRIM-006, F-TRIM-008, F-TRIM-009, F-TOOL-002]
   pages:
     - type: slide
       title: Two things to cut
@@ -107,7 +107,7 @@
       params:
         - { flag: "--output_dir", note: "folder for trimmed reads and reports" }
         - { flag: "--cores", note: "number of worker threads" }
-        - { flag: "--fastqc", note: "a FastQC report for each trimmed file" }
+        - { flag: "--fastqc", note: "a quality report in FastQC's format for each trimmed file" }
     - type: slide
       advanced: true
       title: Reading the real report
