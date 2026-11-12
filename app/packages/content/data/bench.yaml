@@ -6,7 +6,7 @@
 # wrong pick for the moment, so it must say what the item does.
 - { id: lysis_buffer, name: Lysis buffer, kind: bottle, color: "#9fd8ff", what: "Breaks cells open and protects their RNA." }
 - { id: oligo_dt_beads, name: Oligo-dT magnetic beads, kind: beads, color: "#c9a26b", what: "Beads with T-strands that hold RNAs ending in a poly(A) tail." }
-- { id: magnet, name: Magnet rack, kind: tool, color: "#ff6b6b", what: "Pulls magnetic beads to the side of the tube." }
+- { id: magnet, name: Magnet, kind: switch, color: "#ff6b6b", what: "Pulls magnetic beads to the wall of the tube, and holds them there." }
 - { id: pipette, name: Pipette, kind: tool, color: "#dfe8ff", what: "Removes or adds liquid." }
 - { id: heat_block, name: Heat block, kind: machine, color: "#ff9f5a", what: "Warms a tube to a set temperature." }
 - { id: frag_mix, name: Fragmentation mix (94 °C), kind: bottle, color: "#f7c948", what: "Metal ions that, with heat, cut RNA into short pieces." }

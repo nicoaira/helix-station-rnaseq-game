@@ -332,6 +332,16 @@ What is real and what is not, in this round:
 | nf-core/differentialabundance parameters, contrasts format, process list | real (docs, schema, stub run of 2.0.0) |
 | nf-core/differentialabundance run times and result files | **not recorded** (placeholders) |
 
+Added after the checkpoint, on branch `dev` (instructor request, 2026-11-12):
+at the Library Bench the mRNA-capture view now starts with **cells that burst**
+when the lysis buffer is added (three cells; their RNA spreads into the
+liquid); the **magnetic bead appears only when the beads are added**; and the
+**magnet is an on/off switch** under the tubes. Switching it on moves the
+beads to the wall of each tube, and the Microscope shows the bead beside the
+magnet at the wall (a new step: the capture scene has five steps). The
+pipette is refused while the magnet is off, with the reason (the beads, and
+the mRNA on them, would go with the liquid).
+
 Reviews of this round (science, pedagogy, lore: 2026-11-12) and what was
 done with them:
 

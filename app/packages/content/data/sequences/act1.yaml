@@ -138,17 +138,19 @@
       actions:
         - say: Get the sample's RNA out of the cells (in the lab this happens before the RIN is measured).
           use: lysis_buffer
-          done: All the RNA of the sample's cells is together in the tube. It is the RNA whose RIN you just read, and most of it is ribosomal RNA.
+          done: The cells burst and their RNA is now together in the liquid. It is the RNA whose RIN you just read, and most of it is ribosomal RNA.
         - say: Catch the RNAs that end in a poly(A) tail.
           use: oligo_dt_beads
           done: The T-strands on the beads pair with the poly(A) tails. The messenger RNAs are now held on the beads.
-        - say: Pull the beads to the side of the tube, with the mRNA on them.
+        - say: Pull the beads to the wall of the tube, with the mRNA on them. Use the magnet switch under the tubes.
           use: magnet
-          done: The beads sit against the magnet. Everything without a tail is still floating in the liquid.
-          advance: false
+          done: The beads sit against the wall, next to the magnet. Everything without a tail is still floating in the liquid.
         - say: Take away the liquid, and with it the RNA that has no tail.
           use: pipette
           done: Most of the ribosomal RNA has gone with the liquid. The beads and their mRNA stay behind.
+          needs:
+            item: magnet
+            text: The magnet is off, so the beads float in the liquid. The pipette would take them away, and the mRNA with them. Turn the magnet on first.
         - say: Release the mRNA from the beads.
           use: heat_block
           done: Warming melted the A–T pairs. The mRNA is free again, ready to be cut.
@@ -197,7 +199,7 @@
     - type: bench
       scene: ligation
       title: Attach the adapters
-      items: [adapters, ligase, hexamers, end_repair, magnet, pcr_primers]
+      items: [adapters, ligase, hexamers, end_repair, pipette, pcr_primers]
       actions:
         - say: Add the Y-shaped pieces that carry this sample's index.
           use: adapters
@@ -245,7 +247,7 @@
     - type: bench
       scene: pcr
       title: Set up and run the PCR
-      items: [pcr_primers, polymerase, thermocycler, ligase, magnet, heat_block]
+      items: [pcr_primers, polymerase, thermocycler, ligase, pipette, heat_block]
       actions:
         - say: Add what tells the polymerase where to start, on the adapter ends.
           use: pcr_primers
@@ -306,7 +308,7 @@
     - type: bench
       scene: sbs
       title: Load the sequencer
-      items: [pool_tube, flow_cell, thermocycler, magnet, pcr_primers]
+      items: [pool_tube, flow_cell, thermocycler, pipette, pcr_primers]
       actions:
         - say: Put a measured share of every finished library together.
           use: pool_tube

@@ -4,6 +4,8 @@
  * shelf. Dragging the right item onto the tubes (or picking it up with a
  * click or Enter, then clicking the tubes) performs the action, and a panel
  * opens with the Magic Microscope showing what that did to the molecules.
+ * An item of kind "switch" (the magnet) is not dragged: it is an on/off
+ * control under the rack, and the beads follow it.
  * Actions and items are content (sequences/act1.yaml, bench.yaml).
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -64,15 +66,29 @@ function ItemIcon({ kind, color, size = 44 }: { kind: string; color: string; siz
 }
 
 /** The player's tubes, seen up close. What is in them follows the actions done so far. */
-function Rack({ tubes, used, pouring }: { tubes: Array<{ tube: number; condition: "untrt" | "trt" }>; used: string[]; pouring: string | null }) {
+function Rack({
+  tubes,
+  used,
+  pouring,
+  cells,
+  magnet,
+}: {
+  tubes: Array<{ tube: number; condition: "untrt" | "trt" }>;
+  used: string[];
+  pouring: string | null;
+  /** Whole cells are still in the tube (before the lysis buffer). */
+  cells: boolean;
+  /** The magnet under the rack: null = this bench has none; otherwise on or off. */
+  magnet: boolean | null;
+}) {
   const has = (id: string) => used.includes(id);
   const liquids = used.map((id) => BENCH.get(id)).filter((it) => it && (it.kind === "bottle" || it.kind === "tube" || it.kind === "beads"));
-  const lastLiquid = liquids[liquids.length - 1];
+  // beads are particles in the liquid: they raise its level but do not colour it
+  const lastLiquid = liquids.filter((it) => it!.kind !== "beads").pop();
   const beads = has("oligo_dt_beads");
-  const magnet = has("magnet") && !has("heat_block");
   // the liquid is taken off once (pipette after the magnet); otherwise each addition raises the level a little
   const removed = has("pipette");
-  const level = Math.min(0.82, (removed ? 0.14 : 0.3) + (removed ? Math.max(0, liquids.length - 2) : liquids.length) * 0.09);
+  const level = Math.min(0.84, (removed ? 0.14 : 0.42) + (removed ? Math.max(0, liquids.length - 2) : liquids.length) * 0.08);
   const pour = pouring ? BENCH.get(pouring) : undefined;
   const W = 96;
   return (
@@ -94,13 +110,28 @@ function Rack({ tubes, used, pouring }: { tubes: Array<{ tube: number; condition
             </clipPath>
             <g clipPath={`url(#fp-clip-${s.tube})`}>
               <rect className="fp-liquid" x={x - 24} y={y} width={48} height={bottom - y} fill={liquid} opacity={0.85} />
+              {/* whole cells, as a cloudy suspension: they are gone once the lysis buffer has burst them */}
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+                <circle
+                  key={`c${k}`}
+                  className="fp-cell"
+                  cx={x - 13 + ((k * 11) % 27)}
+                  cy={bottom - 16 - ((k * 17) % 46)}
+                  r={cells ? 3.2 : 7}
+                  opacity={cells ? 0.9 : 0}
+                  fill="#fff1dc"
+                  stroke="#c98a4b"
+                  strokeWidth={0.8}
+                />
+              ))}
               {beads &&
                 [0, 1, 2, 3, 4, 5, 6].map((k) => (
                   <circle
                     key={k}
                     className="fp-bead"
-                    cx={magnet ? x + 15 - (k % 2) * 4 : x - 12 + ((k * 9) % 26)}
-                    cy={magnet ? bodyBottom - 6 - k * 9 : bottom - 22 - ((k * 13) % 44)}
+                    // magnet on: a tight cluster against the wall, beside the magnet; off: afloat in the liquid
+                    cx={magnet ? x + 16 - (k % 2) * 6 : x - 12 + ((k * 9) % 26)}
+                    cy={magnet ? bodyBottom - 4 - Math.floor(k / 2) * 7 : bottom - 22 - ((k * 13) % 44)}
                     r={3.6}
                     fill={BENCH.get("oligo_dt_beads")?.color ?? "#c9a26b"}
                     stroke="#0b1020"
@@ -114,7 +145,9 @@ function Rack({ tubes, used, pouring }: { tubes: Array<{ tube: number; condition
             <text x={x} y={242} textAnchor="middle" fontSize={11.5} fill={TUBE_COLORS[s.condition]} fontWeight={700}>
               {s.condition === "trt" ? "dexamethasone" : "untreated"}
             </text>
-            {magnet && <rect x={x + 23} y={top + 30} width={9} height={74} rx={2} fill="#ff6b6b" stroke="#0b1020" strokeWidth={1.2} />}
+            {magnet !== null && (
+              <rect className="fp-magnet" x={x + 23} y={top + 30} width={9} height={74} rx={2} fill={magnet ? "#ff6b6b" : "#59627c"} stroke="#0b1020" strokeWidth={1.2} opacity={magnet ? 1 : 0.55} />
+            )}
             {pour && (
               <g className="fp-pour">
                 <rect x={x - 2.5} y={4} width={5} height={top - 26} rx={2.5} fill={pour.color} />
@@ -137,6 +170,11 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: boolean; moved: boolean } | null>(null);
   const [pouring, setPouring] = useState<string | null>(null);
   const [micro, setMicro] = useState(false);
+  /** The switch on the rack (the magnet), if this bench has one. */
+  const switchId = step.items.find((id) => BENCH.get(id)?.kind === "switch");
+  const switchItem = switchId ? BENCH.get(switchId) : undefined;
+  const [switchOn, setSwitchOn] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const rack = useRef<HTMLButtonElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const game = useStore((s) => s.game);
@@ -159,9 +197,16 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
 
   const apply = (id: string) => {
     setHeld(null);
+    setNote(null);
     if (!action || pouring) return;
     if (id !== action.use) {
       setWrong(id);
+      return;
+    }
+    // the right item, but it only works while the switch is on (taking the liquid off with the beads afloat)
+    if (action.needs && action.needs.item === switchId && !switchOn) {
+      setWrong(null);
+      setNote(t(action.needs.text));
       return;
     }
     setWrong(null);
@@ -175,6 +220,27 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
       },
       reduced ? 0 : 650,
     );
+  };
+
+  /** Turn the magnet on or off. Turning it on is itself an action when the procedure asks for it. */
+  const toggleSwitch = () => {
+    if (!switchId || pouring) return;
+    const on = !switchOn;
+    setSwitchOn(on);
+    setWrong(null);
+    setNote(null);
+    if (on && action?.use === switchId) {
+      const advance = action.advance;
+      setPouring(switchId); // locks the bench while the beads travel to the wall
+      window.setTimeout(
+        () => {
+          setPouring(null);
+          setDone((d) => d + 1);
+          if (advance) setMicro(true);
+        },
+        reduced ? 0 : 900,
+      );
+    }
   };
 
   const overRack = (x: number, y: number): boolean => {
@@ -223,7 +289,7 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
             <strong>
               Action {done + 1} of {step.actions.length}:
             </strong>{" "}
-            {t(action!.say)} <span className="fp-ask">Drag what does it onto your tubes.</span>
+            {t(action!.say)} {action!.use !== switchId && <span className="fp-ask">Drag what does it onto your tubes.</span>}
           </>
         )}
       </div>
@@ -231,7 +297,7 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
         <div className="fp-shelf" role="group" aria-label="On the shelf">
           {step.items.map((id) => {
             const it = BENCH.get(id);
-            if (!it) return null;
+            if (!it || it.kind === "switch") return null; // a switch lives on the rack, not on the shelf
             return (
               <button
                 key={id}
@@ -269,11 +335,35 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
           aria-label={heldItem ? `Use ${t(heldItem.name)} on your tubes` : "Your tubes: drag an item here"}
           data-testid="bench-tube"
         >
-          <Rack tubes={mine} used={used} pouring={pouring} />
+          <Rack tubes={mine} used={used} pouring={pouring === switchId ? null : pouring} cells={step.items.includes("lysis_buffer") && !used.includes("lysis_buffer")} magnet={switchItem ? switchOn : null} />
           <div className="fp-rack-hint">{heldItem ? `Click the tubes to use: ${t(heldItem.name)}` : "your tubes"}</div>
         </button>
+        {switchItem && (
+          <div className="fp-switch-row">
+            <button
+              role="switch"
+              aria-checked={switchOn}
+              className={`fp-switch ${switchOn ? "on" : ""}`}
+              onClick={toggleSwitch}
+              disabled={!!pouring}
+              title={t(switchItem.what)}
+              data-testid={`bench-switch-${switchItem.id}`}
+            >
+              <span className="fp-switch-knob" aria-hidden />
+              <span>
+                🧲 {t(switchItem.name)}: <strong>{switchOn ? "ON" : "OFF"}</strong>
+              </span>
+            </button>
+            <span className="fp-switch-what">{t(switchItem.what)}</span>
+          </div>
+        )}
       </div>
-      {last && !wrong && (
+      {note && (
+        <div className="feedback bad" style={{ marginTop: 8, fontSize: 14 }} data-testid="bench-note">
+          <strong>Not yet.</strong> {note}
+        </div>
+      )}
+      {last && !wrong && !note && (
         <div className="feedback" style={{ marginTop: 8, fontSize: 14 }} data-testid="bench-done">
           {t(last.done)}
         </div>

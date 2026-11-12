@@ -128,19 +128,48 @@ test("Act I: hands-on bench work drives the Magic Microscope (mRNA capture, cDNA
   await page.getByTestId("bench-item-lysis_buffer").dragTo(page.getByTestId("bench-tube"));
   await expect(page.getByTestId("bench-micro")).toBeVisible();
   await expect(page.getByTestId("microscope-polya")).toBeVisible();
-  await expect(page.getByTestId("microscope-caption")).toContainText("1/4.");
-  await page.waitForTimeout(700);
-  await shot(page, "12a-bench-micro-panel");
+  await expect(page.getByTestId("microscope-caption")).toContainText("1/5.");
+  await expect(page.getByTestId("microscope-caption")).toContainText("breaks the cells open");
+  await page.waitForTimeout(350);
+  await shot(page, "12a-bench-lysis-start"); // the cells, just before they burst
+  await page.waitForTimeout(2600);
+  await shot(page, "12a-bench-micro-panel"); // their RNA is afloat; no bead yet
   await page.getByTestId("bench-micro-close").click();
-  await use("oligo_dt_beads");
-  await use("magnet"); // prepares the tube; no panel: the molecules are the same, the beads are just held
-  await expect(page.getByTestId("bench-done")).toContainText("against the magnet");
-  await expect(page.getByTestId("bench-micro")).toHaveCount(0);
-  await shot(page, "12-bench-polya");
+  // the beads are added: only now do they appear, in the tube and under the microscope
+  await page.getByTestId("bench-item-oligo_dt_beads").click();
+  await page.getByTestId("bench-tube").click();
+  await expect(page.getByTestId("microscope-caption")).toContainText("2/5.");
+  await page.waitForTimeout(3300);
+  await shot(page, "12b-bench-beads");
+  await page.getByTestId("bench-micro-close").click();
+  // the magnet is a switch on the rack, not an item on the shelf
+  await expect(page.getByTestId("bench-item-magnet")).toHaveCount(0);
+  const magnet = page.getByTestId("bench-switch-magnet");
+  await expect(magnet).toHaveAttribute("aria-checked", "false");
+  // taking the liquid off while the beads float would throw the mRNA away
+  await page.getByTestId("bench-item-pipette").click();
+  await page.getByTestId("bench-tube").click();
+  await expect(page.getByTestId("bench-wrong")).toContainText("Removes or adds liquid"); // not the pipette's turn yet
+  await magnet.click();
+  await expect(magnet).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("microscope-caption")).toContainText("3/5.");
+  await expect(page.getByTestId("microscope-caption")).toContainText("wall of the tube");
+  await page.waitForTimeout(1900);
+  await shot(page, "12c-bench-magnet-micro"); // the bead next to the magnet
+  await page.getByTestId("bench-micro-close").click();
+  await expect(page.getByTestId("bench-done")).toContainText("next to the magnet");
+  await shot(page, "12-bench-polya"); // the beads against the wall of each tube
+  // magnet switched off again: the pipette is refused, with the reason
+  await magnet.click();
+  await page.getByTestId("bench-item-pipette").click();
+  await page.getByTestId("bench-tube").click();
+  await expect(page.getByTestId("bench-note")).toContainText("The magnet is off");
+  await shot(page, "12d-bench-magnet-off");
+  await magnet.click();
   await use("pipette", "heat_block");
   await expect(page.getByTestId("bench-task")).toContainText("Bench work done");
   await inside();
-  await expect(page.getByTestId("microscope-caption")).toContainText("4/4.");
+  await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
   await page.getByTestId("bench-micro-close").click();
   await next(page, 2);
   await expect(page.getByTestId("bench")).toBeVisible();

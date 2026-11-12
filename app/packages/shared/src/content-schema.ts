@@ -91,6 +91,8 @@ export const Step = z.discriminatedUnion("type", [
           done: Text,
           /** false: the action prepares the tube but the Microscope view does not move on yet. */
           advance: z.boolean().default(true),
+          /** The action only works while a switch on the rack is on (e.g. the magnet); `text` says why, when it is off. */
+          needs: z.object({ item: z.string(), text: Text }).optional(),
         }),
       )
       .min(1),
@@ -221,7 +223,8 @@ export type TerminalConsole = z.infer<typeof TerminalConsole>;
 export const BenchItem = z.object({
   id: z.string(),
   name: Text,
-  kind: z.enum(["bottle", "tube", "beads", "tool", "machine"]),
+  /** "switch": not an item to drag, but an on/off control on the tube rack (the magnet). */
+  kind: z.enum(["bottle", "tube", "beads", "tool", "machine", "switch"]),
   color: z.string(),
   /** What it is for, in one short sentence (shown when it is the wrong pick). */
   what: Text,
@@ -323,6 +326,8 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
         if (!scenes.has(st.scene)) problems.push(`sequence ${s.id}: bench scene ${st.scene} has no entry in microscope*.yaml`);
         for (const id of [...st.items, ...st.actions.map((a) => a.use)]) if (!items.has(id)) problems.push(`sequence ${s.id}: unknown bench item ${id}`);
         for (const a of st.actions) if (!st.items.includes(a.use)) problems.push(`sequence ${s.id}: bench action uses ${a.use}, which is not on the bench`);
+        for (const a of st.actions) if (a.needs && c.bench.find((x) => x.id === a.needs!.item)?.kind !== "switch") problems.push(`sequence ${s.id}: bench action needs ${a.needs.item}, which is not a switch`);
+        if (st.items.filter((id) => c.bench.find((x) => x.id === id)?.kind === "switch").length > 1) problems.push(`sequence ${s.id}: more than one switch on the bench`);
         const n = c.microscope.find((m) => m.id === st.scene)?.steps.length ?? 0;
         if (st.actions.filter((a) => a.advance).length > n) problems.push(`sequence ${s.id}: more advancing bench actions than steps in scene ${st.scene}`);
       }

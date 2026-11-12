@@ -64,24 +64,29 @@
 - id: polya
   title: Catching messenger RNA
   facts:
+  - F-RNA-003
   - F-LIB-001
   - F-LIB-014
   - F-LIB-018
+  - F-LIB-019
   lo:
   - LO1
   - LO2
   steps:
-  - caption: Total RNA is mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail.
-  - caption: Magnetic beads carry oligo-dT strands (T T T). They pair with the poly(A) tails and hold the mRNAs.
-  - caption: A magnet holds the beads while a wash removes everything without a tail — most of the ribosomal RNA.
+  - caption: "Lysis buffer breaks the cells open and their RNA spills out: mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail."
+  - caption: Magnetic beads are added. They carry oligo-dT strands (T T T), which pair with the poly(A) tails and hold the mRNAs.
+  - caption: "The magnet is on: it pulls the bead to the wall of the tube, with its mRNAs. RNA without a tail stays in the liquid."
+  - caption: The liquid is taken away, and with it everything without a tail — most of the ribosomal RNA. The magnet keeps the bead.
   - caption: Warming melts the A–T pairs and releases the mRNA, ready for fragmentation.
-  simplifies: Real beads carry very many oligo-dT strands; a few RNAs without a poly(A) tail (for example histone mRNAs) are lost.
+  simplifies: Three cells stand for millions, and one bead for very many, each with very many oligo-dT strands. The real kit starts from RNA that was already purified from the lysed cells. A few RNAs without a poly(A) tail (for example histone mRNAs) are lost.
   labels:
     tail: poly(A) tail (A)
     oligo: oligo-dT on the bead (T)
     rrna: ribosomal RNA (no tail)
     bead: magnetic bead
     magnet: magnet
+    wall: wall of the tube
+    cell: cell
     mrna: mRNA
     rrna_short: rRNA
     warm: warm

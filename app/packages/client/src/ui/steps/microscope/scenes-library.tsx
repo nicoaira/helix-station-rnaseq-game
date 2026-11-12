@@ -58,6 +58,66 @@ function StraightStrand({ x0, x1, y, bases, side, backbone, className, spacing =
 const BEAD = { cx: 480, cy: 288, r: 54 };
 const OLIGO_X = [444, 480, 516];
 const surfaceY = (x: number) => BEAD.cy - Math.sqrt(BEAD.r ** 2 - (x - BEAD.cx) ** 2);
+/** How far the magnet pulls the bead (and the mRNAs on it): up to the wall of the tube. */
+const PULL = 212;
+const WALL_X = 790;
+/** Three cells of the sample; lysis bursts them and their RNA spills out. */
+const CELLS: Pt[] = [
+  [205, 185],
+  [480, 150],
+  [755, 185],
+];
+/** Ribosomal RNAs afloat after lysis: x, y, stem-loops, seed, the cell each came from, and whether it must make room for the bead later. */
+const RRNAS: Array<{ x: number; y: number; k: number; seed: number; cell: number; right?: boolean }> = [
+  { x: 150, y: 250, k: 3, seed: 1, cell: 0 },
+  { x: 270, y: 120, k: 2, seed: 2, cell: 0 },
+  { x: 700, y: 250, k: 3, seed: 3, cell: 2, right: true },
+  { x: 690, y: 118, k: 2, seed: 4, cell: 2, right: true },
+];
+const MRNA_STARTS: Array<{ at: Pt; cell: number }> = [
+  { at: [150, 40], cell: 0 },
+  { at: [610, 20], cell: 1 },
+  { at: [820, 60], cell: 2 },
+];
+
+/** A cell before lysis: membrane, nucleus and a few RNAs inside; `frag` pieces fly apart when it bursts. */
+function Cell({ cx, cy, label }: { cx: number; cy: number; label?: string }): ReactElement {
+  const rx = 92;
+  const ry = 74;
+  const frags = [20, 80, 140, 200, 260, 320].map((a) => {
+    const a0 = (a * Math.PI) / 180;
+    const a1 = ((a + 34) * Math.PI) / 180;
+    const p = (t: number): Pt => [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry];
+    const [x0, y0] = p(a0);
+    const [x1, y1] = p(a1);
+    const mid = (a0 + a1) / 2;
+    return { d: `M${x0.toFixed(1)},${y0.toFixed(1)} A${rx},${ry} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`, dx: Math.cos(mid) * 60, dy: Math.sin(mid) * 48 };
+  });
+  return (
+    <g>
+      <g className="cell">
+        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#ffd9a8" fillOpacity={0.5} stroke="#e0a063" strokeWidth={4} />
+        <ellipse cx={cx - 18} cy={cy + 6} rx={34} ry={28} fill="#b79be8" fillOpacity={0.55} stroke="#6f55b0" strokeWidth={2.5} />
+        {/* RNA inside the cell, drawn small: it is set free by the lysis */}
+        {[
+          [38, -30],
+          [44, 22],
+          [-52, -34],
+        ].map(([dx, dy], k) => (
+          <path key={k} d={`M${cx + dx! - 16},${cy + dy!} q8,-10 16,0 t16,0`} fill="none" stroke={k === 2 ? BASE.A! : RRNA} strokeWidth={3} strokeLinecap="round" />
+        ))}
+        {label && (
+          <Label x={cx} y={cy + ry + 18} size={12}>
+            {label}
+          </Label>
+        )}
+      </g>
+      {frags.map((f, k) => (
+        <path key={k} className="frag" d={f.d} fill="none" stroke="#c98a4b" strokeWidth={4} strokeLinecap="round" opacity={0} data-dx={f.dx} data-dy={f.dy} />
+      ))}
+    </g>
+  );
+}
 
 export const polya: SceneDef = {
   legend: (L) => [
@@ -66,28 +126,39 @@ export const polya: SceneDef = {
     { color: RRNA, label: L("rrna", "ribosomal RNA (no tail)") },
   ],
   render: (L) => {
-    const starts: Pt[] = [
-      [150, 40],
-      [610, 20],
-      [820, 60],
-    ];
     return (
       <>
         <Defs />
         <rect className="heat" x={0} y={200} width={960} height={160} fill="url(#mk-heat)" opacity={0} />
+        <rect className="lysis" x={0} y={0} width={960} height={360} fill="#9fd8ff" opacity={0} />
         <g className="wash" opacity={0}>
           {[70, 140, 210, 290].map((y, i) => (
             <line key={i} x1={-40} y1={y} x2={160} y2={y} stroke="#9fd8ff" strokeOpacity={0.35} strokeWidth={6} strokeLinecap="round" className="streak" />
           ))}
         </g>
-        {[
-          [150, 250, 3, 1],
-          [270, 120, 2, 2],
-          [700, 250, 3, 3],
-          [790, 150, 2, 4],
-        ].map(([x, y, k, s], i) => (
-          <g key={i} className="rrna">
-            <RRna x={x!} y={y!} k={k} seed={s} />
+        {/* the wall of the tube and the magnet outside it: shown when the magnet is switched on */}
+        <g className="wall" opacity={0}>
+          <rect x={WALL_X} y={-10} width={9} height={380} fill="#dfe8ff" fillOpacity={0.55} stroke={INK} strokeWidth={1.5} />
+          <Label x={WALL_X - 52} y={24} size={11}>
+            {L("wall", "wall of the tube")}
+          </Label>
+        </g>
+        <g className="magnet" opacity={0}>
+          <rect x={WALL_X + 14} y={214} width={84} height={64} rx={4} fill="#e05a5a" stroke={INK} strokeWidth={2} />
+          <rect x={WALL_X + 14} y={278} width={84} height={64} rx={4} fill="#c3ccd7" stroke={INK} strokeWidth={2} />
+          <Label x={WALL_X + 56} y={252} size={13}>
+            N
+          </Label>
+          <Label x={WALL_X + 56} y={316} size={13}>
+            S
+          </Label>
+          <Label x={WALL_X + 56} y={200} size={11}>
+            {L("magnet", "magnet")}
+          </Label>
+        </g>
+        {RRNAS.map((r, i) => (
+          <g key={i} className={`rrna ${r.right ? "rrna-right" : ""}`} data-dx={CELLS[r.cell]![0] - r.x - r.k * 15} data-dy={CELLS[r.cell]![1] - r.y + 14}>
+            <RRna x={r.x} y={r.y} k={r.k} seed={r.seed} />
           </g>
         ))}
         <g className="bead">
@@ -112,17 +183,15 @@ export const polya: SceneDef = {
             {L("bead", "magnetic bead")}
           </Label>
         </g>
-        <g className="magnet" opacity={0}>
-          <path d="M860,250 v40 a26,26 0 0 0 52,0 v-40 h-16 v40 a10,10 0 0 1 -20,0 v-40 Z" fill="#e05a5a" stroke={INK} strokeWidth={2} />
-          <rect x={860} y={246} width={16} height={14} fill="#c3ccd7" />
-          <rect x={896} y={246} width={16} height={14} fill="#c3ccd7" />
-          <Label x={886} y={232} size={11}>
-            {L("magnet", "magnet")}
-          </Label>
-        </g>
-        {starts.map(([x, y], i) => (
+        {MRNA_STARTS.map(({ at: [x, y], cell }, i) => (
           <g key={i} transform={`translate(${x} ${y})`}>
-            <g className={`mrna mrna${i}`} data-tx={OLIGO_X[i]! - 15 - x} data-ty={surfaceY(OLIGO_X[i]!) - 52 - 112 - y}>
+            <g
+              className={`mrna mrna${i}`}
+              data-tx={OLIGO_X[i]! - 15 - x}
+              data-ty={surfaceY(OLIGO_X[i]!) - 52 - 112 - y}
+              data-dx={CELLS[cell]![0] - x}
+              data-dy={CELLS[cell]![1] - y - 77}
+            >
               <VerticalMrna seed={i + 2} />
             </g>
           </g>
@@ -132,6 +201,9 @@ export const polya: SceneDef = {
             [8, 16, 24, 32, 40].map((d) => <line key={`${x}-${d}`} x1={x - 8} y1={surfaceY(x) - 52 + d} x2={x - 6} y2={surfaceY(x) - 52 + d} stroke="#ffffff" strokeWidth={2} />),
           )}
         </g>
+        {CELLS.map(([cx, cy], i) => (
+          <Cell key={i} cx={cx} cy={cy} label={i === 0 ? L("cell", "cell") : undefined} />
+        ))}
         <Label x={150 + 18} y={30} size={12} className="lbl-m" opacity={0}>
           {L("mrna", "mRNA")}
         </Label>
@@ -144,25 +216,43 @@ export const polya: SceneDef = {
   },
   build: (tl, q) => {
     const d = (el: Element, k: string) => Number(el.getAttribute(k));
+    // ---- s0: lysis. The cells burst; their RNA spreads into the liquid.
     tl.addLabel("s0");
-    tl.to(q(".lbl-m, .lbl-r"), { opacity: 1, duration: 0.4 }, "s0");
-    tl.to(q(".rrna"), { opacity: 0.55, duration: 0.3, yoyo: true, repeat: 3 }, "s0+=0.3");
+    tl.to(q(".lysis"), { opacity: 0.28, duration: 0.35, yoyo: true, repeat: 1 }, "s0");
+    tl.to(q(".cell"), { scale: 1.12, transformOrigin: "50% 50%", duration: 0.35, ease: "power1.in" }, "s0+=0.35");
+    tl.to(q(".cell"), { opacity: 0, duration: 0.25 }, "s0+=0.7");
+    q(".frag").forEach((el) => tl.fromTo(el, { opacity: 1, x: 0, y: 0 }, { opacity: 0, x: d(el, "data-dx"), y: d(el, "data-dy"), duration: 0.8, ease: "power2.out", immediateRender: false }, "s0+=0.7"));
+    // every RNA starts inside its cell (small, unseen) and ends where it floats
+    [...q(".rrna"), ...q(".mrna")].forEach((el, i) =>
+      tl.fromTo(el, { opacity: 0, scale: 0.15, x: d(el, "data-dx"), y: d(el, "data-dy"), transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, x: 0, y: 0, duration: 1.0, ease: "power2.out", immediateRender: true }, `s0+=${0.75 + i * 0.05}`),
+    );
+    tl.to(q(".lbl-m, .lbl-r"), { opacity: 1, duration: 0.4 }, "s0+=1.9");
+    tl.to(q(".rrna"), { opacity: 0.55, duration: 0.25, yoyo: true, repeat: 1 }, "s0+=2.1");
+    // ---- s1: the beads are added (none were there before), then the poly(A) tails pair with their oligo-dT
     tl.addLabel("s1");
     tl.to(q(".lbl-m"), { opacity: 0, duration: 0.3 }, "s1");
-    q(".mrna").forEach((el, i) => tl.to(el, { x: d(el, "data-tx"), y: d(el, "data-ty"), duration: 1.6, ease: "power2.inOut" }, `s1+=${i * 0.2}`));
-    tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, "s1+=1.9");
+    tl.fromTo(q(".bead"), { opacity: 0, y: -70 }, { opacity: 1, y: 0, duration: 0.7, ease: "bounce.out", immediateRender: true }, "s1");
+    q(".mrna").forEach((el, i) => tl.to(el, { x: d(el, "data-tx"), y: d(el, "data-ty"), duration: 1.5, ease: "power2.inOut" }, `s1+=${0.7 + i * 0.2}`));
+    tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, "s1+=2.5");
+    // ---- s2: the magnet is switched on: bead and mRNAs go to the wall; RNA without a tail stays in the liquid
     tl.addLabel("s2");
-    tl.to(q(".magnet"), { opacity: 1, duration: 0.4 }, "s2");
-    tl.to(q(".wash"), { opacity: 1, duration: 0.2 }, "s2+=0.2");
-    tl.fromTo(q(".streak"), { x: 0 }, { x: 980, duration: 1.4, stagger: 0.12, ease: "none" }, "s2+=0.2");
-    tl.to(q(".rrna"), { x: "+=620", opacity: 0, duration: 1.5, ease: "power1.in", stagger: 0.1 }, "s2+=0.4");
-    tl.to(q(".lbl-r"), { opacity: 0, duration: 0.3 }, "s2+=0.4");
-    tl.to(q(".wash"), { opacity: 0, duration: 0.3 }, "s2+=1.9");
+    tl.to(q(".wall, .magnet"), { opacity: 1, duration: 0.4 }, "s2");
+    tl.to(q(".lbl-r"), { opacity: 0, duration: 0.3 }, "s2");
+    tl.to(q(".rrna-right"), { x: "-=265", duration: 1.0, ease: "power1.inOut" }, "s2+=0.2");
+    tl.to(q(".bead, .pairs"), { x: PULL, duration: 1.1, ease: "power2.in" }, "s2+=0.4");
+    tl.to(q(".mrna"), { x: `+=${PULL}`, duration: 1.1, ease: "power2.in" }, "s2+=0.4");
+    // ---- s3: the liquid is taken away, and the tail-less RNA with it; the magnet keeps the bead
     tl.addLabel("s3");
-    tl.to(q(".heat, .thermo"), { opacity: 1, duration: 0.6 }, "s3");
-    tl.to(q(".pairs"), { opacity: 0, duration: 0.4 }, "s3+=0.6");
-    tl.to(q(".mrna"), { y: "-=86", duration: 1.2, ease: "power2.out", stagger: 0.15 }, "s3+=0.8");
-    tl.to(q(".bead, .magnet"), { opacity: 0.4, duration: 0.6 }, "s3+=0.9");
+    tl.to(q(".wash"), { opacity: 1, duration: 0.2 }, "s3");
+    tl.fromTo(q(".streak"), { x: 900 }, { x: -260, duration: 1.4, stagger: 0.12, ease: "none" }, "s3");
+    tl.to(q(".rrna"), { x: "-=640", opacity: 0, duration: 1.5, ease: "power1.in", stagger: 0.1 }, "s3+=0.2");
+    tl.to(q(".wash"), { opacity: 0, duration: 0.3 }, "s3+=1.7");
+    // ---- s4: warming melts the A–T pairs
+    tl.addLabel("s4");
+    tl.to(q(".heat, .thermo"), { opacity: 1, duration: 0.6 }, "s4");
+    tl.to(q(".pairs"), { opacity: 0, duration: 0.4 }, "s4+=0.6");
+    tl.to(q(".mrna"), { y: "-=86", duration: 1.2, ease: "power2.out", stagger: 0.15 }, "s4+=0.8");
+    tl.to(q(".bead, .magnet, .wall"), { opacity: 0.4, duration: 0.6 }, "s4+=0.9");
   },
 };
 
