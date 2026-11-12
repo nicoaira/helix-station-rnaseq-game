@@ -200,6 +200,10 @@ def main() -> None:
             "manuals": c.get("manuals", []),
         }
     runs = json.loads((DATA / "manual/manual_runs.json").read_text()) if (DATA / "manual/manual_runs.json").exists() else {"runs": {}}
+    refs = DATA / "manual/refs_runs.json"  # the reference downloads are recorded separately (capture_refs.py)
+    if refs.exists():
+        r = json.loads(refs.read_text())
+        runs["runs"].update({**r["runs"], "refs.unzip": {"command": r["unzip"]["command"]}})
     for c in stations.values():
         for s in c["steps"]:
             s["command"] = runs["runs"].get(s["id"], {}).get("command", "")

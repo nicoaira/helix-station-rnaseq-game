@@ -25,7 +25,7 @@
      "gtf.file": "In the table \"GTF / GFF3 files\", take \"Comprehensive gene annotation\", region CHR (the chromosomes), in GTF format.",
      "gtf.dir": "Save it into a folder called genome (wget creates the folder)."
     },
-    "command": ""
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz"
    },
    {
     "id": "refs.fasta",
@@ -35,7 +35,7 @@
      "fasta.file": "In the table \"Fasta files\", take \"Genome sequence, primary assembly (GRCh38)\", region PRI (primary assembly).",
      "fasta.dir": "Save it into the folder genome."
     },
-    "command": ""
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz"
    },
    {
     "id": "refs.transcripts",
@@ -45,7 +45,7 @@
      "transcripts.file": "In the table \"Fasta files\", take \"Transcript sequences\": all transcripts, not only the protein-coding ones.",
      "transcripts.dir": "Save it into the folder genome."
     },
-    "command": ""
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz"
    },
    {
     "id": "refs.unzip",
@@ -53,7 +53,7 @@
     "requirements": {
      "unzip.files": "Unpack the .gz files you downloaded into genome/. The tools at the next stations read the unpacked files."
     },
-    "command": ""
+    "command": "gunzip genome/*.gz"
    }
   ],
   "hints": [

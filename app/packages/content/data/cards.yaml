@@ -208,4 +208,19 @@
   provenance: real
   facts: [F-ENRICH-001, F-ENRICH-002]
   lo: [LO17]
+- id: pipeline
+  title: The Conduit, the drive, the cart and the Flow Engine
+  real_tool: A workflow manager (Nextflow) running a pipeline (nf-core/rnaseq)
+  real_command: "nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml"
+  look_for: "The same tools you ran by hand, as named processes; which settings the run used (the params file); which release (-r)."
+  body: >-
+    In the game you carried each result to the next station on a drive, then
+    a cart did it for you along the lit Conduit. In a real lab nobody
+    carries files: a workflow manager starts each tool when the files it
+    needs exist, for every sample, and passes the results on. The Flow Engine
+    is Nextflow; the Conduit is the pipeline, a fixed chain of tools. Running
+    each tool by hand first is how you learn what the pipeline does for you.
+  provenance: schematic
+  facts: [F-NF-001, F-NF-003, F-NF-006]
+  lo: [LO7, LO18]
 

@@ -346,7 +346,8 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   await shot(page, "39-flow-engine");
   await next(page);
   await page.getByTestId("option-0").click();
-  await next(page);
+  await next(page, 2); // the samplesheet card, then the card that ties Conduit, drive and cart to a real pipeline
+  await expect(page.getByTestId("card-pipeline")).toContainText("workflow manager");
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111111 .*drive=none .*cart=on/);

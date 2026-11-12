@@ -166,6 +166,8 @@
             parameters; you saw the same options by hand.
     - type: card
       card: samplesheet
+    - type: card
+      card: pipeline
 
 - id: control_room
   title: The whole experiment at once
@@ -375,8 +377,8 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        Gene A: log2 fold change 3, padj 1e-6. Gene B: log2 fold change 0.2,
-        padj 1e-30. Which gene changes more?
+        Gene A: log2 fold change 3, padj 0.000001. Gene B: log2 fold change
+        0.2, padj far smaller still (1e-30). Which gene changes more?
       facts: [F-DE-005]
       options:
         - text: Gene A — about 8-fold (2³)

@@ -133,7 +133,7 @@ export function GmConsole() {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Squad</th>
+                  <th>Kit · tube</th>
                   <th>Room</th>
                   <th>Progress</th>
                   <th>Idle</th>
