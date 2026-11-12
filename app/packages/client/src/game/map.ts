@@ -107,8 +107,7 @@ export interface DoorDef {
 
 export const DOORS: DoorDef[] = [
   { cp: "fastq", kind: "bottom", x: 32, y: 19, len: 2 },
-  // the Launch Bay holds two stations: the workstation (reads) and the Reference Vault (refs); the door opens after both
-  { cp: "refs", kind: "side", x: 26, y: 24, len: 2 },
+  { cp: "reads", kind: "side", x: 26, y: 24, len: 2 },
   { cp: "qc", kind: "side", x: 13, y: 24, len: 2 },
   { cp: "trim", kind: "bottom", x: 6, y: 29, len: 2 },
   { cp: "align", kind: "side", x: 13, y: 34, len: 2 },
@@ -313,17 +312,17 @@ export const STATION_SPOTS: Record<string, StationSpot> = {
   polly: { tx: 29, ty: 7, w: 1, d: 1, use: { tx: 29, ty: 8 }, look: "robot" },
   lumen: { tx: 33, ty: 3, w: 4, d: 2, use: { tx: 34, ty: 5 }, look: "sequencer" },
   launch_console: { tx: 28, ty: 22, w: 3, d: 1, use: { tx: 29, ty: 23 }, look: "console" },
-  archivist: { tx: 36, ty: 24, w: 1, d: 1, use: { tx: 36, ty: 25 }, look: "npc" },
   qc_console: { tx: 17, ty: 22, w: 3, d: 1, use: { tx: 18, ty: 23 }, look: "console" },
   phred: { tx: 22, ty: 24, w: 1, d: 1, use: { tx: 22, ty: 25 }, look: "npc" },
   trim_console: { tx: 2, ty: 22, w: 3, d: 1, use: { tx: 3, ty: 23 }, look: "console" },
   align_console: { tx: 2, ty: 32, w: 3, d: 1, use: { tx: 3, ty: 33 }, look: "console" },
-  salma: { tx: 19, ty: 33, w: 1, d: 1, use: { tx: 19, ty: 34 }, look: "npc" },
+  // terminals are used at computers: Salma and the Oracle stand beside their consoles (EXTRAS)
+  salma: { tx: 18, ty: 32, w: 3, d: 1, use: { tx: 19, ty: 33 }, look: "console" },
   flow_console: { tx: 27, ty: 32, w: 3, d: 1, use: { tx: 28, ty: 33 }, look: "console" },
   wall: { tx: 34, ty: 32, w: 0, d: 0, use: { tx: 34, ty: 33 }, look: "screen_wall", wall: { tx: 31, w: 8 } },
-  oracle: { tx: 35, ty: 44, w: 1, d: 1, use: { tx: 35, ty: 45 }, look: "oracle" },
+  oracle: { tx: 29, ty: 44, w: 3, d: 1, use: { tx: 30, ty: 45 }, look: "console" },
   wardens: { tx: 19, ty: 43, w: 2, d: 1, use: { tx: 19, ty: 44 }, look: "wardens" },
-  volcano_screen: { tx: 4, ty: 42, w: 0, d: 0, use: { tx: 4, ty: 43 }, look: "screen", wall: { tx: 2, w: 4 } },
+  volcano_screen: { tx: 2, ty: 42, w: 3, d: 1, use: { tx: 3, ty: 43 }, look: "console" },
   pathways: { tx: 2, ty: 52, w: 3, d: 1, use: { tx: 3, ty: 53 }, look: "console" },
   de_console: { tx: 21, ty: 52, w: 3, d: 1, use: { tx: 22, ty: 53 }, look: "console" },
   haste: { tx: 13, ty: 54, w: 1, d: 1, use: { tx: 13, ty: 55 }, look: "hologram" },
@@ -347,6 +346,8 @@ export const TEAM_TABLES: Array<{ tx: number; ty: number; use: Tile }> = [
 export const EXTRAS: Array<{ id: string; tx: number; ty: number }> = [
   { id: "cutter", tx: 6, ty: 23 },
   { id: "nav", tx: 5, ty: 33 },
+  { id: "salma", tx: 22, ty: 33 },
+  { id: "oracle", tx: 35, ty: 44 },
 ];
 
 // ----------------------------------------------------------------- Conduit

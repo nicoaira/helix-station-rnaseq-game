@@ -48,12 +48,12 @@ describe("reducer", () => {
 
   it("gates session transitions in class mode until the Director opens them", () => {
     let s = reduce(base(), { type: "join", id: "b1", name: "Trainee Nova", kind: "bot" });
-    s = reduce(s, { type: "gmGrant", checkpoint: "refs" });
+    s = reduce(s, { type: "gmGrant", checkpoint: "reads" });
     expect(doorOpen(s, "b1", "pcr")).toBe(true); // within session 1
     expect(doorOpen(s, "b1", "fastq")).toBe(true); // the Launch Bay still belongs to session 1
-    expect(doorOpen(s, "b1", "refs")).toBe(false); // leads to the QC Observatory: session 2
+    expect(doorOpen(s, "b1", "reads")).toBe(false); // leads to the QC Observatory: session 2
     s = reduce(s, { type: "gmReleaseSession", session: 2 });
-    expect(doorOpen(s, "b1", "refs")).toBe(true);
+    expect(doorOpen(s, "b1", "reads")).toBe(true);
   });
 
   it("solo mode never gates doors", () => {

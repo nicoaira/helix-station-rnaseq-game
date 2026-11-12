@@ -62,7 +62,6 @@ export function prepareUpTo(checkpoints: readonly string[]): void {
   const t = terminal();
   const has = (c: string) => checkpoints.includes(c);
   const manual: Array<[string, ToolConsoleId]> = [
-    ["refs", "refs"],
     ["qc", "fastqc"],
     ["trim", "trimgalore"],
     ["align", "star"],

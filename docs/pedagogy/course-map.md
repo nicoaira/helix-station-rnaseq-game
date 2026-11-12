@@ -82,11 +82,10 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 1 | Sequencing Core: loading, SBS, demultiplexing (`fastq`) | 10 | — |
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
-| 2 | Reference Vault: wget ×3, gunzip (`refs`) | 10 | which GENCODE file exactly (guide, Advanced) |
 | 2 | QC Observatory: FastQC by hand, reports (`qc`) | 13 | pipeline page |
 | 2 | Trimming Mill: Trim Galore by hand (`trim`) | 11 | — |
-| 2 | Alignment Starfield: STAR, one command (`align`) | 13 | **index: 5 scenes + build command**; translation scene; pipeline options |
-| 2 | Salmon Run: strand check + counting (`quant`) | 14 | **index: scene + build command**; length scene; decoys |
+| 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
+| 2 | Salmon Run: wget + gunzip (transcripts), strand check + counting (`quant`) | 18 | **index: scene + build command**; length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
 | | **Session 2 total** | **75 + 15** | |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
@@ -111,13 +110,18 @@ station stay shut until then); fast teams can use the Advanced material.
 - Library Bench, PCR Station, Sequencing Core: first-person bench steps
   (reagents and tools dragged onto the tubes) with the Microscope view;
   all teams load the sequencer; demultiplexing by index.
-- Launch Bay: the terminal (`ls`, `zcat | head`, `wc -l`), Phred, the
-  practice files and the data drive.
+- Launch Bay: the terminal (`ls`, `zcat | head`, `zcat … | wc -l`), Phred, the
+  practice files and the data drive. The trainee counts the reads of one
+  file: the station does not say that a record is four lines; a question
+  after the console asks for the number of reads (22,935,521).
 - Exit ticket: LO2, LO4, LO5.
 
 ### Session 2 — Acts II–III: every tool by hand, then the pipeline (ADR-0007)
-- Reference Vault (Archivist): open the real GENCODE page, find release 48,
-  copy three links, `wget`, `gunzip`. *Why release 48 and not the newest.*
+- Reference files are fetched where they are used (instructor's note,
+  2026-11-12; there is no Reference Vault station and no Archivist any more):
+  the annotation and the genome at the Alignment Starfield console, the
+  transcripts at the Salmon Run console. Open the real GENCODE page, find the
+  release, copy the links, `wget`, `gunzip`, then look at the first lines.
 - QC Observatory: **FastQC by hand**; read the two reports. *Freeze-frame: a
   verdict is not a decision.*
 - Trimming Mill: **Trim Galore by hand**; the real report ("33.1% with adapters").

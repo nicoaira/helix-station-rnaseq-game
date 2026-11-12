@@ -27,6 +27,19 @@
       console: launch
     - type: mcq
       speaker: vega
+      prompt: How many reads does the file fastq/SRR1039508_1.fastq.gz hold?
+      facts: [F-FASTQ-001]
+      options:
+        - text: "22,935,521"
+          correct: true
+          feedback: Yes. The file has 91,742,084 lines, and each read takes four of them, as you saw when you printed one read.
+        - text: "91,742,084"
+          misconception: lines-are-reads
+          feedback: That is the number of lines. Look again at the read you printed. How many lines did it take?
+        - text: "45,871,042"
+          feedback: That would be two lines per read. Print one read again and count its lines.
+    - type: mcq
+      speaker: vega
       prompt: >-
         In the first read of SRR1039508_1, base 26 has the quality character
         '?' (ASCII code 63). What is its Phred quality?
@@ -49,57 +62,11 @@
         minutes on it, and eight samples add up to hours. By hand you will use
         the practice files: the first 200,000 read pairs of sample
         N61311_untrt. Analysts test every command on a small file first.
-        Before you leave, see the Archivist: the tools also need a reference.
-
-- id: archivist_reference
-  title: The Reference Vault
-  completes: refs
-  requires: reads
-  lo: [LO10]
-  facts: [F-REF-001, F-REF-002, F-REF-003, F-IDX-008]
-  steps:
-    - type: info
-      speaker: archivist
-      title: Genome and annotation travel together
-      body: >-
-        The tools need reference files: the genome sequence (FASTA), the
-        annotation that says where genes are (GTF), and the transcript
-        sequences. Providers publish them in releases; a release is a dated
-        version of these files. All three must come from the same release:
-        here GENCODE release 48, for the human genome GRCh38.
-    - type: info
-      speaker: archivist
-      title: Fetch it yourself
-      body: >-
-        The Vault keeps no copies: every crew fetches the reference itself and
-        so knows which release it used. The button beside the terminal opens
-        GENCODE's page for release 48. Copy the link of a file there, then
-        download it with: wget -P genome LINK. I keep one thing ready for
-        you: the indexes, versions of the reference prepared for fast
-        searching, built once from release 48 and shared by everyone.
-    - type: terminal
-      console: refs
-    - type: mcq
-      speaker: archivist
-      prompt: A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
-      facts: [F-REF-001]
-      options:
-        - text: No — gene coordinates differ between builds.
-          correct: true
-          feedback: Right. Always pair a FASTA and a GTF from the same build and compatible releases.
-        - text: Yes — any human annotation works with any human genome.
-          misconception: any-annotation
-          feedback: Gene coordinates change between builds; mismatches silently ruin counts.
-        - text: Yes — the pipeline converts coordinates between builds.
-          misconception: auto-liftover
-          feedback: It does not. Converting between builds is a separate, deliberate step; mixing builds silently mislabels reads.
-    - type: card
-      card: reference-files
 
 - id: qc_console
   title: FastQC, by hand
   completes: qc
-  requires: refs
+  requires: reads
   lo: [LO8]
   facts: [F-QC-001, F-QC-002, F-QC-004, F-LIB-013, F-TOOL-001]
   steps:

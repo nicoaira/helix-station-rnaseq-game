@@ -7,8 +7,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import {
+  applyKey,
   autoParamsTemplate,
   checkContrasts,
+  commonPrefix,
+  cursorLayout,
   COMMANDS,
   consoleDone,
   contrastsTemplate,
@@ -19,6 +22,7 @@ import {
   executeNextflow,
   executeNextflowDe,
   executeTool,
+  insertText,
   INVISIBLE,
   MANUAL_OF,
   parseCsv,
@@ -60,7 +64,7 @@ const DE_CONSOLES: readonly ConsoleId[] = ["deseq", "volcano", "enrich", "autode
 /** Tool consoles whose stations sit on the Conduit. */
 const CONDUIT_CONSOLES: readonly ConsoleId[] = ["fastqc", "trimgalore", "star", "salmon"];
 /** Room where each tool lives (for "not installed here" messages). */
-const TOOL_HOME: Record<string, string> = { wget: "launch", gunzip: "launch", fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
+const TOOL_HOME: Record<string, string> = { fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
 const baseName = (p: string): string => p.split("/").pop() ?? p;
 const FORMULA: Record<DesignKey, string> = Object.fromEntries(DESIGNS.map((d) => [d.key, d.formula])) as Record<DesignKey, string>;
 
@@ -181,14 +185,33 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
 
     let line = "";
     let cursor = 0;
+    let kill = ""; // text removed by Ctrl-U / Ctrl-K / Ctrl-W / Alt-Backspace; Ctrl-Y puts it back
     let busy = false;
     let histIdx = t.history.length;
+    /** Screen row of the cursor, counted from the row where the prompt starts (a long command wraps over several rows). */
+    let cursorRow = 0;
 
-    const prompt = () => term.write(`\r\n${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ `);
+    const promptText = () => `${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ `;
+    const promptLen = () => "trainee@helix:".length + t.vfs.prettyCwd().length + 2;
+    const prompt = () => {
+      term.write(`\r\n${promptText()}`);
+      cursorRow = 0;
+    };
+    /**
+     * Draw the prompt and the line again, whatever number of rows they take: go
+     * back to the row where the prompt starts, erase everything below, write,
+     * then put the cursor where it belongs.
+     */
     const redraw = () => {
-      term.write(`\r\u001b[2K${PROMPT_COLOR}${t.vfs.prettyCwd()}\u001b[0m$ ${line}`);
-      const back = line.length - cursor;
-      if (back > 0) term.write(`\u001b[${back}D`);
+      const lay = cursorLayout(promptLen(), line.length, cursor, term.cols);
+      let out = (cursorRow > 0 ? `\u001b[${cursorRow}A` : "") + "\r\u001b[J" + promptText() + line;
+      // text that ends exactly at the right edge leaves the cursor "waiting" there: move it to the next row
+      if (lay.endsAtEdge) out += "\r\n";
+      const up = lay.endRow - lay.row;
+      if (up > 0) out += `\u001b[${up}A`;
+      out += `\u001b[${lay.col + 1}G`;
+      term.write(out);
+      cursorRow = lay.row;
     };
     const print = (lines: string[]) => lines.forEach((l) => term.write(`\r\n${l}`));
 
@@ -391,7 +414,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           station(`de/deseq2_results.csv now holds the result of ${FORMULA[key]}${sum ? `: ${sum.n_sig.toLocaleString("en")} genes at padj < 0.05` : ""}. A copy of this summary is kept in de/runs/${key}.txt. The last design you run is the one you carry forward.`);
         }
         const wasOptional = !!toolConsole && !!stepsOf(toolConsole).find((st) => st.id === res.step)?.optional;
-        if (toolConsole && wasDone && !wasOptional) {
+        if (toolConsole && wasDone && !wasOptional && !looksDone()) station("The commands are done. One thing is left in the list on the right: look at what you made.");
+        if (toolConsole && wasDone && !wasOptional && looksDone()) {
           term.write(
             CONDUIT_CONSOLES.includes(consoleId)
               ? "\r\n\u001b[1;32m◆ Every requirement of this station is met. Its segment of the Conduit lights up.\u001b[0m"
@@ -403,21 +427,21 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       } else print(res.lines);
     };
 
-    /** Launch Bay: the tasks are plain commands; tick them off as they are run. */
+    /** Tasks with a pattern (look into a file, count lines) are ticked off when a matching command runs without error. */
+    const lookTasks = (spec?.tasks ?? []).map((x, k) => ({ k, re: typeof x === "object" && "match" in x ? new RegExp(x.match) : null })).filter((x) => x.re !== null);
+    const looksDone = () => lookTasks.every((x) => tasksDone.current.has(x.k));
     const noteTask = (cmd: string) => {
-      if (consoleId !== "launch") return;
       const c = cmd.replace(/\s+/g, " ").trim();
       const before = tasksDone.current.size;
-      if (/^zcat \S+\.fastq\.gz \| head/.test(c)) tasksDone.current.add(0);
-      if (/^zcat \S+\.fastq\.gz \| wc -l$/.test(c)) tasksDone.current.add(1);
-      if (/^ls( -\S+)* practice\/?$/.test(c)) tasksDone.current.add(2);
-      if (tasksDone.current.size !== before) {
-        setTaskTick((n) => n + 1);
-        if (tasksDone.current.size >= (spec?.tasks.length ?? 3)) {
-          station("You know what the reads look like. Take the data drive to the QC Observatory.");
-          setSuccess(true);
-          onDone();
-        }
+      for (const x of lookTasks) if (x.re!.test(c)) tasksDone.current.add(x.k);
+      if (tasksDone.current.size === before) return;
+      setTaskTick((n) => n + 1);
+      if (!looksDone()) return;
+      const toolConsole = isToolConsole(consoleId) ? consoleId : null;
+      if (toolConsole ? consoleDone(t.vfs, toolConsole) : consoleId === "launch") {
+        station(toolConsole ? "Every requirement of this station is met." : "You know what the reads look like. Take the data drive to the QC Observatory.");
+        setSuccess(true);
+        onDone();
       }
     };
 
@@ -482,15 +506,20 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           /* no such dir */
         }
       }
-      if (candidates.length === 1) {
-        const add = candidates[0]!.slice(word.length) + (candidates[0]!.endsWith("/") ? "" : " ");
-        line = line.slice(0, cursor) + add + line.slice(cursor);
-        cursor += add.length;
+      if (candidates.length === 0) return;
+      // like bash: complete as far as the candidates agree; a single match also gets its trailing space
+      const shared = commonPrefix(candidates);
+      const add = shared.slice(word.length) + (candidates.length === 1 && !shared.endsWith("/") ? " " : "");
+      if (add) {
+        ({ line, cursor } = insertText({ line, cursor, kill }, add));
         redraw();
       } else if (candidates.length > 1) {
-        print([candidates.join("  ")]);
+        // nothing more can be added: show the choices under the line, then the line again
+        const lay = cursorLayout(promptLen(), line.length, line.length, term.cols);
+        const down = lay.endRow - cursorRow;
+        term.write((down > 0 ? `\u001b[${down}B` : "") + `\r\n${candidates.map((c) => c.split("/").filter(Boolean).pop() + (c.endsWith("/") ? "/" : "")).join("  ")}`);
         prompt();
-        term.write(line);
+        redraw();
       }
     };
 
@@ -501,17 +530,14 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       }
       if (data === "\r") {
         const cmd = line;
+        // leave the cursor after the whole command (it may be in the middle of a wrapped line)
+        const lay = cursorLayout(promptLen(), line.length, line.length, term.cols);
+        const down = lay.endRow - cursorRow;
+        if (down > 0) term.write(`\u001b[${down}B`);
         line = "";
         cursor = 0;
+        cursorRow = 0;
         void execute(cmd);
-        return;
-      }
-      if (data === "\u007f") {
-        if (cursor > 0) {
-          line = line.slice(0, cursor - 1) + line.slice(cursor);
-          cursor--;
-          redraw();
-        }
         return;
       }
       if (data === "\u0003") {
@@ -523,73 +549,32 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       }
       if (data === "\u000c") {
         term.clear();
+        cursorRow = 0;
         redraw();
-        return;
-      }
-      // bash line-editing habits: Ctrl-A / Home, Ctrl-E / End, Ctrl-U, Ctrl-K, Ctrl-W, Delete
-      if (data === "\u0001" || data === "\u001b[H" || data === "\u001bOH" || data === "\u001b[1~") {
-        cursor = 0;
-        redraw();
-        return;
-      }
-      if (data === "\u0005" || data === "\u001b[F" || data === "\u001bOF" || data === "\u001b[4~") {
-        cursor = line.length;
-        redraw();
-        return;
-      }
-      if (data === "\u0015") {
-        line = line.slice(cursor);
-        cursor = 0;
-        redraw();
-        return;
-      }
-      if (data === "\u000b") {
-        line = line.slice(0, cursor);
-        redraw();
-        return;
-      }
-      if (data === "\u0017") {
-        const before = line.slice(0, cursor).replace(/\S+\s*$/, "");
-        line = before + line.slice(cursor);
-        cursor = before.length;
-        redraw();
-        return;
-      }
-      if (data === "\u001b[3~") {
-        if (cursor < line.length) {
-          line = line.slice(0, cursor) + line.slice(cursor + 1);
-          redraw();
-        }
         return;
       }
       if (data === "\t") return complete();
-      if (data === "\u001b[A" || data === "\u001b[B") {
-        histIdx = Math.max(0, Math.min(t.history.length, histIdx + (data === "\u001b[A" ? -1 : 1)));
+      if (data === "\u001b[A" || data === "\u001b[B" || data === "\u0010" || data === "\u000e") {
+        // ↑ / ↓ (also Ctrl-P / Ctrl-N): earlier and later commands
+        const back = data === "\u001b[A" || data === "\u0010";
+        histIdx = Math.max(0, Math.min(t.history.length, histIdx + (back ? -1 : 1)));
         line = t.history[histIdx] ?? "";
         cursor = line.length;
         redraw();
         return;
       }
-      if (data === "\u001b[D") {
-        if (cursor > 0) {
-          cursor--;
-          term.write(data);
-        }
-        return;
-      }
-      if (data === "\u001b[C") {
-        if (cursor < line.length) {
-          cursor++;
-          term.write(data);
-        }
+      // line editing as in bash: Ctrl-A/E, Ctrl-U/K/W/Y, Alt-Backspace, Alt-D, Ctrl/Alt + arrows, Home/End, Delete
+      const edited = applyKey({ line, cursor, kill }, data);
+      if (edited) {
+        ({ line, cursor, kill } = edited);
+        redraw();
         return;
       }
       if (data.startsWith("\u001b")) return;
       // never let invisible control characters into the line (they would hide inside the command name)
       const clean = data.replace(/[\r\n]+/g, " ").replace(INVISIBLE, "");
       if (!clean) return;
-      line = line.slice(0, cursor) + clean + line.slice(cursor);
-      cursor += clean.length;
+      ({ line, cursor } = insertText({ line, cursor, kill }, clean));
       redraw();
     });
 
@@ -761,7 +746,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const extraSteps = (g?.steps ?? []).filter((st) => isOptional(st.id));
   // hints belong to the command the player is working on; a new command starts a new ladder
   const stepText = g?.steps.find((st) => st.id === (extra ?? nextStep?.id));
-  const firstTool = isToolConsole(consoleId) ? TOOLS_OF[consoleId][0] : undefined;
+  const firstTool = isToolConsole(consoleId) ? TOOLS_OF[consoleId].find((x) => x !== "wget" && x !== "gunzip") : undefined;
   const ladder = stepText?.hints.length ? stepText.hints : (g?.hints ?? []);
   const ladderKey = stepText?.id ?? "console";
   useEffect(() => setHints(0), [ladderKey]);
@@ -849,19 +834,28 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               })}
             </div>
           )}
-          {g && g.tasks.length > 0 && (
-            <div className={`task ${success ? "done" : ""}`} data-testid={g.steps.length ? "terminal-tasks" : "terminal-task"}>
-              <strong>{g.steps.length ? "Also try" : success ? "✔ Done" : "Your task"}</strong>
-              <ol style={{ paddingLeft: 18, margin: "6px 0 0" }}>
-                {g.tasks.map((x, k) => (
-                  <li key={tr(x)} className="mono" style={{ fontSize: 12, marginBottom: 4, opacity: tasksDone.current.has(k) ? 0.6 : 1 }}>
-                    {tasksDone.current.has(k) ? "✔ " : ""}
-                    {tr(x)}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
+          {g &&
+            [true, false].map((ticked) => {
+              // tasks the station ticks off (look into a file, count lines), then plain suggestions
+              const list = g.tasks.map((x, k) => ({ k, text: tr(typeof x === "object" && "match" in x ? x.text : x), look: typeof x === "object" && "match" in x })).filter((x) => x.look === ticked);
+              if (list.length === 0) return null;
+              // a console without command steps has one list that is the task itself (the Flow Engine: plain suggestions; the Launch Bay: things to look at)
+              const main = !g.steps.length && (ticked || !g.tasks.some((x) => typeof x === "object" && "match" in x));
+              const title = main ? (success ? "✔ Done" : "Your task") : ticked ? "Also do" : "Also try";
+              return (
+                <div key={String(ticked)} className={`task ${(main || ticked) && success ? "done" : ""}`} data-testid={main ? "terminal-task" : ticked ? "terminal-looks" : "terminal-tasks"}>
+                  <strong>{title}</strong>
+                  <ol style={{ paddingLeft: 18, margin: "6px 0 0" }}>
+                    {list.map((x) => (
+                      <li key={x.k} className="mono" style={{ fontSize: 12, marginBottom: 4, opacity: tasksDone.current.has(x.k) ? 0.6 : 1 }} data-testid={`task-${x.k}`}>
+                        {tasksDone.current.has(x.k) ? "✔ " : ""}
+                        {x.text}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              );
+            })}
           {g && g.links.length > 0 && (
             <div className="task help-box" data-testid="links-box">
               <strong>🌐 On the real web</strong>
@@ -1008,13 +1002,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             </div>
           )}
           <div className="task" style={{ fontSize: 12, color: "var(--muted)" }} data-testid="provenance-note">
-            {consoleId === "refs" ? (
-              <>
-                Nothing is downloaded: your command is checked, then you see a <strong>recording of the same wget command run for real</strong>
-                {REFS_CAPTURE ? ` against GENCODE on ${REFS_CAPTURE.date} (${REFS_CAPTURE.versions.wget ?? "wget"})` : ""}. The speeds and times are those of that
-                day's connection. Lines starting with ◆ are the station speaking.
-              </>
-            ) : consoleId === "autode" ? (
+            {consoleId === "autode" ? (
               <>
                 Dummy run: the game never executes Nextflow. Parameter names, the contrasts file and the list of processes come from{" "}
                 {DE_PIPELINE.name} {DE_PIPELINE.release} (its documentation and a stub run). No full run was recorded, so the result files are
@@ -1030,8 +1018,11 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               <>
                 The game does not run the tool: your command is checked against the requirements, then you see a <strong>recording of the same
                 command run for real</strong>
-                {MANUAL_RUNS ? ` on the first ${MANUAL_RUNS.read_pairs.toLocaleString("en")} read pairs of sample ${MANUAL_RUNS.sample} (${MANUAL_RUNS.date})` : ""}. Lines
-                starting with ◆ are the station speaking, not the tool.
+                {MANUAL_RUNS ? ` on the first ${MANUAL_RUNS.read_pairs.toLocaleString("en")} read pairs of sample ${MANUAL_RUNS.sample} (${MANUAL_RUNS.date})` : ""}.
+                {isToolConsole(consoleId) && TOOLS_OF[consoleId].includes("wget") && REFS_CAPTURE
+                  ? ` Nothing is downloaded either: wget replays real downloads from GENCODE made on ${REFS_CAPTURE.date}, at that day's speed.`
+                  : ""}{" "}
+                Lines starting with ◆ are the station speaking, not the tool.
               </>
             ) : chamberOf(consoleId) ? (
               <>
@@ -1043,7 +1034,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             )}
           </div>
           <div className="task" style={{ fontSize: 12 }}>
-            <strong>Keys</strong>: ↑/↓ history · Tab completes file names · Ctrl-V pastes · Ctrl-A/Ctrl-E start/end of line · Ctrl-U clears · Ctrl-C cancels
+            <strong>Keys</strong>: ↑/↓ history · Tab completes names · Ctrl-V pastes · Ctrl-A / Ctrl-E start / end of line · Ctrl-← / Ctrl-→ jump a word ·
+            Alt-Backspace deletes a word · Ctrl-U deletes to the start · Ctrl-K to the end · Ctrl-C cancels
           </div>
         </div>
       </div>

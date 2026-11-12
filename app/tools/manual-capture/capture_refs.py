@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Record real `wget` downloads of the three GENCODE release 48 reference files
-(and `gunzip` of them) for the Reference Vault station (ADR-0007).
+"""Record real `wget` downloads of the three GENCODE reference files (release
+RELEASE below) and `gunzip` of them, for the stations that fetch them (ADR-0007).
 
 The game never downloads anything: it replays what wget printed here.
 
-    python3 -I tools/manual-capture/capture_refs.py <work_dir>
+    python3 -I tools/manual-capture/capture_refs.py <work_dir> [--keep]
 
 <work_dir> needs about 7 GB free while it runs (0.9 GB of downloads, 5.6 GB
-unpacked); the files are deleted at the end. A file whose log already exists
+unpacked); the files are deleted at the end, unless --keep is given (the
+unpacked files are then left in <work_dir>/genome, e.g. to build indexes). A file whose log already exists
 in <work_dir> is not downloaded again (its .gz must then still be in
 <work_dir>/genome). Output:
 packages/content/data/manual/refs_runs.json
@@ -16,11 +17,12 @@ import json, os, re, shutil, subprocess, sys, time
 from datetime import date, datetime
 from pathlib import Path
 
-BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48"
+RELEASE = "50"  # the newest GENCODE human release when this was written (2026-11); GRCh38.p14
+BASE = f"https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_{RELEASE}"
 FILES = {
-    "refs.gtf": "gencode.v48.annotation.gtf.gz",
+    "refs.gtf": f"gencode.v{RELEASE}.annotation.gtf.gz",
     "refs.fasta": "GRCh38.primary_assembly.genome.fa.gz",
-    "refs.transcripts": "gencode.v48.transcripts.fa.gz",
+    "refs.transcripts": f"gencode.v{RELEASE}.transcripts.fa.gz",
 }
 FRAMES = 14  # progress-bar states kept per download (the real run redraws the bar hundreds of times)
 HEAD_LINES = 12  # first lines of each unpacked file kept, so `head` works in the game
@@ -57,6 +59,7 @@ def parse_log(work: Path, name: str) -> dict:
 
 
 def main() -> None:
+    keep = "--keep" in sys.argv[2:]
     work = Path(sys.argv[1]).resolve()
     work.mkdir(parents=True, exist_ok=True)
     for name in FILES.values():
@@ -81,7 +84,8 @@ def main() -> None:
     wget_version = subprocess.run(["wget", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
     gzip_version = subprocess.run(["gzip", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
     doc = {
-        "source": f"GENCODE human release 48 (GRCh38.p14), {BASE}/",
+        "source": f"GENCODE human release {RELEASE} (GRCh38.p14), {BASE}/",
+        "release": RELEASE,
         "date": date.today().isoformat(),
         "generator": "app/tools/manual-capture/capture_refs.py",
         "versions": {"wget": wget_version, "gunzip": gzip_version},
@@ -93,8 +97,9 @@ def main() -> None:
     if "/home/" in text or "/mnt/" in text or "/tmp/" in text:
         raise SystemExit("refusing to write: the output contains a local path")
     OUT.write_text(text + "\n")
-    shutil.rmtree(work / "genome", ignore_errors=True)
-    print(f"wrote {OUT} ({len(text)} bytes); downloads deleted")
+    if not keep:
+        shutil.rmtree(work / "genome", ignore_errors=True)
+    print(f"wrote {OUT} ({len(text)} bytes); downloads {'kept in ' + str(work / 'genome') if keep else 'deleted'}")
 
 
 if __name__ == "__main__":

@@ -64,6 +64,13 @@ test("Launch Bay: look at the reads, then pick up the data drive", async ({ page
   await term(page, "fastqc --help");
   await expect(page.locator(".xterm-rows")).toContainText("not installed at this console");
   await shot(page, "30-launch-bay");
+  // how many reads? The line count was on screen; nobody said "divide by four"
+  await next(page);
+  await expect(page.locator(".bubble")).toContainText("How many reads does the file");
+  await page.getByTestId("option-1").click(); // the number of lines
+  await expect(page.locator(".feedback")).toContainText("number of lines");
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("four");
   await next(page);
   await page.getByTestId("option-0").click();
   await next(page);
@@ -99,9 +106,10 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the strand check and the counting; index building is optional", async ({ page }) => {
-  test.setTimeout(150_000);
+test("Alignment Starfield and Salmon Run: fetch the reference at the console, one STAR command, the strand check and the counting; index building is optional", async ({ page }) => {
+  test.setTimeout(180_000);
   const errors = await trackErrors(page);
+  const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
   await jumpTo(page, "align");
   await api(page, "window.__TTT__.open('align_console')");
   await next(page);
@@ -119,6 +127,31 @@ test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the
   await shot(page, "32-star-guide");
   await readGuide(page);
   await next(page, 2);
+  // ---- the reference is fetched here, where it is first needed
+  const link = page.getByTestId("console-link");
+  await expect(link).toHaveAttribute("href", "https://www.gencodegenes.org/human/release_48.html");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await term(page, "ls");
+  await expect(page.locator(".xterm-rows")).not.toContainText("genome");
+  await term(page, `wget -P genome ${BASE}/release_47/gencode.v47.annotation.gtf.gz`); // another release
+  await expect(page.getByTestId("req-gtf.release")).toHaveClass(/bad/);
+  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.annotation.gtf.gz`);
+  await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/);
+  await expect(page.locator(".xterm-rows")).toContainText("saved [58971717/58971717]");
+  await shot(page, "50-refs-wget");
+  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.p14.genome.fa.gz`); // the genome with alternative copies
+  await expect(page.getByTestId("req-fasta.file")).toHaveClass(/bad/);
+  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.primary_assembly.genome.fa.gz`);
+  await expect(page.locator(".xterm-rows")).not.toContainText("the long one");
+  await term(page, "clear");
+  await term(page, "gunzip genome/*.gz");
+  await expect(page.getByTestId("req-step-star.unzip")).toHaveClass(/done/);
+  await term(page, "ls -l genome");
+  await expect(page.locator(".xterm-rows")).toContainText("gencode.v48.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).not.toContainText("gtf.gz"); // each .gz was replaced by its unpacked file
+  await shot(page, "51-refs-done");
+  // ---- STAR
+  await term(page, "clear");
   // option names are case-sensitive: STAR's own error
   await term(page, "STAR --runmode genomeGenerate");
   await expect(page.locator(".xterm-rows")).toContainText("unrecognized parameter name");
@@ -126,7 +159,12 @@ test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the
   await term(page, align("star_index")); // an index of their own that was never built
   await expect(page.getByTestId("req-align.index")).toHaveClass(/bad/);
   await term(page, align("index/star")); // STAR creates the folder aligned itself
-  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("One thing is left in the list"); // a look at the annotation
+  await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
+  await term(page, "clear");
+  await term(page, "head -n 7 genome/gencode.v48.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await term(page, "clear");
   await term(page, "cat aligned/N61311_untrt.Log.final.out");
   await expect(page.locator(".xterm-rows")).toContainText("94.22%");
@@ -150,16 +188,28 @@ test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("splice-aware");
   await next(page);
+  await page.getByTestId("option-0").click(); // a GTF of another build cannot be used
+  await next(page);
+  await expect(page.getByTestId("card-reference-files")).toBeVisible();
+  await next(page);
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111100 .*drive=bam/);
 
-  // ---- Salmon: two commands, with the ready index
+  // ---- Salmon: the console is a computer; Salma stands beside it
   await api(page, "window.__TTT__.goto('salmon')");
   await api(page, "window.__TTT__.open('salma')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
+  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.pc_transcripts.fa.gz`); // protein-coding only
+  await expect(page.getByTestId("req-transcripts.file")).toHaveClass(/bad/);
+  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.transcripts.fa.gz`);
+  await term(page, "gunzip genome/gencode.v48.transcripts.fa.gz");
+  await expect(page.getByTestId("req-step-salmon.unzip")).toHaveClass(/done/);
+  await term(page, "clear");
+  await term(page, "head -n 3 genome/gencode.v48.transcripts.fa");
+  await expect(page.locator(".xterm-rows")).toContainText(">ENST");
   await term(page, `salmon quant --index index/salmon --libType A --mates1 ${T1} --mates2 ${T2} --skipQuant --output strandcheck`);
   await expect(page.getByTestId("req-step-salmon.strand")).toHaveClass(/done/);
   await term(page, "clear");
@@ -175,65 +225,54 @@ test("Alignment Starfield and Salmon Run: the ready index, one STAR command, the
   expect(errors).toEqual([]);
 });
 
-test("Reference Vault: links copied from the real GENCODE page, wget for three files of release 48, then gunzip", async ({ page }) => {
-  const errors = await trackErrors(page);
-  await jumpTo(page, "refs");
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/next=refs/);
-  await api(page, "window.__TTT__.open('archivist')");
-  await next(page, 2);
-  const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
-  // the link to the real website opens in a new tab
-  const link = page.getByTestId("console-link");
-  await expect(link).toHaveAttribute("href", "https://www.gencodegenes.org/human/release_48.html");
-  await expect(link).toHaveAttribute("target", "_blank");
-  await term(page, "ls");
-  await expect(page.locator(".xterm-rows")).not.toContainText("genome");
-  // the newest release is the wrong one
-  await term(page, `wget -P genome ${BASE}/release_50/gencode.v50.annotation.gtf.gz`);
-  await expect(page.getByTestId("req-gtf.release")).toHaveClass(/bad/);
-  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.annotation.gtf.gz`);
-  await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/);
-  await expect(page.locator(".xterm-rows")).toContainText("saved [58971717/58971717]");
-  await shot(page, "50-refs-wget");
-  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.p14.genome.fa.gz`); // the genome with alternative copies
-  await expect(page.getByTestId("req-fasta.file")).toHaveClass(/bad/);
-  await term(page, `wget -P genome ${BASE}/release_48/GRCh38.primary_assembly.genome.fa.gz`);
-  await term(page, `wget -P genome ${BASE}/release_48/gencode.v48.transcripts.fa.gz`);
-  await expect(page.getByTestId("req-step-refs.transcripts")).toHaveClass(/done/);
-  await term(page, "clear");
-  await term(page, "gunzip genome/*.gz");
-  await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
-  await term(page, "clear");
-  await term(page, "ls -l genome");
-  await expect(page.locator(".xterm-rows")).toContainText("gencode.v48.annotation.gtf");
-  await expect(page.locator(".xterm-rows")).not.toContainText(".gz"); // each .gz was replaced by its unpacked file
-  await term(page, "head -n 2 genome/gencode.v48.annotation.gtf");
-  await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
-  await shot(page, "51-refs-done");
-  await next(page);
-  await page.getByTestId("option-0").click();
-  await next(page);
-  await expect(page.getByTestId("card-reference-files")).toBeVisible();
-  await page.getByTestId("seq-finish").click();
-  await page.waitForTimeout(300);
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*refs next=qc/);
-  expect(errors).toEqual([]);
-});
-
-test("Reference Vault: a link copied from a web page can be pasted into the terminal with Ctrl+V", async ({ page, context }) => {
+test("Terminal: a link copied from a web page is pasted with Ctrl+V; a long command is edited without the line multiplying", async ({ page, context }) => {
   const errors = await trackErrors(page);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await jumpTo(page, "refs");
-  await api(page, "window.__TTT__.open('archivist')");
+  await jumpTo(page, "align");
+  await api(page, "window.__TTT__.open('align_console')");
+  await next(page);
+  await readGuide(page);
   await next(page, 2);
+  const rows = page.locator(".xterm-rows");
+  const prompts = async () => ((await rows.innerText()).match(/trainee@helix/g) ?? []).length;
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("wget -P genome ");
-  // a copied link often carries a line break at its end: it must not run the command twice or break it
+  // a copied link often carries a line break at its end: it must not run or break the command
   await page.evaluate(() => navigator.clipboard.writeText("https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz\n"));
   await page.keyboard.press("Control+V");
-  await expect(page.locator(".xterm-rows")).toContainText("gencode.v48.annotation.gtf.gz");
+  await expect(rows).toContainText("gencode.v48.annotation.gtf.gz");
+  // the command is longer than the screen is wide: deleting must redraw it in place, not print it again
+  const before = await prompts();
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Backspace");
+  expect(await prompts()).toBe(before);
+  await expect(rows).not.toContainText("annotation.gtf.gz");
+  await page.keyboard.type("tion.gtf.gz"); // the 12 deleted characters were the space left by the pasted line break and "tion.gtf.gz"
+  await expect(rows).toContainText("gencode.v48.annotation.gtf.gz");
+  // Alt+Backspace deletes back to the previous dot, dash or slash; Ctrl+A / Ctrl+E jump to the ends
+  await page.keyboard.press("Alt+Backspace");
+  await page.keyboard.press("Alt+Backspace");
+  await expect(rows).toContainText("gencode.v48.annotation.");
+  await expect(rows).not.toContainText("annotation.gtf");
+  await page.keyboard.type("gtf.gz");
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Delete");
+  await page.keyboard.type("w");
+  await page.keyboard.press("Control+E");
+  expect(await prompts()).toBe(before);
+  await shot(page, "56-terminal-long-line");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/, { timeout: 20000 });
+  // Ctrl+U clears what was typed; Tab completes as far as the names agree, then lists the choices
+  await page.keyboard.type("nonsense");
+  await page.keyboard.press("Control+U");
+  await page.keyboard.type("ls practice/N");
+  await page.keyboard.press("Tab");
+  await expect(rows).toContainText("ls practice/N61311_untrt_");
+  await page.keyboard.press("Tab");
+  await expect(rows).toContainText("N61311_untrt_1.fastq.gz  N61311_untrt_2.fastq.gz");
+  await page.keyboard.type("1");
+  await page.keyboard.press("Tab");
+  await expect(rows).toContainText("ls practice/N61311_untrt_1.fastq.gz");
   expect(errors).toEqual([]);
 });
 
@@ -454,7 +493,7 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   await readGuide(page);
   await next(page);
   await term(page, "mkdir qc");
-  await term(page, `fastqc --threads 2 --outdir qc ${R1} ${R2}`);
+  await term(page, `fastqc --outdir qc ${R1} ${R2}`);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await term(page, "open qc/N61311_untrt_1_fastqc.html");
   await expect(page.getByTestId("report-viewer")).toBeVisible();

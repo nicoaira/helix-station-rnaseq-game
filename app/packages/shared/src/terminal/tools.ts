@@ -11,15 +11,17 @@
  * containers).
  *
  * The same engine serves two other kinds of hand-run step:
- * - `refs`: the reference files are fetched with `wget` from GENCODE and
- *   unpacked with `gunzip` (recordings of the real downloads);
+ * - reference files are fetched with `wget` from GENCODE and unpacked with
+ *   `gunzip` at the station that first needs them (genome and annotation at
+ *   the STAR console, transcripts at the Salmon console; recordings of the
+ *   real downloads);
  * - `deseq`, `volcano`, `enrich`: R scripts with blanks, run with `Rscript`
  *   (recordings of the same scripts run with real DESeq2, ggplot2 and
  *   clusterProfiler on the class's own counts; tools/scenario-builder).
  */
 import type { Vfs } from "./vfs";
 
-export type ToolConsoleId = "refs" | "fastqc" | "trimgalore" | "star" | "salmon" | "deseq" | "volcano" | "enrich";
+export type ToolConsoleId = "fastqc" | "trimgalore" | "star" | "salmon" | "deseq" | "volcano" | "enrich";
 
 /** The reference files of the game: GENCODE human release 48 (GRCh38), as nf-core/rnaseq was run with. */
 export const GENCODE = {
@@ -388,6 +390,10 @@ export interface ToolStep {
   optional?: boolean;
   /** `gunzip`: the recording lists every file it can unpack; only those named on the command line are written. */
   perFile?: boolean;
+  /** Key of the recording in ManualRuns.runs when it is not the step's own id (two stations share the gunzip recording). */
+  run?: string;
+  /** `gunzip` steps: the unpacked files this station is responsible for. */
+  unpacks?: string[];
 }
 
 const one = (a: ParsedTool, name: string): string | undefined => a.opts.get(name)?.[0];
@@ -411,12 +417,12 @@ const basename = (x: string | undefined): string => (x ?? "").split("/").pop() ?
 const unzipped = (gz: string): string => gz.replace(/\.gz$/, "");
 export const REF_GZ: readonly string[] = [G.gtf, G.fasta, G.transcripts].map((f) => `${P.fasta.split("/")[0]}/${f}`);
 
-function downloadStep(id: string, key: "gtf" | "fasta" | "transcripts", match: (name: string) => boolean): ToolStep {
+function downloadStep(consoleId: ToolConsoleId, id: string, key: "gtf" | "fasta" | "transcripts", match: (name: string) => boolean): ToolStep {
   const file = G[key];
   const gz = `genome/${file}`;
   return {
     id,
-    console: "refs",
+    console: consoleId,
     tool: "wget",
     match: (a) => match(basename(a.positional[0])),
     checks: {
@@ -428,6 +434,27 @@ function downloadStep(id: string, key: "gtf" | "fasta" | "transcripts", match: (
     doneFile: gz,
     done: (vfs) => vfs.exists(gz) || vfs.exists(unzipped(gz)),
     recorded: { "--directory-prefix": null },
+  };
+}
+
+/** gunzip at one station: it unpacks the files that station downloaded. */
+function unzipStep(consoleId: ToolConsoleId, id: string, req: string, keys: Array<"gtf" | "fasta" | "transcripts">): ToolStep {
+  const mine = keys.map((k) => `genome/${G[k]}`);
+  return {
+    id,
+    console: consoleId,
+    tool: "gunzip",
+    match: () => true,
+    checks: {
+      [req]: (a, vfs) => a.positional.length > 0 && a.positional.every((p) => mine.some((gz) => samePath(vfs, p, gz))),
+    },
+    needs: (a) => a.positional.map((p) => ({ path: p, error: "gunzip.nofile" })),
+    doneFile: unzipped(mine[0]!),
+    done: (vfs) => mine.every((gz) => vfs.exists(unzipped(gz))),
+    recorded: {},
+    perFile: true,
+    run: "refs.unzip",
+    unpacks: mine.map(unzipped),
   };
 }
 
@@ -461,23 +488,6 @@ const unquote = (v: string): string => v.replace(/^["']|["']$/g, "");
 const hasDonor = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean => /(^|[~+])cell($|\+)/.test(blank(a, vfs, fx, D.deseq, 0).replace(/\s+/g, ""));
 
 export const TOOL_STEPS: readonly ToolStep[] = [
-  downloadStep("refs.gtf", "gtf", (n) => /gtf/i.test(n) || !/\.fa(\.|$)/i.test(n)),
-  downloadStep("refs.fasta", "fasta", (n) => /genome\.fa/i.test(n)),
-  downloadStep("refs.transcripts", "transcripts", (n) => /\.fa(\.|$)/i.test(n) && !/genome\.fa/i.test(n)),
-  {
-    id: "refs.unzip",
-    console: "refs",
-    tool: "gunzip",
-    match: () => true,
-    checks: {
-      "unzip.files": (a, vfs) => a.positional.length > 0 && a.positional.every((p) => REF_GZ.some((gz) => samePath(vfs, p, gz))),
-    },
-    needs: (a) => a.positional.map((p) => ({ path: p, error: "gunzip.nofile" })),
-    doneFile: P.transcripts,
-    done: (vfs) => REF_GZ.every((gz) => vfs.exists(unzipped(gz))),
-    recorded: {},
-    perFile: true,
-  },
   {
     id: "fastqc.run",
     console: "fastqc",
@@ -486,7 +496,6 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     checks: {
       "fastqc.reads": (a, vfs) => a.positional.length === 2 && [P.r1, P.r2].every((f) => a.positional.some((p) => samePath(vfs, p, f))),
       "fastqc.outdir": (a, vfs) => samePath(vfs, one(a, "--outdir"), P.qcDir),
-      "fastqc.threads": (a) => num(one(a, "--threads")) === 2,
     },
     needs: (a) => [
       ...a.positional.map((p) => ({ path: p, error: "fastqc.nofile" })),
@@ -510,6 +519,10 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: P.t1,
     recorded: { "--paired": null, "--cores": null, "--output_dir": null, "--quality": "20", "--length": "20", "--stringency": "1", "--gzip": null },
   },
+  // the genome and its annotation are fetched where they are first needed: the index was built from them
+  downloadStep("star", "refs.gtf", "gtf", (n) => /gtf/i.test(n) || !/\.fa(\.|$)/i.test(n)),
+  downloadStep("star", "refs.fasta", "fasta", (n) => /\.fa(\.|$)/i.test(n)),
+  unzipStep("star", "star.unzip", "unzip.star", ["gtf", "fasta"]),
   {
     id: "star.align",
     console: "star",
@@ -559,6 +572,9 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: `${P.starIndex}/SA`,
     recorded: { runMode: null, genomeDir: null, genomeFastaFiles: null, sjdbGTFfile: null, runThreadN: null, sjdbOverhang: "100", genomeSAindexNbases: "14" },
   },
+  // Salmon counts against the transcript sequences: fetched here
+  downloadStep("salmon", "refs.transcripts", "transcripts", () => true),
+  unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]),
   {
     id: "salmon.strand",
     console: "salmon",
@@ -684,11 +700,10 @@ export const TOOL_STEPS: readonly ToolStep[] = [
 ];
 
 export const TOOLS_OF: Record<ToolConsoleId, readonly string[]> = {
-  refs: ["wget", "gunzip"],
   fastqc: ["fastqc"],
   trimgalore: ["trim_galore"],
-  star: ["STAR"],
-  salmon: ["salmon"],
+  star: ["wget", "gunzip", "STAR"],
+  salmon: ["wget", "gunzip", "salmon"],
   deseq: ["Rscript"],
   volcano: ["Rscript"],
   enrich: ["Rscript"],
@@ -696,7 +711,7 @@ export const TOOLS_OF: Record<ToolConsoleId, readonly string[]> = {
 export const TOOL_CONSOLE_IDS = Object.keys(TOOLS_OF) as ToolConsoleId[];
 export const TOOL_NAMES: readonly string[] = ["wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript"];
 /** Manual page (manuals.yaml id) of a tool. Rscript's page depends on the station (its console lists it). */
-export const MANUAL_OF: Record<string, string> = { wget: "wget", gunzip: "wget", fastqc: "fastqc", trim_galore: "trimgalore", STAR: "star", salmon: "salmon" };
+export const MANUAL_OF: Record<string, string> = { wget: "wget", gunzip: "gunzip", fastqc: "fastqc", trim_galore: "trimgalore", STAR: "star", salmon: "salmon" };
 
 export function stepsOf(consoleId: ToolConsoleId): ToolStep[] {
   return TOOL_STEPS.filter((s) => s.console === consoleId);
@@ -809,7 +824,7 @@ export function executeTool(vfs: Vfs, argv: string[], fx: ManualRuns | null, con
   }
   const variant = step.variant?.(a, vfs, fx);
   if (variant !== undefined) res.variant = variant;
-  const run = fx?.runs[variant !== undefined ? `${step.id}:${variant}` : step.id];
+  const run = fx?.runs[variant !== undefined ? `${step.id}:${variant}` : (step.run ?? step.id)];
   if (!run) {
     res.problem = { kind: "not-captured", step: step.id };
     return res;
@@ -836,11 +851,13 @@ export function replayUpTo(vfs: Vfs, fx: ManualRuns | null, consoles: readonly T
   if (!fx) return;
   for (const c of consoles) {
     for (const step of stepsOf(c)) {
-      const run = fx.runs[step.id];
+      const run = fx.runs[step.run ?? step.id];
       if (!run || step.optional || stepDone(vfs, step)) continue;
       if (step.id === "fastqc.run") vfs.mkdirp(P.qcDir);
-      if (c === "refs" && step.tool === "wget") continue; // the unpacked files (refs.unzip) are what later stations need
-      for (const f of run.files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note });
+      if (step.tool === "wget") continue; // the unpacked files (the gunzip step) are what later stations need
+      // gunzip: the shared recording lists all three reference files; this station unpacks its own
+      const files = step.unpacks ? run.files.filter((f) => step.unpacks!.some((u) => vfs.normalize(u) === vfs.normalize(f.path))) : run.files;
+      for (const f of files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note });
     }
   }
 }

@@ -370,6 +370,16 @@ Still open: the timing is a budget, not a measurement; a real run of the
 second pipeline (needs approval: several GB of containers); the stale parts
 of the world bible; a multiplayer server.
 
+### Sixth round (2026-11-12): the instructor's notes
+
+See ADR-0007 addendum G for the list. In short: the reference files are
+downloaded at the STAR and Salmon consoles (no Reference Vault, no Archivist,
+no `refs` checkpoint); terminals open only at computers; the terminal's line
+editor follows bash; FastQC is run without `--threads`; `wget` and `gunzip`
+have their own manuals; the player counts the reads of a FASTQ file.
+Earlier paragraphs of this document that describe the Reference Vault are
+history. Not reviewed yet by the science, pedagogy and lore reviewers.
+
 ### Reviews of these rounds (2026-11-11)
 Two independent reviews ran on the new content; their fixes are applied.
 

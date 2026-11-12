@@ -7,7 +7,7 @@
   completes: align
   requires: trim
   lo: [LO10, LO11]
-  facts: [F-ALIGN-001, F-QC-003, F-IDX-001, F-IDX-008, F-TOOL-003, F-TOOL-004, F-TOOL-006, F-TOOL-007]
+  facts: [F-ALIGN-001, F-QC-003, F-IDX-001, F-IDX-008, F-REF-001, F-REF-002, F-REF-003, F-TOOL-003, F-TOOL-004, F-TOOL-006, F-TOOL-007]
   steps:
     - type: info
       speaker: nav
@@ -15,17 +15,18 @@
       body: >-
         STAR finds the place in the genome each read came from. When a read
         spans two exons, STAR splits it across the intron. To search quickly
-        it uses the index the Archivist keeps ready in index/star.
+        it uses an index: a ready-made one is kept in index/star.
     - type: guide
       guide: guide_star
     - type: info
       speaker: nav
-      title: One command
+      title: Fetch the reference, then align
       body: >-
-        Plug in your drive: the trimmed reads are on it. One command aligns
-        them. Its shape: STAR --genomeDir INDEX --readFilesIn READ1 READ2,
-        then the options the console asks for. The option names are long: copy
-        them from the manual.
+        First fetch the reference: the genome and its annotation, from the
+        GENCODE website. The button beside the terminal opens the page; copy
+        each link and download it with wget -P genome LINK. Then one command
+        aligns your trimmed reads. Its shape: STAR --genomeDir INDEX
+        --readFilesIn READ1 READ2, then the options the console asks for.
     - type: terminal
       console: star
     - type: mcq
@@ -69,6 +70,22 @@
           feedback: >-
             The intron was spliced out of the mRNA, so the read's bases do not
             match it.
+    - type: mcq
+      speaker: nav
+      prompt: A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
+      facts: [F-REF-001]
+      options:
+        - text: No — gene coordinates differ between builds.
+          correct: true
+          feedback: Right. Always pair a FASTA and a GTF from the same build and compatible releases.
+        - text: Yes — any human annotation works with any human genome.
+          misconception: any-annotation
+          feedback: Gene coordinates change between builds; mismatches silently ruin counts.
+        - text: Yes — the pipeline converts coordinates between builds.
+          misconception: auto-liftover
+          feedback: It does not. Converting between builds is a separate, deliberate step; mixing builds silently mislabels reads.
+    - type: card
+      card: reference-files
     - type: card
       card: star
 
@@ -77,7 +94,7 @@
   completes: quant
   requires: align
   lo: [LO11, LO12]
-  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-IDX-008, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-NF-004]
+  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004]
   steps:
     - type: info
       speaker: salma
@@ -90,12 +107,13 @@
       guide: guide_salmon
     - type: info
       speaker: salma
-      title: Two commands
+      title: One more file, then two commands
       body: >-
-        Plug in your drive: STAR's alignments are on it. Salmon needs two
-        runs. The first checks which strand the reads come from; the console
-        lists what it needs, and its last hint is the whole command. Read its
-        result before you write the second run, which counts.
+        Plug in your drive: STAR's alignments are on it. Salmon counts
+        against the transcript sequences, so fetch that file first, as you did
+        for the genome. Then two runs. The first checks which strand the
+        reads come from; read its result before you write the second run,
+        which counts.
     - type: terminal
       console: salmon
     - type: mcq

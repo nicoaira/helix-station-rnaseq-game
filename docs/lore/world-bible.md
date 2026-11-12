@@ -240,8 +240,15 @@ what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
 - **The Reference Vault keeps no copies.** The Great Overwrite was a launch
   with the wrong genome. Since then every crew fetches the reference itself
   — genome, annotation and transcripts, from GENCODE — and so knows which
-  release it used (release 48). The Archivist hosts this, in the Launch Bay.
-- **The indexes are shared.** The Archivist keeps the STAR and Salmon
+  release it used (release 48). *Changed 2026-11-12 (instructor's note): the
+  Archivist and the Reference Vault station are removed. Each crew fetches a
+  file at the computer of the station that uses it: genome and annotation at
+  the Alignment Starfield (Nav), transcripts at Salmon Run (Salma). Sections
+  above that still name the Archivist or the Reference Vault are out of date.*
+- **Terminals belong to computers.** *(2026-11-12, instructor's note.)* A
+  terminal opens only at a computer. Talking to a keeper never opens one:
+  keepers stand beside their station's computer.
+- **The indexes are shared.** The station keeps the STAR and Salmon
   indexes, built once from release 48 (`index/star`, `index/salmon`). A crew
   member may build one by hand, but nobody has to: the Hand-Run Rule is about
   the steps done for each sample, and an index is made once for everyone.

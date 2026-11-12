@@ -7,6 +7,7 @@ export * from "./content-schema";
 export * from "./bots";
 export * from "./terminal/vfs";
 export * from "./terminal/shell";
+export * from "./terminal/lineedit";
 export * from "./terminal/params";
 export * from "./terminal/pipeline";
 export * from "./terminal/chambers";

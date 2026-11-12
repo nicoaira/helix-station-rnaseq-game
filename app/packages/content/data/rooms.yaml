@@ -23,7 +23,7 @@
 - id: launch
   name: Launch Bay
   deck: flow
-  blurb: Your reads arrive on the workstation, and the Archivist keeps the Reference Vault. The Conduit starts here.
+  blurb: Your reads arrive on the workstation. The Conduit starts here.
 - id: qc
   name: QC Observatory
   deck: flow

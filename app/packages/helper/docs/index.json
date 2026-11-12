@@ -3699,7 +3699,7 @@
 "id": "fastqc-617",
 "tool": "fastqc",
 "title": "Game manual: FastQC 0.12.1",
-"text": "FastQC reads a FASTQ file and writes a quality report (an HTML page and a .zip with the numbers). It checks the reads; it does not change them.\n\nHow to run it:\nfastqc [options] FILE1 FILE2 ...\n\nOptions:\n  --outdir FOLDER: Write the reports into FOLDER. The folder must already exist: FastQC does not create it. Short form: -o\n  --threads N: How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t\n  --noextract : Leave the .zip of each report zipped.\n\nExample: mkdir reports\nfastqc --threads 2 --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz\nEach input file gives two outputs named after it: FILE_fastqc.html and FILE_fastqc.zip.\nIn nf-core/rnaseq this is the process FASTQC; MultiQC later gathers all the reports."
+"text": "FastQC reads a FASTQ file and writes a quality report (an HTML page and a .zip with the numbers). It checks the reads; it does not change them.\n\nHow to run it:\nfastqc [options] FILE1 FILE2 ...\n\nOptions:\n  --outdir FOLDER: Write the reports into FOLDER. The folder must already exist: FastQC does not create it. Short form: -o\n  --threads N: How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t\n  --noextract : Leave the .zip of each report zipped.\n\nExample: mkdir reports\nfastqc --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz\nEach input file gives two outputs named after it: FILE_fastqc.html and FILE_fastqc.zip.\nIn nf-core/rnaseq this is the process FASTQC; MultiQC later gathers all the reports."
 },
 {
 "id": "trim_galore-618",
@@ -3734,98 +3734,98 @@
 {
 "id": "wget-623",
 "tool": "wget",
-"title": "Game manual: wget and gunzip GNU Wget 1.21.4",
-"text": "wget downloads a file from a web address (a link) and saves it. gunzip unpacks a file that was compressed with gzip (its name ends in .gz).\n\nHow to run it:\nwget [options] LINK\ngunzip FILE.gz ...\n\nOptions:\n  -P FOLDER: wget: save the file into FOLDER (wget creates the folder). Long form: --directory-prefix\n  -O NAME: wget: save the file under another name.\n  -c : wget: continue a download that was interrupted.\n  -k : gunzip: keep the .gz file as well (by default it is replaced by the unpacked file).\n\nExample: wget -P downloads https://example.org/files/table.txt.gz\nExample: gunzip downloads/table.txt.gz\nExample: gunzip downloads/*.gz\nThe link is the address of the file itself. In a browser: right-click the link, then Copy link address.\nA star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz.\nReference files belong together: take the genome, the annotation and the transcripts from the same release of the same provider."
+"title": "Game manual: wget GNU Wget 1.21.4",
+"text": "wget downloads a file from a web address (a link) and saves it.\n\nHow to run it:\nwget [options] LINK\n\nOptions:\n  -P FOLDER: Save the file into FOLDER (wget creates the folder). Long form: --directory-prefix\n\nExample: wget -P downloads https://example.org/files/table.txt.gz\nThe link is the address of the file itself. In a browser: right-click the link, then Copy link address.\nReference files belong together: take the genome, the annotation and the transcripts from the same release of the same provider."
 },
 {
-"id": "R-624",
+"id": "gunzip-624",
+"tool": "gunzip",
+"title": "Game manual: gunzip gzip 1.12",
+"text": "gunzip unpacks a file that was compressed with gzip (its name ends in .gz). The unpacked file takes the place of the .gz file.\n\nHow to run it:\ngunzip FILE.gz ...\n\nOptions:\n  FILE.gz ... : One or more files to unpack. Each FILE.gz is replaced by FILE.\n\nExample: gunzip downloads/table.txt.gz\nExample: gunzip downloads/*.gz\nA star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz."
+},
+{
+"id": "R-625",
 "tool": "R",
 "title": "Game manual: DESeq2 (R) 1.42.1",
 "text": "DESeq2 is an R package. It takes the table of counts and the table of samples, and tests each gene: do its counts differ between two groups by more than the variation between replicates explains? A script is run with Rscript FILE.R.\n\nHow to run it:\ndds <- DESeqDataSetFromMatrix(countData = COUNTS, colData = SAMPLES, design = FORMULA)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"COLUMN\", \"GROUP OF INTEREST\", \"REFERENCE GROUP\"), alpha = FDR)\n\nOptions:\n  design = ~ a + b: A formula made of column names of the sample table: the things that explain the counts. Write the column you want to test last. Example: ~ cell + dex.\n  contrast = c(column, A, B): Which two groups to compare: the column, then the group of interest, then the reference group. A positive fold change means higher in the group of interest.\n  alpha = NUMBER: The false discovery rate you will accept for your list of genes, for example 0.05.\n  summary(res) : Prints how many genes go up and down at that alpha.\n  lfcShrink() : Pulls the fold changes of genes with few reads towards zero, so they do not look like large effects by accident.\n\nExample: dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ batch + condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"treated\", \"control\"), alpha = 0.05)\nsummary(res)\nColumns of the results: baseMean (average count), log2FoldChange, lfcSE, stat, pvalue, padj (the adjusted p-value).\nDESeq2 needs the counts themselves. It works out a size factor for each sample; do not give it TPM.\nIf one column of the design can be worked out from the others (every treated tube used one kit, or both tubes of each donor used the same kit), DESeq2 cannot separate their effects and stops: the model matrix is not full rank."
 },
 {
-"id": "R-625",
+"id": "R-626",
 "tool": "R",
 "title": "Game manual: ggplot2 (R) 4.0.2",
 "text": "ggplot2 is an R package that draws plots from a table. You say which column goes on which axis, then which shape to draw. A volcano plot is a scatter plot of the DESeq2 results: one dot per gene.\n\nHow to run it:\nggplot(TABLE, aes(x = COLUMN, y = COLUMN, colour = COLUMN)) + geom_point()\nggsave(\"FILE.png\", PLOT)\n\nOptions:\n  aes(x = , y = ) : Which columns of the table give the position of each dot.\n  colour = COLUMN: Colour the dots by the values of a column.\n  geom_point() : Draw one dot per row of the table.\n  -log10() : Turns a small p-value into a large number: 0.01 becomes 2, 0.000001 becomes 6. The surest genes end up at the top.\n\nExample: p <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj))) + geom_point()\nggsave(\"volcano.png\", p)\nlog2 fold change: 1 means twice as much, 2 means four times, -1 means half.\nUse the adjusted p-value (padj) on the y axis, so the plot agrees with your list of genes."
 },
 {
-"id": "R-626",
+"id": "R-627",
 "tool": "R",
 "title": "Game manual: clusterProfiler (R) 4.10.1",
 "text": "clusterProfiler is an R package for enrichment analysis. enrichGO asks, for each Gene Ontology term: does my list of genes contain more genes of this term than a list drawn by chance from the background would?\n\nHow to run it:\nego <- enrichGO(gene = LIST, universe = BACKGROUND, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\n\nOptions:\n  gene = LIST: The genes to test: for example the genes that go up. Test the genes that go down in a second run.\n  universe = LIST: The background: every gene that could have been in your list, that is, the genes your experiment tested. Not all human genes.\n  pAdjustMethod = \"BH\": How to adjust the p-values for the thousands of terms tested. \"BH\" is the Benjamini-Hochberg method, the one DESeq2 uses for padj.\n  ont = \"BP\": Which part of Gene Ontology: BP is biological process.\n  minGSSize / maxGSSize N: Skip terms with fewer than 10 or more than 500 genes (defaults): too small to trust, or too broad to mean much.\n\nExample: ego <- enrichGO(gene = up, universe = tested, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\nhead(as.data.frame(ego))\nGeneRatio: genes of your list in the term / genes of your list. BgRatio: the same for the background. Dividing the first by the second gives the fold enrichment: how many times more than chance.\nMany GO terms share genes, so several top terms can be the same signal counted several times.\nAn enriched term is a hypothesis to test in the lab, not a result."
 },
 {
-"id": "nextflow-627",
+"id": "nextflow-628",
 "tool": "nextflow",
 "title": "Game manual: nf-core/differentialabundance 2.0.0 (part 1)",
 "text": "A second pipeline, for the statistics. It takes the count table made by nf-core/rnaseq, runs DESeq2 for each comparison you list, draws the plots, can run an enrichment, and writes a report.\n\nHow to run it:\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml\n\nOptions:\n  -r RELEASE: Which release of the pipeline to run. Pinning it (2.0.0) makes the run repeatable.\n  -profile ANALYSIS,docker: Two profiles joined by a comma: the analysis (rnaseq = DESeq2; rnaseq_deseq2_gprofiler2 = DESeq2, then an over-representation analysis) and docker (every tool in its container).\n  -params-file FILE: The YAML file with the settings.\n  input: FILE: de_params.yaml — the sample table: one row per sample, with the columns that describe it.\n  contrasts: FILE: de_params.yaml — the contrasts file: one row per comparison, with the columns id, variable, reference, target, blocking.\n  matrix: FILE: de_params.yaml — the table of counts. With counts from nf-core/rnaseq, give the gene lengths too (feature_length_matrix).\n  gtf: FILE: de_params.yaml — the annotation the counts were made with (it gives the gene names).\n  deseq2_shrink_lfc: true: de_params.yaml — shrink the fold changes of genes with few reads (default: true).\n  differential_min_fold_change: / differential_max_qval: 2 / 0.05: de_params.yaml — the thresholds the report uses to count changed genes (defaults).\n\nExample: id,variable,reference,target,blocking\ntreated_vs_control,condition,control,treated,batch\nIn the contrasts file the reference group comes before the target group: the opposite order from contrast = c(...) in R.\nblocking lists the other columns of your design, joined with a semicolon (for example replicate;batch). Leave it empty for none.\nThe enrichment s"
 },
 {
-"id": "nextflow-628",
+"id": "nextflow-629",
 "tool": "nextflow",
 "title": "Game manual: nf-core/differentialabundance 2.0.0 (part 2)",
 "text": "tep of this profile uses g:Profiler, a web service, with the genes that passed the pipeline's filter as background."
 },
 {
-"id": "nextflow-629",
+"id": "nextflow-630",
 "tool": "nextflow",
 "title": "Game manual: Nextflow + nf-core/rnaseq 26.04.6 · 3.27.0",
 "text": "Nextflow runs a pipeline: a fixed chain of tools, the same way for every sample. nf-core/rnaseq is the pipeline; you tell it which samples (samplesheet) and which settings (params file).\n\nHow to run it:\nnextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml\n\nOptions:\n  -r RELEASE: Which release of the pipeline to run. Pinning it (3.27.0) makes the run repeatable.\n  -profile docker: Run every tool inside its own container, with a fixed version.\n  -params-file FILE: The YAML file with the pipeline's settings (one name: value per line).\n  -resume : Reuse the tasks that already finished and run only what changed.\n  input: FILE: params.yaml — the samplesheet (.csv): columns sample, fastq_1, fastq_2, strandedness.\n  outdir: FOLDER: params.yaml — where the results go.\n  fasta: / gtf: FILE: params.yaml — the genome sequence and its annotation.\n  trimmer: TOOL: params.yaml — trimgalore (default) or fastp.\n  aligner: ROUTE: params.yaml — star_salmon (default): STAR aligns, Salmon counts.\n  extra_trimgalore_args: TEXT: params.yaml — extra Trim Galore options for every sample, for example \"--quality 30\".\n  star_index: / salmon_index: PATH: params.yaml — reuse indexes that already exist instead of building them again.\n\nOptions with one dash (-r, -profile) belong to Nextflow; the pipeline's own settings go in the params file.\nSamplesheet strandedness: forward, reverse, unstranded, or auto (the pipeline runs Salmon's check for you)."
 },
 {
-"id": "wget-630",
+"id": "wget-631",
 "tool": "wget",
 "title": "Game guide slide: Three files",
 "text": "File | What it holds | Who needs it\nGenome (FASTA) | the DNA sequence of every chromosome | STAR\nAnnotation (GTF) | where each gene and exon lies on the genome | STAR, and the counting\nTranscripts (FASTA) | the sequence of every annotated transcript | Salmon"
 },
 {
-"id": "wget-631",
+"id": "wget-632",
 "tool": "wget",
 "title": "Game guide slide: One release",
 "text": "- Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same.\n- The three files must come from the same release. So must any index built from them.\n- This station uses GENCODE release 48. The website shows a newer release first."
 },
 {
-"id": "wget-632",
+"id": "wget-633",
 "tool": "wget",
 "title": "Game guide slide: From link to file",
 "text": "- On the release page, each file is a link. Copy the link address, give it to wget, then unpack the file.\nwget -P FOLDER LINK\ngunzip FOLDER/FILE.gz\n-P FOLDER: save the download into this folder"
 },
 {
-"id": "wget-633",
+"id": "wget-634",
 "tool": "wget",
 "title": "Game guide slide: Which file, exactly?",
 "text": "- CHR: the reference chromosomes only. PRI: chromosomes plus the pieces not yet placed on them. ALL: also alternative copies of some regions, which confuse an aligner.\n- Comprehensive annotation: every annotated transcript. Basic: a chosen subset.\n- nf-core/rnaseq was run here with the primary assembly genome and the comprehensive annotation.\n- We keep the CHR annotation because the transcript file covers the same genes."
 },
 {
-"id": "fastqc-634",
+"id": "fastqc-635",
 "tool": "fastqc",
 "title": "Game guide slide: What FastQC does",
 "text": "- It reads one FASTQ file and summarises all its reads.\n- Each check (module) gets a verdict: pass, warning or fail.\n- It only looks. The reads are not changed.\n- One report per file, so a paired-end sample gives two."
 },
 {
-"id": "fastqc-635",
+"id": "fastqc-636",
 "tool": "fastqc",
 "title": "Game guide slide: Three modules to read first",
 "text": "Module | What it shows | What to look for\nPer base sequence quality | Phred quality at each position of the read | Mostly above Q30; a gentle drop at the end is normal\nAdapter Content | Share of reads that contain adapter, by position | A curve rising towards the end means read-through\nOverrepresented sequences | Any sequence above 0.1% of reads | Adapter dimers, rRNA or contamination"
 },
 {
-"id": "fastqc-636",
+"id": "fastqc-637",
 "tool": "fastqc",
 "title": "Game guide slide: A verdict is not a decision",
 "text": "- FastQC's limits were set for genomic DNA.\n- RNA-seq often fails Per base sequence content at the first 12 bases. Random primers cause that, not bad data.\n- Read each flag in context, then decide."
 },
 {
-"id": "fastqc-637",
+"id": "fastqc-638",
 "tool": "fastqc",
 "title": "Game guide slide: From idea to command",
 "text": "- Name the files to check, one after the other.\n- Say where the reports go, and how many files to process at once.\nfastqc --threads N --outdir FOLDER FILE1 FILE2\n--outdir: folder for the reports; it must exist already\n--threads: number of files processed at the same time"
-},
-{
-"id": "fastqc-638",
-"tool": "fastqc",
-"title": "Game guide slide: In the pipeline",
-"text": "- nf-core/rnaseq runs FastQC twice per sample: on the raw reads, and again on the trimmed reads.\n- Reports land in results/fastqc/raw and results/fastqc/trim.\n- MultiQC then gathers every report into one page."
 },
 {
 "id": "trim_galore-639",

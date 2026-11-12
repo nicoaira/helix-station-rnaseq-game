@@ -73,13 +73,6 @@
       params:
         - { flag: "--outdir", note: "folder for the reports; it must exist already" }
         - { flag: "--threads", note: "number of files processed at the same time" }
-    - type: slide
-      advanced: true
-      title: In the pipeline
-      bullets:
-        - "nf-core/rnaseq runs FastQC twice per sample: on the raw reads, and again on the trimmed reads."
-        - "Reports land in results/fastqc/raw and results/fastqc/trim."
-        - MultiQC then gathers every report into one page.
 
 - id: guide_trim
   title: "Trim Galore: cut what is not biology"

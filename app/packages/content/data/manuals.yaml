@@ -20,11 +20,12 @@
     - flag: "--threads"
       arg: N
       what: "How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t"
+      advanced: true
     - flag: "--noextract"
       what: Leave the .zip of each report zipped.
       advanced: true
   examples:
-    - "mkdir reports\nfastqc --threads 2 --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz"
+    - "mkdir reports\nfastqc --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:
     - "Each input file gives two outputs named after it: FILE_fastqc.html and FILE_fastqc.zip."
     - "In nf-core/rnaseq this is the process FASTQC; MultiQC later gathers all the reports."
@@ -211,39 +212,44 @@
     - "In nf-core/rnaseq these are the processes SALMON_INDEX and SALMON_QUANT."
 
 - id: wget
-  name: wget and gunzip
+  name: wget
   version: "GNU Wget 1.21.4"
   docs_url: https://www.gnu.org/software/wget/manual/wget.html
   docs_label: GNU Wget manual (gnu.org)
   facts: [F-REF-002, F-REF-003]
   summary: >-
-    wget downloads a file from a web address (a link) and saves it. gunzip
-    unpacks a file that was compressed with gzip (its name ends in .gz).
+    wget downloads a file from a web address (a link) and saves it.
   synopsis:
     - "wget [options] LINK"
-    - "gunzip FILE.gz ..."
   options:
     - flag: "-P"
       arg: FOLDER
-      what: "wget: save the file into FOLDER (wget creates the folder). Long form: --directory-prefix"
-    - flag: "-O"
-      arg: NAME
-      what: "wget: save the file under another name."
-      advanced: true
-    - flag: "-c"
-      what: "wget: continue a download that was interrupted."
-      advanced: true
-    - flag: "-k"
-      what: "gunzip: keep the .gz file as well (by default it is replaced by the unpacked file)."
-      advanced: true
+      what: "Save the file into FOLDER (wget creates the folder). Long form: --directory-prefix"
   examples:
     - "wget -P downloads https://example.org/files/table.txt.gz"
+  notes:
+    - "The link is the address of the file itself. In a browser: right-click the link, then Copy link address."
+    - "Reference files belong together: take the genome, the annotation and the transcripts from the same release of the same provider."
+
+- id: gunzip
+  name: gunzip
+  version: "gzip 1.12"
+  docs_url: https://www.gnu.org/software/gzip/manual/gzip.html
+  docs_label: GNU Gzip manual (gnu.org)
+  facts: [F-REF-003]
+  summary: >-
+    gunzip unpacks a file that was compressed with gzip (its name ends in
+    .gz). The unpacked file takes the place of the .gz file.
+  synopsis:
+    - "gunzip FILE.gz ..."
+  options:
+    - flag: "FILE.gz ..."
+      what: "One or more files to unpack. Each FILE.gz is replaced by FILE."
+  examples:
     - "gunzip downloads/table.txt.gz"
     - "gunzip downloads/*.gz"
   notes:
-    - "The link is the address of the file itself. In a browser: right-click the link, then Copy link address."
     - "A star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz."
-    - "Reference files belong together: take the genome, the annotation and the transcripts from the same release of the same provider."
 
 - id: deseq2
   name: DESeq2 (R)

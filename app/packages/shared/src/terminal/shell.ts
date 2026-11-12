@@ -288,7 +288,7 @@ const HELP = [
   "  edit <file>           open the built-in editor (or use ⬇/⬆ to edit on your computer)",
   "  open <report.html>    view an HTML report (e.g. results/fastqc/raw/…_fastqc.html)",
   "  mkdir <dir>           make a directory      man <tool>    this station's manual page",
-  "  wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Reference Vault)",
+  "  wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Alignment Starfield, Salmon Run)",
   "  fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station",
   "  Rscript <script.R>                     run an R script (Observatory Deck)",
   "  nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]",

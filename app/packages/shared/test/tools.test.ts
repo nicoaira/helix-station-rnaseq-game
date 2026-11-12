@@ -6,7 +6,11 @@ import {
   contrastsComplete,
   contrastsTemplate,
   DE_PIPELINE,
+  applyKey,
+  commonPrefix,
+  cursorLayout,
   DE_USAGE,
+  insertText,
   deParamsComplete,
   deParamsTemplate,
   designOf,
@@ -27,6 +31,7 @@ import {
   stepsOf,
   tokenize,
   TOOL_STEPS,
+  type LineState,
   type ManualRuns,
   type Vfs,
 } from "../src";
@@ -44,13 +49,13 @@ const FX: ManualRuns = {
   versions: { fastqc: "FastQC v0.12.1", STAR: "2.7.11b" },
   runs: Object.fromEntries(
     TOOL_STEPS.map((s) => [
-      s.id,
+      s.run ?? s.id,
       {
         command: s.id,
         output: [`ran ${s.id}`],
         seconds: 1,
         // gunzip's recording lists every file it can unpack
-        files: (s.id === "refs.unzip" ? referenceFiles().map((f) => f.path) : [s.doneFile, ...(s.id === "trimgalore.run" ? [P.t2] : [])]).map((path) => ({ path, size: 1, text: "x\n" })),
+        files: (s.run === "refs.unzip" ? referenceFiles().map((f) => f.path) : [s.doneFile, ...(s.id === "trimgalore.run" ? [P.t2] : [])]).map((path) => ({ path, size: 1, text: "x\n" })),
       },
     ]),
   ),
@@ -61,7 +66,7 @@ const FX: ManualRuns = {
   },
 };
 
-/** The workstation as it is after the Reference Vault (reference files unpacked); `bare` = as it is at the very start. */
+/** The workstation as it is once the reference files are downloaded and unpacked; `bare` = as it is at the very start. */
 function station(bare = false): Vfs {
   const vfs = buildStation(
     heads,
@@ -101,12 +106,18 @@ describe("tool command parsing", () => {
 });
 
 describe("FastQC console", () => {
-  const good = `fastqc --threads 2 --outdir qc ${P.r1} ${P.r2}`;
+  const good = `fastqc --outdir qc ${P.r1} ${P.r2}`;
   it("names the requirements a command does not meet", () => {
-    const r = run(station(), `fastqc --threads 8 ${P.r1}`, "fastqc");
+    const r = run(station(), `fastqc ${P.r1}`, "fastqc");
     expect(r.ok).toBe(false);
     expect(r.step).toBe("fastqc.run");
-    expect(r.unmet.sort()).toEqual(["fastqc.outdir", "fastqc.reads", "fastqc.threads"]);
+    expect(r.unmet.sort()).toEqual(["fastqc.outdir", "fastqc.reads"]);
+  });
+  it("needs no --threads option, and takes the files from a wildcard", () => {
+    const vfs = station();
+    vfs.mkdirp("qc");
+    expect(run(vfs, "fastqc --outdir qc practice/*", "fastqc").ok).toBe(true); // the shell expands practice/* to the two files
+    expect(run(vfs, `fastqc --threads 2 --outdir qc ${P.r1} ${P.r2}`, "fastqc").ok).toBe(true); // still allowed
   });
   it("fails like FastQC when the output folder does not exist", () => {
     const r = run(station(), good, "fastqc");
@@ -149,7 +160,7 @@ describe("Trim Galore console", () => {
   });
 });
 
-describe("Reference Vault console (wget, gunzip)", () => {
+describe("reference downloads (wget, gunzip) at the stations that need them", () => {
   const base = `https://${GENCODE.host}${GENCODE.folder}`;
   it("starts without the reference files, with the shared indexes ready", () => {
     const vfs = station(true);
@@ -160,47 +171,117 @@ describe("Reference Vault console (wget, gunzip)", () => {
   });
   it("checks the release, the file and the folder of each download", () => {
     const vfs = station(true);
-    // the newest release instead of release 48
-    expect(run(vfs, `wget -P genome https://${GENCODE.host}/pub/databases/gencode/Gencode_human/release_50/gencode.v50.annotation.gtf.gz`, "refs")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.release", "gtf.file"] });
+    // another release
+    expect(run(vfs, `wget -P genome https://${GENCODE.host}/pub/databases/gencode/Gencode_human/release_47/gencode.v47.annotation.gtf.gz`, "star")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.release", "gtf.file"] });
     // the basic annotation instead of the comprehensive one
-    expect(run(vfs, `wget -P genome ${base}gencode.v48.basic.annotation.gtf.gz`, "refs")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.file"] });
+    expect(run(vfs, `wget -P genome ${base}${GENCODE.gtf.replace("annotation", "basic.annotation")}`, "star")).toMatchObject({ step: "refs.gtf", unmet: ["gtf.file"] });
     // no folder
-    expect(run(vfs, `wget ${base}${GENCODE.gtf}`, "refs").unmet).toEqual(["gtf.dir"]);
-    // the genome with alternative copies instead of the primary assembly; protein-coding transcripts only
-    expect(run(vfs, `wget -P genome ${base}GRCh38.p14.genome.fa.gz`, "refs")).toMatchObject({ step: "refs.fasta", unmet: ["fasta.file"] });
-    expect(run(vfs, `wget -P genome ${base}gencode.v48.pc_transcripts.fa.gz`, "refs")).toMatchObject({ step: "refs.transcripts", unmet: ["transcripts.file"] });
+    expect(run(vfs, `wget ${base}${GENCODE.gtf}`, "star").unmet).toEqual(["gtf.dir"]);
+    // the genome with alternative copies instead of the primary assembly
+    expect(run(vfs, `wget -P genome ${base}GRCh38.p14.genome.fa.gz`, "star")).toMatchObject({ step: "refs.fasta", unmet: ["fasta.file"] });
+    // at the Salmon console: protein-coding transcripts only
+    expect(run(vfs, `wget -P genome ${base}${GENCODE.transcripts.replace("transcripts", "pc_transcripts")}`, "salmon")).toMatchObject({ step: "refs.transcripts", unmet: ["transcripts.file"] });
     // an option the recording does not cover
-    expect(run(vfs, `wget -q -P genome ${base}${GENCODE.gtf}`, "refs").problem).toEqual({ kind: "not-recorded", option: "--quiet" });
+    expect(run(vfs, `wget -q -P genome ${base}${GENCODE.gtf}`, "star").problem).toEqual({ kind: "not-recorded", option: "--quiet" });
     // ftp:// links and the long option are the same download
-    expect(run(vfs, `wget --directory-prefix=genome ftp://${GENCODE.host}${GENCODE.folder}${GENCODE.gtf}`, "refs").ok).toBe(true);
+    expect(run(vfs, `wget --directory-prefix=genome ftp://${GENCODE.host}${GENCODE.folder}${GENCODE.gtf}`, "star").ok).toBe(true);
   });
-  it("downloads three files, then unpacks them (also with a wildcard)", () => {
+  it("STAR console: two downloads, then gunzip (also with a wildcard) unpacks them", () => {
     const vfs = station(true);
-    for (const f of [GENCODE.gtf, GENCODE.fasta, GENCODE.transcripts]) {
-      const r = run(vfs, `wget -P genome ${base}${f}`, "refs");
+    for (const f of [GENCODE.gtf, GENCODE.fasta]) {
+      const r = run(vfs, `wget -P genome ${base}${f}`, "star");
       expect(r.ok, f).toBe(true);
       apply(vfs, r);
     }
-    expect(REF_GZ.every((gz) => vfs.exists(gz))).toBe(true);
-    expect(consoleDone(vfs, "refs")).toBe(false);
-    expect(run(vfs, "gunzip genome/nothing.gz", "refs").unmet).toEqual(["unzip.files"]);
+    expect(run(vfs, "gunzip genome/nothing.gz", "star").unmet).toEqual(["unzip.star"]);
     // one file by name: only that one is unpacked, and its .gz is gone
-    const one = run(vfs, `gunzip genome/${GENCODE.gtf}`, "refs");
+    const one = run(vfs, `gunzip genome/${GENCODE.gtf}`, "star");
     expect(one.files.map((f) => f.path)).toEqual([P.gtf]);
     apply(vfs, one);
     expect(vfs.exists(P.gtf) && !vfs.exists(`genome/${GENCODE.gtf}`)).toBe(true);
-    expect(stepsOf("refs").filter((s) => stepDone(vfs, s)).map((s) => s.id)).toEqual(["refs.gtf", "refs.fasta", "refs.transcripts"]); // a download stays done once unpacked
-    const rest = run(vfs, "gunzip genome/*.gz", "refs");
+    expect(stepsOf("star").filter((s) => stepDone(vfs, s)).map((s) => s.id)).toEqual(["refs.gtf", "refs.fasta"]); // a download stays done once unpacked
+    const rest = run(vfs, "gunzip genome/*.gz", "star");
     expect(rest.ok).toBe(true);
     apply(vfs, rest);
-    expect([P.fasta, P.gtf, P.transcripts].every((f) => vfs.exists(f))).toBe(true);
-    expect(consoleDone(vfs, "refs")).toBe(true);
+    expect([P.fasta, P.gtf].every((f) => vfs.exists(f))).toBe(true);
+    expect(stepsOf("star").find((s) => s.id === "star.unzip") && stepDone(vfs, stepsOf("star").find((s) => s.id === "star.unzip")!)).toBe(true);
+    expect(vfs.exists(P.transcripts)).toBe(false); // that file belongs to the Salmon station
+  });
+  it("Salmon console: the transcript sequences are fetched there", () => {
+    const vfs = station(true);
+    const r = run(vfs, `wget -P genome ${base}${GENCODE.transcripts}`, "salmon");
+    expect(r).toMatchObject({ ok: true, step: "refs.transcripts" });
+    apply(vfs, r);
+    const u = run(vfs, "gunzip genome/*.gz", "salmon");
+    expect(u).toMatchObject({ ok: true, step: "salmon.unzip" });
+    apply(vfs, u);
+    expect(vfs.exists(P.transcripts)).toBe(true);
+    expect(REF_GZ.length).toBe(3);
+  });
+  it("a jump to a later station leaves the reference files of the earlier ones unpacked", () => {
+    const vfs = station(true);
+    replayUpTo(vfs, FX, ["star"]);
+    expect(vfs.exists(P.gtf) && vfs.exists(P.fasta) && !vfs.exists(P.transcripts)).toBe(true);
+    replayUpTo(vfs, FX, ["salmon"]);
+    expect(vfs.exists(P.transcripts)).toBe(true);
   });
   it("expands a wildcard like bash: sorted matches, or the pattern itself when nothing matches", () => {
     const vfs = station();
     expect(expandGlobs(vfs, ["ls", "genome/*.fa"])).toEqual(["ls", P.transcripts, P.fasta]); // gencode… sorts before GRCh38…, as in ls
     expect(expandGlobs(vfs, ["ls", "genome/*.zip"])).toEqual(["ls", "genome/*.zip"]);
     expect(runShell(vfs, "ls genome/*.gtf").out.join(" ")).toContain("gencode.v48.annotation.gtf");
+  });
+});
+
+describe("line editing, as in bash", () => {
+  const st = (line: string, cursor = line.length): LineState => ({ line, cursor, kill: "" });
+  it("moves by characters, words and to the ends", () => {
+    const s = st("wget -P genome https://host/a_b.gz");
+    expect(applyKey(s, "\u0001")!.cursor).toBe(0); // Ctrl-A
+    expect(applyKey(st(s.line, 0), "\u0005")!.cursor).toBe(s.line.length); // Ctrl-E
+    expect(applyKey(s, "\u001b[1;5D")!.cursor).toBe(s.line.length - 2); // Ctrl-←: before "gz"
+    expect(applyKey(st(s.line, 0), "\u001b[1;5C")!.cursor).toBe(4); // Ctrl-→: after "wget"
+    expect(applyKey(st(s.line, 5), "\u001bb")!.cursor).toBe(0); // Alt-B
+    expect(applyKey(st("ab", 1), "\u001b[D")!.cursor).toBe(0);
+    expect(applyKey(st("ab", 2), "\u001b[C")!.cursor).toBe(2); // already at the end
+  });
+  it("deletes characters, words and line ends, and can put the last deletion back", () => {
+    expect(applyKey(st("abc"), "\u007f")).toMatchObject({ line: "ab", cursor: 2 });
+    expect(applyKey(st("abc", 0), "\u001b[3~")).toMatchObject({ line: "bc", cursor: 0 });
+    // Alt-Backspace stops at _, -, . and /: one part of a file name at a time
+    let s = applyKey(st("ls genome/gencode.v48_x-y"), "\u001b\u007f")!;
+    expect(s.line).toBe("ls genome/gencode.v48_x-");
+    s = applyKey(s, "\u001b\u007f")!;
+    expect(s.line).toBe("ls genome/gencode.v48_");
+    // Ctrl-W takes the whole blank-separated word
+    expect(applyKey(st("ls genome/gencode.v48_x-y"), "\u0017")!.line).toBe("ls ");
+    expect(applyKey(st("fastqc --outdir qc", 7), "\u0015")).toMatchObject({ line: "--outdir qc", cursor: 0, kill: "fastqc " }); // Ctrl-U
+    const k = applyKey(st("fastqc --outdir qc", 6), "\u000b")!; // Ctrl-K
+    expect(k).toMatchObject({ line: "fastqc", kill: " --outdir qc" });
+    expect(applyKey(k, "\u0019")!.line).toBe("fastqc --outdir qc"); // Ctrl-Y
+    expect(applyKey(st("one two", 0), "\u001bd")!.line).toBe(" two"); // Alt-D
+  });
+  it("leaves other keys to the caller and inserts typed or pasted text at the cursor", () => {
+    expect(applyKey(st("x"), "\r")).toBeNull();
+    expect(applyKey(st("x"), "\t")).toBeNull();
+    expect(applyKey(st("x"), "\u001b[A")).toBeNull();
+    expect(insertText(st("wget ", 5), "https://x")).toMatchObject({ line: "wget https://x", cursor: 14 });
+    expect(insertText(st("ad", 1), "bc")).toMatchObject({ line: "abcd", cursor: 3 });
+  });
+  it("Tab completes as far as the candidates agree", () => {
+    expect(commonPrefix(["practice/N61311_untrt_1.fastq.gz", "practice/N61311_untrt_2.fastq.gz"])).toBe("practice/N61311_untrt_");
+    expect(commonPrefix(["genome/"])).toBe("genome/");
+    expect(commonPrefix(["abc", "xbc"])).toBe("");
+    expect(commonPrefix([])).toBe("");
+  });
+  it("knows where the cursor is when the command wraps over several rows", () => {
+    // a 10-character prompt and 25 characters on a screen 20 wide: the text ends on the second row
+    expect(cursorLayout(10, 25, 25, 20)).toEqual({ endRow: 1, endsAtEdge: false, row: 1, col: 15 });
+    // cursor moved back into the first row
+    expect(cursorLayout(10, 25, 4, 20)).toEqual({ endRow: 1, endsAtEdge: false, row: 0, col: 14 });
+    // the text fills the row exactly: the cursor belongs at the start of the next row
+    expect(cursorLayout(10, 30, 30, 20)).toEqual({ endRow: 2, endsAtEdge: true, row: 2, col: 0 });
+    expect(cursorLayout(10, 0, 0, 20)).toEqual({ endRow: 0, endsAtEdge: false, row: 0, col: 10 });
   });
 });
 
@@ -230,7 +311,7 @@ describe("STAR console", () => {
     expect(r.ok).toBe(true);
     apply(vfs, r);
     expect(consoleDone(vfs, "star")).toBe(true); // without the optional step
-    expect(stepsOf("star").map((s) => [s.id, !!s.optional])).toEqual([["star.align", false], ["star.index", true]]);
+    expect(stepsOf("star").map((s) => [s.id, !!s.optional])).toEqual([["refs.gtf", false], ["refs.fasta", false], ["star.unzip", false], ["star.align", false], ["star.index", true]]);
     // the optional step: build an index, then it can be used too
     apply(vfs, run(vfs, index, "star"));
     expect(vfs.exists("star_index/SA")).toBe(true);
@@ -278,7 +359,7 @@ describe("Salmon console", () => {
   it("lists every step's requirement ids exactly once", () => {
     const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["salmon.strand", "salmon.quant", "salmon.index"]);
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.strand", "salmon.quant", "salmon.index"]);
   });
 });
 

@@ -125,10 +125,11 @@ describe("manual tool stations (ADR-0007)", () => {
   it("ships a real recorded run for every step, free of local paths", () => {
     expect(MANUAL_RUNS, "run tools/manual-capture/capture_manual.py").not.toBeNull();
     for (const s of RECORDED) {
-      const run = MANUAL_RUNS!.runs[s.id];
+      const run = MANUAL_RUNS!.runs[s.run ?? s.id];
       expect(run, `${s.id} (reference downloads: tools/manual-capture/capture_refs.py)`).toBeDefined();
       if (!s.perFile) expect(run!.output.length, s.id).toBeGreaterThan(3); // gunzip prints nothing
       expect(run!.files.some((f) => f.path === s.doneFile), `${s.id} writes ${s.doneFile}`).toBe(true);
+      if (s.unpacks) for (const u of s.unpacks) expect(run!.files.some((f) => f.path === u), `${s.id} unpacks ${u}`).toBe(true);
     }
     expect(JSON.stringify(MANUAL_RUNS)).not.toMatch(/\/(mnt|media|Users|tmp|home\/(?!trainee))/);
   });
@@ -136,9 +137,11 @@ describe("manual tool stations (ADR-0007)", () => {
   it("the commands that were run for real meet the game's requirements", () => {
     // as they were recorded: each index was built first, then used from its own folder
     const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
-    const order = [...RECORDED].sort((a, b) => (a.console === b.console ? Number(!!b.optional) - Number(!!a.optional) : 0));
+    // within a station: the downloads, then the index build (optional in the game), then the rest
+    const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.optional ? 1 : 2);
+    const order = [...RECORDED].sort((a, b) => (a.console === b.console ? rank(a) - rank(b) : 0));
     for (const s of order) {
-      const run = MANUAL_RUNS!.runs[s.id]!;
+      const run = MANUAL_RUNS!.runs[s.run ?? s.id]!;
       if (s.id === "fastqc.run") vfs.mkdirp("qc");
       const res = executeTool(vfs, expandGlobs(vfs, tokenize(run.command)[0]!), MANUAL_RUNS, s.console as ToolConsoleId);
       expect(res.unmet, `${s.id}: ${run.command}`).toEqual([]);

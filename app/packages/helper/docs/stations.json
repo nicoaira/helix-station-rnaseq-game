@@ -2,9 +2,9 @@
  "launch": {
   "title": "Launch Bay workstation",
   "tasks": [
-   "Look at one read: zcat fastq/SRR1039508_1.fastq.gz | head -n 4",
-   "Count lines: zcat fastq/SRR1039508_1.fastq.gz | wc -l — each read takes 4 lines, so how many reads is that?",
-   "Find the practice files you will use by hand: ls -l practice"
+   "",
+   "",
+   ""
   ],
   "steps": [],
   "hints": [
@@ -12,63 +12,6 @@
    "The | sign (a pipe) sends the output of the first command into the second one."
   ],
   "manuals": []
- },
- "refs": {
-  "title": "Reference Vault console",
-  "tasks": [],
-  "steps": [
-   {
-    "id": "refs.gtf",
-    "goal": "1. Download the gene annotation (a GTF file).",
-    "requirements": {
-     "gtf.release": "Take it from GENCODE human release 48 (the page the button opens; check its title: \"Release 48\"). GENCODE's home page offers a newer release: not that one.",
-     "gtf.file": "In the table \"GTF / GFF3 files\", take \"Comprehensive gene annotation\", region CHR (the chromosomes), in GTF format.",
-     "gtf.dir": "Save it into a folder called genome (wget creates the folder)."
-    },
-    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz"
-   },
-   {
-    "id": "refs.fasta",
-    "goal": "2. Download the genome sequence (a FASTA file).",
-    "requirements": {
-     "fasta.release": "The same release as the annotation (release 48). Genome and annotation must match.",
-     "fasta.file": "In the table \"Fasta files\", take \"Genome sequence, primary assembly (GRCh38)\", region PRI (primary assembly).",
-     "fasta.dir": "Save it into the folder genome."
-    },
-    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz"
-   },
-   {
-    "id": "refs.transcripts",
-    "goal": "3. Download the transcript sequences (a FASTA file).",
-    "requirements": {
-     "transcripts.release": "The same release again (release 48).",
-     "transcripts.file": "In the table \"Fasta files\", take \"Transcript sequences\": all transcripts, not only the protein-coding ones.",
-     "transcripts.dir": "Save it into the folder genome."
-    },
-    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz"
-   },
-   {
-    "id": "refs.unzip",
-    "goal": "4. Unpack the three files.",
-    "requirements": {
-     "unzip.files": "Unpack the .gz files you downloaded into genome/. The tools at the next stations read the unpacked files."
-    },
-    "command": "gunzip genome/*.gz"
-   }
-  ],
-  "hints": [
-   "Open the GENCODE page with the button \"GENCODE, human release 48\". In the first table, find the row \"Comprehensive gene annotation\", region CHR. Right-click the word GTF in that row and copy the link address (not the address of the page). The manual shows where the link goes in the command.",
-   "wget -P __ LINK — the link starts with https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/ and ends with the file name.",
-   "Same page, second table (\"Fasta files\"). The row to copy is \"Genome sequence, primary assembly (GRCh38)\". Not the first genome row: that one also holds alternative copies of some regions.",
-   "wget -P genome LINK — the file name is GRCh38.primary_assembly.genome.fa.gz",
-   "Same table. The row is \"Transcript sequences\". The row under it (\"Protein-coding transcript sequences\") is a smaller file: not that one.",
-   "wget -P genome LINK — the file name is gencode.v48.transcripts.fa.gz",
-   "gunzip replaces FILE.gz by the unpacked FILE. See the names with: ls genome",
-   "gunzip FILE1.gz FILE2.gz FILE3.gz — or all at once with a star: genome/*.gz means \"every file in genome whose name ends in .gz\"."
-  ],
-  "manuals": [
-   "wget"
-  ]
  },
  "fastqc": {
   "title": "QC Observatory console",
@@ -79,15 +22,14 @@
     "goal": "Run FastQC on the practice reads.",
     "requirements": {
      "fastqc.reads": "Check both read files of the practice sample (read 1 and read 2, in practice/).",
-     "fastqc.outdir": "Put the reports in a folder called qc. FastQC does not create folders, so make it first.",
-     "fastqc.threads": "Process the two files at the same time."
+     "fastqc.outdir": "Put the reports in a folder called qc. FastQC does not create folders, so make it first."
     },
     "command": "fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz"
    }
   ],
   "hints": [
-   "Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the options for the output folder and for files processed at once.",
-   "Shape of the command: fastqc --threads __ --outdir __ FILE1 FILE2. List the files with: ls practice"
+   "Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the option for the output folder.",
+   "Shape of the command: fastqc --outdir __ FILE1 FILE2. List the files with: ls practice"
   ],
   "manuals": [
    "fastqc"
@@ -119,11 +61,41 @@
  },
  "star": {
   "title": "Alignment Starfield console",
-  "tasks": [],
+  "tasks": [
+   ""
+  ],
   "steps": [
    {
+    "id": "refs.gtf",
+    "goal": "1. Download the gene annotation (a GTF file).",
+    "requirements": {
+     "gtf.release": "Take it from GENCODE human release 48 (the page the button opens; check its title: \"Release 48\"). GENCODE's home page offers a newer release: not that one.",
+     "gtf.file": "In the table \"GTF / GFF3 files\", take \"Comprehensive gene annotation\", region CHR (the chromosomes), in GTF format.",
+     "gtf.dir": "Save it into a folder called genome (wget creates the folder)."
+    },
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz"
+   },
+   {
+    "id": "refs.fasta",
+    "goal": "2. Download the genome sequence (a FASTA file).",
+    "requirements": {
+     "fasta.release": "The same release as the annotation (release 48). Genome and annotation must match.",
+     "fasta.file": "In the table \"Fasta files\", take \"Genome sequence, primary assembly (GRCh38)\", region PRI (primary assembly).",
+     "fasta.dir": "Save it into the folder genome."
+    },
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz"
+   },
+   {
+    "id": "star.unzip",
+    "goal": "3. Unpack the two files.",
+    "requirements": {
+     "unzip.star": "Unpack the two .gz files you downloaded into genome/. The tools read the unpacked files."
+    },
+    "command": ""
+   },
+   {
     "id": "star.align",
-    "goal": "Align the trimmed reads to the genome.",
+    "goal": "4. Align the trimmed reads to the genome.",
     "requirements": {
      "align.index": "Use the station's ready-made STAR index, in the folder index/star.",
      "align.reads": "Align the two trimmed read files from trimmed/, read 1 first.",
@@ -149,22 +121,50 @@
    }
   ],
   "hints": [
-   "STAR's options all start with two dashes and are case-sensitive (--runThreadN, not --runthreadn). Aligning needs --readFilesIn with the two trimmed files (see them with: ls trimmed). The manual's first example is this kind of command: copy it and change the names.",
+   "Open the GENCODE page with the button \"GENCODE, human release 48\". In the first table, find the row \"Comprehensive gene annotation\", region CHR. Right-click the word GTF in that row and copy the link address (not the address of the page). The manual shows where the link goes in the command.",
+   "wget -P __ LINK — the link starts with https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/ and ends with the file name.",
+   "Same page, second table (\"Fasta files\"). The row to copy is \"Genome sequence, primary assembly (GRCh38)\". Not the first genome row: that one also holds alternative copies of some regions.",
+   "wget -P genome LINK — the file name is GRCh38.primary_assembly.genome.fa.gz",
+   "gunzip replaces FILE.gz by the unpacked FILE. See the names with: ls genome",
+   "gunzip FILE1.gz FILE2.gz — or both at once with a star: genome/*.gz means \"every file in genome whose name ends in .gz\".",
+   "STAR's options all start with two dashes and are case-sensitive (--runThreadN, not --runthreadn). Aligning needs --readFilesIn with the two trimmed files (see them with: ls trimmed). The STAR manual's first example is this kind of command: copy it and change the names.",
    "STAR --genomeDir __ --readFilesIn __ __ --readFilesCommand __ --outFileNamePrefix __ --outSAMtype __ __ --quantMode __ --runThreadN __",
    "Building an index needs --runMode. The manual's second example is this kind of command.",
    "STAR --runMode genomeGenerate --genomeDir __ --genomeFastaFiles __ --sjdbGTFfile __ --runThreadN __"
   ],
   "manuals": [
+   "wget",
+   "gunzip",
    "star"
   ]
  },
  "salmon": {
   "title": "Salmon Run console",
-  "tasks": [],
+  "tasks": [
+   ""
+  ],
   "steps": [
    {
+    "id": "refs.transcripts",
+    "goal": "1. Download the transcript sequences (a FASTA file).",
+    "requirements": {
+     "transcripts.release": "Take it from GENCODE human release 48 (the page the button opens; check its title: \"Release 48\").",
+     "transcripts.file": "In the table \"Fasta files\", take \"Transcript sequences\": all transcripts, not only the protein-coding ones.",
+     "transcripts.dir": "Save it into the folder genome."
+    },
+    "command": "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.transcripts.fa.gz"
+   },
+   {
+    "id": "salmon.unzip",
+    "goal": "2. Unpack the file.",
+    "requirements": {
+     "unzip.salmon": "Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file."
+    },
+    "command": ""
+   },
+   {
     "id": "salmon.strand",
-    "goal": "1. Find out the library type: which strand do the reads come from?",
+    "goal": "3. Find out the library type: which strand do the reads come from?",
     "requirements": {
      "strand.index": "Use the station's ready-made Salmon index, in the folder index/salmon.",
      "strand.reads": "Map the two trimmed read files (read 1 and read 2).",
@@ -176,11 +176,11 @@
    },
    {
     "id": "salmon.quant",
-    "goal": "2. Count reads per transcript, from STAR's alignments.",
+    "goal": "4. Count reads per transcript, from STAR's alignments.",
     "requirements": {
      "quant.bam": "Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.",
      "quant.targets": "Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).",
-     "quant.libtype": "State the library type you found in step 1.",
+     "quant.libtype": "State the library type you found in step 3.",
      "quant.out": "Write the result into quant/N61311_untrt.",
      "quant.threads": "Use 8 threads (8 processor cores work at once: faster)."
     },
@@ -199,14 +199,20 @@
    }
   ],
   "hints": [
+   "Same table. The row is \"Transcript sequences\". The row under it (\"Protein-coding transcript sequences\") is a smaller file: not that one.",
+   "wget -P genome LINK — the file name is gencode.v48.transcripts.fa.gz",
+   "gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome",
+   "gunzip FILE.gz — or with a star: genome/*.gz means \"every file in genome whose name ends in .gz\".",
    "Salmon has sub-commands. This step is salmon quant in reads mode: it reads the two trimmed FASTQ files. Look in the manual for the library type, and for the option that skips the counting.",
    "salmon quant --index __ --libType __ --mates1 __ --mates2 __ --output __ plus one option that skips the counting",
-   "This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR's BAM file (ls aligned). The library type is what step 1 reported: cat strandcheck/lib_format_counts.json",
+   "This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR's BAM file (ls aligned). The library type is what step 3 reported: cat strandcheck/lib_format_counts.json",
    "salmon quant --targets __ --alignments __ --libType __ --threads __ --output __",
    "This is the sub-command salmon index; the manual's last example shows it.",
    "salmon index --transcripts __ --index __ --threads __"
   ],
   "manuals": [
+   "wget",
+   "gunzip",
    "salmon"
   ]
  },

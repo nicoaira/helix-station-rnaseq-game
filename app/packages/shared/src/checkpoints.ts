@@ -22,7 +22,6 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   { id: "fastq", act: 1, session: 1, room: "sequencing", label: "FASTQ downloaded" },
   // Flow Deck: every tool is run by hand once (the Conduit lights up segment by segment) …
   { id: "reads", act: 2, session: 1, room: "launch", label: "Reads inspected" },
-  { id: "refs", act: 2, session: 2, room: "launch", label: "Reference downloaded" },
   { id: "qc", act: 2, session: 2, room: "qc", label: "FastQC run by hand" },
   { id: "trim", act: 2, session: 2, room: "trim", label: "Reads trimmed by hand" },
   { id: "align", act: 3, session: 2, room: "align", label: "Reads aligned by hand" },

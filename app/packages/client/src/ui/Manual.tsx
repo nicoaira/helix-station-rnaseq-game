@@ -20,7 +20,7 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
         <h3>
           📖 {m.name} <span className="badge">{m.version}</span>
         </h3>
-        <LevelToggle />
+        {m.options.some((o) => o.advanced) && <LevelToggle />}
         {onClose && (
           <button className="btn" onClick={onClose} data-testid="manual-close" autoFocus>
             Close

@@ -205,12 +205,13 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await page.waitForTimeout(300);
   const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
   // a command that does not meet the requirements is not run; each unmet requirement is named
-  await term("fastqc --threads 8 practice/N61311_untrt_1.fastq.gz");
-  await expect(page.getByTestId("req-fastqc.threads")).toHaveClass(/bad/);
-  await expect(page.locator(".xterm-rows")).toContainText("Process the two files at the same time");
+  await term("fastqc practice/N61311_untrt_1.fastq.gz");
+  await expect(page.getByTestId("req-fastqc.reads")).toHaveClass(/bad/);
+  await expect(page.getByTestId("req-fastqc.outdir")).toHaveClass(/bad/);
+  await expect(page.locator(".xterm-rows")).toContainText("Check both read files of the practice sample");
   await shot(page, "14-fastqc-requirements");
   // the right command fails like the real FastQC until the folder exists
-  const good = "fastqc --threads 2 --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz";
+  const good = "fastqc --outdir qc practice/*"; // no --threads needed; the shell expands practice/* to the two files
   await term(good);
   await expect(page.locator(".xterm-rows")).toContainText("Specified output directory 'qc' does not exist");
   await term("mkdir qc");

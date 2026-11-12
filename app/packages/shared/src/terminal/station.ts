@@ -59,7 +59,8 @@ export interface StationInput {
 /**
  * The three reference files as they are once unpacked (GENCODE release 48):
  * real sizes; first lines only. They are not on the workstation at the start:
- * the trainee fetches them with wget at the Reference Vault.
+ * the trainee fetches them with wget at the stations that use them (the
+ * genome and annotation at the Alignment Starfield, the transcripts at Salmon Run).
  */
 export function referenceFiles(inputs: readonly StationInput[] = []): ManualRunFile[] {
   const base: ManualRunFile[] = [
@@ -102,7 +103,7 @@ export function buildStation(fastqHeads: Record<string, string>, inputs: readonl
               "index/     ready-made indexes of the reference, built once and shared by everyone:",
               "           index/star (for STAR) and index/salmon (for Salmon)",
               "genome/    not here yet: the reference genome, annotation and transcripts",
-              "           (GENCODE release 48) are fetched at the Reference Vault with wget",
+              "           (GENCODE release 48) are fetched with wget at the stations that use them",
               "",
               "Try:  ls -l fastq",
               "      zcat fastq/SRR1039508_1.fastq.gz | head -n 4",

@@ -384,8 +384,14 @@ export class WorldScene extends Phaser.Scene {
       const fx = e.tx * T + T / 2;
       const fy = e.ty * T + 26;
       const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
-      s.play(`${key}-idle-down`);
-      this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
+      if (this.anims.exists(`${key}-idle-down`)) {
+        s.play(`${key}-idle-down`);
+        this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
+      } else {
+        // not a walking character (the Oracle): its own idle animation, gently floating
+        s.play(`${key}-idle`);
+        if (!this.reduced) this.tweens.add({ targets: s, y: fy - 3, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
     }
   }
 

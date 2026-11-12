@@ -196,7 +196,7 @@ export function executeNextflow(vfs: Vfs, argv: string[], ctx: NextflowContext):
     return res;
   }
   if (params.fasta === undefined || params.gtf === undefined) {
-    res.lines.push(CONSOLE("The Archivist reminds you: the pipeline needs a genome (fasta) and a matching annotation (gtf) before it can run."));
+    res.lines.push(CONSOLE("The pipeline needs a genome (fasta) and a matching annotation (gtf) before it can run."));
     return res;
   }
   if (params.trimmer === "fastp") {

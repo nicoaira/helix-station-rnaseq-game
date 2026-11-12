@@ -30,11 +30,11 @@ export function t(text: Text | undefined, lang: Lang = "en"): string {
 const Ids = z.array(z.string()).default([]);
 
 /**
- * Workstation consoles. Hand-run consoles: `refs` (wget), fastqc … salmon (one
+ * Workstation consoles. Hand-run consoles: fastqc … salmon (one
  * real tool each), deseq/volcano/enrich (an R script each). `auto` launches
  * nf-core/rnaseq and `autode` nf-core/differentialabundance.
  */
-export const CONSOLE_IDS = ["launch", "refs", "fastqc", "trimgalore", "star", "salmon", "auto", "deseq", "volcano", "enrich", "autode", "launchkey"] as const;
+export const CONSOLE_IDS = ["launch", "fastqc", "trimgalore", "star", "salmon", "auto", "deseq", "volcano", "enrich", "autode", "launchkey"] as const;
 export const ConsoleId = z.enum(CONSOLE_IDS);
 export type ConsoleId = z.infer<typeof ConsoleId>;
 
@@ -202,7 +202,13 @@ export type ToolStepText = z.infer<typeof ToolStepText>;
 export const TerminalConsole = z.object({
   id: ConsoleId,
   title: Text,
-  tasks: z.array(Text).default([]),
+  /**
+   * Things to do at the console besides its steps. A plain text is a
+   * suggestion. With `match` (a regular expression) it is a task the station
+   * ticks off when a command that matches it runs without error (looking into
+   * a file, counting lines); the station is complete only when all are ticked.
+   */
+  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string() })])).default([]),
   hints: z.array(Text).default([]),
   /** Tool consoles: the commands to run, in order. */
   steps: z.array(ToolStepText).default([]),

@@ -123,6 +123,10 @@ GENCODE page, which opens in a new tab. Nothing is downloaded: the console
 replays real `wget` runs (`app/tools/manual-capture/capture_refs.py`). The
 workstation therefore starts without `genome/`.
 
+*Changed the same day (instructor's notes, see G): the separate station and
+the `refs` checkpoint are gone; the downloads are steps of the STAR and
+Salmon consoles.*
+
 **C. Indexes are ready-made; building them is optional.** The game must fit
 three 90-minute sessions, so the class route only says that an index exists
 and where it is (`index/star`, `index/salmon`: the recorded builds). Building
@@ -144,6 +148,32 @@ steps moved to the detailed route, two guide scenes, the alpha blank); the
 Flow Engine texts no longer assume the student built an index; the second
 pipeline's console says what is reconstructed and writes no invented result
 files. Not yet acted on: see `docs/architecture/prototype-v0.md`, fifth round.
+
+**G. Instructor's notes of 2026-11-12 (second batch).**
+- *Downloads where they are used.* The Reference Vault station, the Archivist
+  and the `refs` checkpoint are removed. The STAR console starts with two
+  `wget` steps (annotation, genome) and a `gunzip` step; the Salmon console
+  with one of each (transcripts). Each console then asks the player to look
+  at the first lines of what was downloaded (a task the station ticks).
+- *Terminals only at computers.* Salma, the Oracle and the Volcano screen
+  became computer stations; the keepers stand beside them.
+- *FastQC without `--threads`.* The class command is
+  `fastqc --outdir qc practice/*`; `--threads` is an Advanced manual option
+  and is no longer checked. A glob that matches both files is accepted.
+- *The terminal edits like bash.* Line editing is in
+  `app/packages/shared/src/terminal/lineedit.ts` (readline keys: Ctrl-A/E,
+  Ctrl/Alt-arrows, Alt-Backspace, Ctrl-W, Ctrl-U, Ctrl-K, Ctrl-Y); a line
+  longer than the screen is redrawn in place; Tab completes to the common
+  prefix, then lists.
+- *wget and gunzip have separate one-page manuals* without the Simple /
+  Advanced switch. The guide slide "In the pipeline" at the QC Observatory is
+  removed.
+- *Reads counted by the player.* At the Launch Bay the player runs
+  `zcat fastq/SRR1039508_1.fastq.gz | wc -l`; the station does not say that a
+  record has four lines; a question afterwards asks for the number of reads.
+- Not done yet: a FastQC run after trimming (needs a real recording), the
+  folder name `raw_reads`, GENCODE release 50 and the opening question about
+  which samples are needed. They come with the dataset rebuild.
 
 **E. Still open.** (1) The sentence in the request that defines the basic
 explanation of the indexes was cut off ("we should only mention that …"); C
