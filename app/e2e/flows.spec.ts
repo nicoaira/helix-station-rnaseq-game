@@ -55,11 +55,20 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await shot(page, "10-vega");
-  await next(page, 3); // welcome, the samples scene, "Not in the DNA"
-  // the opening question: what else must be sequenced besides the resistant cells?
-  await page.getByTestId("option-0").click();
-  await expect(page.locator(".feedback")).toContainText("differ in one thing only");
+  await next(page, 2); // welcome, "Not in the DNA"
+  // the opening question, before the Microscope shows the samples: what else must be sequenced?
+  await page.getByTestId("option-1").click(); // healthy melanocytes: differ in too many ways
+  await expect(page.locator(".feedback")).toContainText("as few ways as possible");
+  await page.getByTestId("option-2").click();
+  await expect(page.locator(".feedback")).toContainText("differ mainly in one thing");
   await shot(page, "10b-vega-question");
+  await next(page); // "Two dishes per line"
+  await next(page);
+  await expect(page.getByTestId("microscope-samples")).toBeVisible();
+  // gene names stay hidden in Act I: no answer before the Observatory
+  await expect(page.getByTestId("microscope-samples")).not.toContainText(/EGFR|PMEL/);
+  await next(page); // the Haste Lab hint
+  await expect(page.getByTestId("sequence-panel")).toContainText("Haste Lab");
   await next(page, 2);
   await expect(page.getByTestId("card-the-study")).toBeVisible();
   await page.getByTestId("seq-finish").click();
@@ -342,6 +351,8 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await next(page);
   await page.getByTestId("option-0").click();
   await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("the gene that rose is EGFR"); // the names hidden in Act I
+  await next(page, 2);
   await expect(page.getByTestId("controls")).toBeVisible();
   // the genes to find: the EGFR bypass up, the pigment genes down
   for (const gene of ["EGFR", "EREG", "HBEGF", "AXL", "SOX10", "MITF", "PMEL"]) await expect(page.getByTestId("controls").locator("table")).toContainText(gene);
@@ -377,7 +388,7 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await expect(page.getByTestId("enrich-down")).toContainText("pigmentation");
   await shot(page, "53-enrichment-chart");
   await next(page);
-  await page.getByTestId("option-0").click();
+  await page.getByTestId("option-1").click(); // a hypothesis to test, not proof
   await next(page);
   await expect(page.getByTestId("card-enrichment")).toBeVisible();
   await page.getByTestId("seq-finish").click();
@@ -424,10 +435,19 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await page.waitForTimeout(900);
   await shot(page, "20-council");
   // the story's ending: the second drug, then the card that says what is invented and what is real
-  await next(page, 3); // the council, the confounding card, "Back to the oncology team"
-  await page.getByTestId("option-2").click(); // MEK: would also work, but the data point to EGFR
-  await expect(page.locator(".feedback")).toContainText("EGFR");
-  await page.getByTestId("option-0").click();
+  await next(page, 3); // the confounding card, the Master Launch Key, "Back to the oncology team"
+  await expect(page.getByTestId("sequence-panel")).toContainText("RNA alone cannot prove it");
+  await next(page);
+  await expect(page.getByTestId("microscope-bypass")).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await page.getByTestId("microscope-next").click();
+    await page.waitForTimeout(500);
+  }
+  await shot(page, "20a-bypass");
+  await next(page);
+  await page.getByTestId("option-1").click(); // MEK: a sound idea, but the data point to EGFR
+  await expect(page.locator(".feedback")).toContainText("meet at MEK");
+  await page.getByTestId("option-2").click();
   await expect(page.locator(".feedback")).toContainText("side road");
   await shot(page, "20b-second-drug");
   await next(page);

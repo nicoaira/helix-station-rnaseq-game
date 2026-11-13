@@ -17,17 +17,18 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   await expect(page.locator(".portrait img")).toBeVisible();
   await page.getByTestId("seq-next").click();
   await expect(crawl).toHaveAttribute("data-done", "true");
-  await expect(page.locator(".panel header .badge")).toHaveText("1 / 6");
+  await expect(page.locator(".panel header .badge")).toHaveText("1 / 8");
   await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("2 / 6");
-  await expect(page.getByTestId("microscope-samples")).toBeVisible(); // cells → one cell → RNA → eight tubes → the question
+  await expect(page.locator(".panel header .badge")).toHaveText("2 / 8");
+  await page.getByTestId("seq-next").click(); // completes the text of page 2
+  await expect(page.locator(".panel header .badge")).toHaveText("2 / 8");
   await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("3 / 6");
+  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8"); // the opening question
   // Space also completes the text
   await expect(crawl).toHaveAttribute("data-done", "false");
   await page.keyboard.press("Space");
   await expect(crawl).toHaveAttribute("data-done", "true");
-  await expect(page.locator(".panel header .badge")).toHaveText("3 / 6");
+  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8");
   expect(errors).toEqual([]);
 });
 

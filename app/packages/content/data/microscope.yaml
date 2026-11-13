@@ -88,7 +88,7 @@
   - caption: Reverse transcriptase extends each primer, building a DNA copy complementary to the RNA — the first cDNA strand.
   - caption: RNase H nicks the RNA; the leftover RNA pieces prime DNA polymerase I, which builds the second strand. The cDNA is now double-stranded.
   - caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
-  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The drawing builds the second strand with T; stranded kits such as ours use U (dUTP) instead, so that strand is not copied later. Real kits combine some of these steps in one tube.
+  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The drawing builds the second strand with T; our kits build it with U (dUTP) instead, and the detailed route explains why. Real kits combine some of these steps in one tube.
   labels:
     rna: RNA (U instead of T)
     dna: DNA (cDNA)
@@ -167,6 +167,7 @@
   - F-SEQ-004
   - F-SEQ-005
   - F-SEQ-007
+  - F-SEQ-008
   - F-LIB-015
   lo:
   - LO4
@@ -177,7 +178,7 @@
   - caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
   - caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
   - caption: 'Read 2: each strand bridges again to rebuild its partner; the original is cut away. The purple Read 2 primer reads the insert''s other end.'
-  simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. The letters are the first bases of [TBD: first FASTQ file] (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
+  simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. Our libraries carry a second index, read in its own short read; it is not drawn. The letters are the first bases of [TBD: first FASTQ file] (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
@@ -353,7 +354,7 @@
   - LO16
   steps:
   - caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
-  - caption: 'Results of this dataset fly in. EGFR goes up (right), PMEL goes down (left), [TBD: unchanged gene] stays at the bottom in the middle.'
+  - caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), [TBD: unchanged gene] stays at the bottom in the middle.'
   - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
   - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
   simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next.
@@ -362,3 +363,33 @@
     xax: log2 fold change (← down · up →)
     yax: −log10 padj ↑
     thr: padj < 0.05 and |log2FC| > 1
+- id: bypass
+  title: 'The bypass: a side road around the blocked BRAF'
+  facts:
+  - F-BIO-003
+  - F-BIO-004
+  - F-BIO-007
+  - F-BIO-008
+  lo:
+  - LO17
+  steps:
+  - caption: 'The normal road in these melanoma cells: BRAF V600E, stuck on, signals to MEK, MEK to ERK, and ERK tells the cell to divide.'
+  - caption: HXS-6014 blocks BRAF V600E. The signal stops, and the sensitive cells stop growing.
+  - caption: 'In the resistant cells, much more EGFR: growth factors switch it on, EGFR switches on RAS, and RAS switches on CRAF.'
+    detail: Between EGFR and RAS sit adapter proteins, and RAF proteins work in pairs; the drawing leaves them out.
+  - caption: CRAF passes the signal to MEK, where the two roads meet. ERK is on again, and the cells grow with BRAF still blocked.
+  - caption: 'A second drug could block the side road where it starts, or both roads where they meet. Which one do your data point to?'
+  simplifies: 'Proteins are boxes and arrows are signals. Other receptors that rose (PDGFRB, AXL) are not drawn. RNA-seq measured mRNA, not whether EGFR is active: this is the hypothesis your results point to.'
+  labels:
+    normal: the normal road in these melanoma cells
+    side: the side road (bypass)
+    drug: HXS-6014 molecule
+    outside: outside
+    inside: inside the cell
+    stuck: stuck on
+    divide: the cell divides
+    gf: EREG, HBEGF
+    many: much more of it
+    meet: the two roads meet at MEK
+    t_start: where the side road starts
+    t_meet: where the roads meet

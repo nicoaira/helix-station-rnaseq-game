@@ -286,7 +286,7 @@
   notes:
     - "Columns of the results: baseMean (average count), log2FoldChange, lfcSE, stat, pvalue, padj (the adjusted p-value)."
     - "DESeq2 needs the counts themselves. It works out a size factor for each sample; do not give it TPM."
-    - "If one column of the design can be worked out from the others (every resistant tube used one kit, or both tubes of each line used the same kit), DESeq2 cannot separate their effects and stops: the model matrix is not full rank."
+    - "If one column of the design can be worked out from the others (all resistant tubes used one kit and all sensitive tubes the other, or both tubes of each line used the same kit), DESeq2 cannot separate their effects and stops: the model matrix is not full rank."
 
 - id: ggplot2
   name: ggplot2 (R)

@@ -1,8 +1,10 @@
 # ADR-0009 — A simulated dataset with a fictitious drug replaces the airway data
 
 - Status: **ACCEPTED** by the instructor's decisions of 2026-11-12 (listed
-  below). Implementation in progress: the game still ships the airway data
-  until the rebuild is complete.
+  below), with the instructor's further decisions of 2026-11-13 (decision
+  11, names; story decisions 1–4) and the review fixes of that day.
+  Implementation in progress: the game still ships the airway data until the
+  rebuild is complete.
 - Changes golden rule 2 ("never fabricate scientific results") and ADR-0003
   (scenario packs from real airway counts): results are now *real tool output
   on simulated reads*, with the simulation labelled wherever students meet it.
@@ -45,7 +47,8 @@ outside the repository):
    resistant cells of each. This keeps the game's structure (four donors ×
    two conditions): tubes, kits and design formulas keep working.
 5. **Libraries of about 25 million read pairs, not all the same size**, to
-   show technical variation (21.0 to 26.3 million in the simulation).
+   show technical variation (24.1 to 26.6 million read pairs, second
+   version).
 6. **Stranded reads, strandedness not explained** in the game.
 7. **GENCODE release 50.**
 8. Reads come from `rnaseq-readsim` (written for this project, public:
@@ -57,11 +60,14 @@ outside the repository):
 10. **The drug is called HXS-6014**: the instructor asked for an invented name
     "that looks like a code" and for a check that it is not real. On
     2026-11-12 the code had no record in PubChem (name lookup), ChEMBL (exact
-    name), ClinicalTrials.gov (0 studies) or a web search. That shows it is
-    not a published compound, not that no company uses it internally.
+    name), ClinicalTrials.gov (0 studies) or a web search (rechecked
+    2026-11-13 with Europe PMC too, F-SIM-002). That shows it is not a
+    published compound, not that no company uses it internally.
 
-My defaults where the instructor has not spoken: invented line names HM27,
-HM41, HM58, HM73; sample names `<line>_sensitive` / `<line>_resistant`.
+11. **Names** (first proposed as the author's defaults; approved by the
+    instructor on 2026-11-13): invented line names HM27, HM41, HM58, HM73
+    (Cellosaurus has no lines of these names, F-SIM-008); sample names
+    `<line>_sensitive` / `<line>_resistant`.
 
 ## Second version of the data (2026-11-13)
 
@@ -87,6 +93,39 @@ depth through nf-core/rnaseq. The aim was the behaviour of the airway data the
 game was written for: PC1 the condition, PC2 the line; blocked and confounded
 tube splits as before; the paired design finding several times more genes
 than the naive one.
+
+## Story decisions of 2026-11-13 (the instructor's)
+
+Canon in `docs/lore/world-bible.md` §2 (v0.5).
+
+1. **The Haste Lab signature.** The Haste Lab published its resistance
+   signature for HXS-6014 "last year" (not "two years ago"). Dr. Vega hints at
+   it once in Act I ("the Haste Lab sent the team a 'resistance signature' of
+   thousands of genes that nobody has reproduced; I have a guess why, but I
+   would rather you find out"). The explanation stays in the Council.
+2. **Hidden example genes.** Act I's opening Microscope scene does not name
+   its three example genes ("gene ↑", "gene =", "gene ↓"). Dr. Vega reveals
+   them in Act IV just before students click the marked genes: the one that
+   rose is EGFR, the one that fell is PMEL, the steady one is a housekeeping
+   gene chosen from the data.
+3. **The hologram's second line:** "Some of our genes were surely real. We
+   could never say which." (confounding hides real effects, too).
+4. **A two-road diagram** (Magic Microscope scene `bypass`) comes before the
+   second-drug question: the normal road (BRAF V600E → MEK → ERK, blocked by
+   HXS-6014) and the side road (EGFR → RAS → CRAF) meeting at MEK.
+
+## Review fixes (2026-11-13)
+
+Science, pedagogy and lore reviews of the story commit came back on
+2026-11-13. Applied in the documents: facts ledger v0.9 (F-BIO-003/004 and
+F-DE-014 verified against abstracts and the DESeq2 vignette; the signature's
+directions are "real on average", several genes resting on one sub-line,
+F-SIM-003; new facts on SOX10 and EGFR, the bypass and MEK, dual-index reads
+and library anatomy, the invented line names; clinical facts made more
+careful); world bible v0.5 (the answer stated as a hypothesis; stale canon
+cleaned); course map (sensitive/resistant tubes, `~ condition` then `line`,
+the seven genes to find, the ending run as the debrief); the dataset README
+("on average" across the three published sub-lines).
 
 ## Consequences
 

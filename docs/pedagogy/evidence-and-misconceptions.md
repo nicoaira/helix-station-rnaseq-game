@@ -1,6 +1,8 @@
 # Evidence base, design principles & misconceptions
 
-> Status: **v1.0** (2026-11-08). Citations are keys in
+> Status: **v1.1** (2026-11-13: rows adapted to the simulated dataset,
+> ADR-0009 — cell lines as replicates, strandedness on the detailed route,
+> the qPCR side-quest example). v1.0 2026-11-08. Citations are keys in
 > `docs/science/references.bib` (DOIs verified via Crossref). Used by the
 > `pedagogy-check` skill and the `pedagogy-reviewer` agent.
 
@@ -66,13 +68,13 @@ canonical wording rules are in
 | Transcription "converts" DNA into RNA, or RNA pre-exists (36% of undergraduates) | Wright_2014 | Act I opening; reads as "copies of fragments of copies" |
 | Read counts = absolute expression | Counts are compositional (Quinn_2018); normalisation can hide global shifts (Lov_n_2012) | Oracle (size factors) |
 | TPM/FPKM are "already normalised" for DE | Zhao_2020; DESeq2 needs counts (Love_2014) | Salmon Run; Oracle |
-| Technical replicates = biological replicates | Hansen_2011; donors are the replicates in airway | Briefing Room; Oracle |
+| Technical replicates = biological replicates | Hansen_2011; the four cell lines are the replicates in the game's dataset (F-SIM-001, F-DE-014) | Briefing Room; Oracle |
 | Depth beats replicates | 3 replicates find 20–40% of DE genes (Schurch_2016); > ~10 M reads, replicates win (Liu_2013) | Briefing Room |
 | Smallest p = most important | ASA statement (Wasserstein_2016); thresholds/shrinkage (McCarthy_2009; Zhu_2018) | Volcano |
 | No need to correct 20,000 tests | ~1,000 false hits at p < 0.05 (Noble_2009; Bennett_2009) | FDR Gate |
 | Duplicates = too many PCR cycles; always remove them | Input/depth drive duplication (Fu_2018); removal can hurt (Parekh_2016) | Cold Room; Control Room |
 | Any red FastQC flag = bad data | Random-hexamer bias makes per-base content "fail" for RNA-seq (Hansen_2010) | QC Observatory |
-| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Launch Bay (`auto`), Control Room |
+| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Detailed route only (strandedness is not taught in class, ADR-0009): Salmon Run strand check; the samplesheet's `auto` |
 | Alignment is a "search" that should map 100% | Placement on a reference incl. splicing; ~70–90% typical (Conesa_2016) | Alignment Starfield |
 | Batch correction can rescue any design | Confounding is fatal (Leek_2010); corrections can inflate confidence (Nygaard_2015) | Council Chamber |
 
@@ -85,11 +87,11 @@ papers rather than classroom studies — flag this when presenting the evidence.
 |---|---|
 | Labster *Next Generation Sequencing* | DNA library prep + clustering; no RNA steps, no downstream consequences → our gap |
 | Galaxy Training Network, reference-based RNA-seq (Batut_2018) | Five strandedness checks; DESeq2 with sequencing type as a factor — a ready batch example |
-| Bioconductor rnaseqGene (airway; Love_2016) | `~ cell + dex`; SVA/RUV recover cell line as hidden batch → answer key for Act III–IV |
+| Bioconductor rnaseqGene (airway; Love_2016) | `~ cell + dex` and SVA/RUV recovering cell line as a hidden batch: the model for the game's `~ line + condition` (the game's own data are now simulated, ADR-0009) |
 | Prochazkova_2019 | Answer-gated tasks on real data inside one narrative → same mechanic as our doors |
 | Phylo story mode (Drogaris_2023) | Progressive concepts + instructor dashboard → our GM console |
 | Vedova_2025 | Sequencing simulation in a CURE: used before the lab and over several days → spaced, multi-session use |
-| RNA-seq CUREs (Procko_2019; Militello_2019) | Earlier exposure to coding; qRT-PCR validation → optional "validate CRISPLD2 by qPCR" side quest (Himes_2014 did) |
+| RNA-seq CUREs (Procko_2019; Militello_2019) | Earlier exposure to coding; qRT-PCR validation → optional "validate EGFR by qPCR or western blot" side quest (RNA-seq shows the mRNA; a western blot shows the protein) |
 | Terminus; Command Line Murders | Real commands inside a story work for novices |
 
 No published game found that covers wet lab → FASTQ → DE with consequential

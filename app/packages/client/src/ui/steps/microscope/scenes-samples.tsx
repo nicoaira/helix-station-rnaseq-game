@@ -47,13 +47,19 @@ const GENES = Object.fromEntries(DATASET_INTRO.genes.map((g) => [g.symbol, g])) 
 /** Colour of each gene: by its role (up, unchanged, down). */
 const GENE: Record<string, string> = Object.fromEntries(ORDER.map((g, i) => [g, GENE_ROLE[i]!]));
 const geneColor = (g: string): string => GENE[g] ?? GENE_ROLE[1]!;
+/**
+ * The names shown for the three genes: hidden in this Act I scene ("gene ↑", "gene =", "gene ↓"), so that it does not
+ * give away what students find in Act IV, where Dr. Vega reveals them (instructor's decision, 2026-11-13).
+ */
+type Lab = (key: string, fallback: string) => string;
+const shownNames = (L: Lab): Record<string, string> =>
+  Object.fromEntries(ORDER.map((g, i) => [g, [L("gene_up", "gene ↑"), L("gene_same", "gene ="), L("gene_down", "gene ↓")][i] ?? g]));
 /** Each drawn mRNA stands for this many normalised counts: the largest mean gets 16 icons (rounded to 50). */
 const PER_ICON = Math.max(50, Math.round(Math.max(...DATASET_INTRO.genes.flatMap((g) => [g.sensitive_mean, g.resistant_mean])) / 16 / 50) * 50);
 // every expressed gene keeps at least one icon (a gene that falls a lot still has some mRNA)
 const N_UNT = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.sensitive_mean / PER_ICON)));
 const N_DEX = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.resistant_mean / PER_ICON)));
 /** Up, about the same, down: read from the real log2 fold changes. */
-const TREND = ORDER.map((s) => (GENES[s]!.log2fc > 1 ? "↑" : GENES[s]!.log2fc < -1 ? "↓" : "="));
 
 const DISH = { cy: 190, R: 112 };
 const CU = { cy: 180, rx: 200, ry: 114 };
@@ -174,7 +180,7 @@ function slots(cx: number, n: number, seed: number, avoid: Pt[]): Pt[] {
 }
 
 /** One cell, magnified: nucleus with the three genes, and their mRNAs in the cytoplasm. */
-function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactElement {
+function CloseUp({ side, nucleus, names }: { side: Side; nucleus: string; names: Record<string, string> }): ReactElement {
   const { cx, key, counts } = side;
   const nuc = nucOf(cx);
   const r = rng(side.seed + 7);
@@ -216,7 +222,7 @@ function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactEleme
         <g key={l.g}>
           <rect className="sm-locus" x={l.x} y={l.y} width={14} height={18} rx={4} fill={geneColor(l.g)} fillOpacity={0.4} stroke={geneColor(l.g)} strokeWidth={2} />
           <Label x={l.lx} y={l.ly} size={10.5} color={shade(geneColor(l.g), 0.35)}>
-            {l.g}
+            {names[l.g] ?? l.g}
           </Label>
         </g>
       ))}
@@ -298,7 +304,7 @@ export const samples: SceneDef = {
   legend: (L) => [
     { color: UNT, label: L("untreated", "sensitive") },
     { color: DEX, label: L("dex", "resistant") },
-    ...ORDER.map((g) => ({ color: geneColor(g), label: `${g} ${L("mrna", "mRNA")}` })),
+    ...ORDER.map((g) => ({ color: geneColor(g), label: `${shownNames(L)[g]} ${L("mrna", "mRNA")}` })),
     { color: "#ffd166", label: L("dex_mol", "HXS-6014 molecule") },
   ],
   render: (L) => {
@@ -349,7 +355,7 @@ export const samples: SceneDef = {
 
         {/* one cell of each dish, magnified */}
         {SIDES.map((s) => (
-          <CloseUp key={s.key} side={s} nucleus={L("nucleus", "nucleus (DNA)")} />
+          <CloseUp key={s.key} side={s} nucleus={L("nucleus", "nucleus (DNA)")} names={shownNames(L)} />
         ))}
         <g className="sm-inset" opacity={0}>
           {SIDES.map((s) => {
@@ -386,7 +392,7 @@ export const samples: SceneDef = {
                     <MiniRna gene={g} seed={gi} len={24} />
                   </g>
                   <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)}>
-                    {`${g} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
+                    {`${shownNames(L)[g]} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
                   </Label>
                 </g>
               );
@@ -489,7 +495,7 @@ export const samples: SceneDef = {
             <g key={i} className="sm-pill" opacity={0}>
               <rect x={x} y={y} width={PILL.w} height={PILL.h} rx={6} fill={g ? geneColor(g) : "#16213c"} fillOpacity={g ? 0.22 : 1} stroke={g ? geneColor(g) : FRAME} strokeWidth={g ? 1.8 : 1.2} />
               <text x={x + PILL.w / 2} y={y + 14.5} fill={g ? TEXT : MUTED} fontSize={g ? 10.5 : 13} fontWeight={700} fontFamily={SANS} textAnchor="middle">
-                {g ? `${g} ${TREND[gi!]}` : "?"}
+                {g ? shownNames(L)[g] : "?"}
               </text>
             </g>
           );

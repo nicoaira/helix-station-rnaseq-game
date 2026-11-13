@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.4** (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.5** (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -46,22 +46,55 @@ An oncology team on Earth has sent a puzzle:
 The players are a new cohort of **Trainee Analysts**. The **Station Director**
 (the instructor's avatar) leads the mission. The drug, the cell lines, the
 experiment and the reads are **invented** (a simulated dataset); the genes, the
-pathway and every tool are real. The answer the trainees reach: the resistant
-cells make much more EGFR and of the growth factors that switch it on, and lose
-their pigment-cell genes; EGFR passes the growth signal around the blocked
-BRAF (EGFR → RAS → CRAF → MEK → ERK). The last question asks which protein a
-second drug should block. A final Reality Card says what is invented and what
-is real (facts F-SIM-001…, F-CLIN-001…).
+pathway and every tool are real.
 
-**The mystery.** Two years ago the *Haste Lab* on a sister station published a
-"resistance signature" for HXS-6014 of thousands of genes. Nobody has
-reproduced it. The Director suspects a design flaw. By Act III the trainees
-discover the answer themselves: the Haste Lab prepared all sensitive samples
-with one kit on one day and all resistant samples with another — the batch
-*was* the resistance (a confounded design; cf. the mouse/human ENCODE
-re-analysis debate, Lin et al. 2014 vs. Gilad & Mizrahi-Man 2015). Whether the
-trainees repeat that mistake depends on the sample-allocation decision they
-make in Act I.
+**The experiment** (card `the-study`). The Earth team sent four melanoma cell
+lines, HM27, HM41, HM58 and HM73, and from each line two dishes: the
+**sensitive** cells and the **resistant** cells that grew back. Both dishes are
+grown with HXS-6014. Eight samples, paired by line; their libraries, made on
+the Bench Deck, carry unique dual indexes UDI0001–UDI0008 and give about 25
+million read pairs each (24.1–26.6 million). The sample table has the columns `line`, `condition` (`sensitive` = reference,
+`resistant`) and `batch` (the kit, from the trainees' tube split).
+
+**The answer is a hypothesis.** The trainees find that the resistant cells
+make far more EGFR mRNA and more mRNA of the growth factors that switch EGFR
+on, and switch down their pigment-cell genes; EGFR may pass the growth signal
+around the blocked BRAF (EGFR → RAS → CRAF → MEK → ERK). RNA-seq shows the
+mRNA, not the proteins or the signal: the next experiment would test it.
+
+**The genes behind the curtain** *(instructor's decision, 2026-11-13)*. Act
+I's opening Magic Microscope scene shows three example genes without names:
+"gene ↑", "gene =", "gene ↓". In Act IV, just before the trainees click the
+marked genes, Dr. Vega reveals them: the one that rose is EGFR, the one that
+fell is PMEL, the steady one is a housekeeping gene chosen from the data.
+
+**The ending** *(instructor's decisions, 2026-11-12 and 2026-11-13)*. Before
+the last question Dr. Vega shows a simple two-road diagram (Magic Microscope
+scene `bypass`): the normal road, BRAF V600E → MEK → ERK, blocked by
+HXS-6014, and the side road, EGFR → RAS → CRAF, meeting it at MEK. The last
+question asks which protein a second drug should block. The answer is
+**EGFR**. MEK is acknowledged as a sound idea: both roads pass through it, and
+real melanoma treatment pairs BRAF and MEK blockers (F-BIO-008, F-CLIN-004). A
+higher dose is wrong (the drug still binds BRAF; the signal goes around it),
+and so is SOX10 (losing SOX10 is what raises EGFR, F-BIO-006). A final Reality
+Card, `what-is-real`, says what is invented and what is real (facts
+F-SIM-001…, F-CLIN-001…).
+
+**The mystery** *(changed 2026-11-13, instructor's decision)*. Last year the
+*Haste Lab* on a sister station published a "resistance signature" for
+HXS-6014 of thousands of genes. Nobody has reproduced it. In Act I Dr. Vega
+hints at it once: *"The Haste Lab sent the team a 'resistance signature' of
+thousands of genes that nobody has reproduced; I have a guess why, but I would
+rather you find out."* The explanation stays in the Council Chamber: the Haste
+Lab prepared all sensitive samples with one kit on one day and all resistant
+samples with another, so the kit and the resistance became one variable:
+their signature mixed real resistance genes with the kit's, and nobody could
+tell them apart (a confounded design; cf. the mouse/human ENCODE re-analysis
+debate, Lin et al. 2014 vs. Gilad & Mizrahi-Man 2015). The hologram adds:
+*"Some of our genes were surely real. We could never say which."* (confounding
+hides real effects, too). Whether the trainees repeat that mistake depends on
+the tube split they make in Act I; the PCA in the Control Room is their first
+clue.
 
 ## 3. The Conduit (why every tool is run by hand before the pipeline)
 
@@ -109,7 +142,7 @@ where its eight tubes wait.
 a small test file, then a pipeline — and nothing in it is false: the tools,
 options, outputs and the pipeline's parameters are the real ones.
 
-## 4. Map & acts (one act ≈ one 90-minute session)
+## 4. Map & acts (acts are story units; the class plays in three sessions, §9)
 
 ```
                  ┌──────────────────── BENCH DECK (Act I) ────────────────────┐
@@ -119,19 +152,21 @@ options, outputs and the pipeline's parameters are the real ones.
                                               PCR, cleanup)    pooling)      FASTQ cartridges)
                  └──────────────────────────────────────────────────────────────┘
                  ┌──────────── FLOW DECK (Acts II–III: the pipeline chambers) ───────────┐
- Launch Bay ─▶ QC Observatory ─▶ Trimming Mill ─▶ Reference Vault ─▶ Alignment Starfield
- (terminal,    (FastQC: quality   (adapter & qual.  (FASTA + GTF,      (STAR: spliced reads
-  FASTQ,        mountains)         trimming: giant   versions, index)   leap across introns)
-  samplesheet)                     shears)
+ Launch Bay ─▶ QC Observatory ─▶ Trimming Mill ─▶ Alignment Starfield
+ (terminal,    (FastQC: quality   (adapter & qual.  (genome + GTF download;
+  FASTQ,        mountains)         trimming: giant   STAR: spliced reads
+  samplesheet)                     shears)           leap across introns)
       ─▶ Salmon Run ─▶ Control Room
-         (quantification;  (MultiQC wall + DESeq2-QC PCA:
-          EM, TPM vs counts) "why do samples cluster by kit?")  ← Act II cliffhanger
+         (transcripts download;  (Flow Engine; MultiQC wall + DESeq2-QC PCA:
+          quantification, EM,     "why do samples cluster by kit?")  ← Act III cliffhanger
+          TPM vs counts)
                  └────────────────────────────────────────────────────────────────────┘
                  ┌──────────── OBSERVATORY DECK (Act IV: statistics & meaning) ──────────┐
  Oracle of Dispersion ─▶ FDR Gate ─▶ The Volcano ─▶ Pathway Gardens ─▶ Council Chamber
  (normalisation,        (multiple    (volcano/MA,   (enrichment,       (debrief, Haste Lab
-  NB model, design      testing,     find the dex   biological story)   reveal, Master
-  formula)              BH)          genes)                             Launch Key)
+  NB model, design      testing,     find the genes biological story)   reveal, the bypass,
+  formula)              BH)          that changed)                      the second drug,
+                                                                        Master Launch Key)
                  └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -151,16 +186,23 @@ Flow Deck, where the Conduit begins (§3). The Cold Room and QC Bay
 above are not separate rooms yet: RNA extraction and the size-trace
 instrument appear as lab furniture.
 
-**Flow Deck as built (2026-11-11, ADR-0007):** Launch Bay (look at the reads,
-pick up the data drive) → QC Observatory (FastQC, Phred) → Trimming Mill (Trim
-Galore, Cutter) → Alignment Starfield (STAR index + align, Nav) → Salmon Run
-(Salmon index, strand check, counting; Salma) → Control Room (the Flow Engine
-console, then the MultiQC wall and PCA). The Reference Vault is the
-Archivist's corner of the Launch Bay.
+**Flow Deck as built (2026-11-11, ADR-0007; updated 2026-11-12):** Launch Bay
+(look at the reads, pick up the data drive) → QC Observatory (FastQC, Phred) →
+Trimming Mill (Trim Galore, Cutter) → Alignment Starfield (genome and
+annotation download, STAR with the shared index; building the index is
+optional; Nav) → Salmon Run (transcripts download, counting; the strand check
+is on the detailed route; Salma) → Control Room (the Flow Engine console, then
+the MultiQC wall and PCA). There is no Reference Vault and no Archivist any
+more (removed 2026-11-12, §9): each crew fetches the reference files at the
+station that uses them.
 
-Session mapping (detail in `docs/pedagogy/course-map.md`): Act I = Bench Deck;
-Act II = Launch Bay → Trimming Mill; Act III = Alignment Starfield → Control
-Room; Act IV = Observatory Deck.
+Acts and sessions (detail in `docs/pedagogy/course-map.md`). Acts are story
+units: Act I = Bench Deck; Act II = Launch Bay → Trimming Mill; Act III =
+Alignment Starfield → Control Room; Act IV = Observatory Deck and Council
+Chamber. The class plays them in three 90-minute sessions (§9): Session 1 =
+Act I and the Launch Bay; Session 2 = QC Observatory → the Flow Engine launch
+in the Control Room; Session 3 = the Control Room's MultiQC wall and PCA, then
+Act IV.
 
 ## 5. Characters
 
@@ -172,28 +214,29 @@ Room; Act IV = Observatory Deck.
 | **The Lumen** | Sequencing Core | Talking sequencer; explains clusters, colours, cycles | Ceremonial, speaks in cycles |
 | **Phred** | QC Observatory | Rates everything with Q-scores ("that remark was Q12 at best") | Dry humour |
 | **Cutter** | Trimming Mill | Foreman of the shears; adapters are "the bits we glued on ourselves" | Blunt, practical |
-| **The Archivist (Ref)** | Reference Vault | Obsessed with genome builds and annotation versions matching | Pedantic, kind |
 | **Nav** | Alignment Starfield | Pilot who maps reads to coordinates; loves splice junctions | Adventurous |
 | **Salma** | Salmon Run | Guide who shares ambiguous reads fairly between transcripts (EM) | Diplomatic |
 | **The Oracle of Dispersion** | Observatory | Explains normalisation, the negative binomial, design formulas | Cryptic but honest; always shows the formula |
 | **The Twin Wardens** | FDR Gate | Guard the gate of multiple testing ("Twenty thousand tests walk in…") | Finish each other's sentences |
-| **Haste Lab hologram** | Archive / Council | The cautionary tale; never mocked, it explains its own mistake | Regretful, candid |
+| **Haste Lab hologram** | Council Chamber | The cautionary tale; never mocked, it explains its own mistake (§2) | Regretful, candid |
 
-Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
-(e.g., *Tube 4 — line HM41, resistant*), which follows them through Act I.
+The Archivist (Reference Vault) was removed on 2026-11-12 (§9): crews fetch
+the reference themselves.
+
+Player avatars: chosen at the Docking Bay. Each trainee carries a rack of four
+tubes (e.g., *Tube 4 — line HM41, resistant*) through Act I (§3).
 
 ## 6. Metaphor ↔ reality ledger (Reality Cards)
 
 | In-game | Reality (shown on the card) |
 |---|---|
 | Magic Microscope | Schematic molecular animation — not real imaging. States what is simplified. |
-| FASTQ cartridges | Demultiplexed `*_R1.fastq.gz` / `*_R2.fastq.gz` files (one pair per sample). |
-| Blast doors | A pipeline stage finishing successfully (exit status 0). |
-| Cache Vault | Nextflow `work/` directory and task cache; `-resume`. |
-| Checkpoint Protocol | Incremental development with `-resume`; production runs declare all params up front. |
+| The study (card `the-study`) | The experiment behind the game: four invented melanoma lines, sensitive and resistant cells of each, both grown with HXS-6014; eight paired libraries; a simulated dataset (F-SIM-001). |
+| FASTQ cartridges | Demultiplexed `fastq/<sample>_1.fastq.gz` / `fastq/<sample>_2.fastq.gz` files (one pair per sample). |
+| The Conduit, the data drive, the courier cart, the Flow Engine (card `pipeline`) | A workflow manager (Nextflow) running a pipeline (nf-core/rnaseq): the tools run by hand, chained for every sample from a samplesheet and a params file. |
 | Quality mountains | FastQC "per base sequence quality" plot, aggregated in MultiQC. |
 | Giant shears | Adapter/quality trimming (Trim Galore or fastp), `--trimmer`. |
-| Reference Vault | Genome FASTA + annotation GTF of the *same* build/release; STAR index. |
+| Reference download (Alignment Starfield, Salmon Run) | Genome FASTA, annotation GTF and transcripts of the *same* GENCODE release (release 50, ADR-0009); the shared STAR and Salmon indexes. |
 | Starfield jumps | Spliced alignment across introns (STAR). |
 | Salmon Run | Transcript quantification; ambiguous reads shared by EM; gene-level summarisation. |
 | Control Room wall | MultiQC report; DESeq2-QC PCA and sample-distance heatmap. |
@@ -202,6 +245,12 @@ Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
 | The Volcano | Volcano plot: log2 fold change vs −log10(adjusted p). |
 | Pathway Gardens | Functional enrichment (ORA/GSEA) — with its caveats. |
 | Haste Lab | Confounded design: batch indistinguishable from condition. |
+| The two roads (Microscope scene `bypass`) | The MAPK pathway: BRAF V600E → MEK → ERK, and EGFR → RAS → CRAF meeting it at MEK (F-BIO-004, F-BIO-008). |
+| The ending (card `what-is-real`) | What is invented (the drug, the lines, the experiment, the reads) and what is real (the genes, the pathway, the tools; F-SIM-001…, F-CLIN-001…). |
+
+Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
+"Blast doors" (a stage finishing with exit status 0), "Cache Vault" (`work/`,
+`-resume`) and "Checkpoint Protocol" (incremental runs with `-resume`).
 
 ## 7. Visual language
 
@@ -223,8 +272,11 @@ Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
 
 ## 8. Naming conventions for content authors
 
-- *(Changed 2026-11-13, ADR-0009.)* The four melanoma cell lines have invented
-  names: **HM27, HM41, HM58, HM73** ("Helix melanoma"). Samples are
+- *(Changed 2026-11-13, ADR-0009; names approved by the instructor
+  2026-11-13.)* The four melanoma cell lines have invented names: **HM27,
+  HM41, HM58, HM73** (F-SIM-008). "HM" ("Helix melanoma") is the station's
+  catalogue code for incoming melanoma lines; the lines themselves come from
+  the Earth team. Samples are
   `<line>_sensitive` and `<line>_resistant` (e.g., `HM27_sensitive`); sensitive
   tubes are teal, resistant tubes orange. FASTQ files are
   `fastq/<sample>_1.fastq.gz` / `_2`; the by-hand stations use the first
@@ -244,9 +296,9 @@ Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
 ## 9. Canon added on 2026-11-12 (instructor requests)
 
 These follow from the instructor's requests of that day (ADR-0007 addendum).
-The older sections above have not been rewritten yet: where they disagree,
-this section wins. The lore review of the same day lists what is stale and
-what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
+The older sections above were cleaned on 2026-11-13 (v0.5); where any still
+disagrees, this section wins. The lore review of 2026-11-12 lists what was
+stale and what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
 
 - **Three sessions.** The class plays in three 90-minute sessions. Acts are
   story units and no longer equal sessions. The Director opens sessions, not
@@ -254,7 +306,9 @@ what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
 - **The Reference Vault keeps no copies.** The Great Overwrite was a launch
   with the wrong genome. Since then every crew fetches the reference itself
   — genome, annotation and transcripts, from GENCODE — and so knows which
-  release it used (release 48). *Changed 2026-11-12 (instructor's note): the
+  release it used (GENCODE release 50 since ADR-0009, 2026-11-13; the
+  stations, recorded on release 48, will be re-recorded on it). *Changed
+  2026-11-12 (instructor's note): the
   Archivist and the Reference Vault station are removed. Each crew fetches a
   file at the computer of the station that uses it: genome and annotation at
   the Alignment Starfield (Nav), transcripts at Salmon Run (Salma). Sections
@@ -263,7 +317,7 @@ what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
   terminal opens only at a computer. Talking to a keeper never opens one:
   keepers stand beside their station's computer.
 - **The indexes are shared.** The station keeps the STAR and Salmon
-  indexes, built once from release 48 (`index/star`, `index/salmon`). A crew
+  indexes, built once from GENCODE release 50 (`index/star`, `index/salmon`). A crew
   member may build one by hand, but nobody has to: the Hand-Run Rule is about
   the steps done for each sample, and an index is made once for everyone.
 - **The cart stops at the Observatory Deck.** The Conduit, once lit, carries

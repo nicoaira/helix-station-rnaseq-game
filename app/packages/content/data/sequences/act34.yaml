@@ -114,12 +114,14 @@
     - type: terminal
       console: salmon
     - type: mcq
+      advanced: true
       speaker: salma
       prompt: >-
+        [TBD: rewrite from the strand check of HM27_sensitive — this question is about the airway reads.]
         The strand check (lib_format_counts.json) counted 93,793 fragments
         with read 1 on the sense strand (ISF) and 94,027 with read 1 on the
         opposite strand (ISR). What kind of library is this?
-      facts: [F-TOOL-006, F-NF-004, F-LIB-005]
+      facts: [F-TOOL-006, F-NF-004]
       options:
         - text: Unstranded — about half each way, so reads come from both strands.
           correct: true
@@ -247,7 +249,7 @@
   title: DESeq2, by hand
   completes: design
   lo: [LO12, LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-010, F-DE-011, F-DE-012]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-SIM-006, F-DE-011, F-DE-012]
   steps:
     - type: info
       speaker: oracle
@@ -306,8 +308,9 @@
         DESeq2 is a package for R, a language for statistics. I know the
         formula, but I never typed the code. The script has blanks: the
         design says what explains the counts; the contrast says which two
-        groups to compare. Run it twice: with the condition only, then with
-        the cell line added. Watch the numbers change.
+        groups to compare. Run it twice: first design = ~ condition, then
+        design = ~ line + condition. Same counts, two questions. Watch the
+        numbers change.
     - type: terminal
       console: deseq
     - type: mcq
@@ -372,16 +375,16 @@
   title: The volcano plot, by hand
   completes: volcano
   lo: [LO16]
-  facts: [F-DE-005, F-SIM-004, F-SIM-005, F-DE-013]
+  facts: [F-DE-005, F-SIM-004, F-SIM-005, F-DE-013, F-BIO-004, F-BIO-005]
   steps:
     - type: info
       speaker: vega
       title: Effect size meets evidence
       body: >-
         A table of [TBD: genes tested] rows is hard to read. Draw it: one dot
-        per gene. Right means higher in the resistant cells, left means
-        lower, higher means stronger evidence. The script needs your two
-        thresholds and the two columns to plot.
+        per gene. Dots on the right are higher in the resistant cells, dots
+        on the left lower; dots near the top have stronger evidence. The
+        script needs your two thresholds and the two columns to plot.
     - type: guide
       guide: guide_volcano
     - type: terminal
@@ -404,6 +407,22 @@
           feedback: A tiny p-value means strong evidence, not a big change. log2 fold change 0.2 is only ~1.15-fold.
         - text: The same — both are significant
           feedback: Both pass the threshold, but A changes about 8-fold and B about 1.15-fold.
+    - type: info
+      speaker: vega
+      title: Three names from the first day
+      body: >-
+        On your first day the Microscope hid three names. Now you can read
+        them on your own plot: the gene that rose is EGFR, the one that fell
+        is PMEL, and the steady one is [TBD: unchanged gene].
+    - type: info
+      speaker: vega
+      title: Seven genes to look at
+      body: >-
+        EGFR and AXL are receptors that pick up growth signals. EREG and
+        HBEGF are growth factors that switch EGFR on. SOX10 and MITF drive
+        the pigment-cell programme; PMEL helps make pigment. All seven are
+        marked on the plot: click each one. Which went up in the resistant
+        cells, which went down?
     - type: controls
     - type: card
       card: volcano
@@ -437,17 +456,17 @@
         your report?
       facts: [F-ENRICH-001]
       options:
-        - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
-          correct: true
-          feedback: >-
-            Yes. The test says the overlap is larger than chance. It does not
-            say what the cells do. An experiment has to show that.
         - text: The resistant cells grow because of EGFR signalling.
           misconception: enrichment-is-proof
           feedback: >-
             That is a good hypothesis, but more than the test shows. More EGFR
             mRNA does not prove that the receptor is active, or that the cells
             need it. A second drug that blocks EGFR would test it.
+        - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
+          correct: true
+          feedback: >-
+            Yes. The test says the overlap is larger than chance. It does not
+            say what the cells do. An experiment has to show that.
         - text: Nothing — enrichment results cannot be trusted.
           feedback: >-
             They can guide the next experiment, when the test is done
@@ -548,60 +567,20 @@
   completes: launchkey
   requires: autode
   lo: [LO5, LO15, LO17, LO18]
-  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001]
+  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001]
   steps:
     - type: info
       speaker: haste
       title: The Haste Lab's mistake
       body: >-
-        Two years ago we published a resistance signature for HXS-6014 of
-        thousands of genes. Nobody could reproduce it. We had prepared every
-        sensitive sample with one kit on Monday and every resistant sample
-        with another on Friday. Look at how your own tubes were divided, then
-        look at ours.
+        Last year we published a resistance signature for HXS-6014: thousands
+        of genes. Nobody could reproduce it. We had prepared every sensitive
+        sample with one kit on Monday, and every resistant sample with
+        another on Friday. Some of our genes were surely real. We could never
+        say which. Look at how your own tubes were divided, then look at ours.
     - type: council
     - type: card
       card: confounding
-    - type: info
-      speaker: vega
-      title: Back to the oncology team
-      body: >-
-        HXS-6014 still blocks BRAF, yet the resistant cells grow. Your results
-        show why: they make far more EGFR and of the growth factors that
-        switch it on. EGFR switches on RAS, RAS switches on CRAF, and CRAF
-        passes the growth signal to MEK and ERK around the blocked BRAF: a
-        bypass.
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        The team wants a second drug to give together with HXS-6014. Which
-        protein should it block, according to your results?
-      facts: [F-BIO-004, F-CLIN-003, F-CLIN-004]
-      options:
-        - text: EGFR, where the bypass starts.
-          correct: true
-          feedback: >-
-            Yes. Blocking EGFR keeps RAS from switching on, so the side road
-            around BRAF closes. Only an experiment can show that the cells
-            stop growing again; your data point to where to try first.
-        - text: BRAF, with a higher dose of HXS-6014.
-          misconception: more-drug
-          feedback: >-
-            HXS-6014 already blocks BRAF in these cells. More of it cannot
-            close a road that goes around BRAF.
-        - text: MEK, further down the chain.
-          feedback: >-
-            That could also work: MEK sits below the point where the two
-            roads meet, and real melanoma patients get a BRAF blocker together
-            with a MEK blocker. But your data point to the start of the
-            bypass: EGFR.
-        - text: SOX10, so the cells make pigment again.
-          feedback: >-
-            The fall of SOX10 and the pigment genes shows the cells changed
-            state, but a drug blocks a protein; it cannot switch a lost gene
-            back on. And pigment does not make cells grow.
-    - type: card
-      card: what-is-real
     - type: info
       speaker: vega
       title: The Master Launch Key
@@ -612,3 +591,52 @@
         anyone can repeat your analysis with two commands. Note the date too:
         the enrichment step asks a web service, whose gene sets change. Those
         files are the Master Launch Key.
+    - type: info
+      speaker: vega
+      title: Back to the oncology team
+      body: >-
+        HXS-6014 still blocks BRAF, yet the resistant cells grow. Your results
+        point to a reason. They make far more EGFR mRNA, and more mRNA of
+        EREG and HBEGF, growth factors that switch EGFR on. If that receptor
+        is active, EGFR switches on RAS, RAS switches on CRAF, and CRAF passes
+        the growth signal to MEK and ERK around the blocked BRAF: a bypass.
+        RNA alone cannot prove it; a second drug can test it.
+    - type: microscope
+      scene: bypass
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        The team wants a second drug to give together with HXS-6014. Which
+        protein do your results suggest it should block?
+      facts: [F-BIO-004, F-BIO-006, F-BIO-008, F-CLIN-004]
+      options:
+        - text: BRAF, with a higher dose of HXS-6014.
+          misconception: more-drug
+          feedback: >-
+            HXS-6014 already blocks BRAF in these cells. More of it cannot
+            close a road that goes around BRAF.
+        - text: MEK, further down the chain.
+          feedback: >-
+            A sound idea, and what real melanoma patients get: the roads
+            through BRAF and through CRAF meet at MEK, so blocking MEK closes
+            both. But the question asks where your results point, and they
+            point to where the bypass starts: EGFR. Only an experiment can tell
+            which pair works better.
+        - text: EGFR, where the bypass starts.
+          correct: true
+          feedback: >-
+            Yes. If the bypass starts at EGFR, blocking it should stop EGFR
+            switching on RAS and close the side road around BRAF. Other
+            receptors, such as PDGFRB and AXL, rose too, so EGFR may not be
+            the only road. Only an experiment can show whether the cells stop
+            growing again. The next card tells what happened when real labs
+            tried.
+        - text: SOX10, the switch of the pigment genes that fell.
+          feedback: >-
+            SOX10 is already low in the resistant cells; blocking it would
+            push them further the same way. In real melanoma cells, losing
+            SOX10 is one way they come to make more EGFR. The pigment genes
+            fell with SOX10: a sign that the cells changed state, not a road
+            for the growth signal.
+    - type: card
+      card: what-is-real

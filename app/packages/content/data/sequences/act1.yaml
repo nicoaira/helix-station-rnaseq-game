@@ -2,28 +2,27 @@
 - id: docking_vega
   title: Welcome aboard
   lo: [LO1, LO5]
-  facts: [F-SIM-001, F-SIM-002, F-BIO-001, F-BIO-003, F-SIM-005, F-RNA-003, F-CLIN-001, F-DE-014]
+  facts: [F-SIM-001, F-SIM-002, F-BIO-001, F-BIO-003, F-SIM-005, F-RNA-003, F-CLIN-001, F-DE-014, F-BATCH-005]
   steps:
     - type: info
       speaker: vega
       title: Welcome aboard Helix Station
       body: >-
         An oncology team on Earth has sent us a puzzle. Their new drug,
-        HXS-6014, blocks BRAF V600E: a faulty switch that keeps many melanoma
-        cells dividing. In four melanoma cell lines the drug stopped the
-        growth. After some weeks, the cells grew again, with the drug still
-        there.
-    - type: microscope
-      scene: samples
+        HXS-6014, blocks BRAF V600E: a growth switch stuck "on" in many
+        melanoma cells. In four melanoma cell lines the drug stopped the
+        growth. After some weeks the cells grew again, with the drug still
+        there. Cells that stop growing are called sensitive; cells that grow
+        again, resistant.
     - type: info
       speaker: vega
       title: Not in the DNA
       body: >-
         The team checked two things. HXS-6014 still binds BRAF in the
-        regrown cells, and their DNA shows no new mutation. The genes did not
-        change; how much RNA each gene makes may have. Which genes go up,
-        which go down, and by how much? Nobody can see that by eye, for
-        thousands of genes at once. Answering it is our whole expedition.
+        regrown cells, and their DNA shows no new mutation. So the genes did
+        not change. But the amount of RNA made from each gene may have.
+        Which genes go up, which go down, and by how much? Answering that,
+        for thousands of genes at once, is our whole expedition.
     - type: mcq
       speaker: vega
       prompt: >-
@@ -31,13 +30,6 @@
         sequence to find out what changed in them?
       facts: [F-DE-014, F-SIM-001]
       options:
-        - text: The sensitive cells of the same four lines, also grown with HXS-6014.
-          correct: true
-          feedback: >-
-            Yes. Each line then gives a pair of samples that differ in one
-            thing only: whether the cells became resistant. Comparing each
-            line with itself removes everything else that makes the lines
-            different.
         - text: More resistant cells, from more dishes.
           misconception: no-control
           feedback: >-
@@ -50,10 +42,34 @@
             They differ from melanoma cells in thousands of genes that have
             nothing to do with the drug. A good control differs in as few
             ways as possible.
+        - text: The sensitive cells of the same four lines, also grown with HXS-6014.
+          correct: true
+          feedback: >-
+            Yes. Each line then gives two samples grown the same way, with the
+            drug, that differ mainly in one thing: whether the cells became
+            resistant. Comparing each line with itself accounts for the many
+            differences between the lines.
         - text: Sensitive cells of other melanoma lines.
           feedback: >-
             Better than no control, but different lines differ in many genes.
             Sensitive cells of the same line make the fairest comparison.
+    - type: info
+      speaker: vega
+      title: Two dishes per line
+      body: >-
+        That is what the team sent: for each of the four lines, sensitive
+        and resistant cells, all grown with HXS-6014. Eight samples. Look at
+        them through the Magic Microscope.
+    - type: microscope
+      scene: samples
+    - type: info
+      speaker: vega
+      title: A list nobody could repeat
+      body: >-
+        One more thing. Last year the Haste Lab, on our sister station, sent
+        the team a "resistance signature" for HXS-6014: thousands of genes.
+        Nobody has reproduced it. I have a guess why, but I would rather you
+        find out. Keep the question in your pocket.
     - type: info
       speaker: vega
       title: How to move
@@ -128,7 +144,7 @@
   completes: ligation
   requires: alloc
   lo: [LO1, LO2, LO3]
-  facts: [F-RNA-001, F-RNA-002, F-RNA-003, F-LIB-001, F-LIB-002, F-LIB-003, F-LIB-004, F-LIB-005, F-LIB-006, F-LIB-007, F-LIB-014, F-LIB-015, F-LIB-017, F-LIB-019]
+  facts: [F-RNA-001, F-RNA-002, F-RNA-003, F-LIB-001, F-LIB-002, F-LIB-003, F-LIB-004, F-LIB-006, F-LIB-007, F-LIB-014, F-LIB-015, F-LIB-017, F-LIB-019, F-LIB-020]
   steps:
     - type: info
       speaker: liga
@@ -147,13 +163,13 @@
         - value: proceed
           text: Proceed anyway — we are short of time.
           feedback: >-
-            Recorded. Illumina recommends RIN 8 or higher for this kit. With
+            Recorded. Illumina recommends RIN 8 or higher for its stranded mRNA kit. With
             degraded RNA, poly-A capture over-represents the 3' ends of
             transcripts — look for tube 6 in the MultiQC table later.
         - value: reextract
           text: Re-extract the RNA from the backup cells.
           feedback: >-
-            Good decision. Illumina recommends RIN 8 or higher. Re-extraction
+            Good decision. Illumina recommends RIN 8 or higher for its stranded mRNA kit. Re-extraction
             costs time, but the library will represent whole transcripts.
     - type: info
       speaker: liga
@@ -234,7 +250,7 @@
       title: Attach the adapters
       items: [adapters, ligase, hexamers, end_repair, pipette, pcr_primers]
       actions:
-        - say: Add the Y-shaped pieces that carry this sample's index.
+        - say: Add the Y-shaped pieces that carry this sample's two indexes.
           use: adapters
           done: Each adapter has a single T overhang, facing the A on the fragment ends.
         - say: Join adapter and fragment permanently.
@@ -243,18 +259,19 @@
     - type: mcq
       speaker: liga
       prompt: What do the adapters carry?
-      facts: [F-LIB-007]
+      facts: [F-LIB-007, F-LIB-020]
       options:
-        - text: Flow-cell binding sites, primer sites and the sample's index.
+        - text: Flow-cell binding sites, primer sites and the sample's indexes.
           correct: true
           feedback: >-
-            Yes. The index is how reads from different tubes can be pooled
-            and sorted back out after sequencing.
+            Yes. The indexes, one in each adapter, are how reads from
+            different tubes can be pooled and sorted back out after
+            sequencing.
         - text: A piece of the gene, so that reads can be aligned later.
           misconception: adapters-are-gene
           feedback: >-
             Adapters are synthetic: the same for every fragment except the
-            sample index. They contain no gene sequence — where a read runs
+            sample's two indexes. They contain no gene sequence — where a read runs
             into an adapter, we trim it off later.
         - text: A poly(A) tail, so that the beads can catch them again.
           feedback: >-
@@ -321,15 +338,15 @@
   completes: fastq
   requires: pcr
   lo: [LO4, LO6]
-  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-LIB-005, F-LIB-013, F-SEQ-007, F-LIB-015]
+  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-SEQ-007, F-SEQ-008, F-LIB-015, F-LIB-020, F-SIM-001]
   steps:
     - type: info
       speaker: lumen
       title: Pool the libraries
       body: >-
         Every team's libraries go into one tube and onto one flow cell: one
-        run has room for many samples. The index inside each adapter tells me
-        later which read belongs to which sample.
+        run has room for many samples. The two indexes, one in each adapter,
+        tell me later which read belongs to which sample.
     - type: info
       speaker: lumen
       title: One base per cycle
@@ -354,17 +371,18 @@
       title: Mixed in, sorted out
       body: >-
         My reads come out mixed: every team's samples, all together. Sorting
-        them back by their index is called demultiplexing. Watch how it works.
+        them back by their indexes is called demultiplexing. Watch how it
+        works.
     - type: microscope
       scene: demux
     - type: info
       speaker: lumen
       title: Your FASTQ cartridge
       body: >-
-        I read 75 bases from each end of every fragment — read 1 and read 2
-        of a pair. The real study behind this mission shared its reads
-        without the first 12 bases, so your files hold 63. Every base comes
-        with a quality score, written as one character.
+        Cycle 1, cycle 2 … cycle 100. I read 100 bases from one end of every
+        fragment, then its two indexes, then 100 bases from the other end:
+        read 1 and read 2 of a pair. Every base comes with a quality score,
+        written as one character.
     - type: mcq
       speaker: lumen
       prompt: A base has quality Q30. What is the chance that this base call is wrong?

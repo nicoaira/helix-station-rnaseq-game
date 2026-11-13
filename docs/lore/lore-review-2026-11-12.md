@@ -1,5 +1,7 @@
 # Lore review — 2026-11-12
 
+> Partly superseded by world bible v0.5 / ADR-0009 (2026-11-13).
+>
 > Status: **review done; clear fixes applied; canon proposals wait for the
 > instructor.** Reviewer: lore-keeper agent (read-only pass over all content
 > files, the world bible, ADR-0007 and ADR-0008), then fixes by the main

@@ -1,7 +1,7 @@
 # Reality Cards: every metaphor points to the real tool, command, file and what to look for.
 - id: the-study
   title: The experiment behind the game
-  real_tool: A simulated RNA-seq experiment (app/tools/dataset-sim in this game's code)
+  real_tool: A simulated RNA-seq experiment, made by this game's own code
   real_output: "8 libraries: HM27, HM41, HM58, HM73 × sensitive, resistant · 2 × 100-base reads · about 25 million read pairs each"
   look_for: Four cell lines, each giving sensitive and resistant cells, both grown with the drug.
   body: >-
@@ -9,8 +9,9 @@
     genes, the pathways and every tool you will run are real, and so is
     every number the tools report about these reads. The starting expression
     of the lines comes from published melanoma lines; the changes in the
-    resistant cells follow published resistant melanoma lines, tidied up so
-    the story is clear. The last card of the game tells what is real.
+    resistant cells follow published resistant melanoma lines; we chose
+    which genes change, and by how much, so the story is clear. The last
+    card of the game tells how the real story ends.
   provenance: simulated
   facts: [F-SIM-001, F-SIM-002, F-SIM-003]
   lo: [LO5]
@@ -45,15 +46,15 @@
 - id: fastq
   title: FASTQ files
   real_tool: Illumina demultiplexing → FASTQ
-  real_command: "zcat SRR1039508_1.fastq.gz | head -n 4"
-  real_output: "SRR1039508_1.fastq.gz, SRR1039508_2.fastq.gz (one pair per sample)"
+  real_command: "zcat fastq/HM27_sensitive_1.fastq.gz | head -n 4"
+  real_output: "HM27_sensitive_1.fastq.gz, HM27_sensitive_2.fastq.gz (one pair per sample)"
   look_for: Four lines per read; quality characters decode as ASCII − 33 (Phred+33).
   body: >-
     Each read has a header, the bases, a '+' line and one quality character
     per base. Q30 means a 1-in-1,000 chance that the base call is wrong. The
-    reads you see in the game are the real first reads of each file.
+    reads you see in the game are the first reads of each simulated file.
   provenance: real
-  facts: [F-FASTQ-001, F-FASTQ-002, F-SEQ-004]
+  facts: [F-FASTQ-001, F-FASTQ-002, F-SEQ-004, F-SIM-001]
   lo: [LO4, LO6]
 - id: samplesheet
   title: The nf-core samplesheet
@@ -63,8 +64,8 @@
   look_for: One row per sample; strandedness 'auto' lets the pipeline infer it.
   body: >-
     The pipeline validates every row before it starts. With strandedness
-    'auto' it subsamples reads and uses Salmon to decide whether the library
-    is stranded; for this study it should report 'unstranded'.
+    'auto' it works out from a sample of reads how the library was made, so
+    you need not know it.
   provenance: real
   facts: [F-NF-004]
   lo: [LO7]
@@ -77,10 +78,10 @@
     The mountains are FastQC's per-base quality plot. The game draws them from
     the real first reads of each file. Some red flags are normal for RNA-seq:
     random-hexamer priming biases the base composition of the first ~12
-    bases. The airway authors trimmed those bases before sharing their data,
-    so these files pass that check.
+    bases. Our reads are simulated without that bias: [TBD: what the reports
+    of the new reads show].
   provenance: real
-  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-LIB-013]
+  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-SIM-001]
   lo: [LO8]
 - id: trimgalore
   title: Trim Galore
@@ -149,7 +150,7 @@
 - id: volcano
   title: Volcano plots
   real_tool: log2 fold change vs −log10(padj) from DESeq2 results
-  look_for: Large effects that are also well supported; the genes you were asked to find.
+  look_for: Large effects that are also well supported; the seven marked genes, which published resistant melanoma lines also change.
   body: >-
     The x-axis shows how much a gene changes (log2 fold change: 1 = doubled);
     the y-axis shows how strong the evidence is. Significance and effect size
@@ -176,8 +177,9 @@
   body: >-
     In real projects you declare every parameter up front in one params file,
     pin the pipeline release with -r, run in containers and deposit the raw
-    data (this study: GEO GSE52778 / SRA SRP033351) — then anyone can
-    reproduce your results.
+    data in a public archive such as GEO or SRA — then anyone can reproduce
+    your results. Ours are simulated, so the code that made them is public
+    instead.
   provenance: real
   facts: [F-NF-001, F-NF-002, F-NF-003]
   lo: [LO18]
@@ -228,16 +230,17 @@
 - id: what-is-real
   title: What is invented, what is real
   real_tool: "Real-world counterpart: encorafenib (a BRAF blocker) plus cetuximab (an EGFR antibody)"
-  real_output: "FDA approval, 8 April 2020: previously treated BRAF V600E colorectal cancer (BEACON CRC trial)"
-  look_for: The bypass EGFR → RAS → CRAF → MEK → ERK, and why a second drug targets its start.
+  real_output: "FDA approval 2020: previously treated metastatic BRAF V600E colorectal cancer (BEACON CRC trial)"
+  look_for: What your data suggested, and what real experiments showed.
   body: >-
-    Invented: HXS-6014, the four lines, the experiment and the reads. Real:
-    the genes, the pathway and the bypass. In real melanoma cells that turn on
-    EGFR, blocking EGFR alone did not bring the drug's effect back, and
-    melanoma patients get a BRAF blocker together with a MEK blocker. In
-    BRAF V600E colorectal cancer, EGFR is the escape route: a BRAF blocker
-    plus an EGFR antibody is an approved treatment. It helps, but resistance
-    still develops.
+    Invented: HXS-6014, the four lines, the experiment and the reads; we
+    also chose which genes change, so the story is clear. Real: the genes,
+    the pathway and the bypass. Some real resistant melanomas switch on
+    EGFR, but in one key study adding an EGFR blocker was not enough: other
+    receptors were on too. Melanoma patients on targeted drugs get a BRAF
+    blocker with a MEK blocker. In BRAF V600E colorectal cancer, a BRAF
+    blocker plus an EGFR antibody is an approved treatment. It helps, but
+    resistance still develops.
   provenance: real
-  facts: [F-SIM-001, F-SIM-002, F-BIO-004, F-CLIN-002, F-CLIN-003, F-CLIN-004]
+  facts: [F-SIM-001, F-SIM-002, F-SIM-003, F-BIO-004, F-BIO-007, F-CLIN-002, F-CLIN-003, F-CLIN-004]
   lo: [LO17]

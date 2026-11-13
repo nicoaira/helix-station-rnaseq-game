@@ -1,6 +1,8 @@
 # Game Design — *Tube to Truth*
 
-> Status: **DRAFT v0.1** (2026-11-08). Companion docs: lore (`docs/lore/world-bible.md`),
+> Status: **DRAFT v0.1** (2026-11-08; 2026-11-13: airway-specific statements
+> replaced for the simulated dataset, ADR-0009; other parts are still partly
+> stale, see `docs/lore/lore-review-2026-11-12.md` §6). Companion docs: lore (`docs/lore/world-bible.md`),
 > course map (`docs/pedagogy/course-map.md`), classroom model
 > (`docs/design/classroom-model.md`), technical architecture
 > (`docs/architecture/system-overview.md`).
@@ -45,15 +47,15 @@
 | Briefing Room | Allocation board (class-wide) | Tube → squad allocation (design; see classroom model) | — |
 | Cold Room | Extraction steps; RNase hygiene check | (a) RIN 6.1 sample: proceed or re-extract (degradation → 3′-bias QC signature in Act II); (b) input amount (low input → low-complexity library → high duplication in Act II) | RNA integrity: intact vs degraded rRNA peaks |
 | Library Bench 1 | Poly-A capture with oligo-dT beads | Poly-A vs rRNA depletion (correct for this question: poly-A; depletion explained) | Beads catching poly-A tails |
-| Library Bench 2 | Fragmentation → first strand (random hexamers) → second strand | Fragmentation time (insert size → adapter read-through later) | Random priming; side panel: how dUTP marking makes *modern* kits stranded (the study's 2013 kit was unstranded) |
+| Library Bench 2 | Fragmentation → first strand (random hexamers) → second strand | Fragmentation time (insert size → adapter read-through later) | Random priming; the simulated libraries are stranded, but strandedness is not explained in class (ADR-0009): dUTP marking only on the detailed route |
 | Library Bench 3 | End repair, A-tailing, adapter ligation | Adapter:insert ratio (too much adapter → adapter dimers on the trace) | **Adapter ligation** (A-overhang meets T-overhang on forked/Y adapters; index and flow-cell binding sites labelled) |
 | PCR station (Polly) | Set cycles, run | Too few cycles → not enough library to load; too many → over-amplification artefacts (high-molecular-weight "bubble" hump on the trace, more GC bias). Duplication is *not* set here — it follows input amount and depth (Cold Room) | **PCR cycles** with exponential counter and plateau |
 | QC Bay | TapeStation-style trace, Qubit vs qPCR, pooling | Clean-up again if an adapter-dimer peak is present; qPCR vs Qubit (Qubit also counts adapter dimers) | — |
-| Sequencing Core | Load the Lumen; run; demultiplex | Read length / paired-end (explained, fixed to the real run: 2×75 bp) | **Sequencing by synthesis** on bridge-amplified clusters, 4-colour like the study's HiSeq 2000 (Reality Card: modern 2-colour chemistry and poly-G tails) |
+| Sequencing Core | Load the Lumen; run; demultiplex by two indexes (UDI0001–UDI0008) | Read length / paired-end (explained, fixed to the simulated run: 2 × 100 bases) | **Sequencing by synthesis** on clusters (first drawn 4-colour, like the airway study's HiSeq 2000; the simulated reads imitate a NovaSeq 6000, F-SIM-007, which uses 2-colour chemistry with poly-G tails, F-SEQ-003) |
 
 End of Act I: each trainee "downloads" a **FASTQ cartridge** for their tube
-(real SRA run ID; sample reads are real subsampled reads from the study — see
-§7).
+(`fastq/<sample>_1.fastq.gz` / `_2`: the simulated reads of that tube's
+library — see §7).
 
 ## 5. Acts II–III: the pipeline chambers (Checkpoint Protocol)
 
@@ -78,7 +80,8 @@ must copy from there, not from memory.**
 1. **Oracle of Dispersion** — size factors (median-of-ratios mini-game),
    mean–variance and dispersion, design formula editor.
 2. **FDR Gate** — 20,000 coin-flip simulation → why `padj`.
-3. **The Volcano** — explore the volcano/MA plot; find the positive controls.
+3. **The Volcano** — explore the volcano/MA plot; find the seven genes of the
+   story (EGFR, EREG, HBEGF, AXL up; SOX10, MITF, PMEL down).
 4. **Pathway Gardens** — enrichment with explicit caveats (background,
    direction, effect size).
 5. **Council Chamber** — Haste Lab reveal, counterfactual comparison, Master
@@ -88,12 +91,12 @@ must copy from there, not from memory.**
 
 | Artefact | Source |
 |---|---|
-| Sample metadata | Real (`airway`: SRR1039508 … SRR1039521, 4 donors × untrt/trt) |
+| Sample metadata | **Invented** (ADR-0009): four melanoma lines HM27, HM41, HM58, HM73 × sensitive/resistant, both grown with the invented drug HXS-6014; eight libraries (`app/tools/dataset-sim/`) |
 | The pipeline run itself | **Dummy run**: the game never executes Nextflow; it validates the student's command/params against the real schema and plays back a real *harvest run* (ADR-0004) |
-| FASTQ snippets shown in the terminal | Real reads: the first reads of the study's SRA runs, kept from the harvest run's inputs |
-| Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output files of a one-time nf-core/rnaseq 3.27.0 harvest run on the airway samples (test-profile captures as interim format exemplars) |
-| Count matrix (baseline) | Real: `salmon.merged.gene_counts.tsv` from the harvest run (Bioconductor `airway` counts until it exists) |
-| Batch artefacts | **Simulated** on real counts (documented model; GM-visible); upstream QC signatures generated consistently |
+| FASTQ snippets shown in the terminal | **Simulated** reads (rnaseq-readsim, 2 × 100 bases); the by-hand stations use the first 200,000 read pairs of HM27_sensitive |
+| Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output of nf-core/rnaseq 3.27.0 and of the tools run on the simulated reads (the airway recordings until the stations are re-recorded) |
+| Count matrix (baseline) | Real tool output on simulated reads: `salmon.merged.gene_counts.tsv` from the pipeline run of the simulated libraries |
+| Batch artefacts | **Simulated** on the pipeline's counts (documented model; GM-visible); upstream QC signatures generated consistently |
 | DE results, PCA, volcano | Real DESeq2 run on each scenario at build time |
 
 The Reality Cards state this provenance explicitly — honesty about simulation

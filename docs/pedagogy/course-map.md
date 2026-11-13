@@ -1,8 +1,12 @@
 # Course Map — 3 × 90 min
 
-> Status: **DRAFT v0.2** (2026-11-12: three sessions instead of four, by the
+> Status: **DRAFT v0.3** (2026-11-13: simulated dataset, ADR-0009 — sensitive
+> and resistant tubes, `~ condition` then `line`, the seven genes to find, the
+> ending run as the debrief, the strand check moved to the detailed route;
+> LO2 example trimmed and LO17 example changed 2026-11-13, ADR-0009).
+> v0.2 2026-11-12: three sessions instead of four, by the
 > instructor's decision; class route and detailed route; reference download;
-> differential abundance by hand). v0.1 2026-11-08. Audience: undergraduate
+> differential abundance by hand. v0.1 2026-11-08. Audience: undergraduate
 > biomedical sciences, Bioinformatics course, 9–10 students in teams of two,
 > run live by the instructor. The game is in English only.
 > Refine with the `teaching-skills` plugin (`/ts-outcomes`, `/ts-align`,
@@ -21,7 +25,7 @@ confounded design), and read the real artefacts a scientist would read
 
 **Act I — Bench Deck (Session 1)**
 - **LO1** Explain why RNA is enriched, fragmented and converted to cDNA before sequencing. [Understand]
-- **LO2** Describe the purpose of each library-prep step: poly-A selection (vs. rRNA depletion), fragmentation, first/second-strand synthesis (dUTP → strandedness), end repair + A-tailing, adapter ligation (indexes, flow-cell binding sites), PCR enrichment, bead clean-up. [Understand]
+- **LO2** Describe the purpose of each library-prep step: poly-A selection (vs. rRNA depletion), fragmentation, first/second-strand synthesis, end repair + A-tailing, adapter ligation (indexes, flow-cell binding sites), PCR enrichment, bead clean-up. [Understand]
 - **LO3** Read an RNA integrity trace and a library size trace and decide whether to proceed (low RIN, adapter dimers). [Analyse]
 - **LO4** Explain sequencing-by-synthesis, paired-end reads, indexes/demultiplexing and per-base quality scores. [Understand]
 - **LO5** Allocate samples to kits/operators so that technical factors are *not* confounded with the biological condition. [Apply/Create — revisited in LO15]
@@ -42,7 +46,7 @@ confounded design), and read the real artefacts a scientist would read
 - **LO14** Explain size-factor normalisation, dispersion and the negative-binomial model at a conceptual level. [Understand]
 - **LO15** Write a design formula that accounts for blocking/batch factors, and recognise a non-estimable (confounded) design. [Apply/Evaluate]
 - **LO16** Interpret DE results: log2 fold change, p vs. adjusted p (FDR), volcano and MA plots. [Analyse]
-- **LO17** Turn a DE list into a cautious biological interpretation (the EGFR bypass in the resistant cells; enrichment and its pitfalls; example changed 2026-11-13 with the dataset, ADR-0009). [Evaluate]
+- **LO17** Turn a DE list into a cautious biological interpretation (e.g. EGFR and its growth factors up → an EGFR-bypass hypothesis and the experiment that would test it; enrichment and its pitfalls). [Evaluate]
 - **LO18** List what makes an RNA-seq analysis reproducible (pinned pipeline version, params file, containers, deposited raw data). [Understand]
 
 ## 3. Session template (every session)
@@ -85,28 +89,35 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 2 | QC Observatory: FastQC by hand, reports (`qc`) | 11 | pipeline page; the "above Q30" question |
 | 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "33.1% with adapters" question |
 | 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
-| 2 | Salmon Run: wget + gunzip (transcripts), strand check + counting (`quant`) | 18 | **index: scene + build command**; length scene; decoys |
+| 2 | Salmon Run: wget + gunzip (transcripts), counting (`quant`) | 18 | **index: scene + build command**; strand check (strandedness is not taught in class); length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
 | | **Session 2 total** | **75 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19: check in rehearsal |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
 | 3 | Oracle: DESeq2 by hand, several designs (`design`) | 16 | depth scene; what DESeq() does inside |
 | 3 | FDR Gate (`fdr`) | 5 | — |
-| 3 | The Volcano: plot by hand, find the controls (`volcano`) | 11 | volcano scene; missing genes |
+| 3 | The Volcano: plot by hand, find the seven genes (`volcano`) | 11 | volcano scene; missing genes |
 | 3 | Pathway Gardens: enrichment by hand (`enrich`) | 11 | fold vs p question; redundancy; ranked methods |
 | 3 | Council: nf-core/differentialabundance (`autode`) | 11 | why its numbers differ |
 | 3 | Council: Haste Lab, Master Launch Key (`launchkey`) | 8 | — |
-| | **Session 3 total** | **70 + 15** | |
+| 3 | Council: the ending — two-road diagram (`bypass`), second-drug question, card `what-is-real` | run as the debrief (about 12–14) | — |
+| | **Session 3 total** | **70 + 15** (pedagogy review 2026-11-13: about 75 of play) | the ending takes the debrief slot: check in rehearsal |
 
 Session 2 is the tightest. If it runs over, the Flow Engine opens Session 3
-and the "fold vs p" and "controls" activities of Session 3 move to homework.
-The Director opens sessions one at a time (the doors after a session's last
-station stay shut until then); fast teams can use the Advanced material.
+and the "fold vs p" question and the volcano's "Gene A vs B" question of
+Session 3 move to homework (the search for the seven genes stays: the ending
+needs it). The Director opens sessions one at a time (the doors after a
+session's last station stay shut until then); fast teams can use the Advanced
+material.
+
+Numbers quoted from the airway recordings (the read count of Session 1, the
+trimming results of Session 2) change when the stations are re-recorded on
+the simulated reads (ADR-0009).
 
 ### Session 1 — Act I and the Launch Bay: from tube to FASTQ
 - Docking Bay: two conditions of cells, zoom into one cell, RNA, "these are
-  our samples". Briefing Corner: each team's table holds 4 untreated and 4
-  treated tubes; the two partners split them (LO5; batch effect hinted, not
-  explained).
+  our samples". Briefing Corner: each team's table holds 4 sensitive and 4
+  resistant tubes (one of each per cell line, both grown with HXS-6014); the
+  two partners split them (LO5; batch effect hinted, not explained).
 - Library Bench, PCR Station, Sequencing Core: first-person bench steps
   (reagents and tools dragged onto the tubes) with the Microscope view;
   all teams load the sequencer; demultiplexing by index.
@@ -114,7 +125,7 @@ station stay shut until then); fast teams can use the Advanced material.
   practice files and the data drive. The trainee counts the reads of one
   file: the station shows that a read takes four lines but never says to
   divide; a question after the console asks for the number of reads
-  (22,935,521).
+  (22,935,521 in the airway recording; to be re-recorded, ADR-0009).
 - Exit ticket: LO2, LO4, LO5.
 
 ### Session 2 — Acts II–III: every tool by hand, then the pipeline (ADR-0007)
@@ -135,8 +146,9 @@ station stay shut until then); fast teams can use the Advanced material.
   orange (side effects of the cut: the reads are no longer all 63 bases).
 - Alignment Starfield: **STAR by hand**, one command, with the ready index;
   read `Log.final.out`. The index is mentioned in one sentence.
-- Salmon Run: **Salmon by hand**: strandedness check, then counting from
-  STAR's transcriptome BAM; counts vs. TPM.
+- Salmon Run: **Salmon by hand**: counting from STAR's transcriptome BAM;
+  counts vs. TPM. (The strandedness check is on the detailed route:
+  strandedness is not taught in class.)
 - Control Room: **the Flow Engine** — samplesheet + `params.yaml` + one
   `nextflow run`; each manual command ↔ pipeline process ↔ parameter.
 - Exit ticket: LO7, LO9–LO12, LO18. **Scaffolding:** hint ladders end in the
@@ -145,17 +157,23 @@ station stay shut until then); fast teams can use the Advanced material.
 ### Session 3 — Act IV: counts to conclusions, by hand, then the second pipeline
 - Control Room: MultiQC wall + PCA → **which factor splits the samples?**
 - Oracle of Dispersion: **DESeq2 by hand** (`01_deseq2.R`: design, contrast,
-  alpha). Run `~ dex`, then add `cell`, then `batch`; compare. A confounded
-  tube split gives DESeq2's real "model matrix is not full rank" error.
+  alpha). Run `~ condition`, then add `line`, then `batch`; compare. A
+  confounded tube split gives DESeq2's real "model matrix is not full rank"
+  error.
   *Freeze-frame: the design describes the experiment; it is not chosen by its result.*
 - FDR Gate: why 20,000 tests need adjustment; p vs. padj.
-- The Volcano: **the plot by hand** (`02_volcano.R`), then find the
-  positive-control genes (DUSP1, KLF15, PER1, FKBP5, TSC22D3, ZBTB16, CRISPLD2).
+- The Volcano: **the plot by hand** (`02_volcano.R`), then find the seven
+  genes (up: EGFR, EREG, HBEGF, AXL; down: SOX10, MITF, PMEL). Just before,
+  Dr. Vega names the three unnamed genes of the opening scene (EGFR, PMEL and
+  a housekeeping gene).
 - Pathway Gardens: **enrichment by hand** (`03_enrichment.R`): background,
   direction, adjusted p; read fold enrichment. *An enrichment is a hypothesis.*
 - Council Chamber: **nf-core/differentialabundance** from a contrasts file
   and a params file; Haste Lab reveal and counterfactual; the **Master
   Launch Key** = the four small files and the two pinned releases.
+- The ending, run as the debrief (about 12–14 min): the two-road diagram
+  (Microscope scene `bypass`), the second-drug question (EGFR; MEK a sound
+  idea), the card `what-is-real` (LO17).
 - Exit ticket / final check: LO14–LO18.
 
 > The instructor's three theory classes (tube → count matrix; counts →
@@ -174,11 +192,12 @@ station stay shut until then); fast teams can use the Advanced material.
 |---|---|---|
 | LO3 | RIN + TapeStation decisions | Decision log; exit ticket |
 | LO5/LO15 | Allocation decision → design-formula outcome | Session 3 Council debrief; write-up |
-| LO10 | Reference download from GENCODE release 48 | Requirement-checked commands |
+| LO10 | Reference download from GENCODE release 50 (ADR-0009) | Requirement-checked commands |
 | LO14/LO15 | DESeq2 script: design and contrast | Requirement-checked blanks; designs tried |
 | LO17 | Enrichment script: background, direction, adjusted p | Requirement-checked blanks; MCQ |
+| LO17 | Council: two-road diagram and second-drug question (an EGFR-bypass hypothesis and the experiment that would test it) | Second-drug question; debrief discussion |
 | LO7 | Samplesheet & params at the Flow Engine console | Schema-validated attempts |
 | LO9–LO11 | Tool commands by hand (Trim Galore, STAR, Salmon) | Requirement-checked commands; hint use |
 | LO8/LO13 | MultiQC & PCA reading | Freeze-frame polls; exit ticket |
-| LO16 | Volcano script and exploration | Requirement-checked blanks; find-the-controls task |
+| LO16 | Volcano script and exploration | Requirement-checked blanks; find-the-seven-genes task |
 | LO18 | Two pipeline launches (samplesheet + params; contrasts + params) | Auto-checked files (the Master Launch Key itself is now an information page, not a separate task) |

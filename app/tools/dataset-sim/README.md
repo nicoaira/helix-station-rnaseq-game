@@ -23,7 +23,7 @@ against EGFR is the answer to the final question.
 |---|---|
 | Genes, pathways, the bypass route (EGFR → RAS → CRAF → MEK → ERK) | Real |
 | Baseline expression | From real data: the published FPKM of M229, M238 and SK-MEL-28 grown without drug (GEO GSE65185; Hugo et al. 2015, doi:10.1016/j.cell.2015.07.061). Their mean is the common baseline; each simulated line (invented names HM27, HM41, HM58) keeps one real line's pattern of differences, scaled by 0.8 and softly capped at 1 log2 unit, so the lines are more alike than the real ones; HM73 gets random differences of the same size |
-| Direction of every signature gene | Real: the same direction in the three published resistant sub-lines of that series (`signature.tsv`, column `basis`; `check_basis.R` recomputes it) |
+| Direction of every signature gene | Real on average across the three published resistant sub-lines of that series (several genes rest on one sub-line; see F-SIM-003 in `docs/science/facts-ledger.md`): `signature.tsv`, column `basis`; `check_basis.R` recomputes it |
 | Size of the signature changes, the same change in all four lines | Idealised |
 | The other changes | Invented: 45% of the other expressed genes change a little (log2 SD 0.45), 3% a lot (log2 SD 1.2), chosen at random and with no common theme; each line responds a little differently. The 239 genes of the GO terms the story's enrichment rests on (`protected_genes.tsv`, made by `protected_genes.R`) are left out |
 | "Blocking EGFR restores the drug's effect" | Idealised for melanoma: in Sun et al. 2014 (doi:10.1038/nature13121) one EGFR inhibitor was not enough. A BRAF inhibitor plus an EGFR antibody is an approved pair in BRAF V600E colorectal cancer (BEACON CRC; Kopetz et al. 2019, doi:10.1056/NEJMoa1908075) |

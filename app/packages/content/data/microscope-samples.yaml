@@ -19,17 +19,17 @@
   lo:
   - LO1
   steps:
-  - caption: 'Melanoma cells of one line grow in two dishes, both with HXS-6014: in one they stopped growing; in the other they grew again.'
+  - caption: 'Melanoma cells of one line, in two dishes with HXS-6014. In one they stopped growing; in the other they grew again after weeks.'
     detail: The experiment is invented (a simulated dataset) — four melanoma cell lines, each giving sensitive and resistant cells. The drawing shows the two dishes of one line.
   - caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
-  - caption: 'Each gene is copied into mRNA. The amounts differ: the resistant cell makes far more EGFR, far less PMEL, about the same [TBD: unchanged gene].'
-    detail: 'EGFR is a receptor on the cell surface; PMEL helps to make pigment; [TBD: unchanged gene] changes little between the two. The DNA sequence does not change.'
+  - caption: Each gene is copied into mRNA. The resistant cell makes far more of one gene's mRNA, far less of another's, the same of a third.
+    detail: 'Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again in the Observatory. The DNA sequence does not change.'
   - caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
   - caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
   - caption: 'One tube is one sample. Four lines, each as sensitive and resistant cells, give eight tubes: these are our samples.'
   - caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
     detail: 'In this dataset, [TBD: genes kept] genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
-  simplifies: Only three of thousands of genes are drawn. Each drawn mRNA stands for a fixed number of normalised counts (mean of 4 lines, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
+  simplifies: Only three of thousands of genes are drawn, and their names are hidden until Act IV. Each drawn mRNA stands for a fixed number of normalised counts (mean of 4 lines, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
   labels:
     untreated: sensitive
     dex: resistant
@@ -41,7 +41,10 @@
     nucleus: nucleus (DNA)
     zoomed: one cell, magnified
     same_genes: the same genes (DNA) in both cells
-    note: 'numbers: this dataset (normalised counts, mean of 4 lines) · one drawn mRNA ≈ {n}'
+    note: 'numbers: this simulated dataset (normalised counts, mean of 4 lines) · one drawn mRNA ≈ {n}'
+    gene_up: gene ↑
+    gene_same: gene =
+    gene_down: gene ↓
     many1: very many cells
     many2: in each dish
     cannot: we cannot look inside every cell
@@ -62,19 +65,20 @@
   title: 'One run, many samples: sorting reads by index'
   facts:
   - F-LIB-007
-  - F-LIB-015
+  - F-LIB-020
   - F-SIM-007
+  - F-SEQ-008
   - F-SEQ-004
   - F-SEQ-005
   - F-SEQ-007
   lo:
   - LO4
   steps:
-  - caption: 'Each sample became one library. Every molecule of a library carries the same 8-letter index inside its adapter: the sample''s own.'
-    detail: Our libraries carry two indexes each, one in each adapter (Illumina's unique dual indexes). Index 1 of HM27_sensitive is CCGCGGTT (UDI0001); index 1 of HM27_resistant is TTATAACC (UDI0002).
+  - caption: 'Each sample became one library. Every molecule of a library carries the same two 8-letter indexes, one in each adapter: the sample''s own pair.'
+    detail: These are Illumina's unique dual indexes. Index 1 of HM27_sensitive is CCGCGGTT and index 2 AGCGCTAG (UDI0001); index 1 of HM27_resistant is TTATAACC (UDI0002). The drawing shows index 1 only.
   - caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
   - caption: For every cluster the sequencer reads the insert (Read 1), then the indexes in short separate reads, then the insert's other end (Read 2).
-    detail: Index 1 is read with its own primer on the same strand as Read 1; index 2 is read from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the other end of the insert.
+    detail: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the other end of the insert.
   - caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
     detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our libraries carry two.
   - caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'

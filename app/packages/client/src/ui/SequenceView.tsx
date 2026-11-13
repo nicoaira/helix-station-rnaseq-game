@@ -271,6 +271,11 @@ function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: (
     if (ready) firstOpt.current?.focus();
   }, [ready]);
   const opt = picked !== null ? step.options[picked] : null;
+  // the feedback can open below the fold on a small screen: bring it into view
+  const fb = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked !== null) fb.current?.scrollIntoView?.({ block: "nearest" });
+  }, [picked]);
   return (
     <div>
       <Speech speaker={step.speaker} body={t(step.prompt)} onDone={() => setReady(true)} cue={false} />
@@ -294,7 +299,7 @@ function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: (
         ))}
       </div>}
       {opt && (
-        <div className={`feedback ${opt.correct ? "" : "bad"}`} aria-live="polite" key={picked}>
+        <div className={`feedback ${opt.correct ? "" : "bad"}`} aria-live="polite" key={picked} ref={fb}>
           <strong>{opt.correct ? "Correct. " : "Not quite. "}</strong>
           <CrawlText text={t(opt.feedback)} className="inline" />
           {!opt.correct && <div style={{ marginTop: 6, color: "var(--muted)" }}>Try another option — or continue and come back later.</div>}
