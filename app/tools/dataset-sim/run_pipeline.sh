@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the real nf-core/rnaseq on the simulated libraries, with the same parameters the game teaches
-# (samplesheet with strandedness auto; params.yaml: input, outdir, fasta, gtf, trimmer, aligner).
+# (samplesheet with strandedness auto; params.yaml: input, outdir, fasta, gtf, trimmer, aligner),
+# plus use_rustqc: true (faster QC; the instructor's instruction of 2026-11-13).
 # Heavy: builds a STAR index (about 35 GB of memory) and aligns every library. Hours.
 #
 #   ./run_pipeline.sh [rnaseq_tag]        (default 3.27.0; add nothing else: it resumes by itself)
@@ -26,6 +27,9 @@ fasta: genome/$(basename "$GENOME_FA")
 gtf: genome/$(basename "$GTF")
 trimmer: trimgalore
 aligner: star_salmon
+# the instructor's instruction (2026-11-13): RustQC replaces Qualimap, RSeQC, dupRadar, Preseq, biotype QC and
+# samtools stats (experimental in 3.27.0); the default QC made the second run take about 10 hours
+use_rustqc: true
 YAML
 # this machine's limits (the pipeline asks for more memory than a desktop has)
 cat > machine.config <<'CFG'

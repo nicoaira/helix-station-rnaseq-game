@@ -56,9 +56,12 @@ Rscript check_dataset.R OUT           # optional: what the game would show (minu
   [rnaseq-readsim](https://github.com/nicoaira/rnaseq-readsim) from the GENCODE
   release 50 transcript sequences. What that simulator does not model (priming
   bias, PCR duplicates, intronic reads…) is listed in its README.
-- `run_pipeline.sh` uses exactly the parameters the game teaches
+- `run_pipeline.sh` uses the parameters the game teaches
   (`strandedness: auto`; `input`, `outdir`, `fasta`, `gtf`, `trimmer`,
-  `aligner`) plus this machine's resource limits.
+  `aligner`) plus this machine's resource limits and, from 2026-11-13 on,
+  `use_rustqc: true` (the instructor's instruction: RustQC replaces Qualimap,
+  RSeQC, dupRadar, Preseq, biotype QC and samtools stats; the run of
+  2026-11-13 still used the default QC and took about 10 hours).
 
 ## Names the game uses (single source for code, content and recordings)
 
