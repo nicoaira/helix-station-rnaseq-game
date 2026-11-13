@@ -1,8 +1,8 @@
 # dataset-sim — the game's simulated RNA-seq dataset
 
-> Status: **DRAFT** (2026-11-12). Replaces the airway data by the instructor's
-> decision. Needs a new ADR (it changes golden rule 2 and ADR-0003) and a
-> Reality Card before the data reach students.
+> Status: **DRAFT**, second version (2026-11-13). Replaces the airway data by
+> the instructor's decision (ADR-0009). Needs a Reality Card before the data
+> reach students.
 
 ## The story the data serve (fictitious)
 
@@ -22,9 +22,10 @@ against EGFR is the answer to the final question.
 | Element | Status |
 |---|---|
 | Genes, pathways, the bypass route (EGFR → RAS → CRAF → MEK → ERK) | Real |
-| Baseline expression of three of the four lines | Real: published FPKM of M229, M238 and SK-MEL-28 grown without drug (GEO GSE65185; Hugo et al. 2015, doi:10.1016/j.cell.2015.07.061). The simulated lines have invented names (HM27, HM41, HM58); HM73 is a blend of the three with noise |
+| Baseline expression | From real data: the published FPKM of M229, M238 and SK-MEL-28 grown without drug (GEO GSE65185; Hugo et al. 2015, doi:10.1016/j.cell.2015.07.061). Their mean is the common baseline; each simulated line (invented names HM27, HM41, HM58) keeps one real line's pattern of differences, scaled by 0.8 and softly capped at 1 log2 unit, so the lines are more alike than the real ones; HM73 gets random differences of the same size |
 | Direction of every signature gene | Real: the same direction in the three published resistant sub-lines of that series (`signature.tsv`, column `basis`; `check_basis.R` recomputes it) |
-| Size of the changes, the same change in all four lines, no other gene changing | Idealised |
+| Size of the signature changes, the same change in all four lines | Idealised |
+| The other changes | Invented: 45% of the other expressed genes change a little (log2 SD 0.45), 3% a lot (log2 SD 1.2), chosen at random and with no common theme; each line responds a little differently. The 239 genes of the GO terms the story's enrichment rests on (`protected_genes.tsv`, made by `protected_genes.R`) are left out |
 | "Blocking EGFR restores the drug's effect" | Idealised for melanoma: in Sun et al. 2014 (doi:10.1038/nature13121) one EGFR inhibitor was not enough. A BRAF inhibitor plus an EGFR antibody is an approved pair in BRAF V600E colorectal cancer (BEACON CRC; Kopetz et al. 2019, doi:10.1056/NEJMoa1908075) |
 | The drug, the experiment, the counts and the reads | Invented / simulated |
 
@@ -36,6 +37,7 @@ downloaded data); their findings are summarised in the ADR.
 ```bash
 cp local.env.example local.env        # then fill in the paths (not in git)
 python3 -I simulate_dataset.py        # abundances per library, design.json, genes_truth.tsv
+Rscript check_dataset.R OUT           # optional: what the game would show (minutes, from simulated counts)
 ./make_reads.sh                       # FASTQ files with rnaseq-readsim (about 4 min, 21 GB)
 ./run_pipeline.sh                     # real nf-core/rnaseq 3.27.0 on them (hours; resumes)
 ```
@@ -43,7 +45,12 @@ python3 -I simulate_dataset.py        # abundances per library, design.json, gen
 - `signature.tsv`: the imposed log2 fold changes (27 up, 26 down).
 - `indexes.tsv`: one Illumina UDI index pair per library (UDI0001–UDI0008).
 - `simulate_dataset.py`: model and parameters are in its header; seed fixed.
-- Reads: reverse-stranded, 2 × 100 bases, 21 to 26 million read pairs per
+- `check_dataset.R`: draws gene counts at the libraries' depth, adds the
+  scenario builder's Kit-B artefact for four tube splits and reports the PCA,
+  the significant genes per design formula, how many simulated changes are
+  found, the enrichment with the students' rules, and volcano/PCA plots. With
+  `--counts` it checks a real count table instead.
+- Reads: reverse-stranded, 2 × 100 bases, 24.1 to 26.6 million read pairs per
   library (drawn around 25 million: the technical variation the instructor
   asked for), simulated by
   [rnaseq-readsim](https://github.com/nicoaira/rnaseq-readsim) from the GENCODE
@@ -66,8 +73,32 @@ python3 -I simulate_dataset.py        # abundances per library, design.json, gen
 | Drug | HXS-6014 (invented) |
 | Genes to find (the old "positive controls") | up: EGFR (ENSG00000146648), EREG (ENSG00000124882), HBEGF (ENSG00000113070), AXL (ENSG00000167601); down: SOX10 (ENSG00000100146), MITF (ENSG00000187098), PMEL (ENSG00000185664) |
 
-`pipeline-output/` holds what the real nf-core/rnaseq 3.27.0 run of
-2026-11-12/13 produced from the simulated reads and the game needs as input:
+## Tuning (2026-11-13)
+
+The first version (lines as different as the published ones, only the
+signature changing) gave a PCA that showed nothing but the cell lines, a flat
+volcano plot (about 55 genes) and an empty enrichment for the naive design.
+The instructor asked for a re-simulation "to make it look more realistic (I
+want a natural volcano plot)". Target: behave like the airway data the game
+was written for (PC1 treatment, PC2 donor; the paired design finds about four
+times as many genes as the naive one).
+
+| Check (no kit effect unless stated) | airway | v2, simulated counts | v2, 5 M reads + Salmon |
+|---|---|---|---|
+| PC1 / PC2 | treatment 43% / donor 25% | condition 47% / line 28% | condition 46% / line 28% |
+| Blocked split: PC1 / PC2 | donor + kit / treatment | line + kit / condition | line + kit / condition |
+| Confounded split: PC1 | treatment + kit | condition + kit | condition + kit |
+| Significant genes, `~ line + condition` | 4,081 | 2,570 (25 M) | 1,798 (5 M) |
+| `~ condition` as a share of that | 22% | 20% | 26% |
+| Called without a simulated change | — | 1.0% | 0.9% |
+| Top GO term, up / down list | — | EGFR signalling / developmental pigmentation | the same |
+
+In the crossed split the kit is on PC1 (airway: hidden) and `~ line + condition`
+finds only about 300 genes against about 2,300 with the kit in the formula.
+
+`pipeline-output/` holds what the real nf-core/rnaseq 3.27.0 run produced from
+the simulated reads and the game needs as input (first version, 2026-11-12/13;
+to be replaced by the run of the second version):
 `salmon.merged.gene_counts.tsv.gz` (the pipeline's gene count table, 78,733
 genes × 8 samples, unchanged), `software_versions.yml`, and `design.json` (the
 simulation's sample list and library sizes). Check of that run: with

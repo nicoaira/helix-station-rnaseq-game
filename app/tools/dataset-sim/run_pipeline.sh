@@ -31,6 +31,8 @@ YAML
 cat > machine.config <<'CFG'
 process { resourceLimits = [ cpus: 16, memory: 54.GB, time: 72.h ] }
 CFG
+# Nextflow refuses to overwrite the trace and report of an earlier run: keep them, renamed with their date
+for f in trace.txt report.html; do [ -e "$f" ] && mv "$f" "${f%.*}.$(date -r "$f" +%Y%m%d-%H%M).${f##*.}"; done
 # Nextflow >= 26.04 changes its log format when it detects a coding agent: students never see that
 exec env -u CLAUDECODE -u AI_AGENT -u NXF_AGENT_MODE nextflow -log nextflow.log run nf-core/rnaseq -r "$tag" -profile docker \
   -params-file params.yaml -c machine.config -ansi-log false -resume -with-trace trace.txt -with-report report.html

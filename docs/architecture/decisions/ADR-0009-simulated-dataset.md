@@ -63,6 +63,31 @@ outside the repository):
 My defaults where the instructor has not spoken: invented line names HM27,
 HM41, HM58, HM73; sample names `<line>_sensitive` / `<line>_resistant`.
 
+## Second version of the data (2026-11-13)
+
+The first run through the real pipeline worked, but the data taught badly:
+the PCA showed only the four cell lines (they were as different as three real
+published lines), only the 53 signature genes changed (a volcano plot of about
+55 dots on a flat floor), and the naive design's enrichment was empty. The
+instructor: "re-simulate the data to solve these problems and to make it look
+more realistic (I want a natural volcano plot)", and suggested trying fewer
+reads first.
+
+Changes (details and checks in `app/tools/dataset-sim/README.md`, "Tuning"):
+- the lines keep the pattern of real lines but are closer together (scaled,
+  with a soft cap on the largest differences);
+- besides the signature, many genes change a little and a few hundred a lot,
+  chosen at random with no common theme; genes of the GO terms the story's
+  enrichment rests on are left out of these random changes;
+- each line responds a little differently; libraries 24.1–26.6 M read pairs.
+
+Tuned first on simulated counts (minutes per attempt, `check_dataset.R`), then
+confirmed with 5 million reads per library counted by Salmon, then run at full
+depth through nf-core/rnaseq. The aim was the behaviour of the airway data the
+game was written for: PC1 the condition, PC2 the line; blocked and confounded
+tube splits as before; the paired design finding several times more genes
+than the naive one.
+
 ## Consequences
 
 - **A Reality Card is mandatory** at the end of the story: the drug, the
