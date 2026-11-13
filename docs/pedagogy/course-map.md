@@ -42,7 +42,7 @@ confounded design), and read the real artefacts a scientist would read
 - **LO14** Explain size-factor normalisation, dispersion and the negative-binomial model at a conceptual level. [Understand]
 - **LO15** Write a design formula that accounts for blocking/batch factors, and recognise a non-estimable (confounded) design. [Apply/Evaluate]
 - **LO16** Interpret DE results: log2 fold change, p vs. adjusted p (FDR), volcano and MA plots. [Analyse]
-- **LO17** Turn a DE list into a cautious biological interpretation (glucocorticoid response; enrichment and its pitfalls). [Evaluate]
+- **LO17** Turn a DE list into a cautious biological interpretation (the EGFR bypass in the resistant cells; enrichment and its pitfalls; example changed 2026-11-13 with the dataset, ADR-0009). [Evaluate]
 - **LO18** List what makes an RNA-seq analysis reproducible (pinned pipeline version, params file, containers, deposited raw data). [Understand]
 
 ## 3. Session template (every session)

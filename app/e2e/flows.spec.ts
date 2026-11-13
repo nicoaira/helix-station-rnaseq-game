@@ -55,8 +55,13 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await shot(page, "10-vega");
-  await next(page, 4);
-  await expect(page.getByTestId("card-airway-study")).toBeVisible();
+  await next(page, 3); // welcome, the samples scene, "Not in the DNA"
+  // the opening question: what else must be sequenced besides the resistant cells?
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("differ in one thing only");
+  await shot(page, "10b-vega-question");
+  await next(page, 2);
+  await expect(page.getByTestId("card-the-study")).toBeVisible();
   await page.getByTestId("seq-finish").click();
 
   // the lab partner is there from the start; no tubes yet
@@ -182,7 +187,7 @@ test("Act I: hands-on bench work drives the Magic Microscope (mRNA capture, cDNA
   await inside();
   await expect(page.getByTestId("microscope-cdna")).toBeVisible();
   await page.getByTestId("bench-micro-close").click();
-  await next(page, 3);
+  await next(page, 2); // "A meets T" ("Which strand?" is on the detailed route: strandedness is not taught in class)
   await use("adapters", "ligase");
   // after the bench work, the rest of the view (what each adapter part does) is stepped through freely
   await inside();
@@ -418,6 +423,16 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await expect(page.getByTestId("council")).toBeVisible();
   await page.waitForTimeout(900);
   await shot(page, "20-council");
+  // the story's ending: the second drug, then the card that says what is invented and what is real
+  await next(page, 3); // the council, the confounding card, "Back to the oncology team"
+  await page.getByTestId("option-2").click(); // MEK: would also work, but the data point to EGFR
+  await expect(page.locator(".feedback")).toContainText("EGFR");
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("side road");
+  await shot(page, "20b-second-drug");
+  await next(page);
+  await expect(page.getByTestId("card-what-is-real")).toBeVisible();
+  await shot(page, "20c-what-is-real");
   expect(errors).toEqual([]);
 });
 

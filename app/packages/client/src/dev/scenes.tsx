@@ -6,7 +6,7 @@ import { useStore } from "../store";
 import "../styles.css";
 
 const params = new URLSearchParams(location.search);
-const scene = (params.get("scene") ?? "expression") as SceneId;
+const scene = (params.get("scene") ?? "overview") as SceneId;
 useStore.getState().setUi({ reducedMotion: params.get("rm") !== "0" });
 createRoot(document.getElementById("root")!).render(
   <div style={{ padding: 16 }}>

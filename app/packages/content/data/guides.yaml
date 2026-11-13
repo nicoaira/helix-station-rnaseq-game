@@ -340,19 +340,19 @@
 - id: guide_deseq
   title: "DESeq2: which genes changed?"
   lo: [LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011, F-BATCH-001]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011, F-DE-014, F-BATCH-001]
   pages:
     - type: slide
       title: The job
       bullets:
         - "The pipeline gave one table: a row per gene, a column per sample, a count in each cell."
-        - "For each gene DESeq2 asks: do the counts differ between treated and untreated by more than the differences between replicates explain?"
+        - "For each gene DESeq2 asks: do the counts differ between resistant and sensitive cells by more than the differences between replicates explain?"
         - "It needs two more things from you: which samples belong to which group, and what else differs between samples."
     - type: slide
       title: Three calls
       bullets:
         - "Join the counts, the sample table and a design. Fit. Ask for one comparison."
-      code: "dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ dex)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"dex\", \"trt\", \"untrt\"), alpha = 0.05)"
+      code: "dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"resistant\", \"sensitive\"), alpha = 0.05)"
       params:
         - { flag: "design =", note: "the columns of the sample table that explain the counts" }
         - { flag: "contrast =", note: "the column, the group of interest, the reference group" }
@@ -360,16 +360,16 @@
     - type: slide
       title: The design formula
       bullets:
-        - "Read ~ cell + dex as: the counts depend on the donor (cell) and on the treatment (dex)."
-        - "Naming the donor lets DESeq2 compare each treated sample with the untreated sample of the same donor. A column added only to account for it, like the donor or the kit, is called a blocking factor."
+        - "Read ~ line + condition as: the counts depend on the cell line and on the condition."
+        - "Naming the line lets DESeq2 compare each resistant sample with the sensitive sample of the same line. A column added only to account for it, like the line or the kit, is called a blocking factor."
         - "If two columns say the same thing about the samples, their effects cannot be separated, and DESeq2 stops."
       table:
         head: [Design, What DESeq2 takes into account]
         rows:
-          - ["~ dex", "the treatment only"]
-          - ["~ cell + dex", "the donor, then the treatment"]
-          - ["~ batch + dex", "the library kit, then the treatment"]
-          - ["~ cell + batch + dex", "donor and kit, then the treatment"]
+          - ["~ condition", "the condition only"]
+          - ["~ line + condition", "the cell line, then the condition"]
+          - ["~ batch + condition", "the library kit, then the condition"]
+          - ["~ line + batch + condition", "cell line and kit, then the condition"]
     - type: slide
       title: Reading summary(res)
       bullets:
@@ -386,7 +386,7 @@
       bullets:
         - "Size factors: one number per sample that corrects for sequencing depth."
         - "Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression."
-        - "A negative binomial model per gene, then a Wald test of the treatment effect."
+        - "A negative binomial model per gene, then a Wald test of the condition's effect."
         - "outliers and low counts in the summary: genes left without an adjusted p-value, because one sample is extreme or the counts are too low to test."
 
 - id: guide_volcano
@@ -477,8 +477,8 @@
       table:
         head: [Your choice by hand, Pipeline process, Where the choice lives now]
         rows:
-          - ["design = ~ cell + dex", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable dex, blocking cell"]
-          - ["contrast = c(\"dex\", \"trt\", \"untrt\")", "DESEQ2_DIFFERENTIAL", "contrasts.csv: reference untrt, target trt"]
+          - ["design = ~ line + condition", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable condition, blocking line"]
+          - ["contrast = c(\"condition\", \"resistant\", \"sensitive\")", "DESEQ2_DIFFERENTIAL", "contrasts.csv: reference sensitive, target resistant"]
           - ["padj_cut, lfc_cut (volcano)", "PLOT_DIFFERENTIAL", "defaults: q 0.05, fold change 2"]
           - ["universe = tested (enrichment)", "GPROFILER2_GOST", "automatic: the genes that passed the filter"]
     - type: slide
@@ -486,7 +486,7 @@
       bullets:
         - "One row per comparison. It holds your design and your contrast."
         - "Careful: the reference group comes first here, the group of interest second."
-      code: "id,variable,reference,target,blocking\ndex_trt_vs_untrt,dex,untrt,trt,cell"
+      code: "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line"
       params:
         - { flag: "variable", note: "the column that holds the condition" }
         - { flag: "reference / target", note: "the baseline group, then the group of interest" }

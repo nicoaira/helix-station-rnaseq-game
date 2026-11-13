@@ -53,3 +53,20 @@ export const GENES_TO_FIND = [
   { symbol: "MITF", gene: "ENSG00000187098", direction: "down" },
   { symbol: "PMEL", gene: "ENSG00000185664", direction: "down" },
 ] as const;
+
+/**
+ * The index pair of each library (IDT for Illumina – TruSeq UD Indexes, UDI0001–UDI0008; F-SIM-007):
+ * `i7` = index 1 as read; `i5_rc` = index 2 as it appears in the read headers (reverse complement of
+ * the adapter's bases). Copy of app/tools/dataset-sim/indexes.tsv, which made the reads; a content test
+ * checks that the two agree.
+ */
+export const LIBRARY_INDEXES: Readonly<Record<string, { udi: string; i7: string; i5_rc: string }>> = {
+  HM27_sensitive: { udi: "UDI0001", i7: "CCGCGGTT", i5_rc: "CTAGCGCT" },
+  HM27_resistant: { udi: "UDI0002", i7: "TTATAACC", i5_rc: "TCGATATC" },
+  HM41_sensitive: { udi: "UDI0003", i7: "GGACTTGG", i5_rc: "CGTCTGCG" },
+  HM41_resistant: { udi: "UDI0004", i7: "AAGTCCAA", i5_rc: "TACTCATA" },
+  HM58_sensitive: { udi: "UDI0005", i7: "ATCCACTG", i5_rc: "ACGCACCT" },
+  HM58_resistant: { udi: "UDI0006", i7: "GCTTGTCA", i5_rc: "GTATGTTC" },
+  HM73_sensitive: { udi: "UDI0007", i7: "CAAGCTAG", i5_rc: "CGCTATGT" },
+  HM73_resistant: { udi: "UDI0008", i7: "TGGATCGA", i5_rc: "TATCGCAC" },
+};

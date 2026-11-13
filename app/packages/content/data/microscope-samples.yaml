@@ -1,56 +1,56 @@
 # Magic Microscope — the question (cells, RNA, samples) and demultiplexing
 # (drawings: app/packages/client/src/ui/steps/microscope/scenes-samples.tsx).
-# Real numbers: the three genes' means come from data/intro/airway-intro.json
-# (F-DE-009) and are filled in by the drawing code; the two indexes are those
-# found in the adapter reads of SRR1039508 and SRR1039509
-# (data/fastq/adapter_reads.json; FastQC names them TruSeq Adapter, Index 2
-# and Index 4, F-QC-004).
+# Numbers: the three genes' means come from data/intro/dataset-intro.json
+# (F-SIM-005, made by tools/scenario-builder/build_intro.R from the pipeline's
+# counts of the simulated reads) and are filled in by the drawing code; the
+# indexes are those of the simulated libraries (UDI0001, UDI0002; F-SIM-007,
+# shared/src/samples.ts and tools/dataset-sim/indexes.tsv).
 # `{name}` inside a label is a placeholder filled in by the drawing code.
 
 - id: samples
   title: 'The question: which genes change, and by how much?'
   facts:
   - F-BIO-001
-  - F-BIO-002
-  - F-LIB-005
-  - F-DE-007
-  - F-DE-009
+  - F-BIO-003
+  - F-BIO-005
+  - F-SIM-001
+  - F-SIM-005
   - F-RNA-003
   lo:
   - LO1
   steps:
-  - caption: Airway smooth-muscle cells from one donor grow in two dishes. One dish is left untreated; the other is given dexamethasone.
-    detail: The real study (Himes et al. 2014) used airway smooth-muscle cells from four donors, each untreated and treated with dexamethasone. The drawing shows the two dishes of one donor.
+  - caption: 'Melanoma cells of one line grow in two dishes, both with HXS-6014: in one they stopped growing; in the other they grew again.'
+    detail: The experiment is invented (a simulated dataset) — four melanoma cell lines, each giving sensitive and resistant cells. The drawing shows the two dishes of one line.
   - caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
-  - caption: 'Each gene is copied into messenger RNA (mRNA). The amounts differ: with dexamethasone, far more FKBP5 mRNA, far less VCAM1, about the same SDHA.'
-    detail: Dexamethasone binds the glucocorticoid receptor. The bound receptor moves into the nucleus and turns the transcription of many genes up or down. The DNA sequence does not change.
+  - caption: 'Each gene is copied into mRNA. The amounts differ: the resistant cell makes far more EGFR, far less PMEL, about the same [TBD: unchanged gene].'
+    detail: 'EGFR is a receptor on the cell surface; PMEL helps to make pigment; [TBD: unchanged gene] changes little between the two. The DNA sequence does not change.'
   - caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
   - caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
-  - caption: 'One tube is one sample. Four donors, each untreated and with dexamethasone, give eight tubes: these are our samples.'
+  - caption: 'One tube is one sample. Four lines, each as sensitive and resistant cells, give eight tubes: these are our samples.'
   - caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
-    detail: In this study's data, 16,139 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
-  simplifies: Only three of thousands of genes are drawn. Each drawn mRNA stands for about 300 normalised counts (mean of 4 donors), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
+    detail: 'In this dataset, [TBD: genes kept] genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
+  simplifies: Only three of thousands of genes are drawn. Each drawn mRNA stands for a fixed number of normalised counts (mean of 4 lines, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
   labels:
-    untreated: untreated
-    dex: dexamethasone
+    untreated: sensitive
+    dex: resistant
     mrna: mRNA
-    dex_mol: dexamethasone molecule
+    dex_mol: HXS-6014 molecule
     same_donor1: cells from
-    same_donor2: the same donor
-    cells_title: airway smooth-muscle cells in two culture dishes
+    same_donor2: the same line
+    cells_title: melanoma cells in two culture dishes, both with HXS-6014
     nucleus: nucleus (DNA)
     zoomed: one cell, magnified
     same_genes: the same genes (DNA) in both cells
-    note: 'numbers: real data of this study (normalised counts, mean of 4 donors) · one drawn mRNA ≈ {n}'
+    note: 'numbers: this dataset (normalised counts, mean of 4 lines) · one drawn mRNA ≈ {n}'
     many1: very many cells
     many2: in each dish
     cannot: we cannot look inside every cell
     lysis: 'lysis: the cells are broken open'
     all_rna: all its RNA
     one_tube: one tube = one sample
-    donor: donor
+    donor: line
     tube: tube
-    sum: '4 donors × 2 conditions = 8 tubes: these are our samples'
+    sum: '4 lines × 2 conditions = 8 tubes: these are our samples'
     ours: our 8 samples
     alike: by eye, they all look alike
     each_box: each box is one gene
@@ -61,33 +61,34 @@
 - id: demux
   title: 'One run, many samples: sorting reads by index'
   facts:
+  - F-LIB-007
   - F-LIB-015
-  - F-QC-004
+  - F-SIM-007
   - F-SEQ-004
   - F-SEQ-005
   - F-SEQ-007
   lo:
   - LO4
   steps:
-  - caption: 'Each sample became one library. Every molecule of a library carries the same 6-letter index inside its adapter: the sample''s own.'
-    detail: These are the real indexes of this study. Sample N61311_untrt (run SRR1039508) carries TruSeq index 2, CGATGT; sample N61311_dex (run SRR1039509) carries TruSeq index 4, TGACCA.
+  - caption: 'Each sample became one library. Every molecule of a library carries the same 8-letter index inside its adapter: the sample''s own.'
+    detail: Our libraries carry two indexes each, one in each adapter (Illumina's unique dual indexes). Index 1 of HM27_sensitive is CCGCGGTT (UDI0001); index 1 of HM27_resistant is TTATAACC (UDI0002).
   - caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
-  - caption: For every cluster the sequencer reads the insert (Read 1), then the index in a short separate read, then the insert's other end (Read 2).
-    detail: The index read uses its own primer on the same strand as Read 1. Then the complementary strand is rebuilt, and Read 2 is read on it, starting from the other end of the insert.
+  - caption: For every cluster the sequencer reads the insert (Read 1), then the indexes in short separate reads, then the insert's other end (Read 2).
+    detail: Index 1 is read with its own primer on the same strand as Read 1; index 2 is read from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the other end of the insert.
   - caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
-    detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. This study used one index.
+    detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our libraries carry two.
   - caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'
-  simplifies: 'Only two samples and a few clusters are drawn; a real run reads millions of clusters. The sample colours are for you; the sequencer sees only letters. The file names are those of the public archive, and the Read 1 and Read 2 letters are the first real read pair of SRR1039508 as shared there. The study''s eight libraries were not all in one pool: they ran on more than one flow cell.'
+  simplifies: 'Only two samples and a few clusters are drawn; a real run reads millions of clusters. The sample colours are for you; the sequencer sees only letters. Only index 1 is drawn. The Read 1 and Read 2 letters are the first read pair of the HM27_sensitive files (simulated reads).'
   labels:
-    untreated: untreated
-    dex: dexamethasone
+    untreated: sensitive
+    dex: resistant
     sample: sample
     adapter: adapter
     insert: insert (cDNA)
     index: index
     lib_of: a library molecule of sample {sample}
-    idx_u: TruSeq index 2
-    idx_d: TruSeq index 4
+    idx_u: index 1 (UDI0001)
+    idx_d: index 1 (UDI0002)
     every: every molecule carries
     pool1: 'pool: all libraries'
     pool2: in one tube
@@ -96,11 +97,11 @@
     cluster_of: cluster from {sample}
     one_cluster: one cluster of the flow cell (here from sample {sample})
     r1: 'Read 1: the insert, from one end'
-    ri: 'Index read: the 6 index letters'
+    ri: 'Index reads: the index letters'
     r2: 'Read 2: the insert, from the other end'
     records: 'the sequencer records for this cluster, in this order:'
     read1: Read 1
-    index_read: Index read
+    index_read: Index reads
     read2: Read 2
     mixed: 'from the sequencer: mixed'
     col_index: index

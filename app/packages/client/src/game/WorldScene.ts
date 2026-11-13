@@ -772,7 +772,7 @@ export class WorldScene extends Phaser.Scene {
     const p = me(g);
     let target: string | null = null;
     if (g && p && g.mode === "solo") {
-      if (!p.cards.includes("airway-study") && p.checkpoints.length === 0) target = "vega";
+      if (!p.cards.includes("the-study") && p.checkpoints.length === 0) target = "vega";
       else {
         const next = CHECKPOINTS.find((c) => !p.checkpoints.includes(c.id));
         target = next ? stationForCheckpoint(next.id) : null;

@@ -1,23 +1,25 @@
 /**
- * Normalisation theory: sequencing depth (real airway numbers, F-DE-010) and
+ * Normalisation theory: sequencing depth (the game's dataset, F-SIM-006) and
  * transcript length (schematic, F-QUANT-005), in the spirit of the
  * instructor's course summary (CPM / TPM walkthrough).
  */
-import { AIRWAY_INTRO } from "@ttt/content";
-import { Defs, GENE, Label, REGION, shade, Tag } from "./kit";
+import { DATASET_INTRO } from "@ttt/content";
+import { Defs, GENE_ROLE, Label, REGION, shade, Tag } from "./kit";
 import type { SceneDef } from "./types";
 
 const fmt = (n: number) => n.toLocaleString("en");
 
 // ------------------------------------------------------------------ depth
 
-const D = AIRWAY_INTRO.depth;
+const D = DATASET_INTRO.depth;
+/** The unchanged gene's colour (GENE_ROLE: up, unchanged, down). */
+const STABLE = GENE_ROLE[1];
 const COLS = [250, 710];
 
 export const depth: SceneDef = {
   legend: (L) => [
     { color: "#e8ecff", label: L("reads", "one icon ≈ 1 M reads counted on genes") },
-    { color: GENE.SDHA, label: `${D.gene} (${L("stable", "unchanged gene")})` },
+    { color: STABLE, label: `${D.gene} (${L("stable", "unchanged gene")})` },
   ],
   render: (L) => {
     const maxV = Math.max(...D.samples.flatMap((s) => [s.raw, s.normalised]));
@@ -32,22 +34,22 @@ export const depth: SceneDef = {
           const hRaw = (s.raw / maxV) * H;
           const hNorm = (s.normalised / maxV) * H;
           return (
-            <g key={s.run}>
-              <Tag x={x} y={32} text={`${s.run} · ${(s.counted_reads / 1e6).toFixed(1)} M ${L("reads_short", "reads")}`} color="#9fd8ff" size={12.5} />
+            <g key={s.sample}>
+              <Tag x={x} y={32} text={`${s.sample} · ${(s.counted_reads / 1e6).toFixed(1)} M ${L("reads_short", "reads")}`} color="#9fd8ff" size={12.5} />
               <g>
                 {Array.from({ length: icons }, (_, k) => (
                   <rect key={k} className={`rd rd${i}`} x={x - 120 + (k % 10) * 24} y={52 + Math.floor(k / 10) * 13} width={18} height={6} rx={3} fill="#e8ecff" opacity={0} />
                 ))}
               </g>
               <line x1={x - 110} y1={base} x2={x + 110} y2={base} stroke="#9aa6d6" strokeWidth={1.4} />
-              <rect className={`raw raw${i}`} x={x - 74} y={base - hRaw} width={58} height={hRaw} rx={4} fill={shade(GENE.SDHA, -0.3)} stroke={GENE.SDHA} strokeWidth={1.5} opacity={0} />
+              <rect className={`raw raw${i}`} x={x - 74} y={base - hRaw} width={58} height={hRaw} rx={4} fill={shade(STABLE, -0.3)} stroke={STABLE} strokeWidth={1.5} opacity={0} />
               <Label x={x - 45} y={base - hRaw - 8} size={13} className={`raw raw${i}`} opacity={0}>
                 {fmt(s.raw)}
               </Label>
               <Label x={x - 45} y={base + 16} size={10.5} color="#9aa6d6" className={`raw raw${i}`} opacity={0}>
                 {L("raw", "raw count")}
               </Label>
-              <rect className="norm" x={x + 16} y={base - hNorm} width={58} height={hNorm} rx={4} fill={GENE.SDHA} stroke={GENE.SDHA} strokeWidth={1.5} opacity={0} />
+              <rect className="norm" x={x + 16} y={base - hNorm} width={58} height={hNorm} rx={4} fill={STABLE} stroke={STABLE} strokeWidth={1.5} opacity={0} />
               <Label x={x + 45} y={base - hNorm - 8} size={13} className="norm" opacity={0}>
                 {fmt(s.normalised)}
               </Label>
@@ -93,7 +95,7 @@ interface GeneBox {
   x: number;
   color: string;
 }
-const SHORT: GeneBox = { kb: 1, x: 110, color: GENE.FKBP5 };
+const SHORT: GeneBox = { kb: 1, x: 110, color: GENE_ROLE[0] };
 const LONG: GeneBox = { kb: 3, x: 420, color: REGION.rd2 };
 const PX_PER_KB = 120;
 const FRAG_BP = 250;

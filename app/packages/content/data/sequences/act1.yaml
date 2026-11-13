@@ -2,26 +2,58 @@
 - id: docking_vega
   title: Welcome aboard
   lo: [LO1, LO5]
-  facts: [F-LIB-005, F-DE-007, F-BIO-001, F-BIO-002, F-DE-009, F-RNA-003]
+  facts: [F-SIM-001, F-SIM-002, F-BIO-001, F-BIO-003, F-SIM-005, F-RNA-003, F-CLIN-001, F-DE-014]
   steps:
     - type: info
       speaker: vega
       title: Welcome aboard Helix Station
       body: >-
-        A hospital sent us airway smooth-muscle cells from four donors. Each
-        donor's cells were grown in two dishes: one left untreated, one given
-        dexamethasone, a glucocorticoid used to treat asthma. Look at them
-        through the Magic Microscope.
+        An oncology team on Earth has sent us a puzzle. Their new drug,
+        HXS-6014, blocks BRAF V600E: a faulty switch that keeps many melanoma
+        cells dividing. In four melanoma cell lines the drug stopped the
+        growth. After some weeks, the cells grew again, with the drug still
+        there.
     - type: microscope
       scene: samples
     - type: info
       speaker: vega
-      title: The question
+      title: Not in the DNA
       body: >-
-        Dexamethasone does not change the genes. It changes how much RNA each
-        gene makes. Which genes go up, which go down, and by how much? Nobody
-        can see that by eye, for thousands of genes at once. Answering it is
-        our whole expedition.
+        The team checked two things. HXS-6014 still binds BRAF in the
+        regrown cells, and their DNA shows no new mutation. The genes did not
+        change; how much RNA each gene makes may have. Which genes go up,
+        which go down, and by how much? Nobody can see that by eye, for
+        thousands of genes at once. Answering it is our whole expedition.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        We have the regrown, resistant cells of each line. What else must we
+        sequence to find out what changed in them?
+      facts: [F-DE-014, F-SIM-001]
+      options:
+        - text: The sensitive cells of the same four lines, also grown with HXS-6014.
+          correct: true
+          feedback: >-
+            Yes. Each line then gives a pair of samples that differ in one
+            thing only: whether the cells became resistant. Comparing each
+            line with itself removes everything else that makes the lines
+            different.
+        - text: More resistant cells, from more dishes.
+          misconception: no-control
+          feedback: >-
+            More resistant samples cannot show what changed: a change needs
+            something to compare with. We need cells that did not become
+            resistant.
+        - text: Healthy pigment cells (melanocytes) from skin.
+          misconception: any-control
+          feedback: >-
+            They differ from melanoma cells in thousands of genes that have
+            nothing to do with the drug. A good control differs in as few
+            ways as possible.
+        - text: Sensitive cells of other melanoma lines.
+          feedback: >-
+            Better than no control, but different lines differ in many genes.
+            Sensitive cells of the same line make the fairest comparison.
     - type: info
       speaker: vega
       title: How to move
@@ -31,7 +63,7 @@
         you collect. A gold marker shows your next station; the blast doors
         to the other decks open when you finish a stage.
     - type: card
-      card: airway-study
+      card: the-study
 
 - id: briefing_allocation
   title: The experimental design
@@ -43,18 +75,19 @@
       speaker: vega
       title: Eight tubes, two pairs of hands
       body: >-
-        Here are the eight sample tubes: four donors, each untreated (teal)
-        and treated with dexamethasone (orange). You work as a team of two.
+        Here are the eight sample tubes: four cell lines, each as sensitive
+        cells (teal) and resistant cells (orange). You work as a team of two.
         Each of you prepares four tubes with your own kit box: Kit A for one,
         Kit B for the other.
     - type: info
       speaker: vega
       title: Take some of each
       body: >-
-        One rule: each of you takes untreated and dexamethasone tubes. No two
-        people pipette exactly alike. If one of you prepared all the treated
-        tubes, we could not separate the drug's effect from the person's. Keep
-        that in mind: we will see it again when we analyse the data.
+        One rule: each of you takes sensitive and resistant tubes. No two
+        people pipette exactly alike. If one of you prepared all the
+        resistant tubes, we could not tell resistance apart from the person
+        who prepared them. Keep that in mind: we will see it again when we
+        analyse the data.
     - type: mcq
       speaker: vega
       prompt: Besides the kit box, what else differs between your tubes and your partner's?
@@ -81,10 +114,10 @@
       prompt: Before we move on — why did you split the tubes this way?
       options:
         - value: donor_pairs
-          text: Keep each donor's untreated and treated tubes with the same person.
+          text: Keep each line's sensitive and resistant tubes with the same person.
           feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
         - value: one_condition_per_kit
-          text: Split each donor's two tubes between us.
+          text: Split each line's two tubes between us.
           feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
         - value: mixed
           text: No special plan — each of us simply took some of each.
@@ -183,12 +216,12 @@
           done: The ends are blunt and each carries a single A, waiting for an adapter's T.
     - type: info
       speaker: liga
+      advanced: true
       title: Which strand?
       body: >-
         Stranded kits build that second strand with dUTP, a marked DNA
         building block, so the library remembers which strand the RNA came
-        from. The kit used for the airway samples (TruSeq RNA v2) did not:
-        the libraries are unstranded.
+        from. Both our kits work this way.
     - type: info
       speaker: liga
       title: A meets T
@@ -269,18 +302,17 @@
           text: 8 cycles
           feedback: >-
             Gentle — but with modest input this may not give enough library to
-            load the sequencer. The kit used for the airway samples runs 15.
+            load the sequencer. Kits usually run 10 to 15.
         - value: 12
           text: 12 cycles
           feedback: >-
             Sensible. Kits scale the cycle number to the input amount, usually
-            between 10 and 15; the kit used for the airway samples runs 15.
+            between 10 and 15.
         - value: 18
           text: 18 cycles
           feedback: >-
             Plenty of library, but over-amplification adds bias and can leave
-            a bump of artefacts on the size trace. The kit used for the airway
-            samples runs 15.
+            a bump of artefacts on the size trace. Kits usually run 10 to 15.
     - type: card
       card: pcr
 

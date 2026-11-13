@@ -1,6 +1,6 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.7** (2026-11-12: F-TRIM-009/010, quality check of the trimmed reads; F-REF-004; F-FASTQ-003; F-QC-004 and F-TRIM-006 amended. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
+> Status: **v0.8** (2026-11-13: simulated dataset, ADR-0009 — F-BIO-003/004/005, sections SIM and CLIN added; F-BIO-002, F-DE-007/009/010 retired; numbers marked [TBD] wait for the data run. v0.7 2026-11-12: F-TRIM-009/010, quality check of the trimmed reads; F-REF-004; F-FASTQ-003; F-QC-004 and F-TRIM-006 amended. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
 > F-REF-002/003, F-IDX-008, F-DE-011/012/013, F-ENRICH-001 verified, F-ENRICH-002/003, section DA.
 > v0.5 2026-11-11, manual-first pipeline, ADR-0007: sections IDX and TOOL added,
 > F-TRIM-008, F-NF-006; all from tool help texts, the pinned pipeline code and real runs of
@@ -29,12 +29,146 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   fragments of the RNA. *Simplify:* "Same genes, different amounts of each
   RNA." *Avoid:* "The treatment changes the genes (the DNA)." *Source:*
   Wang_2009; Stark_2019. *Verified:* [lit] 2026-11-09.
-- **F-BIO-002 — The glucocorticoid receptor.** Glucocorticoids act through the
+- **F-BIO-002 — The glucocorticoid receptor.** *Retired 2026-11-13 (no dexamethasone in the game any more).* Glucocorticoids act through the
   glucocorticoid receptor (GR), a ligand-dependent transcription factor.
   Without hormone, GR sits mostly in the cytoplasm; hormone-bound GR moves into
   the nucleus and induces or represses the transcription of many genes.
   *Avoid:* "Dexamethasone changes the DNA sequence." *Source:* Oakley_2013
   (abstract; full text PMC4084612). *Verified:* [lit] 2026-11-09.
+
+- **F-BIO-003 — BRAF V600E keeps the growth signal on.** BRAF is a kinase
+  in the chain RAS → RAF → MEK → ERK that tells a cell to divide. The V600E
+  mutation makes BRAF active on its own, without a signal from RAS; it is
+  common in melanoma. BRAF inhibitors (vemurafenib, dabrafenib, encorafenib)
+  block the mutant enzyme, and ERK activity falls. *Simplify:* "BRAF V600E is
+  a switch stuck on; the drug switches it off." *Avoid:* "The drug repairs the
+  mutation." *Source:* Davies_2002 (doi:10.1038/nature00766);
+  Chapman_2011 (doi:10.1056/NEJMoa1103782). *Verified:* [lit] Chapman_2011
+  by the research agent 2026-11-12 (full text, passages); Davies_2002 from
+  the author's knowledge, **to be checked by the science reviewer**.
+- **F-BIO-004 — The bypass: EGFR → RAS → CRAF.** A growth factor bound to
+  EGFR switches on RAS. Active RAS brings RAF proteins together in pairs (for
+  example CRAF with BRAF or with CRAF), and a pair activates MEK and then ERK.
+  BRAF inhibitors block mutant BRAF working alone far better than RAF working
+  in pairs, so a cell with active EGFR can pass the growth signal around the
+  blocked BRAF. In BRAF V600E colorectal cancer cells, ERK came back after
+  vemurafenib through RAS and CRAF, and EGFR inhibitors blocked this
+  (Corcoran_2012; Prahallad_2012). *Simplify:* "EGFR opens a side road around
+  the blocked BRAF." *Avoid:* "EGFR switches BRAF V600E back on"; "the drug
+  stopped binding BRAF". *Source:* Corcoran_2012
+  (doi:10.1158/2159-8290.CD-11-0341); Prahallad_2012 (doi:10.1038/nature10868);
+  Poulikakos_2010 (doi:10.1038/nature08902) for RAF pairs. *Verified:* [lit]
+  Corcoran_2012 and Prahallad_2012 by the research agent 2026-11-12 (author
+  manuscripts); the RAF-pair statement from the author's knowledge, **to be
+  checked by the science reviewer**.
+- **F-BIO-005 — Melanocyte genes.** SOX10 and MITF are transcription factors
+  that drive the melanocyte (pigment cell) programme; PMEL and TYR are genes of
+  pigment making. In BRAF-inhibitor-resistant melanoma lines these genes often
+  fall while the cells take on another state (dedifferentiation). *Simplify:*
+  "The resistant cells look less like pigment cells." *Avoid:* "Losing the
+  pigment genes causes the resistance." *Source:* Tsoi_2018
+  (doi:10.1016/j.ccell.2018.03.017); Muller_2014 (doi:10.1038/ncomms6712);
+  Hugo_2015 (GEO GSE65185). *Verified:* [lit][data] research agent 2026-11-12.
+
+## SIM — the game's simulated dataset (ADR-0009)
+
+- **F-SIM-001 — The game's data are simulated.** The story is invented: a new
+  drug, HXS-6014, blocks BRAF V600E; in four melanoma cell lines (HM27, HM41,
+  HM58, HM73) it stopped the growth, and after some weeks the cells grew again.
+  Each line gives two samples, both grown with the drug: sensitive and
+  resistant cells (eight libraries). Also part of the story, not a
+  measurement: the drug still binds BRAF in the resistant cells, and their DNA
+  shows no new mutation. Expression: baselines from three published melanoma
+  lines (GEO GSE65185) brought closer together, the signature (F-SIM-003) and
+  random changes without a common theme. Reads: simulated by rnaseq-readsim
+  (reverse-stranded, 2 × 100 bases, 24.1–26.6 million read pairs per library)
+  and processed by the real nf-core/rnaseq 3.27.0; everything downstream is
+  real tool output. *Simplify:* "The experiment and the reads are invented; the
+  tools, the genes and the pathway are real." *Avoid:* "These are measurements
+  from a real lab." *Source:* `app/tools/dataset-sim/README.md`; ADR-0009.
+  *Verified:* [run] 2026-11-13.
+- **F-SIM-002 — HXS-6014 is not a real compound.** The code had no record in
+  PubChem (name lookup), ChEMBL (exact name), ClinicalTrials.gov (0 studies)
+  or a web search on 2026-11-12. This shows it is not a published compound,
+  not that no company uses it internally. *Verified:* [web] 2026-11-12.
+- **F-SIM-003 — The signature's directions are real; its sizes are tidied.**
+  27 genes go up and 26 down in the simulated resistant cells. Each moves in
+  the direction seen, on average, in three published vemurafenib-resistant
+  melanoma sub-lines against their parental lines (M229R5, M238R1, SKMel28R1;
+  GSE65185, Hugo_2015): for example EGFR, EREG, HBEGF and AXL up; SOX10, MITF
+  and PMEL down. The sizes are tidied and the same in every line. *Avoid:*
+  "Every resistant melanoma does this": real tumours vary, and the EGFR switch
+  is a minority event in patients (EGFR gained in 6 of 16 post-treatment
+  biopsies in Sun_2014). *Source:* `app/tools/dataset-sim/signature.tsv`,
+  `check_basis.R`; Hugo_2015 (doi:10.1016/j.cell.2015.07.061); Sun_2014
+  (doi:10.1038/nature13121). *Verified:* [data] 2026-11-12.
+- **F-SIM-004 — What the reference analysis finds.** DESeq2 `~ line +
+  condition` on the pipeline's gene counts (sensitive as reference): [TBD:
+  genes kept by the filter, genes at padj < 0.05, log2 fold change and padj of
+  EGFR, EREG, HBEGF, AXL, SOX10, MITF, PMEL]. Replaces F-DE-007. *Source:*
+  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`). *Verified:*
+  pending the data run of 2026-11-13.
+- **F-SIM-005 — Introduction examples.** Means of DESeq2-normalised counts
+  over the four lines, sensitive → resistant: EGFR [TBD], PMEL [TBD], PPIA
+  [TBD] (unchanged). Replaces F-DE-009. *Source:*
+  `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
+  *Verified:* pending the data run of 2026-11-13.
+- **F-SIM-006 — Sequencing depth of the simulated libraries.** [TBD: read
+  pairs counted per library, size factors, the example gene's raw and
+  normalised counts]. Replaces F-DE-010. *Source:* `build_intro.R`.
+  *Verified:* pending the data run of 2026-11-13.
+
+- **F-SIM-007 — The simulated libraries' indexes.** Each library carries one
+  pair of Illumina unique dual indexes (IDT for Illumina – TruSeq DNA and RNA
+  UD Indexes, UDI0001–UDI0008 in tube order): index 1 (i7) 8 bases, index 2
+  (i5) 8 bases. HM27_sensitive: UDI0001, i7 CCGCGGTT, i5 AGCGCTAG (in the
+  read header as its reverse complement, CTAGCGCT); HM27_resistant: UDI0002,
+  i7 TTATAACC, i5 GATATCGA (header TCGATATC). *Source:* Illumina Adapter
+  Sequences, document 1000000002694 v22, page "IDT for Illumina–TruSeq DNA
+  and RNA UD Indexes" (read 2026-11-12);
+  `app/tools/dataset-sim/indexes.tsv`. *Verified:* [vendor] 2026-11-12.
+
+## CLIN — the real-world context of the story (final Reality Card)
+
+- **F-CLIN-001 — Resistance without a mutation is common.** In tumours that
+  progressed on BRAF inhibitors, a genetic resistance driver was found in
+  about 58% (Rizos_2014: 59 metastases); Johnson_2015 reports that ">40% of
+  tumor progression samples harbored no identified resistance drivers" (132
+  samples, 100 patients). *Simplify:* "In many patients, no new mutation
+  explains the resistance." *Avoid:* "No mutation found means the cause is a
+  change in expression": not finding a mutation is not proof. *Source:*
+  Rizos_2014 (doi:10.1158/1078-0432.CCR-13-3122); Johnson_2015
+  (doi:10.1016/j.ejca.2015.08.022). *Verified:* [lit] research agent
+  2026-11-12 (Rizos abstract; Johnson full text).
+- **F-CLIN-002 — In melanoma cells, one EGFR blocker was not enough.** In
+  SOX10-knockdown A375 melanoma cells, which make much EGFR, vemurafenib plus
+  the EGFR inhibitor gefitinib did not stop proliferation; vemurafenib plus a
+  PI3K inhibitor did (Sun_2014). *Simplify:* "In real melanoma cells, blocking
+  EGFR alone did not bring the drug's effect back." *Avoid:* "EGFR blockers
+  are a melanoma treatment." *Source:* Sun_2014 (doi:10.1038/nature13121).
+  *Verified:* [lit] research agent 2026-11-12 (author manuscript).
+- **F-CLIN-003 — A BRAF blocker plus an EGFR antibody: approved for colorectal
+  cancer.** BRAF V600E colorectal cancers respond poorly to a BRAF inhibitor
+  alone (vemurafenib: 1 confirmed partial response in 21 patients,
+  Kopetz_2015), because EGFR feeds the signal back (F-BIO-004). Encorafenib
+  plus the EGFR antibody cetuximab improved survival in the BEACON CRC trial
+  (median overall survival 9.3 against 5.9 months in the updated analysis;
+  confirmed response 19.5%) and was approved by the FDA on 8 April 2020 for
+  previously treated disease. *Simplify:* "In colorectal cancer, blocking BRAF
+  and EGFR together is an approved treatment." *Avoid:* "It cures the cancer":
+  resistance still develops. *Source:* Kopetz_2015
+  (doi:10.1200/JCO.2015.63.2497); Kopetz_2019 (doi:10.1056/NEJMoa1908075);
+  Tabernero_2021 (doi:10.1200/JCO.20.02088); FDA approval date from trade
+  press (the FDA page returned 404). *Verified:* [lit] research agent
+  2026-11-12.
+- **F-CLIN-004 — In melanoma, BRAF blockers are paired with MEK blockers.**
+  BRAF + MEK inhibitor pairs improved progression-free survival over a BRAF
+  inhibitor alone (vemurafenib + cobimetinib: 9.9 against 6.2 months,
+  Larkin_2014; dabrafenib + trametinib, Long_2014) and replaced BRAF-inhibitor
+  monotherapy. *Simplify:* "Real melanoma patients get a BRAF blocker together
+  with a MEK blocker." *Source:* Larkin_2014 (doi:10.1056/NEJMoa1408868);
+  Long_2014 (doi:10.1056/NEJMoa1406037). *Verified:* [lit] research agent
+  2026-11-12 (abstracts).
 
 ## RNA — extraction & integrity
 
@@ -720,15 +854,25 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-DE-006 — Replicates.** With 3 replicates tools find only ~20–40% of DE
   genes; ≥ 6 recommended; beyond ~10 M reads extra replicates help more than
   extra depth. *Source:* Schurch_2016; Liu_2013. *Verified:* [lit].
-- **F-DE-007 — airway ground truth.** DESeq2 `~ cell + dex` on airway (16,139
+- **F-DE-007 — airway ground truth.** *Retired 2026-11-13 (the game no longer uses airway, ADR-0009); see F-SIM-004.* DESeq2 `~ cell + dex` on airway (16,139
   filtered genes) gives 4,081 genes at padj < 0.05; DUSP1, KLF15, PER1,
   TSC22D3, FKBP5, ZBTB16 and CRISPLD2 are strongly up-regulated (log2FC
   2.6–7.3). *Source:* `docs/research/batch-effect-spike.md`; Himes_2014.
   *Verified:* [run][lit].
+- **F-DE-014 — Pairs from the same source.** When each source (a donor, a
+  cell line) gives one sample of each condition, comparing within each source
+  removes the differences between sources. In DESeq2 the source goes into the
+  design (`~ line + condition`, like `~ cell + dex` in the DESeq2 workflow) and
+  the condition is tested after accounting for it. A good control differs from
+  the treated sample in as few ways as possible. *Simplify:* "Compare each line
+  with itself." *Avoid:* "Any untreated cells make a good control." *Source:*
+  Love_2014; DESeq2 vignette, "Multi-factor designs" (Bioconductor 3.18).
+  *Verified:* [lit] from the author's reading; **to be checked by the science
+  reviewer** (added 2026-11-13).
 - **F-DE-008 — Non-estimable designs.** With perfectly confounded factors
   DESeq2 stops: "the model matrix is not full rank, so the model cannot be fit
   as specified…". *Source:* batch-effect spike (DESeq2 1.42.1). *Verified:* [run].
-- **F-DE-009 — Intro examples (airway).** Real airway data
+- **F-DE-009 — Intro examples (airway).** *Retired 2026-11-13; see F-SIM-005.* Real airway data
   (`~ cell + dex`, 16,139 genes), means of DESeq2-normalised counts over the
   4 donors, untreated → dexamethasone:
 
@@ -740,7 +884,7 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 
   *Source:* `app/tools/scenario-builder/build_intro.R`
   (`packages/content/data/intro/airway-intro.json`). *Verified:* [run] 2026-11-09.
-- **F-DE-010 — Sequencing depth in airway.**
+- **F-DE-010 — Sequencing depth in airway.** *Retired 2026-11-13; see F-SIM-006.*
   - Read pairs counted on the 16,139 kept genes range from 15.1 M
     (SRR1039513) to 30.8 M (SRR1039517). airway counts fragments (read
     pairs: `summarizeOverlaps(…, singleEnd = FALSE, fragments = TRUE)`).

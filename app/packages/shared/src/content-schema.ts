@@ -9,7 +9,7 @@ export const Text = z.union([z.string(), z.object({ en: z.string(), es: z.string
 
 /** Magic Microscope scenes (client: ui/steps/microscope/). */
 export const SCENE_IDS = [
-  "expression", "overview", "polya", "cdna", "ligation", "pcr", "sbs", "fastq", "readthrough", "trimming", "align", "length", "depth", "fdr", "volcano",
+  "overview", "polya", "cdna", "ligation", "pcr", "sbs", "fastq", "readthrough", "trimming", "align", "length", "depth", "fdr", "volcano",
   // index and aligner guides (round 3: manual-first pipeline)
   "why_index", "star_sa", "star_lookup", "star_mmp", "star_sjdb", "star_translate", "salmon_words", "salmon_strand", "salmon_em",
   // the question (cells → RNA → samples) and demultiplexing (round 4)

@@ -1,6 +1,6 @@
 import type { SceneId } from "@ttt/shared";
 import { cdna, ligation, polya } from "./scenes-library";
-import { expression, overview } from "./scenes-intro";
+import { overview } from "./scenes-intro";
 import { depth, length } from "./scenes-norm";
 import { pcr, readthrough, sbs } from "./scenes-seq";
 import { trimming } from "./scenes-trim";
@@ -10,5 +10,5 @@ import { salmon_em, salmon_strand, salmon_words, why_index } from "./scenes-inde
 import { demux, samples } from "./scenes-samples";
 import type { SceneDef } from "./types";
 
-export const SCENE_DEFS: Record<SceneId, SceneDef> = { expression, overview, polya, cdna, ligation, pcr, sbs, fastq, readthrough, trimming, align, length, depth, fdr, volcano, why_index, star_sa, star_lookup, star_mmp, star_sjdb, star_translate, salmon_words, salmon_strand, salmon_em, samples, demux };
+export const SCENE_DEFS: Record<SceneId, SceneDef> = { overview, polya, cdna, ligation, pcr, sbs, fastq, readthrough, trimming, align, length, depth, fdr, volcano, why_index, star_sa, star_lookup, star_mmp, star_sjdb, star_translate, salmon_words, salmon_strand, salmon_em, samples, demux };
 export type { SceneDef } from "./types";

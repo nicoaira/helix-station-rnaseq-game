@@ -1,26 +1,26 @@
 /**
  * The question and the samples (skill `microscope-storyboard`):
- *  - samples: two dishes of one donor's cells, a look inside one cell of each
- *    (same genes, different amounts of mRNA), back out to the dish, lysis into
- *    one tube per sample, the 8 tubes of the study, and the open question
- *    (F-BIO-001, F-BIO-002, F-LIB-005, F-DE-007, F-DE-009);
- *  - demux: every library carries its sample's index, libraries are pooled on
- *    one flow cell, and software sorts the reads back by index
- *    (F-LIB-015, F-QC-004, F-SEQ-004, F-SEQ-005, F-SEQ-007).
- * Numbers are real: airway means from AIRWAY_INTRO (build_intro.R); the two
- * indexes are those of SRR1039508 (TruSeq index 2, CGATGT) and SRR1039509
- * (TruSeq index 4, TGACCA), as found in the adapter reads of the real files
- * (packages/content/data/fastq/adapter_reads.json).
- * Condition colours (untreated teal, dexamethasone orange) always come with a
+ *  - samples: two dishes of one line's cells, both with the drug HXS-6014, a
+ *    look inside one cell of each (same genes, different amounts of mRNA),
+ *    back out to the dish, lysis into one tube per sample, the 8 tubes, and
+ *    the open question (F-BIO-001, F-BIO-003, F-SIM-001, F-SIM-005);
+ *  - demux: every library carries its sample's indexes, libraries are pooled
+ *    on one flow cell, and software sorts the reads back by index
+ *    (F-LIB-007, F-LIB-015, F-SIM-007, F-SEQ-004, F-SEQ-005, F-SEQ-007).
+ * Numbers come from DATASET_INTRO (build_intro.R on the pipeline's counts of
+ * the simulated reads): gene 0 goes up, gene 1 is unchanged, gene 2 goes down.
+ * The indexes are those the simulated reads carry (LIBRARY_INDEXES). The read
+ * letters are the first read pair of the first sample's FASTQ files; until
+ * those files are in the game, the scene draws placeholder letters (N).
+ * Condition colours (sensitive teal, resistant orange) always come with a
  * text label; they are close to two gene colours of the kit, so cells keep a
  * neutral outline and RNA in a tube is drawn without gene colours.
  */
 import type { ReactElement } from "react";
 import { gsap } from "gsap";
-import { AIRWAY_INTRO, FASTQ_HEADS } from "@ttt/content";
-// this scene still tells the airway story (see samples-airway.ts)
-import { AIRWAY_SAMPLES as SAMPLES } from "@ttt/shared";
-import { Arrow, BASE, Defs, FileIcon, GENE, type GeneSym, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Steroid, Strand, Tag, Tube, wavePts } from "./kit";
+import { DATASET_INTRO, FASTQ_HEADS } from "@ttt/content";
+import { LIBRARY_INDEXES, SAMPLES } from "@ttt/shared";
+import { Arrow, BASE, Defs, DrugMol, FileIcon, GENE_ROLE, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Strand, Tag, Tube, wavePts } from "./kit";
 import type { SceneDef } from "./types";
 
 const UNT = "#4fd1a5";
@@ -41,15 +41,19 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 
 // ------------------------------------------------------------------ samples
 
-const ORDER: GeneSym[] = ["FKBP5", "SDHA", "VCAM1"];
-const GENES = Object.fromEntries(AIRWAY_INTRO.genes.map((g) => [g.symbol, g])) as Record<GeneSym, (typeof AIRWAY_INTRO.genes)[number]>;
-/** Each drawn mRNA stands for this many normalised counts (schematic scale, as in `expression`). */
-const PER_ICON = 300;
-// every expressed gene keeps at least one icon (VCAM1 falls to 77, not to zero)
-const N_UNT = ORDER.map((s) => Math.max(1, Math.round(GENES[s].untrt_mean / PER_ICON)));
-const N_DEX = ORDER.map((s) => Math.max(1, Math.round(GENES[s].trt_mean / PER_ICON)));
+/** The three genes in the order build_intro.R writes them: up, unchanged, down. */
+const ORDER: string[] = DATASET_INTRO.genes.map((g) => g.symbol);
+const GENES = Object.fromEntries(DATASET_INTRO.genes.map((g) => [g.symbol, g])) as Record<string, (typeof DATASET_INTRO.genes)[number]>;
+/** Colour of each gene: by its role (up, unchanged, down). */
+const GENE: Record<string, string> = Object.fromEntries(ORDER.map((g, i) => [g, GENE_ROLE[i]!]));
+const geneColor = (g: string): string => GENE[g] ?? GENE_ROLE[1]!;
+/** Each drawn mRNA stands for this many normalised counts: the largest mean gets 16 icons (rounded to 50). */
+const PER_ICON = Math.max(50, Math.round(Math.max(...DATASET_INTRO.genes.flatMap((g) => [g.sensitive_mean, g.resistant_mean])) / 16 / 50) * 50);
+// every expressed gene keeps at least one icon (a gene that falls a lot still has some mRNA)
+const N_UNT = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.sensitive_mean / PER_ICON)));
+const N_DEX = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.resistant_mean / PER_ICON)));
 /** Up, about the same, down: read from the real log2 fold changes. */
-const TREND = ORDER.map((s) => (GENES[s].log2fc > 1 ? "↑" : GENES[s].log2fc < -1 ? "↓" : "="));
+const TREND = ORDER.map((s) => (GENES[s]!.log2fc > 1 ? "↑" : GENES[s]!.log2fc < -1 ? "↓" : "="));
 
 const DISH = { cy: 190, R: 112 };
 const CU = { cy: 180, rx: 200, ry: 114 };
@@ -57,7 +61,7 @@ const CU = { cy: 180, rx: 200, ry: 114 };
 const ZOOM = 13;
 /** Step 5: the dish shrinks to this size and moves left of its tube. */
 const LYS = { scale: 0.72, dx: -125, y: 180 };
-/** Step 5: the first donor's two tubes, drawn large right of their dishes. */
+/** Step 5: the first line's two tubes, drawn large right of their dishes. */
 const BIG = { dx: 118, y: 100, s: 2.5 };
 
 interface DishCell {
@@ -136,16 +140,16 @@ function Dish({ side }: { side: Side }): ReactElement {
             <Squig key={i} x={p.x} y={p.y} rot={p.rot} len={16} w={2.2} />
           ))}
         </g>
-        {key === "r" && dex.map(([dx, dy], i) => <Steroid key={i} x={cx + dx} y={DISH.cy + dy} s={0.9} />)}
+        {dex.map(([dx, dy], i) => <DrugMol key={i} x={cx + dx} y={DISH.cy + dy} s={0.9} />)}
         <circle className="sm-ring" cx={mark.x} cy={mark.y} r={19} fill="none" stroke={AMBER} strokeWidth={2.6} vectorEffect="non-scaling-stroke" opacity={0} />
       </g>
     </g>
   );
 }
 
-function MiniRna({ gene, seed, len = 32 }: { gene: GeneSym; seed: number; len?: number }): ReactElement {
+function MiniRna({ gene, seed, len = 32 }: { gene: string; seed: number; len?: number }): ReactElement {
   const pts = wavePts(-len / 2, 0, len, 3, 20, seed);
-  return <Strand pts={pts} bases="A" pegColor={GENE[gene]} backbone={shade(GENE[gene], 0.6)} spacing={6} peg={5} width={2.6} cap />;
+  return <Strand pts={pts} bases="A" pegColor={geneColor(gene)} backbone={shade(geneColor(gene), 0.6)} spacing={6} peg={5} width={2.6} cap />;
 }
 
 const nucOf = (cx: number) => ({ x: cx - 108, y: CU.cy, r: 60 });
@@ -181,16 +185,13 @@ function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactEleme
     outline.push([cx + Math.cos(a) * CU.rx * k, CU.cy + Math.sin(a) * CU.ry * k]);
   }
   const inner = outline.map(([x, y]) => [cx + (x - cx) * 0.975, CU.cy + (y - CU.cy) * 0.975] as Pt);
-  // dexamethasone molecules: around the cell and inside it
-  const dex: Pt[] =
-    key === "r"
-      ? [
-          [cx + 164, 86],
-          [cx + 168, 274],
-          [cx - 168, 276],
-          [cx + 128, CU.cy + 4],
-        ]
-      : [];
+  // HXS-6014 molecules: around the cell and inside it (both cells are grown with the drug)
+  const dex: Pt[] = [
+    [cx + 164, 86],
+    [cx + 168, 274],
+    [cx - 168, 276],
+    [cx + 128, CU.cy + 4],
+  ];
   const avoid: Pt[] = [...dex, [nuc.x - 28, nuc.y + nuc.r + 14], [nuc.x + 28, nuc.y + nuc.r + 14]];
   const spots = slots(
     cx,
@@ -213,8 +214,8 @@ function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactEleme
       <Helix x={nuc.x - 40} y={nuc.y + 18} len={80} amp={6} period={30} seed={12} />
       {loci.map((l) => (
         <g key={l.g}>
-          <rect className="sm-locus" x={l.x} y={l.y} width={14} height={18} rx={4} fill={GENE[l.g]} fillOpacity={0.4} stroke={GENE[l.g]} strokeWidth={2} />
-          <Label x={l.lx} y={l.ly} size={10.5} color={shade(GENE[l.g], 0.35)}>
+          <rect className="sm-locus" x={l.x} y={l.y} width={14} height={18} rx={4} fill={geneColor(l.g)} fillOpacity={0.4} stroke={geneColor(l.g)} strokeWidth={2} />
+          <Label x={l.lx} y={l.ly} size={10.5} color={shade(geneColor(l.g), 0.35)}>
             {l.g}
           </Label>
         </g>
@@ -223,7 +224,7 @@ function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactEleme
         {nucleus}
       </Label>
       {dex.map(([x, y], i) => (
-        <Steroid key={i} x={x} y={y} s={0.85} />
+        <DrugMol key={i} x={x} y={y} s={0.85} />
       ))}
       {ORDER.flatMap((g, gi) =>
         Array.from({ length: counts[gi]! }, () => {
@@ -244,18 +245,18 @@ function CloseUp({ side, nucleus }: { side: Side; nucleus: string }): ReactEleme
   );
 }
 
-/** The 8 tubes of the study: 4 donors (columns) × 2 conditions (rows), numbered as in the game. */
+/** The 8 tubes: 4 cell lines (columns) × 2 conditions (rows), numbered as in the game. */
 const GRID = { x0: 330, dx: 140, y0: 92, dy: 120, s: 1.3 };
 const TUBES = SAMPLES.map((s, i) => {
   const d = Math.floor(i / 2);
-  const c = s.condition === "trt" ? 1 : 0;
+  const c = s.condition === "resistant" ? 1 : 0;
   const gx = GRID.x0 + d * GRID.dx;
   const gy = GRID.y0 + c * GRID.dy;
-  // the first donor's two tubes are drawn large next to their dishes (step 5)
+  // the first line's two tubes are drawn large next to their dishes (step 5)
   const big = d === 0;
   return {
     n: s.tube,
-    donor: s.donor,
+    donor: s.line,
     d,
     c,
     color: c ? DEX : UNT,
@@ -295,13 +296,13 @@ const NAMED: Record<number, number> = { [1 * 11 + 2]: 0, [2 * 11 + 6]: 1, [3 * 1
 
 export const samples: SceneDef = {
   legend: (L) => [
-    { color: UNT, label: L("untreated", "untreated") },
-    { color: DEX, label: L("dex", "dexamethasone") },
-    ...ORDER.map((g) => ({ color: GENE[g], label: `${g} ${L("mrna", "mRNA")}` })),
-    { color: "#ffd166", label: L("dex_mol", "dexamethasone molecule") },
+    { color: UNT, label: L("untreated", "sensitive") },
+    { color: DEX, label: L("dex", "resistant") },
+    ...ORDER.map((g) => ({ color: geneColor(g), label: `${g} ${L("mrna", "mRNA")}` })),
+    { color: "#ffd166", label: L("dex_mol", "HXS-6014 molecule") },
   ],
   render: (L) => {
-    const cond = [L("untreated", "untreated"), L("dex", "dexamethasone")];
+    const cond = [L("untreated", "sensitive"), L("dex", "resistant")];
     const fly = SIDES.flatMap((s) => {
       const r = rng(s.seed + 300);
       return Array.from({ length: 9 }, (_, i) => {
@@ -323,7 +324,7 @@ export const samples: SceneDef = {
           </clipPath>
         </defs>
 
-        {/* the two dishes of one donor */}
+        {/* the two dishes of one line */}
         {SIDES.map((s) => (
           <Dish key={s.key} side={s} />
         ))}
@@ -337,7 +338,7 @@ export const samples: SceneDef = {
             {L("same_donor1", "cells from")}
           </Label>
           <Label x={480} y={194} size={13}>
-            {L("same_donor2", "the same donor")}
+            {L("same_donor2", "the same line")}
           </Label>
           <Arrow x1={452} y1={212} x2={376} y2={212} />
           <Arrow x1={508} y1={212} x2={584} y2={212} />
@@ -384,15 +385,15 @@ export const samples: SceneDef = {
                   <g transform={`translate(${x + 14} 312)`}>
                     <MiniRna gene={g} seed={gi} len={24} />
                   </g>
-                  <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(GENE[g], 0.3)}>
-                    {`${g} ${fmt(si === 0 ? GENES[g].untrt_mean : GENES[g].trt_mean)}`}
+                  <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)}>
+                    {`${g} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
                   </Label>
                 </g>
               );
             }),
           )}
           <Label x={480} y={345} size={11.5} color={MUTED}>
-            {fill(L("note", "numbers: real data of this study (normalised counts, mean of 4 donors) · one drawn mRNA ≈ {n}"), { n: PER_ICON })}
+            {fill(L("note", "numbers: this dataset (normalised counts, mean of 4 lines) · one drawn mRNA ≈ {n}"), { n: PER_ICON })}
           </Label>
         </g>
 
@@ -453,7 +454,7 @@ export const samples: SceneDef = {
           <g key={t.n} className={`sm-g6 sm-num sm-num${t.n}`} opacity={0}>
             {t.c === 0 && (
               <Label x={t.gx} y={62} size={12.5}>
-                {`${L("donor", "donor")} ${t.donor}`}
+                {`${L("donor", "line")} ${t.donor}`}
               </Label>
             )}
             <Label x={t.gx} y={t.gy + 93} size={11.5} color={MUTED}>
@@ -462,7 +463,7 @@ export const samples: SceneDef = {
           </g>
         ))}
         <Label x={480} y={342} size={15} className="sm-g6 sm-sum" opacity={0}>
-          {L("sum", "4 donors × 2 conditions = 8 tubes: these are our samples")}
+          {L("sum", "4 lines × 2 conditions = 8 tubes: these are our samples")}
         </Label>
 
         {/* the question */}
@@ -486,7 +487,7 @@ export const samples: SceneDef = {
           const g = gi === undefined ? undefined : ORDER[gi]!;
           return (
             <g key={i} className="sm-pill" opacity={0}>
-              <rect x={x} y={y} width={PILL.w} height={PILL.h} rx={6} fill={g ? GENE[g] : "#16213c"} fillOpacity={g ? 0.22 : 1} stroke={g ? GENE[g] : FRAME} strokeWidth={g ? 1.8 : 1.2} />
+              <rect x={x} y={y} width={PILL.w} height={PILL.h} rx={6} fill={g ? geneColor(g) : "#16213c"} fillOpacity={g ? 0.22 : 1} stroke={g ? geneColor(g) : FRAME} strokeWidth={g ? 1.8 : 1.2} />
               <text x={x + PILL.w / 2} y={y + 14.5} fill={g ? TEXT : MUTED} fontSize={g ? 10.5 : 13} fontWeight={700} fontFamily={SANS} textAnchor="middle">
                 {g ? `${g} ${TREND[gi!]}` : "?"}
               </text>
@@ -517,7 +518,7 @@ export const samples: SceneDef = {
       gsap.set(q(`.sm-cu-${s.key}`), { svgOrigin: `${s.cx} ${CU.cy}`, smoothOrigin: false });
     });
     TUBES.forEach((t) => gsap.set(q(`.sm-tb${t.n}`), { svgOrigin: `${t.hx} ${t.hy}`, smoothOrigin: false }));
-    // 1: two dishes, one donor
+    // 1: two dishes, one line
     tl.addLabel("s0");
     tl.from(q(".sm-dish"), { opacity: 0, duration: 0.6, stagger: 0.3 }, "s0");
     tl.from(q(".sm-tags"), { opacity: 0, duration: 0.5 }, "s0+=0.4");
@@ -587,7 +588,7 @@ export const samples: SceneDef = {
     });
     tl.to(q(".sm-one"), { opacity: 1, duration: 0.5 }, "s4+=4.0");
 
-    // 6: 4 donors × 2 conditions = 8 tubes
+    // 6: 4 lines × 2 conditions = 8 tubes
     tl.addLabel("s5");
     tl.to(q(".sm-tags, .sm-dish, .sm-lysis, .sm-one"), { opacity: 0, duration: 0.4 }, "s5");
     TUBES.filter((t) => t.big).forEach((t) => {
@@ -621,16 +622,18 @@ export const samples: SceneDef = {
 // ------------------------------------------------------------------ demux
 
 const ADAPT = "#8f9bc4";
-/** The two samples of the first donor, with their real indexes (see the file header). */
+/** The two samples of the first line, with index 1 of their libraries (see the file header). */
 const SMP = [
-  { key: "u", name: SAMPLES[0]!.name, run: SAMPLES[0]!.run, color: UNT, index: "CGATGT" },
-  { key: "d", name: SAMPLES[1]!.name, run: SAMPLES[1]!.run, color: DEX, index: "TGACCA" },
+  { key: "u", name: SAMPLES[0]!.name, color: UNT, index: LIBRARY_INDEXES[SAMPLES[0]!.name]!.i7 },
+  { key: "d", name: SAMPLES[1]!.name, color: DEX, index: LIBRARY_INDEXES[SAMPLES[1]!.name]!.i7 },
 ] as const;
 type Smp = (typeof SMP)[number];
-/** First letters of the real first read pair of SRR1039508, as shared in the archive. */
-const firstLetters = (file: string, fallback: string) => FASTQ_HEADS[file]?.split("\n")[1]?.slice(0, 12) ?? fallback;
-const R1 = firstLetters(`${SMP[0].run}_1`, "CATTGCTGATAC");
-const R2 = firstLetters(`${SMP[0].run}_2`, "CAGATGAGGCGT");
+/** Letters of each index (8 for these libraries). */
+const IDX_LEN = SMP[0].index.length;
+/** First letters of the first read pair of the first sample; placeholder N until its FASTQ files are in the game. */
+const firstLetters = (file: string) => FASTQ_HEADS[file]?.split("\n")[1]?.slice(0, 12) ?? "NNNNNNNNNNNN";
+const R1 = firstLetters(`${SMP[0].name}_1`);
+const R2 = firstLetters(`${SMP[0].name}_2`);
 
 /** Letters at a fixed pitch, coloured by base. */
 function Letters({ x, y, s, pitch, size = 13 }: { x: number; y: number; s: string; pitch: number; size?: number }): ReactElement {
@@ -645,7 +648,7 @@ function Letters({ x, y, s, pitch, size = 13 }: { x: number; y: number; s: strin
   );
 }
 
-const LIB = { aL: 100, ins: 250, aR1: 64, cw: 17, aR2: 56, h: 18 };
+const LIB = { aL: 100, ins: 250, aR1: 64, cw: 13, aR2: 56, h: 18 };
 const LIB_IDX = LIB.aL + LIB.ins + LIB.aR1;
 
 /** One library molecule: adapter, insert (in the sample's colour), adapter with the index inside. */
@@ -667,8 +670,8 @@ function LibBar({ x, y, color, index, adapter, insert, hl }: { x: number; y: num
         <rect key={i} x={x + LIB_IDX + i * LIB.cw} y={y} width={LIB.cw} height={LIB.h} fill="#0d1530" stroke={REGION.index} strokeWidth={1.4} />
       ))}
       <Letters x={x + LIB_IDX} y={y + 13.5} s={index} pitch={LIB.cw} />
-      {seg(x + LIB_IDX + 6 * LIB.cw, LIB.aR2, ADAPT, adapter, "c")}
-      {hl && <rect className={hl} x={x + LIB_IDX - 3} y={y - 3} width={6 * LIB.cw + 6} height={LIB.h + 6} rx={4} fill="none" stroke={AMBER} strokeWidth={2.4} opacity={0} />}
+      {seg(x + LIB_IDX + IDX_LEN * LIB.cw, LIB.aR2, ADAPT, adapter, "c")}
+      {hl && <rect className={hl} x={x + LIB_IDX - 3} y={y - 3} width={IDX_LEN * LIB.cw + 6} height={LIB.h + 6} rx={4} fill="none" stroke={AMBER} strokeWidth={2.4} opacity={0} />}
     </g>
   );
 }
@@ -702,7 +705,7 @@ function Badge({ x, y, n }: { x: number; y: number; n: number }): ReactElement {
 function Chip({ x, y, index, className }: { x: number; y: number; index: string; className?: string }): ReactElement {
   return (
     <g className={className}>
-      <rect x={x} y={y} width={62} height={16} rx={4} fill="#0d1530" stroke={REGION.index} strokeWidth={1.4} />
+      <rect x={x} y={y} width={8 + 9 * IDX_LEN} height={16} rx={4} fill="#0d1530" stroke={REGION.index} strokeWidth={1.4} />
       <Letters x={x + 4} y={y + 12} s={index} pitch={9} size={11} />
     </g>
   );
@@ -713,7 +716,7 @@ function ReadRow({ x, y, sample, chipClass }: { x: number; y: number; sample: Sm
   return (
     <g>
       <Chip x={x} y={y} index={sample.index} className={chipClass} />
-      <rect x={x + 68} y={y + 3} width={50} height={10} rx={3} fill={sample.color} stroke={INK} strokeWidth={1} />
+      <rect x={x + 14 + 9 * IDX_LEN} y={y + 3} width={50} height={10} rx={3} fill={sample.color} stroke={INK} strokeWidth={1} />
     </g>
   );
 }
@@ -751,17 +754,17 @@ const ROWS = (() => {
 
 export const demux: SceneDef = {
   legend: (L) => [
-    ...SMP.map((s, i) => ({ color: s.color, label: `${L("sample", "sample")} ${s.name} (${i === 0 ? L("untreated", "untreated") : L("dex", "dexamethasone")})` })),
+    ...SMP.map((s, i) => ({ color: s.color, label: `${L("sample", "sample")} ${s.name} (${i === 0 ? L("untreated", "sensitive") : L("dex", "resistant")})` })),
     { color: REGION.index, label: L("index", "index") },
     { color: ADAPT, label: L("adapter", "adapter") },
   ],
   render: (L) => {
-    const cond = [L("untreated", "untreated"), L("dex", "dexamethasone")];
+    const cond = [L("untreated", "sensitive"), L("dex", "resistant")];
     const adapter = L("adapter", "adapter");
     const insert = L("insert", "insert (cDNA)");
     const reads = [
       { n: 1, x: 96, w: 280, name: L("read1", "Read 1"), s: R1, more: true },
-      { n: 2, x: 406, w: 160, name: L("index_read", "Index read"), s: SMP[0].index as string, more: false },
+      { n: 2, x: 406, w: 160, name: L("index_read", "Index reads"), s: SMP[0].index as string, more: false },
       { n: 3, x: 596, w: 280, name: L("read2", "Read 2"), s: R2, more: true },
     ];
     return (
@@ -809,7 +812,7 @@ export const demux: SceneDef = {
               <Label x={848} y={DX_LIB.y[i]! + 50} size={11.5}>
                 {L("every", "every molecule carries")}
               </Label>
-              <Letters x={848 - 3 * 11} y={DX_LIB.y[i]! + 68} s={s.index} pitch={11} size={13.5} />
+              <Letters x={848 - (IDX_LEN / 2) * 11} y={DX_LIB.y[i]! + 68} s={s.index} pitch={11} size={13.5} />
             </g>
           ))}
         </g>
@@ -881,9 +884,9 @@ export const demux: SceneDef = {
         </g>
         <g className="dx-r dx-ri" opacity={0}>
           <Badge x={S3.x + LIB_IDX - 12} y={116} n={2} />
-          <Arrow x1={S3.x + LIB_IDX + 2} y1={116} x2={S3.x + LIB_IDX + 6 * LIB.cw - 2} y2={116} color={shade(REGION.index, 0.2)} />
+          <Arrow x1={S3.x + LIB_IDX + 2} y1={116} x2={S3.x + LIB_IDX + IDX_LEN * LIB.cw - 2} y2={116} color={shade(REGION.index, 0.2)} />
           <Label x={S3.x + LIB_IDX - 22} y={138} anchor="start" size={12}>
-            {L("ri", "Index read: the 6 index letters")}
+            {L("ri", "Index reads: the index letters")}
           </Label>
         </g>
         <g className="dx-r dx-r2" opacity={0}>
@@ -977,7 +980,7 @@ export const demux: SceneDef = {
               const y = BIN.y[i]! + 30;
               return (
                 <g key={`${s.key}${m}`}>
-                  <FileIcon x={x} y={y} name={`${s.run}_${m}.fastq.gz`} color={s.color} />
+                  <FileIcon x={x} y={y} name={`${s.name}_${m}.fastq.gz`} color={s.color} />
                   <Label x={x - 8} y={y + 30} anchor="end" size={11.5} color={MUTED}>
                     {m === 1 ? L("read1", "Read 1") : L("read2", "Read 2")}
                   </Label>

@@ -25,8 +25,8 @@ export const REGION = {
 export type Region = keyof typeof REGION;
 export const REGION_ORDER: Region[] = ["p5", "rd1", "insert", "rd2", "index", "p7"];
 
-export const GENE = { FKBP5: "#ff8a5c", SDHA: "#5ad1c8", VCAM1: "#b28dff" } as const;
-export type GeneSym = keyof typeof GENE;
+/** Colours of the three example genes by role, in the order of DATASET_INTRO.genes: up, unchanged, down. */
+export const GENE_ROLE = ["#ff8a5c", "#5ad1c8", "#b28dff"] as const;
 
 export const INK = "#0b1020";
 export const RNA_BACKBONE = "#e9f6ef";
@@ -419,6 +419,23 @@ export function Enzyme({ x, y, r = 24, color, label, className, seed = 1, opacit
 }
 
 /** Steroid skeleton (dexamethasone): three hexagons and a pentagon. */
+/** A small-molecule drug (HXS-6014): two fused rings and a side chain, drawn in amber. Schematic, not its structure. */
+export function DrugMol({ x, y, s = 1, className }: { x: number; y: number; s?: number; className?: string }): ReactElement {
+  const ring = (cx: number, cy: number, r: number, n: number, turn: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = ((Math.PI * 2) / n) * i + turn;
+      return `${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)}`;
+    }).join(" ");
+  return (
+    <g className={className} transform={`translate(${x} ${y}) scale(${s})`}>
+      <polygon points={ring(-4.5, 0, 5.2, 6, Math.PI / 6)} fill="#ffd166" fillOpacity={0.3} stroke="#ffd166" strokeWidth={1.6} />
+      <polygon points={ring(4.4, 0, 4.4, 5, Math.PI)} fill="#ffd166" fillOpacity={0.3} stroke="#ffd166" strokeWidth={1.6} />
+      <path d="M8.6,0 L13.5,-3.2 L17.8,-0.6" fill="none" stroke="#ffd166" strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx={17.8} cy={-0.6} r={1.6} fill="#ffd166" />
+    </g>
+  );
+}
+
 export function Steroid({ x, y, s = 1, className }: { x: number; y: number; s?: number; className?: string }): ReactElement {
   const hex = (cx: number, cy: number, r: number) =>
     Array.from({ length: 6 }, (_, i) => {

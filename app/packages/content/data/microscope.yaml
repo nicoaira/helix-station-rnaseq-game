@@ -9,27 +9,6 @@
 # serves. expression and overview are orientation scenes with no LO yet
 # (instructor decision pending, AGENTS.md §9).
 
-- id: expression
-  title: Same genes, different amounts
-  facts:
-  - F-BIO-001
-  - F-BIO-002
-  - F-DE-009
-  steps:
-  - caption: Both cells come from the same donor and carry the same genes in their DNA (the coloured bands).
-  - caption: Each gene is copied into messenger RNA (mRNA). Some genes make many copies, others only a few.
-  - caption: Both cells have the glucocorticoid receptor. Dexamethasone enters one cell and binds it; the receptor moves into the nucleus and turns genes up or down.
-  - caption: Now that cell makes far more FKBP5 messages and far fewer VCAM1; SDHA stays about the same.
-  - caption: 'RNA-seq estimates each amount by counting sequenced pieces of mRNA. Real airway means: FKBP5 315 → 4,818; VCAM1 943 → 77; SDHA 2,126 → 2,168.'
-  simplifies: Each drawn mRNA stands for about 300 normalised counts (every expressed gene gets at least one); real cells hold their own absolute numbers. Dexamethasone changes thousands of other genes too.
-  labels:
-    untreated: untreated
-    dex: dexamethasone
-    nucleus: nucleus (DNA)
-    gr: glucocorticoid receptor
-    chart_axis: normalised counts · mean of 4 donors
-    untr_short: untreated
-    dex_short: dex
 - id: overview
   title: From cells to counts
   facts:
@@ -97,7 +76,6 @@
   - F-LIB-002
   - F-LIB-003
   - F-LIB-004
-  - F-LIB-005
   - F-LIB-006
   - F-LIB-014
   - F-LIB-017
@@ -110,7 +88,7 @@
   - caption: Reverse transcriptase extends each primer, building a DNA copy complementary to the RNA — the first cDNA strand.
   - caption: RNase H nicks the RNA; the leftover RNA pieces prime DNA polymerase I, which builds the second strand. The cDNA is now double-stranded.
   - caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
-  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The airway kit's second strand uses ordinary T, so its library is unstranded; stranded kits build that strand with U (dUTP), so it is not copied later. In the real kit one mix releases, cuts and primes the mRNA in a single 8-minute step at 94 °C, and end repair and A-tailing are two steps.
+  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The drawing builds the second strand with T; stranded kits such as ours use U (dUTP) instead, so that strand is not copied later. Real kits combine some of these steps in one tube.
   labels:
     rna: RNA (U instead of T)
     dna: DNA (cDNA)
@@ -189,7 +167,6 @@
   - F-SEQ-004
   - F-SEQ-005
   - F-SEQ-007
-  - F-LIB-013
   - F-LIB-015
   lo:
   - LO4
@@ -200,7 +177,7 @@
   - caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
   - caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
   - caption: 'Read 2: each strand bridges again to rebuild its partner; the original is cut away. The purple Read 2 primer reads the insert''s other end.'
-  simplifies: Drawn with four dyes and bridge amplification, like the HiSeq 2000 used for this study; newer instruments use two colours. The letters are the real first bases of SRR1039508 as shared (the authors removed the first 12 sequenced bases). Each sample's reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.
+  simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. The letters are the first bases of [TBD: first FASTQ file] (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
@@ -260,15 +237,15 @@
 - id: depth
   title: Sequencing depth
   facts:
-  - F-DE-010
+  - F-SIM-006
   - F-DE-002
   lo:
   - LO14
   steps:
-  - caption: 'Two airway libraries were sequenced to different depths: 15.1 M and 30.8 M read pairs counted on genes.'
-  - caption: SDHA does not change with treatment, yet its raw count is 1,392 in one sample and 2,838 in the other. That is depth, not biology.
-  - caption: 'DESeq2 divides each sample by its size factor (0.668 and 1.399): SDHA becomes 2,083 and 2,028 — comparable again.'
-  simplifies: One icon stands for about a million read pairs. The two libraries come from different donors, both treated with dexamethasone.
+  - caption: 'Two libraries were sequenced to different depths: [TBD: M] and [TBD: M] read pairs counted on genes.'
+  - caption: 'An unchanged gene has a raw count of [TBD] in one sample and [TBD] in the other. That is depth, not biology.'
+  - caption: 'DESeq2 divides each sample by its size factor ([TBD] and [TBD]): the counts become [TBD] and [TBD] — comparable again.'
+  simplifies: 'One icon stands for about a million read pairs. The two libraries are [TBD: which samples].'
   labels:
     reads: one icon ≈ 1 M read pairs counted on genes
     stable: unchanged gene
@@ -371,15 +348,15 @@
   title: Building a volcano plot
   facts:
   - F-DE-005
-  - F-DE-009
+  - F-SIM-005
   lo:
   - LO16
   steps:
   - caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
-  - caption: Real airway results fly in. FKBP5 goes up (right), VCAM1 goes down (left), SDHA stays at the bottom in the middle.
+  - caption: 'Results of this dataset fly in. EGFR goes up (right), PMEL goes down (left), [TBD: unchanged gene] stays at the bottom in the middle.'
   - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
   - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
-  simplifies: The grey dots are illustrative; the real volcano plot with every airway gene comes next.
+  simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next.
   labels:
     others: other genes (schematic)
     xax: log2 fold change (← down · up →)

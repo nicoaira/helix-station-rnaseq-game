@@ -79,7 +79,9 @@ test("the gold marker never hides under the HUD (wall-mounted Allocation Board)"
   await page.getByTestId("btn-solo").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
-  for (let i = 0; i < 4; i++) await page.getByTestId("seq-next").click();
+  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click();
+  await page.getByTestId("option-0").click(); // the opening question must be answered before going on
+  for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   const t = await text(page);

@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.4** (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -33,28 +33,35 @@ Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
 ## 2. Premise
 
 Helix Station is an orbiting research facility whose crew answers biomedical
-questions sent up from Earth. A hospital respiratory unit has sent an urgent
-request:
+questions sent up from Earth. *(Changed 2026-11-13 by the instructor's
+decision, ADR-0009: the asthma request and the airway study are replaced.)*
+An oncology team on Earth has sent a puzzle:
 
-> *"Glucocorticoids such as dexamethasone are frontline treatments for asthma,
-> yet we still don't fully understand how airway smooth-muscle cells respond to
-> them. Which genes does dexamethasone switch on and off?"*
+> *"Our new drug, HXS-6014, blocks BRAF V600E, the faulty switch that keeps
+> many melanoma cells dividing. In four melanoma cell lines it stopped the
+> growth. After some weeks the cells grew again, with the drug still there.
+> HXS-6014 still binds BRAF, and their DNA shows no new mutation. What
+> changed?"*
 
 The players are a new cohort of **Trainee Analysts**. The **Station Director**
-(the instructor's avatar) leads the mission. The data scenario is grounded in a
-real study — airway smooth-muscle cells from four donors, untreated vs.
-dexamethasone (Himes et al. 2014, PLoS One; Bioconductor `airway` dataset) — so
-the "right answers" at the end (DUSP1, KLF15, PER1, FKBP5, TSC22D3, ZBTB16,
-CRISPLD2 …) are real biology.
+(the instructor's avatar) leads the mission. The drug, the cell lines, the
+experiment and the reads are **invented** (a simulated dataset); the genes, the
+pathway and every tool are real. The answer the trainees reach: the resistant
+cells make much more EGFR and of the growth factors that switch it on, and lose
+their pigment-cell genes; EGFR passes the growth signal around the blocked
+BRAF (EGFR → RAS → CRAF → MEK → ERK). The last question asks which protein a
+second drug should block. A final Reality Card says what is invented and what
+is real (facts F-SIM-001…, F-CLIN-001…).
 
 **The mystery.** Two years ago the *Haste Lab* on a sister station published a
-"dexamethasone signature" of thousands of genes. Nobody has reproduced it. The
-Director suspects a design flaw. By Act III the trainees discover the answer
-themselves: the Haste Lab processed all untreated samples with one kit on one
-day and all treated samples with another — the batch *was* the treatment
-(a confounded design; cf. the mouse/human ENCODE re-analysis debate, Lin et al.
-2014 vs. Gilad & Mizrahi-Man 2015). Whether the trainees repeat that mistake
-depends on the sample-allocation decision they make in Act I.
+"resistance signature" for HXS-6014 of thousands of genes. Nobody has
+reproduced it. The Director suspects a design flaw. By Act III the trainees
+discover the answer themselves: the Haste Lab prepared all sensitive samples
+with one kit on one day and all resistant samples with another — the batch
+*was* the resistance (a confounded design; cf. the mouse/human ENCODE
+re-analysis debate, Lin et al. 2014 vs. Gilad & Mizrahi-Man 2015). Whether the
+trainees repeat that mistake depends on the sample-allocation decision they
+make in Act I.
 
 ## 3. The Conduit (why every tool is run by hand before the pipeline)
 
@@ -90,7 +97,7 @@ name and a colour; both wear lab coats in that colour. A trainee who arrives
 alone is paired with **Trainee Vela**, a quiet lab partner who follows them
 and prepares the other four tubes (Vela never types a command for them). On
 the Bench Deck each partner carries a rack of four oversized sample tubes
-(untreated teal, dexamethasone orange) and each takes tubes of both colours.
+(sensitive teal, resistant orange) and each takes tubes of both colours.
 In a class, every team has its own lane of the Conduit in its colour; playing
 alone, the single lane is green. **K-mer** is the station's optional helper
 robot (ADR-0008): each team has one, in the team's colour, hovering beside
@@ -173,7 +180,7 @@ Room; Act IV = Observatory Deck.
 | **Haste Lab hologram** | Archive / Council | The cautionary tale; never mocked, it explains its own mistake | Regretful, candid |
 
 Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
-(e.g., *Tube 4 — donor N052611, dexamethasone*), which follows them through Act I.
+(e.g., *Tube 4 — line HM41, resistant*), which follows them through Act I.
 
 ## 6. Metaphor ↔ reality ledger (Reality Cards)
 
@@ -216,14 +223,21 @@ Player avatars: chosen at the Docking Bay; each trainee "owns" one sample tube
 
 ## 8. Naming conventions for content authors
 
-- Sample IDs are real SRA runs (e.g., `SRR1039508`), donors are real cell-line
-  IDs (`N61311`, `N052611`, `N080611`, `N061011`), conditions are `untrt` / `trt`.
+- *(Changed 2026-11-13, ADR-0009.)* The four melanoma cell lines have invented
+  names: **HM27, HM41, HM58, HM73** ("Helix melanoma"). Samples are
+  `<line>_sensitive` and `<line>_resistant` (e.g., `HM27_sensitive`); sensitive
+  tubes are teal, resistant tubes orange. FASTQ files are
+  `fastq/<sample>_1.fastq.gz` / `_2`; the by-hand stations use the first
+  200,000 read pairs of HM27_sensitive in `raw_reads/`.
+- The drug is **HXS-6014** (an invented code, F-SIM-002). Real drug names
+  appear only in Reality Cards about the real world (vemurafenib, encorafenib,
+  cetuximab…).
 - Kits are fictional but plausible: **Kit A "ClassicPrep"**, **Kit B "QuickPrep"**
   (the latter introduces the simulated technical artefact). Both are
-  **unstranded poly-A kits**, like the TruSeq RNA v2 kit used in the real study
-  (HiSeq 2000, 2×75 bp); stranded dUTP chemistry is taught as the modern
-  upgrade, and the pipeline's `strandedness: auto` check will correctly report
-  the data as unstranded.
+  **stranded poly-A kits** with unique dual indexes (two 8-letter indexes per
+  library), 2 × 100-base reads. Strandedness is not taught in class (the
+  instructor's decision); the pipeline's `strandedness: auto` check reports
+  the reads as reverse-stranded.
 - Parameter names, file names and log lines: copy verbatim from the pinned
   nf-core/rnaseq release (see `docs/science/`).
 

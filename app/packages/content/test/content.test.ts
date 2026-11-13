@@ -23,7 +23,7 @@ const FACTS = new Set([...ledger.matchAll(/\*\*(F-[A-Z]+-\d{3})/g)].map((m) => m
 const courseMap = readFileSync(new URL("../../../../docs/pedagogy/course-map.md", import.meta.url), "utf8");
 const LOS = new Set([...courseMap.matchAll(/\*\*(LO\d+)\*\*/g)].map((m) => m[1]!));
 /** Orientation scenes without a learning outcome yet (instructor decision pending, AGENTS.md §9). */
-const NO_LO_YET = new Set(["expression", "overview"]);
+const NO_LO_YET = new Set(["overview"]);
 const words = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 describe("game content", () => {

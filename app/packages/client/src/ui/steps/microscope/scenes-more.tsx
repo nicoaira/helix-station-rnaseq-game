@@ -3,11 +3,11 @@
  * animations for each step"): FASTQ anatomy (Launch Bay), spliced alignment
  * (Alignment Starfield), multiple testing (FDR Gate), building a volcano plot
  * (Volcano). Real data where it exists: the first record of SRR1039508_1,
- * and FKBP5 / VCAM1 / SDHA results from the airway DESeq2 run.
+ * and the three example genes of the game's DESeq2 run (DATASET_INTRO: up, unchanged, down).
  */
 import type { ReactElement } from "react";
-import { AIRWAY_INTRO, FASTQ_HEADS } from "@ttt/content";
-import { BASE, Defs, GENE, type GeneSym, INK, Label, REGION, rng, shade, Tag } from "./kit";
+import { DATASET_INTRO, FASTQ_HEADS } from "@ttt/content";
+import { BASE, Defs, GENE_ROLE, INK, Label, REGION, rng, shade, Tag } from "./kit";
 import type { SceneDef } from "./types";
 
 // ------------------------------------------------------------------ FASTQ anatomy
@@ -278,11 +278,11 @@ const vy = (nlp: number) => VY0 - (Math.min(nlp, NLP_MAX) / NLP_MAX) * (VY0 - VY
 
 export const volcano: SceneDef = {
   legend: (L) => [
-    ...(["FKBP5", "SDHA", "VCAM1"] as GeneSym[]).map((g) => ({ color: GENE[g], label: g })),
+    ...DATASET_INTRO.genes.map((g, i) => ({ color: GENE_ROLE[i]!, label: g.symbol })),
     { color: "#9aa6d6", label: L("others", "other genes (schematic)") },
   ],
   render: (L) => {
-    const genes = AIRWAY_INTRO.genes;
+    const genes = DATASET_INTRO.genes;
     const r = rng(23);
     const bg = Array.from({ length: 260 }, () => {
       const lfc = (r() + r() + r() - 1.5) * 2.6;
@@ -298,7 +298,7 @@ export const volcano: SceneDef = {
             {"gene     log2FC   padj"}
           </text>
           {genes.map((g, i) => (
-            <text key={g.symbol} className={`row row${i}`} x={34} y={122 + i * 26} fill={GENE[g.symbol as GeneSym]} fontSize={12.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
+            <text key={g.symbol} className={`row row${i}`} x={34} y={122 + i * 26} fill={GENE_ROLE[i]} fontSize={12.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
               {`${g.symbol.padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${g.padj < 0.001 ? g.padj.toExponential(1) : g.padj.toFixed(2)}`}
             </text>
           ))}
@@ -322,8 +322,8 @@ export const volcano: SceneDef = {
           const nlp = -Math.log10(g.padj);
           return (
             <g key={g.symbol} className={`pt pt${i}`} data-fx={34 + 60 - vx(g.log2fc)} data-fy={118 + i * 26 - vy(nlp)} opacity={0}>
-              <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={7} fill={GENE[g.symbol as GeneSym]} stroke={INK} strokeWidth={1.5} />
-              <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - 10} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE[g.symbol as GeneSym]}>
+              <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={7} fill={GENE_ROLE[i]} stroke={INK} strokeWidth={1.5} />
+              <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - 10} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE_ROLE[i]}>
                 {g.symbol}
               </Label>
             </g>

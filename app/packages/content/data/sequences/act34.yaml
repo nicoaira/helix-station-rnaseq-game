@@ -231,17 +231,17 @@
     - type: decision
       speaker: vega
       key: pca_guess
-      prompt: Use "Colour by" to try kit, treatment and donor. Which one splits the samples left–right (PC1)?
+      prompt: Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
       options:
         - value: treatment
-          text: Treatment — dexamethasone vs untreated
+          text: Condition — sensitive vs resistant cells
           feedback: Recorded. The Oracle will tell us whether the statistics agree.
         - value: kit
           text: The library kit (Kit A vs Kit B)
           feedback: Recorded. If a technical factor drives PC1, the design formula will matter a lot.
         - value: donor
-          text: The donor the cells came from
-          feedback: Recorded. Donors differ genetically — that is why they are our replicates.
+          text: The cell line the cells came from
+          feedback: Recorded. Cell lines differ in many genes — that is why each line gives both samples.
 
 - id: oracle
   title: DESeq2, by hand
@@ -255,8 +255,8 @@
       body: >-
         Past this door no step has been run by hand yet, so the rule holds
         again. Take back your drive. It holds one count table,
-        de/gene_counts.tsv: the 16,139 genes with enough reads, in all eight
-        samples.
+        de/gene_counts.tsv: the [TBD: genes kept] genes with enough reads, in
+        all eight samples.
     - type: mcq
       speaker: oracle
       prompt: Which pipeline output should go into DESeq2 for differential expression?
@@ -306,8 +306,8 @@
         DESeq2 is a package for R, a language for statistics. I know the
         formula, but I never typed the code. The script has blanks: the
         design says what explains the counts; the contrast says which two
-        groups to compare. Run it twice: with the treatment only, then with
-        the donor added. Watch the numbers change.
+        groups to compare. Run it twice: with the condition only, then with
+        the cell line added. Watch the numbers change.
     - type: terminal
       console: deseq
     - type: mcq
@@ -317,22 +317,22 @@
         designs. Which design should a scientist keep?
       facts: [F-DE-003, F-BATCH-001]
       options:
-        - text: The one that describes how the experiment was done, such as donor pairs and kits.
+        - text: The one that describes how the experiment was done, such as cell-line pairs and kits.
           correct: true
           feedback: >-
             Yes. The design is decided from the experiment, before looking at
             the results. If DESeq2 stops when you add the kit, the kit cannot
-            be separated from the donor or the treatment in your tube split.
-            The Council comes back to this.
+            be separated from the cell line or the condition in your tube
+            split. The Council comes back to this.
         - text: The one that gives the most genes.
           misconception: design-shopping
           feedback: >-
             Choosing the model by its result is a way to fool yourself. More
             genes can also mean more false discoveries.
-        - text: The simplest one, ~ dex, because extra terms change the data.
+        - text: The simplest one, ~ condition, because extra terms change the data.
           feedback: >-
             Extra terms do not change the counts. They tell the model about
-            differences that are really there, such as the donor.
+            differences that are really there, such as the cell line.
     - type: card
       card: design-formula
 
@@ -372,16 +372,16 @@
   title: The volcano plot, by hand
   completes: volcano
   lo: [LO16]
-  facts: [F-DE-005, F-DE-007, F-DE-009, F-DE-013]
+  facts: [F-DE-005, F-SIM-004, F-SIM-005, F-DE-013]
   steps:
     - type: info
       speaker: vega
       title: Effect size meets evidence
       body: >-
-        A table of 16,000 rows is hard to read. Draw it: one dot per gene.
-        Right means up with dexamethasone, left means down, higher means
-        stronger evidence. The script needs your two thresholds and the two
-        columns to plot.
+        A table of [TBD: genes tested] rows is hard to read. Draw it: one dot
+        per gene. Right means higher in the resistant cells, left means
+        lower, higher means stronger evidence. The script needs your two
+        thresholds and the two columns to plot.
     - type: guide
       guide: guide_volcano
     - type: terminal
@@ -413,7 +413,7 @@
   completes: enrich
   requires: volcano
   lo: [LO17]
-  facts: [F-ENRICH-001, F-ENRICH-002]
+  facts: [F-ENRICH-001, F-ENRICH-002, F-BIO-004, F-BIO-005]
   steps:
     - type: info
       speaker: vega
@@ -432,8 +432,9 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        Your table lists "fat cell differentiation" among the processes of the
-        genes that go up. What can you write in your report?
+        Your table lists "epidermal growth factor receptor signaling pathway"
+        among the processes of the genes that go up. What can you write in
+        your report?
       facts: [F-ENRICH-001]
       options:
         - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
@@ -441,11 +442,12 @@
           feedback: >-
             Yes. The test says the overlap is larger than chance. It does not
             say what the cells do. An experiment has to show that.
-        - text: Dexamethasone turns airway muscle cells into fat cells.
+        - text: The resistant cells grow because of EGFR signalling.
           misconception: enrichment-is-proof
           feedback: >-
-            That is far more than the test shows. Genes belong to many
-            processes; the same genes can appear here for another reason.
+            That is a good hypothesis, but more than the test shows. More EGFR
+            mRNA does not prove that the receptor is active, or that the cells
+            need it. A second drug that blocks EGFR would test it.
         - text: Nothing — enrichment results cannot be trusted.
           feedback: >-
             They can guide the next experiment, when the test is done
@@ -461,14 +463,14 @@
         - text: The one with the tested genes as background.
           correct: true
           feedback: >-
-            Yes. Genes that are silent in airway muscle cells could never be in
-            your list. Counting them in the background makes everything these
-            cells express look enriched.
+            Yes. Genes that are silent in these melanoma cells could never be
+            in your list. Counting them in the background makes everything
+            these cells express look enriched.
         - text: The colleague's — more enriched processes means a better analysis.
           misconception: wrong-background
           feedback: >-
             More is not better here. With the whole genome as background, most
-            of the extra processes only say "this is a muscle cell".
+            of the extra processes only say "this is a melanoma cell".
         - text: The colleague's — all human genes is the neutral choice.
           misconception: wrong-background
           feedback: >-
@@ -521,21 +523,23 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        In R you wrote contrast = c("dex", "trt", "untrt"). Which row of
-        contrasts.csv (variable, reference, target) says the same?
+        In R you wrote contrast = c("condition", "resistant", "sensitive").
+        Which row of contrasts.csv (variable, reference, target) says the
+        same?
       facts: [F-DA-001, F-DE-011]
       options:
-        - text: "dex, untrt, trt"
+        - text: "condition, sensitive, resistant"
           correct: true
           feedback: >-
             Yes. The contrasts file names the reference group first; R's
-            contrast names it last. Both compare treated with untreated.
-        - text: "dex, trt, untrt"
+            contrast names it last. Both compare resistant with sensitive
+            cells.
+        - text: "condition, resistant, sensitive"
           feedback: >-
-            That would make the treated samples the reference: every fold
+            That would make the resistant cells the reference: every fold
             change would flip its sign. In this file the reference comes first.
-        - text: "trt, untrt, dex"
-          feedback: The first field is the column of the sample table (dex), then its two values.
+        - text: "resistant, sensitive, condition"
+          feedback: The first field is the column of the sample table (condition), then its two values.
     - type: card
       card: reproducibility
 
@@ -543,20 +547,61 @@
   title: The Council Chamber
   completes: launchkey
   requires: autode
-  lo: [LO5, LO15, LO18]
-  facts: [F-BATCH-002, F-BATCH-005, F-NF-003]
+  lo: [LO5, LO15, LO17, LO18]
+  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001]
   steps:
     - type: info
       speaker: haste
       title: The Haste Lab's mistake
       body: >-
-        Two years ago we published a dexamethasone signature of thousands of
-        genes. Nobody could reproduce it. We had prepared every untreated
-        sample with one kit on Monday and every treated sample with another on
-        Friday. Look at how your own tubes were divided, then look at ours.
+        Two years ago we published a resistance signature for HXS-6014 of
+        thousands of genes. Nobody could reproduce it. We had prepared every
+        sensitive sample with one kit on Monday and every resistant sample
+        with another on Friday. Look at how your own tubes were divided, then
+        look at ours.
     - type: council
     - type: card
       card: confounding
+    - type: info
+      speaker: vega
+      title: Back to the oncology team
+      body: >-
+        HXS-6014 still blocks BRAF, yet the resistant cells grow. Your results
+        show why: they make far more EGFR and of the growth factors that
+        switch it on. EGFR switches on RAS, RAS switches on CRAF, and CRAF
+        passes the growth signal to MEK and ERK around the blocked BRAF: a
+        bypass.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        The team wants a second drug to give together with HXS-6014. Which
+        protein should it block, according to your results?
+      facts: [F-BIO-004, F-CLIN-003, F-CLIN-004]
+      options:
+        - text: EGFR, where the bypass starts.
+          correct: true
+          feedback: >-
+            Yes. Blocking EGFR keeps RAS from switching on, so the side road
+            around BRAF closes. Only an experiment can show that the cells
+            stop growing again; your data point to where to try first.
+        - text: BRAF, with a higher dose of HXS-6014.
+          misconception: more-drug
+          feedback: >-
+            HXS-6014 already blocks BRAF in these cells. More of it cannot
+            close a road that goes around BRAF.
+        - text: MEK, further down the chain.
+          feedback: >-
+            That could also work: MEK sits below the point where the two
+            roads meet, and real melanoma patients get a BRAF blocker together
+            with a MEK blocker. But your data point to the start of the
+            bypass: EGFR.
+        - text: SOX10, so the cells make pigment again.
+          feedback: >-
+            The fall of SOX10 and the pigment genes shows the cells changed
+            state, but a drug blocks a protein; it cannot switch a lost gene
+            back on. And pigment does not make cells grow.
+    - type: card
+      card: what-is-real
     - type: info
       speaker: vega
       title: The Master Launch Key

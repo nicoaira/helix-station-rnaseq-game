@@ -41,13 +41,17 @@ sf <- sizeFactors(dds)
 
 # One gene that goes up, one that does not change, one that goes down (Ensembl ids without version).
 bare <- sub("\\.[0-9]+$", "", rownames(cts))
-# the unchanged gene: of these widely used reference genes, the one with the smallest change in this dataset
+# the unchanged gene: of these widely used reference genes, the one with the smallest change in this dataset,
+# among those whose counts are of the same order as EGFR's and PMEL's (the scenes draw all three on one scale)
 reference_genes <- c(SDHA = "ENSG00000073578", ACTB = "ENSG00000075624", GAPDH = "ENSG00000111640", TBP = "ENSG00000112592",
                      HPRT1 = "ENSG00000165704", PGK1 = "ENSG00000102144", RPLP0 = "ENSG00000089157", B2M = "ENSG00000166710",
-                     PPIA = "ENSG00000196262", GUSB = "ENSG00000169919")
+                     PPIA = "ENSG00000196262", GUSB = "ENSG00000169919", HMBS = "ENSG00000256269", SDHB = "ENSG00000117118",
+                     POLR2A = "ENSG00000181222")
 ref_idx <- match(reference_genes, bare)
 stopifnot(!anyNA(ref_idx), identical(symbols[ref_idx], names(reference_genes)))
-stable_sym <- names(reference_genes)[which.min(abs(res$log2FoldChange[ref_idx]))]
+in_range <- res$baseMean[ref_idx] > 300 & res$baseMean[ref_idx] < 5000
+stopifnot(any(in_range))
+stable_sym <- names(reference_genes)[in_range][which.min(abs(res$log2FoldChange[ref_idx][in_range]))]
 genes <- c(EGFR = "ENSG00000146648",                       # the bypass: much higher in resistant cells
            setNames(reference_genes[[stable_sym]], stable_sym),
            PMEL = "ENSG00000185664")                       # a pigment gene: much lower in resistant cells

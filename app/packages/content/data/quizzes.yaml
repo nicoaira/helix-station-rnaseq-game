@@ -32,11 +32,11 @@
     - { text: Each significant gene is 95% likely to be real, misconception: padj-probability, feedback: padj is about the list. }
     - { text: The gene changed by at least 5%, feedback: That would be an effect size, not a p-value. }
 - id: q_confounding
-  prompt: One partner prepared all untreated tubes with Kit A, the other all treated tubes with Kit B. Can a batch term in the design fix this?
+  prompt: One partner prepared all sensitive tubes with Kit A, the other all resistant tubes with Kit B. Can a batch term in the design fix this?
   lo: [LO15]
   explain: No. When batch equals condition the model matrix is not full rank — the two effects cannot be separated. Only the design can prevent it.
   options:
-    - { text: No — batch and treatment are perfectly confounded, correct: true, feedback: Correct. }
+    - { text: No — batch and condition are perfectly confounded, correct: true, feedback: Correct. }
     - { text: Yes — add batch to the design formula, misconception: correct-anything, feedback: DESeq2 will refuse the model. }
     - { text: Yes — run ComBat-seq first, misconception: correct-anything, feedback: No correction can separate identical factors. }
 - id: q_duplicates
