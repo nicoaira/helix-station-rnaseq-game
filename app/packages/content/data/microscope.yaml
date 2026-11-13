@@ -243,10 +243,10 @@
   lo:
   - LO14
   steps:
-  - caption: 'Two libraries were sequenced to different depths: [TBD: M] and [TBD: M] read pairs counted on genes.'
-  - caption: 'An unchanged gene has a raw count of [TBD] in one sample and [TBD] in the other. That is depth, not biology.'
-  - caption: 'DESeq2 divides each sample by its size factor ([TBD] and [TBD]): the counts become [TBD] and [TBD] — comparable again.'
-  simplifies: 'One icon stands for about a million read pairs. The two libraries are [TBD: which samples].'
+  - caption: 'Two libraries of the same cell line were sequenced to different depths: 26.2 M and 23.9 M read pairs counted on genes.'
+  - caption: 'An unchanged gene has a raw count of 798 in one sample and 698 in the other. That is mostly depth, not biology.'
+  - caption: 'DESeq2 divides each sample by its size factor (1.086 and 0.944): the counts become 735 and 740, comparable again.'
+  simplifies: 'One icon stands for about a million read pairs. The libraries are HM73_sensitive and HM73_resistant. The gene, HMBS, was picked as a clear example: in many genes, random noise is as large as this small difference in depth.'
   labels:
     reads: one icon ≈ 1 M read pairs counted on genes
     stable: unchanged gene
@@ -354,7 +354,7 @@
   - LO16
   steps:
   - caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
-  - caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), [TBD: unchanged gene] stays at the bottom in the middle.'
+  - caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), SDHB stays at the bottom in the middle.'
   - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
   - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
   simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next.

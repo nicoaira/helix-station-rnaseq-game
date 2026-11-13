@@ -1,76 +1,82 @@
 {
- "seed": 20261112,
- "note": "Simulated. Baselines from GEO GSE65185 (three published melanoma lines); the fourth line is a blend. The resistant/sensitive difference is imposed from signature.tsv.",
+ "seed": 20261113,
+ "note": "Simulated. Line patterns from GEO GSE65185 (three published melanoma lines, scaled); the fourth line is random. The resistant/sensitive difference is the signature (signature.tsv) plus a background response without a common theme.",
  "parameters": {
-  "SEED": 20261112,
+  "LINE_SCALE": 0.8,
+  "LINE_CAP": 1.0,
   "NOISE_SD": 0.15,
-  "LINE_FC_SD": 0.12,
-  "BLEND_SD": 0.6,
+  "SMALL_FRAC": 0.45,
+  "SMALL_SD": 0.45,
+  "BIG_FRAC": 0.03,
+  "BIG_SD": 1.2,
+  "RESP_LINE_SD": 0.15,
+  "SIG_LINE_SD": 0.12,
   "UP_FLOOR": 1.5,
   "DOWN_FLOOR": 8.0,
   "MIN_EXPR": 0.05,
+  "PSEUDO": 0.1,
   "CANONICAL_SHARE": 0.8,
   "DEPTH_MEAN": 25000000,
-  "DEPTH_SD": 2200000,
-  "DEPTH_MIN": 21000000,
-  "DEPTH_MAX": 29500000
+  "DEPTH_SD": 1800000,
+  "DEPTH_MIN": 21500000,
+  "DEPTH_MAX": 28500000
  },
  "samples": [
   {
    "sample": "HM27_sensitive",
    "line": "HM27",
    "condition": "sensitive",
-   "read_pairs": 24949700,
-   "read_seed": 20261113
+   "read_pairs": 25253437,
+   "read_seed": 20261123
   },
   {
    "sample": "HM27_resistant",
    "line": "HM27",
    "condition": "resistant",
-   "read_pairs": 22758681,
-   "read_seed": 20261114
+   "read_pairs": 24690392,
+   "read_seed": 20261124
   },
   {
    "sample": "HM41_sensitive",
    "line": "HM41",
    "condition": "sensitive",
-   "read_pairs": 23001988,
-   "read_seed": 20261115
+   "read_pairs": 25123589,
+   "read_seed": 20261125
   },
   {
    "sample": "HM41_resistant",
    "line": "HM41",
    "condition": "resistant",
-   "read_pairs": 22812921,
-   "read_seed": 20261116
+   "read_pairs": 26246348,
+   "read_seed": 20261126
   },
   {
    "sample": "HM58_sensitive",
    "line": "HM58",
    "condition": "sensitive",
-   "read_pairs": 23857907,
-   "read_seed": 20261117
+   "read_pairs": 24481298,
+   "read_seed": 20261127
   },
   {
    "sample": "HM58_resistant",
    "line": "HM58",
    "condition": "resistant",
-   "read_pairs": 24427653,
-   "read_seed": 20261118
+   "read_pairs": 26571558,
+   "read_seed": 20261128
   },
   {
    "sample": "HM73_sensitive",
    "line": "HM73",
    "condition": "sensitive",
-   "read_pairs": 26260641,
-   "read_seed": 20261119
+   "read_pairs": 26413902,
+   "read_seed": 20261129
   },
   {
    "sample": "HM73_resistant",
    "line": "HM73",
    "condition": "resistant",
-   "read_pairs": 21044848,
-   "read_seed": 20261120
+   "read_pairs": 24107546,
+   "read_seed": 20261130
   }
  ]
 }

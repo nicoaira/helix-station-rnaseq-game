@@ -1,83 +1,86 @@
 {
   "source": "Simulated reads (ADR-0009) quantified by the real nf-core/rnaseq: tools/dataset-sim/pipeline-output/salmon.merged.gene_counts.tsv.gz",
-  "method": "DESeq2 1.42.1, design ~ line + condition (sensitive reference); counts rounded; genes with >= 10 counts in >= 4 samples (12712 genes); means of DESeq2-normalised counts over the 4 cell lines",
+  "method": "DESeq2 1.42.1, design ~ line + condition (sensitive reference); counts rounded; genes with >= 10 counts in >= 4 samples (13055 genes); means of DESeq2-normalised counts over the 4 cell lines",
   "generator": "tools/scenario-builder/build_intro.R",
   "genes": [
     {
       "symbol": "EGFR",
       "id": "ENSG00000146648",
-      "sensitive_mean": 300,
-      "resistant_mean": 3754,
-      "sensitive": [250, 273, 338, 341],
-      "resistant": [3128, 4096, 3705, 4086],
-      "log2fc": 3.64,
-      "padj": 6.86e-229,
-      "baseMean": 2027
+      "sensitive_mean": 371,
+      "resistant_mean": 4941,
+      "sensitive": [362, 418, 357, 345],
+      "resistant": [4052, 4047, 6102, 5564],
+      "log2fc": 3.72,
+      "padj": 1.38e-143,
+      "baseMean": 2656
     },
     {
-      "symbol": "PPIA",
-      "id": "ENSG00000196262",
-      "sensitive_mean": 35190,
-      "resistant_mean": 35372,
-      "sensitive": [23365, 45932, 33866, 37598],
-      "resistant": [22965, 41610, 36715, 40199],
-      "log2fc": 0.01,
-      "padj": 1,
-      "baseMean": 35281
+      "symbol": "SDHB",
+      "id": "ENSG00000117118",
+      "sensitive_mean": 3267,
+      "resistant_mean": 3189,
+      "sensitive": [2414, 1653, 5248, 3753],
+      "resistant": [1950, 1822, 4985, 3998],
+      "log2fc": -0.04,
+      "padj": 0.933,
+      "baseMean": 3228
     },
     {
       "symbol": "PMEL",
       "id": "ENSG00000185664",
-      "sensitive_mean": 36827,
-      "resistant_mean": 1334,
-      "sensitive": [8375, 341, 133792, 4799],
-      "resistant": [265, 9, 4951, 109],
-      "log2fc": -5.05,
-      "padj": 1.73e-279,
-      "baseMean": 19080
+      "sensitive_mean": 3743,
+      "resistant_mean": 121,
+      "sensitive": [5288, 1548, 6480, 1656],
+      "resistant": [167, 54, 190, 72],
+      "log2fc": -4.89,
+      "padj": 1.6e-257,
+      "baseMean": 1932
     }
   ],
   "depth": {
-    "gene": "PPIA",
+    "gene": "HMBS",
+    "id": "ENSG00000256269",
+    "log2fc": 0.15,
+    "padj": 0.569,
     "samples": [
-      {
-        "sample": "HM73_resistant",
-        "line": "HM73",
-        "condition": "resistant",
-        "counted_reads": 20891401,
-        "size_factor": 0.923,
-        "raw": 37112,
-        "normalised": 40199
-      },
       {
         "sample": "HM73_sensitive",
         "line": "HM73",
         "condition": "sensitive",
-        "counted_reads": 26066252,
-        "size_factor": 1.167,
-        "raw": 43870,
-        "normalised": 37598
+        "counted_reads": 26221448,
+        "size_factor": 1.086,
+        "raw": 798,
+        "normalised": 735
+      },
+      {
+        "sample": "HM73_resistant",
+        "line": "HM73",
+        "condition": "resistant",
+        "counted_reads": 23933956,
+        "size_factor": 0.944,
+        "raw": 698,
+        "normalised": 740
       }
     ]
   },
   "library_sizes": {
-    "HM27_sensitive": 24747968,
-    "HM27_resistant": 22578221,
-    "HM41_sensitive": 22818319,
-    "HM41_resistant": 22633172,
-    "HM58_sensitive": 23618026,
-    "HM58_resistant": 24182768,
-    "HM73_sensitive": 26066252,
-    "HM73_resistant": 20891401
+    "HM27_sensitive": 25063470,
+    "HM27_resistant": 24509584,
+    "HM41_sensitive": 24936911,
+    "HM41_resistant": 26056120,
+    "HM58_sensitive": 24295367,
+    "HM58_resistant": 26372450,
+    "HM73_sensitive": 26221448,
+    "HM73_resistant": 23933956
   },
   "size_factors": {
-    "HM27_sensitive": 1.092,
-    "HM27_resistant": 0.942,
-    "HM41_sensitive": 0.95,
-    "HM41_resistant": 0.918,
-    "HM58_sensitive": 1.056,
-    "HM58_resistant": 1.029,
-    "HM73_sensitive": 1.167,
-    "HM73_resistant": 0.923
+    "HM27_sensitive": 1.04,
+    "HM27_resistant": 0.954,
+    "HM41_sensitive": 1.012,
+    "HM41_resistant": 1.009,
+    "HM58_sensitive": 0.991,
+    "HM58_resistant": 1.02,
+    "HM73_sensitive": 1.086,
+    "HM73_resistant": 0.944
   }
 }

@@ -9,6 +9,8 @@ import { expect, test } from "./fixtures";
 // BUILD_URL is the exact classroom build (no test API). BUILD_E2E_URL is the same production build made
 // with `--mode e2e`, which keeps window.__TTT__ so the Oracle flow can be scripted.
 const BUILD = process.env.BUILD_URL;
+/** The blocked tube split the game starts with: genes at padj < 0.05 for ~ line + condition (real DESeq2). */
+const N_SIG_LINE = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8")).designs.line_condition.summary.n_sig;
 const BUILD_E2E = process.env.BUILD_E2E_URL;
 
 function trackErrors(page: Page): string[] {
@@ -64,7 +66,7 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   await page.getByTestId("editor-text").fill(script);
   await page.getByTestId("editor-save").click();
   await term("Rscript scripts/01_deseq2.R");
-  await expect(rows).toContainText("55 genes at padj < 0.05");
+  await expect(rows).toContainText(new RegExp(`${N_SIG_LINE.toLocaleString("en")}\\s+genes\\s+at\\s+padj`));
   await page.screenshot({ path: "e2e/artifacts/40-build-oracle.png" });
   expect(errors).toEqual([]);
 });

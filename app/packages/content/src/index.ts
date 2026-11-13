@@ -87,15 +87,16 @@ export interface IntroDepthSample {
   normalised: number;
 }
 /**
- * Numbers for the theory scenes (EGFR up, PMEL down, PPIA unchanged; the depth example), written by
- * tools/scenario-builder/build_intro.R from the pipeline's counts of the simulated reads (ADR-0009; F-SIM-005, F-SIM-006).
+ * Numbers for the theory scenes (EGFR up, PMEL down, an unchanged reference gene; the depth example: two libraries of
+ * one cell line and a reference gene without evidence of change), written by tools/scenario-builder/build_intro.R from
+ * the pipeline's counts of the simulated reads (ADR-0009; F-SIM-005, F-SIM-006).
  */
 export interface DatasetIntro {
   source: string;
   method: string;
   generator: string;
   genes: IntroGene[];
-  depth: { gene: string; samples: IntroDepthSample[] };
+  depth: { gene: string; id: string; log2fc: number; padj: number; samples: IntroDepthSample[] };
   library_sizes: Record<string, number>;
   size_factors: Record<string, number>;
 }

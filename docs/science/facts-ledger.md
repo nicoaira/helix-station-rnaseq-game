@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.9** (2026-11-13: review fixes — science review of the story commit: F-BIO-003/004 and F-DE-014 verified;
+> Status: **v0.10** (2026-11-13: numbers of the second-version data run — F-SIM-004/005/006 filled, F-SIM-001
+> verified, F-SIM-009 added.
+> v0.9 2026-11-13: review fixes — science review of the story commit: F-BIO-003/004 and F-DE-014 verified;
 > F-BIO-005, F-SIM-001/002/003/007, F-CLIN-001…004 amended; F-BIO-006/007/008, F-SIM-008, F-SEQ-008 and
 > F-LIB-020 added; facts that describe the airway data marked; F-REF-002 notes release 50.
 > v0.8 2026-11-13: simulated dataset, ADR-0009 — F-BIO-003/004/005, sections SIM and CLIN added; F-BIO-002, F-DE-007/009/010 retired; numbers marked [TBD] wait for the data run. v0.7 2026-11-12: F-TRIM-009/010, quality check of the trimmed reads; F-REF-004; F-FASTQ-003; F-QC-004 and F-TRIM-006 amended. v0.6 2026-11-12, reference download and differential abundance by hand, ADR-0007 §7:
@@ -172,8 +174,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the reads are invented; the tools, the genes and the pathway are real."
   *Avoid:* "These are measurements from a real lab." *Source:*
   `app/tools/dataset-sim/README.md`; ADR-0009. *Verified:* [run] 2026-11-13
-  (simulation; first-version pipeline run); [run] pipeline run of 2026-11-13
-  pending for the second-version reads.
+  (simulation; second-version reads through nf-core/rnaseq 3.27.0: trimming,
+  STAR, Salmon and the gene count table completed; the run stopped at the
+  last Qualimap job, killed for memory, so its MultiQC report was not made;
+  the game uses none of those).
 - **F-SIM-002 — HXS-6014 is an invented code.** The code had no record in
   PubChem (name lookup), ChEMBL (exact name), ClinicalTrials.gov (0 studies)
   or a web search on 2026-11-12. Rechecked 2026-11-13: PubChem name lookup
@@ -203,21 +207,38 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (doi:10.1038/nature13121). *Verified:* [data] 2026-11-12; per-sub-line
   values, the drug/DMSO comparison and the enrichment ranks from the science
   reviewer's recomputation, 2026-11-13.
-- **F-SIM-004 — What the reference analysis finds.** DESeq2 `~ line +
-  condition` on the pipeline's gene counts (sensitive as reference): [TBD:
-  genes kept by the filter, genes at padj < 0.05, log2 fold change and padj of
-  EGFR, EREG, HBEGF, AXL, SOX10, MITF, PMEL]. Replaces F-DE-007. *Source:*
-  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`). *Verified:*
-  pending the data run of 2026-11-13.
+- **F-SIM-004 — What the reference analysis finds.** DESeq2 1.42.1 `~ line +
+  condition` on the pipeline's gene counts (counts rounded; sensitive as
+  reference): 13,055 of 78,733 genes pass the filter (≥ 10 counts in ≥ 4
+  samples); 2,623 have padj < 0.05 (1,343 up, 1,280 down), 532 of them also
+  |log2FC| > 1 (284 up, 248 down). log2 fold change (padj): EGFR +3.72
+  (1e-143), EREG +2.77 (7e-93), HBEGF +1.90 (1e-44), AXL +2.04 (6e-61), SOX10
+  −3.93 (9e-219), MITF −2.68 (3e-124), PMEL −4.89 (2e-257). The design
+  `~ condition`, which ignores the pairing by line, finds 536. All 53
+  signature genes are found; 31 of the 2,623 (1.2%) carry no simulated
+  change. Enrichment with the students' rules: top GO terms by fold are
+  "epidermal growth factor receptor signaling pathway" (up) and "developmental
+  pigmentation" (down). Replaces F-DE-007. *Source:*
+  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`);
+  `app/tools/dataset-sim/check_dataset.R`. *Verified:* [run] 2026-11-13.
 - **F-SIM-005 — Introduction examples.** Means of DESeq2-normalised counts
-  over the four lines, sensitive → resistant: EGFR [TBD], PMEL [TBD], PPIA
-  [TBD] (unchanged). Replaces F-DE-009. *Source:*
-  `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
-  *Verified:* pending the data run of 2026-11-13.
-- **F-SIM-006 — Sequencing depth of the simulated libraries.** [TBD: read
-  pairs counted per library, size factors, the example gene's raw and
-  normalised counts]. Replaces F-DE-010. *Source:* `build_intro.R`.
-  *Verified:* pending the data run of 2026-11-13.
+  over the four lines, sensitive → resistant: EGFR 371 → 4,941 (log2FC +3.72),
+  PMEL 3,743 → 121 (−4.89), SDHB 3,267 → 3,189 (−0.04, padj 0.93: the
+  unchanged gene, chosen by rule among 13 common reference genes as the one
+  with the smallest change at a similar count level). Replaces F-DE-009.
+  *Source:* `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
+  *Verified:* [run] 2026-11-13.
+- **F-SIM-006 — Sequencing depth of the simulated libraries.** Read pairs
+  counted on the 13,055 kept genes: 23.9–26.4 million per library (HM73_resistant
+  23,933,956 to HM58_resistant 26,372,450); DESeq2 size factors 0.944–1.086.
+  The depth example uses the two libraries of one line with the largest
+  difference (HM73_sensitive 26,221,448, size factor 1.086; HM73_resistant
+  23,933,956, 0.944) and HMBS, picked as a clear example (of the reference
+  genes without evidence of change, the one whose normalised counts agree
+  best in these two samples): raw 798 and 698, normalised 735 and 740. With
+  depths this close, random noise is as large as the depth effect in many
+  genes; the scene says the gene was picked. Replaces F-DE-010. *Source:*
+  `build_intro.R`. *Verified:* [run] 2026-11-13.
 
 - **F-SIM-007 — The simulated libraries' indexes.** Each library carries one
   pair of Illumina unique dual indexes (IDT for Illumina – TruSeq DNA and RNA
@@ -243,6 +264,17 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   melanoma line." *Source:* Cellosaurus API, 2026-11-13. *Verified:* [web]
   2026-11-13 (science reviewer; name searches repeated by the author the same
   day).
+- **F-SIM-009 — FastQC on the simulated reads.** The pipeline's FastQC 0.12.1
+  reports on the 16 raw read files: every module passes except "Sequence
+  Duplication Levels" (warning in all 16; HM27_sensitive_1 keeps 59% of reads
+  after deduplication) and "Per sequence GC content" (warning in 8 of 16).
+  "Per base sequence content" passes: the simulator does not add the
+  random-hexamer bias of real libraries (F-QC-001). Per-base quality: mean
+  36.4 at base 1 falling to 35.6 at base 95 (HM27_sensitive_1, 25,253,437
+  reads, 46% GC). *Simplify:* "FastQC only warns about duplicates, normal for
+  RNA-seq." *Avoid:* "Real RNA-seq reads pass every FastQC check."
+  *Source:* `results/fastqc/raw/*_fastqc.zip` of the second-version run.
+  *Verified:* [run] 2026-11-13.
 
 ## CLIN — the real-world context of the story (final Reality Card)
 

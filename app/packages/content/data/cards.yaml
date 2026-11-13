@@ -78,10 +78,12 @@
     The mountains are FastQC's per-base quality plot. The game draws them from
     the real first reads of each file. Some red flags are normal for RNA-seq:
     random-hexamer priming biases the base composition of the first ~12
-    bases. Our reads are simulated without that bias: [TBD: what the reports
-    of the new reads show].
+    bases. Our reads are simulated without that bias, so that check passes.
+    FastQC warns only about duplicated reads, which highly expressed genes
+    make in any RNA-seq library, and in half of the files about the shape of
+    the GC-content curve.
   provenance: real
-  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-SIM-001]
+  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-SIM-001, F-SIM-009, F-LIB-010]
   lo: [LO8]
 - id: trimgalore
   title: Trim Galore

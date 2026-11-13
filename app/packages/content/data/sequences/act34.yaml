@@ -257,7 +257,7 @@
       body: >-
         Past this door no step has been run by hand yet, so the rule holds
         again. Take back your drive. It holds one count table,
-        de/gene_counts.tsv: the [TBD: genes kept] genes with enough reads, in
+        de/gene_counts.tsv: the 13,055 genes with enough reads, in
         all eight samples.
     - type: mcq
       speaker: oracle
@@ -381,7 +381,7 @@
       speaker: vega
       title: Effect size meets evidence
       body: >-
-        A table of [TBD: genes tested] rows is hard to read. Draw it: one dot
+        A table of 13,055 rows is hard to read. Draw it: one dot
         per gene. Dots on the right are higher in the resistant cells, dots
         on the left lower; dots near the top have stronger evidence. The
         script needs your two thresholds and the two columns to plot.
@@ -413,7 +413,7 @@
       body: >-
         On your first day the Microscope hid three names. Now you can read
         them on your own plot: the gene that rose is EGFR, the one that fell
-        is PMEL, and the steady one is [TBD: unchanged gene].
+        is PMEL, and the steady one is SDHB.
     - type: info
       speaker: vega
       title: Seven genes to look at

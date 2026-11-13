@@ -47,7 +47,7 @@ Items marked `[TBD: …]` are placeholders for numbers that wait for the data ru
 
 - step 1: The experiment is invented (a simulated dataset) — four melanoma cell lines, each giving sensitive and resistant cells. The drawing shows the two dishes of one line.
 - step 3: Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again in the …
-- step 7: In this dataset, [TBD: genes kept] genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
+- step 7: In this dataset, 13,055 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The experimental design
 

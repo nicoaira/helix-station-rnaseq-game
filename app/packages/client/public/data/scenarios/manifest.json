@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-13 06:47 CET",
+  "generated": "2026-11-13 20:11 CET",
   "seed": 20261108,
   "m": 0.75,
   "data": {
@@ -35,8 +35,8 @@
     },
     "seconds": {
       "deseq": 8.4,
-      "volcano": 0.9,
-      "enrich": 26
+      "volcano": 1,
+      "enrich": 26.7
     },
     "error": {
       "mask": 15,
@@ -45,488 +45,488 @@
       "seconds": 4
     }
   },
-  "n_genes": 12712,
-  "truth_n_sig": 57,
+  "n_genes": 13055,
+  "truth_n_sig": 2623,
   "summary": [
     {
       "mask": 15,
-      "condition": 29,
-      "line_condition": 58,
-      "batch_condition": 39
+      "condition": 226,
+      "line_condition": 2511,
+      "batch_condition": 825
     },
     {
       "mask": 23,
-      "condition": 28,
-      "line_condition": 61,
-      "batch_condition": 29,
-      "line_batch_condition": 54
+      "condition": 330,
+      "line_condition": 1904,
+      "batch_condition": 342,
+      "line_batch_condition": 1501
     },
     {
       "mask": 27,
-      "condition": 26,
-      "line_condition": 51,
-      "batch_condition": 28,
-      "line_batch_condition": 55
+      "condition": 189,
+      "line_condition": 624,
+      "batch_condition": 440,
+      "line_batch_condition": 2430
     },
     {
       "mask": 29,
-      "condition": 26,
-      "line_condition": 64,
-      "batch_condition": 27,
-      "line_batch_condition": 54
+      "condition": 328,
+      "line_condition": 1926,
+      "batch_condition": 354,
+      "line_batch_condition": 1469
     },
     {
       "mask": 30,
-      "condition": 27,
-      "line_condition": 52,
-      "batch_condition": 29,
-      "line_batch_condition": 57
+      "condition": 174,
+      "line_condition": 628,
+      "batch_condition": 465,
+      "line_batch_condition": 2379
     },
     {
       "mask": 39,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 32,
-      "line_batch_condition": 56
+      "condition": 191,
+      "line_condition": 638,
+      "batch_condition": 441,
+      "line_batch_condition": 2402
     },
     {
       "mask": 43,
-      "condition": 27,
-      "line_condition": 56,
-      "batch_condition": 26,
-      "line_batch_condition": 53
+      "condition": 298,
+      "line_condition": 1859,
+      "batch_condition": 338,
+      "line_batch_condition": 1487
     },
     {
       "mask": 45,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 31,
-      "line_batch_condition": 55
+      "condition": 181,
+      "line_condition": 636,
+      "batch_condition": 442,
+      "line_batch_condition": 2388
     },
     {
       "mask": 46,
-      "condition": 31,
-      "line_condition": 62,
-      "batch_condition": 25,
-      "line_batch_condition": 52
+      "condition": 298,
+      "line_condition": 1879,
+      "batch_condition": 340,
+      "line_batch_condition": 1461
     },
     {
       "mask": 51,
-      "condition": 30,
-      "line_condition": 56,
-      "batch_condition": 35
+      "condition": 239,
+      "line_condition": 2496,
+      "batch_condition": 718
     },
     {
       "mask": 53,
-      "condition": 31,
-      "line_condition": 68,
-      "batch_condition": 23,
-      "line_batch_condition": 53
+      "condition": 339,
+      "line_condition": 1896,
+      "batch_condition": 358,
+      "line_batch_condition": 1505
     },
     {
       "mask": 54,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 35,
-      "line_batch_condition": 54
+      "condition": 206,
+      "line_condition": 634,
+      "batch_condition": 454,
+      "line_batch_condition": 2361
     },
     {
       "mask": 57,
-      "condition": 29,
-      "line_condition": 51,
-      "batch_condition": 32,
-      "line_batch_condition": 54
+      "condition": 198,
+      "line_condition": 615,
+      "batch_condition": 456,
+      "line_batch_condition": 2364
     },
     {
       "mask": 58,
-      "condition": 29,
-      "line_condition": 69,
-      "batch_condition": 35,
-      "line_batch_condition": 53
+      "condition": 356,
+      "line_condition": 1958,
+      "batch_condition": 383,
+      "line_batch_condition": 1550
     },
     {
       "mask": 60,
-      "condition": 28,
-      "line_condition": 56,
-      "batch_condition": 37
+      "condition": 224,
+      "line_condition": 2497,
+      "batch_condition": 650
     },
     {
       "mask": 71,
-      "condition": 30,
-      "line_condition": 71,
-      "batch_condition": 40,
-      "line_batch_condition": 53
+      "condition": 356,
+      "line_condition": 1932,
+      "batch_condition": 493,
+      "line_batch_condition": 1544
     },
     {
       "mask": 75,
-      "condition": 29,
-      "line_condition": 51,
-      "batch_condition": 36,
-      "line_batch_condition": 55
+      "condition": 205,
+      "line_condition": 622,
+      "batch_condition": 504,
+      "line_batch_condition": 2414
     },
     {
       "mask": 77,
-      "condition": 29,
-      "line_condition": 55,
-      "batch_condition": 38,
-      "line_batch_condition": 55
+      "condition": 361,
+      "line_condition": 1886,
+      "batch_condition": 554,
+      "line_batch_condition": 1501
     },
     {
       "mask": 78,
-      "condition": 27,
-      "line_condition": 52,
-      "batch_condition": 35,
-      "line_batch_condition": 55
+      "condition": 203,
+      "line_condition": 634,
+      "batch_condition": 531,
+      "line_batch_condition": 2330
     },
     {
       "mask": 83,
-      "condition": 30,
-      "line_condition": 63,
-      "batch_condition": 25,
-      "line_batch_condition": 55
+      "condition": 374,
+      "line_condition": 1955,
+      "batch_condition": 390,
+      "line_batch_condition": 1498
     },
     {
       "mask": 85,
-      "condition": 1289,
-      "line_condition": 7883
+      "condition": 3878,
+      "line_condition": 8293
     },
     {
       "mask": 86,
-      "condition": 29,
-      "line_condition": 55,
-      "batch_condition": 24,
-      "line_batch_condition": 54
+      "condition": 321,
+      "line_condition": 644,
+      "batch_condition": 235,
+      "line_batch_condition": 1981
     },
     {
       "mask": 89,
-      "condition": 28,
-      "line_condition": 52,
-      "batch_condition": 25,
-      "line_batch_condition": 52
+      "condition": 325,
+      "line_condition": 658,
+      "batch_condition": 238,
+      "line_batch_condition": 2065
     },
     {
       "mask": 90,
-      "condition": 28,
-      "line_condition": 49,
-      "batch_condition": 29,
-      "line_batch_condition": 56
+      "condition": 180,
+      "line_condition": 329,
+      "batch_condition": 367,
+      "line_batch_condition": 2421
     },
     {
       "mask": 92,
-      "condition": 27,
-      "line_condition": 68,
-      "batch_condition": 26,
-      "line_batch_condition": 55
+      "condition": 346,
+      "line_condition": 1945,
+      "batch_condition": 389,
+      "line_batch_condition": 1478
     },
     {
       "mask": 99,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 31,
-      "line_batch_condition": 56
+      "condition": 199,
+      "line_condition": 633,
+      "batch_condition": 490,
+      "line_batch_condition": 2415
     },
     {
       "mask": 101,
-      "condition": 29,
-      "line_condition": 77,
-      "batch_condition": 23,
-      "line_batch_condition": 57
+      "condition": 292,
+      "line_condition": 658,
+      "batch_condition": 251,
+      "line_batch_condition": 2016
     },
     {
       "mask": 102,
-      "condition": 30,
-      "line_condition": 50,
-      "batch_condition": 28,
-      "line_batch_condition": 57
+      "condition": 192,
+      "line_condition": 333,
+      "batch_condition": 364,
+      "line_batch_condition": 2439
     },
     {
       "mask": 105,
-      "condition": 29,
-      "line_condition": 49,
-      "batch_condition": 28,
-      "line_batch_condition": 55
+      "condition": 188,
+      "line_condition": 328,
+      "batch_condition": 357,
+      "line_batch_condition": 2461
     },
     {
       "mask": 106,
-      "condition": 31,
-      "line_condition": 50,
-      "batch_condition": 25,
-      "line_batch_condition": 54
+      "condition": 281,
+      "line_condition": 630,
+      "batch_condition": 234,
+      "line_batch_condition": 2052
     },
     {
       "mask": 108,
-      "condition": 29,
-      "line_condition": 52,
-      "batch_condition": 28,
-      "line_batch_condition": 54
+      "condition": 193,
+      "line_condition": 610,
+      "batch_condition": 473,
+      "line_batch_condition": 2387
     },
     {
       "mask": 113,
-      "condition": 28,
-      "line_condition": 54,
-      "batch_condition": 23,
-      "line_batch_condition": 54
+      "condition": 421,
+      "line_condition": 1895,
+      "batch_condition": 522,
+      "line_batch_condition": 1529
     },
     {
       "mask": 114,
-      "condition": 31,
-      "line_condition": 52,
-      "batch_condition": 37,
-      "line_batch_condition": 54
+      "condition": 227,
+      "line_condition": 634,
+      "batch_condition": 549,
+      "line_batch_condition": 2349
     },
     {
       "mask": 116,
-      "condition": 29,
-      "line_condition": 66,
-      "batch_condition": 25,
-      "line_batch_condition": 54
+      "condition": 383,
+      "line_condition": 1912,
+      "batch_condition": 462,
+      "line_batch_condition": 1516
     },
     {
       "mask": 120,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 37,
-      "line_batch_condition": 54
+      "condition": 208,
+      "line_condition": 620,
+      "batch_condition": 487,
+      "line_batch_condition": 2365
     },
     {
       "mask": 135,
-      "condition": 29,
-      "line_condition": 52,
-      "batch_condition": 38,
-      "line_batch_condition": 55
+      "condition": 200,
+      "line_condition": 623,
+      "batch_condition": 500,
+      "line_batch_condition": 2382
     },
     {
       "mask": 139,
-      "condition": 26,
-      "line_condition": 67,
-      "batch_condition": 27,
-      "line_batch_condition": 54
+      "condition": 329,
+      "line_condition": 1888,
+      "batch_condition": 461,
+      "line_batch_condition": 1534
     },
     {
       "mask": 141,
-      "condition": 29,
-      "line_condition": 51,
-      "batch_condition": 37,
-      "line_batch_condition": 56
+      "condition": 186,
+      "line_condition": 614,
+      "batch_condition": 528,
+      "line_batch_condition": 2379
     },
     {
       "mask": 142,
-      "condition": 28,
-      "line_condition": 57,
-      "batch_condition": 25,
-      "line_batch_condition": 58
+      "condition": 362,
+      "line_condition": 1873,
+      "batch_condition": 508,
+      "line_batch_condition": 1511
     },
     {
       "mask": 147,
-      "condition": 28,
-      "line_condition": 51,
-      "batch_condition": 28,
-      "line_batch_condition": 55
+      "condition": 202,
+      "line_condition": 626,
+      "batch_condition": 466,
+      "line_batch_condition": 2397
     },
     {
       "mask": 149,
-      "condition": 27,
-      "line_condition": 50,
-      "batch_condition": 25,
-      "line_batch_condition": 56
+      "condition": 312,
+      "line_condition": 637,
+      "batch_condition": 234,
+      "line_batch_condition": 1988
     },
     {
       "mask": 150,
-      "condition": 27,
-      "line_condition": 50,
-      "batch_condition": 27,
-      "line_batch_condition": 58
+      "condition": 186,
+      "line_condition": 340,
+      "batch_condition": 360,
+      "line_batch_condition": 2423
     },
     {
       "mask": 153,
-      "condition": 26,
-      "line_condition": 50,
-      "batch_condition": 28,
-      "line_batch_condition": 54
+      "condition": 183,
+      "line_condition": 322,
+      "batch_condition": 370,
+      "line_batch_condition": 2425
     },
     {
       "mask": 154,
-      "condition": 26,
-      "line_condition": 78,
-      "batch_condition": 25,
-      "line_batch_condition": 55
+      "condition": 305,
+      "line_condition": 650,
+      "batch_condition": 246,
+      "line_batch_condition": 2002
     },
     {
       "mask": 156,
-      "condition": 27,
-      "line_condition": 50,
-      "batch_condition": 32,
-      "line_batch_condition": 56
+      "condition": 192,
+      "line_condition": 627,
+      "batch_condition": 492,
+      "line_batch_condition": 2401
     },
     {
       "mask": 163,
-      "condition": 29,
-      "line_condition": 58,
-      "batch_condition": 27,
-      "line_batch_condition": 57
+      "condition": 340,
+      "line_condition": 1893,
+      "batch_condition": 403,
+      "line_batch_condition": 1473
     },
     {
       "mask": 165,
-      "condition": 31,
-      "line_condition": 49,
-      "batch_condition": 28,
-      "line_batch_condition": 55
+      "condition": 177,
+      "line_condition": 314,
+      "batch_condition": 365,
+      "line_batch_condition": 2413
     },
     {
       "mask": 166,
-      "condition": 32,
-      "line_condition": 53,
-      "batch_condition": 24,
-      "line_batch_condition": 53
+      "condition": 285,
+      "line_condition": 602,
+      "batch_condition": 237,
+      "line_batch_condition": 2015
     },
     {
       "mask": 169,
-      "condition": 30,
-      "line_condition": 61,
-      "batch_condition": 25,
-      "line_batch_condition": 55
+      "condition": 274,
+      "line_condition": 589,
+      "batch_condition": 229,
+      "line_batch_condition": 2004
     },
     {
       "mask": 170,
-      "condition": 1259,
-      "line_condition": 7940
+      "condition": 3814,
+      "line_condition": 8283
     },
     {
       "mask": 172,
-      "condition": 31,
-      "line_condition": 57,
-      "batch_condition": 25,
-      "line_batch_condition": 55
+      "condition": 302,
+      "line_condition": 1939,
+      "batch_condition": 388,
+      "line_batch_condition": 1479
     },
     {
       "mask": 177,
-      "condition": 29,
-      "line_condition": 52,
-      "batch_condition": 35,
-      "line_batch_condition": 55
+      "condition": 223,
+      "line_condition": 650,
+      "batch_condition": 532,
+      "line_batch_condition": 2340
     },
     {
       "mask": 178,
-      "condition": 30,
-      "line_condition": 68,
-      "batch_condition": 39,
-      "line_batch_condition": 57
+      "condition": 408,
+      "line_condition": 1940,
+      "batch_condition": 563,
+      "line_batch_condition": 1514
     },
     {
       "mask": 180,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 36,
-      "line_batch_condition": 54
+      "condition": 221,
+      "line_condition": 641,
+      "batch_condition": 503,
+      "line_batch_condition": 2386
     },
     {
       "mask": 184,
-      "condition": 30,
-      "line_condition": 69,
-      "batch_condition": 41,
-      "line_batch_condition": 55
+      "condition": 379,
+      "line_condition": 1859,
+      "batch_condition": 479,
+      "line_batch_condition": 1530
     },
     {
       "mask": 195,
-      "condition": 29,
-      "line_condition": 58,
-      "batch_condition": 37
+      "condition": 224,
+      "line_condition": 2509,
+      "batch_condition": 658
     },
     {
       "mask": 197,
-      "condition": 29,
-      "line_condition": 66,
-      "batch_condition": 35,
-      "line_batch_condition": 55
+      "condition": 347,
+      "line_condition": 1899,
+      "batch_condition": 374,
+      "line_batch_condition": 1509
     },
     {
       "mask": 198,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 32,
-      "line_batch_condition": 54
+      "condition": 193,
+      "line_condition": 626,
+      "batch_condition": 451,
+      "line_batch_condition": 2378
     },
     {
       "mask": 201,
-      "condition": 27,
-      "line_condition": 52,
-      "batch_condition": 35,
-      "line_batch_condition": 55
+      "condition": 186,
+      "line_condition": 614,
+      "batch_condition": 461,
+      "line_batch_condition": 2341
     },
     {
       "mask": 202,
-      "condition": 27,
-      "line_condition": 72,
-      "batch_condition": 25,
-      "line_batch_condition": 53
+      "condition": 307,
+      "line_condition": 1914,
+      "batch_condition": 351,
+      "line_batch_condition": 1537
     },
     {
       "mask": 204,
-      "condition": 26,
-      "line_condition": 56,
-      "batch_condition": 35
+      "condition": 223,
+      "line_condition": 2498,
+      "batch_condition": 710
     },
     {
       "mask": 209,
-      "condition": 27,
-      "line_condition": 60,
-      "batch_condition": 24,
-      "line_batch_condition": 53
+      "condition": 373,
+      "line_condition": 1883,
+      "batch_condition": 337,
+      "line_batch_condition": 1447
     },
     {
       "mask": 210,
-      "condition": 28,
-      "line_condition": 52,
-      "batch_condition": 30,
-      "line_batch_condition": 57
+      "condition": 204,
+      "line_condition": 640,
+      "batch_condition": 423,
+      "line_batch_condition": 2404
     },
     {
       "mask": 212,
-      "condition": 28,
-      "line_condition": 59,
-      "batch_condition": 25,
-      "line_batch_condition": 54
+      "condition": 341,
+      "line_condition": 1902,
+      "batch_condition": 329,
+      "line_batch_condition": 1474
     },
     {
       "mask": 216,
-      "condition": 28,
-      "line_condition": 51,
-      "batch_condition": 31,
-      "line_batch_condition": 55
+      "condition": 189,
+      "line_condition": 622,
+      "batch_condition": 439,
+      "line_batch_condition": 2412
     },
     {
       "mask": 225,
-      "condition": 29,
-      "line_condition": 52,
-      "batch_condition": 27,
-      "line_batch_condition": 54
+      "condition": 195,
+      "line_condition": 648,
+      "batch_condition": 447,
+      "line_batch_condition": 2368
     },
     {
       "mask": 226,
-      "condition": 31,
-      "line_condition": 59,
-      "batch_condition": 26,
-      "line_batch_condition": 52
+      "condition": 331,
+      "line_condition": 1874,
+      "batch_condition": 344,
+      "line_batch_condition": 1474
     },
     {
       "mask": 228,
-      "condition": 30,
-      "line_condition": 52,
-      "batch_condition": 29,
-      "line_batch_condition": 56
+      "condition": 188,
+      "line_condition": 632,
+      "batch_condition": 438,
+      "line_batch_condition": 2386
     },
     {
       "mask": 232,
-      "condition": 31,
-      "line_condition": 54,
-      "batch_condition": 30,
-      "line_batch_condition": 53
+      "condition": 308,
+      "line_condition": 1880,
+      "batch_condition": 339,
+      "line_batch_condition": 1468
     },
     {
       "mask": 240,
-      "condition": 31,
-      "line_condition": 55,
-      "batch_condition": 39
+      "condition": 267,
+      "line_condition": 2506,
+      "batch_condition": 814
     }
   ]
 }

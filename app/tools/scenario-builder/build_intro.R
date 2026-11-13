@@ -69,10 +69,24 @@ names(gene_rows) <- names(genes)
 stopifnot(gene_rows$EGFR$log2fc > 1, gene_rows$EGFR$padj < 0.05, gene_rows$PMEL$log2fc < -1, gene_rows$PMEL$padj < 0.05,
           abs(gene_rows[[stable_sym]]$log2fc) < 0.05, gene_rows[[stable_sym]]$padj > 0.8)
 
-# Sequencing depth: the two libraries whose numbers of counted reads differ most, and the unchanged gene in them
+# Sequencing depth: two libraries of the same cell line (so only the drug resistance differs), the line whose
+# numbers of counted reads differ most; deeper library first. The example gene: of the reference genes without
+# evidence of change (padj > 0.5), the one whose normalised counts agree best in these two samples. It is picked as
+# a clear example (with 8 libraries between 23.9 M and 26.4 M read pairs, noise is as large as the depth effect for
+# many genes); the scene says so (F-SIM-006).
 lib <- colSums(cts)
-pair <- c(names(which.min(lib)), names(which.max(lib)))
-stable <- match(genes[[stable_sym]], bare)
+lines <- levels(cd$line)
+depth_ratio <- sapply(lines, function(l) {
+  x <- lib[paste0(l, c("_sensitive", "_resistant"))]
+  max(x) / min(x)
+})
+depth_line <- lines[which.max(depth_ratio)]
+pair <- paste0(depth_line, c("_sensitive", "_resistant"))
+pair <- pair[order(-lib[pair])]
+calm <- ref_idx[!is.na(res$padj[ref_idx]) & res$padj[ref_idx] > 0.5]
+stopifnot(length(calm) > 0)
+stable <- calm[which.min(abs(log(nc[calm, pair[1]] / nc[calm, pair[2]])))]
+depth_sym <- symbols[stable]
 depth_rows <- lapply(unname(pair), function(s) list(
   sample = s, line = as.character(cd[s, "line"]), condition = as.character(cd[s, "condition"]),
   counted_reads = unname(lib[s]), size_factor = round(unname(sf[s]), 3),
@@ -84,7 +98,8 @@ doc <- list(
                    as.character(packageVersion("DESeq2")), nrow(cts)),
   generator = "tools/scenario-builder/build_intro.R",
   genes = unname(gene_rows),
-  depth = list(gene = stable_sym, samples = depth_rows),
+  depth = list(gene = depth_sym, id = bare[stable], log2fc = round(res$log2FoldChange[stable], 2),
+               padj = signif(res$padj[stable], 3), samples = depth_rows),
   library_sizes = as.list(setNames(as.numeric(lib), SAMPLE_NAMES)),
   size_factors = as.list(setNames(round(as.numeric(sf), 3), SAMPLE_NAMES))
 )

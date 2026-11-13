@@ -300,7 +300,7 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
         { name: "not significant", type: "scatter", symbolSize: 3, data: ns, itemStyle: { color: "#4c5672" } },
         { name: "up (padj < 0.05)", type: "scatter", symbolSize: 4, data: up, itemStyle: { color: "#ff7a7a" } },
         { name: "down (padj < 0.05)", type: "scatter", symbolSize: 4, data: down, itemStyle: { color: "#6ec6ff" } },
-        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#9aa6d6", type: "dashed" }, label: { formatter: "padj = 0.05", color: "#9aa6d6" }, data: [{ yAxis: 1.301 }] } },
+        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e" }, labelLayout: { moveOverlap: "shiftY" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#9aa6d6", type: "dashed" }, label: { formatter: "padj = 0.05", color: "#9aa6d6" }, data: [{ yAxis: 1.301 }] } },
       ],
     };
   }, [res, genes, controls, highlight]);

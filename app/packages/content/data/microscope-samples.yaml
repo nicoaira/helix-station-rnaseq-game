@@ -28,7 +28,7 @@
   - caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
   - caption: 'One tube is one sample. Four lines, each as sensitive and resistant cells, give eight tubes: these are our samples.'
   - caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
-    detail: 'In this dataset, [TBD: genes kept] genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
+    detail: 'In this dataset, 13,055 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
   simplifies: Only three of thousands of genes are drawn, and their names are hidden until Act IV. Each drawn mRNA stands for a fixed number of normalised counts (mean of 4 lines, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
   labels:
     untreated: sensitive

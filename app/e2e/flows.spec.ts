@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
+/** Genes in the students' count table (scenario-builder manifest), as DESeq2 prints it. */
+const N_GENES: number = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/manifest.json", import.meta.url), "utf8")).n_genes;
+/** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
+const BLOCKED = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8"));
+const N_SIG = (design: string): number => BLOCKED.designs[design].summary.n_sig;
 const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
 /** A student R script with its ____ blanks filled in, in order (comment lines keep theirs). */
 function fillScript(name: string, values: string[]): string {
@@ -300,7 +305,7 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await term(page, "clear");
   await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText("out of 12712 with nonzero total read count");
+  await expect(screenText(page)).toContainText(`out of ${N_GENES} with nonzero total read count`);
   await expect(page.getByTestId("req-step-deseq.fit")).toHaveClass(/done/);
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
   // run 2: with the cell line. Real summaries, and a comparison.
@@ -308,8 +313,9 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await editFile(page, script, fillScript("01_deseq2.R", ["~ condition + line", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
   await expect(screenText(page)).toContainText("Designs you have run so far");
-  await expect(screenText(page)).toContainText(/~ condition\s+31 genes/);
-  await expect(screenText(page)).toContainText("de/deseq2_results.csv now holds the result of ~ line + condition: 55 genes at padj < 0.05");
+  await expect(screenText(page)).toContainText(new RegExp(`~ condition\\s+${N_SIG("condition").toLocaleString("en")} genes`));
+  await expect(screenText(page)).toContainText(new RegExp(`~ line \\+ condition\\s+${N_SIG("line_condition").toLocaleString("en")} genes`));
+  await expect(screenText(page)).toContainText("de/deseq2_results.csv now holds the result of");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await shot(page, "18-deseq-by-hand");
   await term(page, "clear");
