@@ -53,8 +53,31 @@ python3 -I simulate_dataset.py        # abundances per library, design.json, gen
   (`strandedness: auto`; `input`, `outdir`, `fasta`, `gtf`, `trimmer`,
   `aligner`) plus this machine's resource limits.
 
+## Names the game uses (single source for code, content and recordings)
+
+| Thing | Value |
+|---|---|
+| Tubes 1–8 (samples) | `HM27_sensitive`, `HM27_resistant`, `HM41_sensitive`, `HM41_resistant`, `HM58_sensitive`, `HM58_resistant`, `HM73_sensitive`, `HM73_resistant` |
+| Full FASTQ files | `fastq/<sample>_1.fastq.gz`, `fastq/<sample>_2.fastq.gz` |
+| Reads for the by-hand stations | `raw_reads/HM27_sensitive_1.fastq.gz` and `_2`: the first 200,000 read pairs of that library (the instructor's note: not a folder called `practice`) |
+| Sample table columns | `sample`, `line` (HM27…HM73), `condition` (`sensitive` = reference, `resistant`), `batch` (Kit A / Kit B, added by the scenario builder) |
+| Design formulas | `~ condition`, `~ line + condition`, `~ batch + condition`, `~ line + batch + condition`; contrast `c("condition", "resistant", "sensitive")` |
+| Reference | GENCODE human release 50: `genome/gencode.v50.annotation.gtf`, `genome/GRCh38.primary_assembly.genome.fa`, `genome/gencode.v50.transcripts.fa` |
+| Drug | HXS-6014 (invented) |
+| Genes to find (the old "positive controls") | up: EGFR (ENSG00000146648), EREG (ENSG00000124882), HBEGF (ENSG00000113070), AXL (ENSG00000167601); down: SOX10 (ENSG00000100146), MITF (ENSG00000187098), PMEL (ENSG00000185664) |
+
+`pipeline-output/` holds what the real nf-core/rnaseq 3.27.0 run of
+2026-11-12/13 produced from the simulated reads and the game needs as input:
+`salmon.merged.gene_counts.tsv.gz` (the pipeline's gene count table, 78,733
+genes × 8 samples, unchanged), `software_versions.yml`, and `design.json` (the
+simulation's sample list and library sizes). Check of that run: with
+`~ line + condition`, DESeq2 finds all 53 signature genes (correlation between
+imposed and estimated log2 fold change 0.999) and 7 other genes at adjusted
+p < 0.05, all with small changes; STAR mapped 97.7–98.1% of the read pairs
+uniquely; the library type was inferred as reverse-stranded.
+
 ## Not done yet
 
 Scenario packs, tool recordings, FASTQ heads, FastQC reports and all game text
-still use the airway data. They are rebuilt from the outputs of the steps
-above.
+still use the airway data. They are being rebuilt from the outputs of the
+steps above (see the commit history of this folder).
