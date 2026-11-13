@@ -72,7 +72,7 @@ canonical wording rules are in
 | Depth beats replicates | 3 replicates find 20–40% of DE genes (Schurch_2016); > ~10 M reads, replicates win (Liu_2013) | Briefing Room |
 | Smallest p = most important | ASA statement (Wasserstein_2016); thresholds/shrinkage (McCarthy_2009; Zhu_2018) | Volcano |
 | No need to correct 20,000 tests | ~1,000 false hits at p < 0.05 (Noble_2009; Bennett_2009) | FDR Gate |
-| Duplicates = too many PCR cycles; always remove them | Input/depth drive duplication (Fu_2018); removal can hurt (Parekh_2016) | Cold Room; Control Room |
+| Duplicates = too many PCR cycles; always remove them | Input/depth drive duplication (Fu_2018); removal can hurt (Parekh_2016) | Cold Room; QC Observatory (duplication warning); Control Room |
 | Any red FastQC flag = bad data | Random-hexamer bias makes per-base content "fail" for RNA-seq (Hansen_2010) | QC Observatory |
 | Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Detailed route only (strandedness is not taught in class, ADR-0009): Salmon Run strand check; the samplesheet's `auto` |
 | Alignment is a "search" that should map 100% | Placement on a reference incl. splicing; ~70–90% typical (Conesa_2016) | Alignment Starfield |

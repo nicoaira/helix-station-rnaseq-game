@@ -254,7 +254,7 @@ table.data th { color: var(--muted); font-weight: 600; }
 .param-chips span { color: var(--text, #e8ecff); }
 
 /* ---- tool consoles: requirements checklist, help, manual, guide ---- */
-.req-steps { padding-left: 18px; margin: 6px 0 0; font-size: 13px; }
+.req-steps { list-style: none; padding-left: 0; margin: 6px 0 0; font-size: 13px; } /* goals carry their own numbers ("1. Download …") */
 .req-steps > li { margin-bottom: 6px; }
 .req-steps > li.done { color: var(--good); }
 .req-steps > li.later { color: var(--muted); }

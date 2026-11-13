@@ -144,7 +144,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - step 3: E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550.
 - step 4: Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2.
-- step 5: In this game's real practice run, STAR mapped 98.67% of 199,996 read pairs to exactly one place and counted 115,804 splices, all of them at annotated junctions.
+- step 5: In this game's practice run, STAR placed 98.67% of 199,996 read pairs in exactly one place and counted 115,804 splices, all annotated. Simulated reads come from annotated transcripts, so they map …
 
 **At the console:**
 
@@ -167,7 +167,7 @@ No detailed-route material: Simple and Advanced are the same here.
 - guide **Salmon: from alignments to counts**: extra page: Microscope scene **Sharing the reads that fit several transcripts**
 - guide **Salmon: from alignments to counts**: extra page: Microscope scene **Longer genes, more reads**
 - guide **Salmon: from alignments to counts**: extra page **Checking the library type yourself** — Salmon can map the reads with its own index and report the library type without counting. In the practice run 197,360 fragments had read 1 …
-- guide **Salmon: from alignments to counts**: extra page **Two details of the pipeline** — Decoys: nf-core/rnaseq puts the whole genome into Salmon's index too. A read that fits the genome better than any transcript is dropped …
+- guide **Salmon: from alignments to counts**: extra page **Three details of the pipeline** — Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped. No …
 
 **Microscope detail lines — Which strand? Let Salmon find out** (the scene itself is Advanced only):
 

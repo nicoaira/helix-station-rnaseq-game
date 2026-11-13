@@ -242,10 +242,10 @@
   lo:
   - LO14
   steps:
-  - caption: 'Two libraries of the same cell line were sequenced to different depths: 26.2 M and 23.9 M read pairs counted on genes.'
+  - caption: 'Two libraries of one cell line, sensitive and resistant, were sequenced to different depths: 26.2 M and 23.9 M read pairs counted on genes.'
   - caption: 'An unchanged gene has a raw count of 798 in one sample and 698 in the other. That is mostly depth, not biology.'
-  - caption: 'DESeq2 divides each sample by its size factor (1.086 and 0.944): the counts become 735 and 740, comparable again.'
-  simplifies: 'One icon stands for about a million read pairs. The libraries are HM73_sensitive and HM73_resistant. The gene, HMBS, was picked as a clear example: in many genes, random noise is as large as this small difference in depth.'
+  - caption: 'DESeq2 divides each sample by its size factor (1.086 and 0.944): the counts become about 735 and 740, comparable again.'
+  simplifies: 'One icon stands for about a million read pairs. The libraries are HM73_sensitive and HM73_resistant. HMBS was picked because it shows the effect clearly: in one gene, chance differences can be as large as this small depth difference. Over thousands of genes the depth effect is the same everywhere, so DESeq2 estimates it from all genes.'
   labels:
     reads: one icon ≈ 1 M read pairs counted on genes
     stable: unchanged gene
@@ -285,7 +285,7 @@
   - caption: This is the first read of HM27_sensitive_1 (simulated reads). A FASTQ file stores every read as four lines.
   - caption: Line 2 holds the bases, 100 per read here.
   - caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
-  - caption: "'F' is Q37: about 1 wrong base in 5,000. ',' is Q11: about 1 in 13, so the machine was less sure of those bases."
+  - caption: "'F' is Q37: about 1 wrong base in 5,000. The comma (,) is Q11: about 1 in 13, so the machine was less sure there."
   simplifies: Only one record is shown; the file holds millions of them, plus a matching Read 2 file.
   labels:
     l1: 'line 1: name'

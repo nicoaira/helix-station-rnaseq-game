@@ -51,13 +51,13 @@
       options:
         - text: Q37 — the ASCII code minus 33
           correct: true
-          feedback: Yes. 70 − 33 = 37, so about a 1-in-5,000 chance that this base is wrong.
+          feedback: Yes. 70 − 33 = 37. Q30 is 1 error in 1,000 and Q40 is 1 in 10,000, so Q37 is about 1 in 5,000.
         - text: Q70 — the ASCII code itself
           misconception: no-phred-offset
           feedback: FASTQ stores Q + 33 so that every score is a printable character. Subtract 33.
         - text: A 37% chance that the base is wrong
           misconception: q30-percent
-          feedback: Q37 means P(error) = 10^(−3.7), about 1 in 5,000. The scale is logarithmic.
+          feedback: Phred scores are not percentages. Q30 means 1 error in 1,000 and Q40 1 in 10,000, so Q37 is about 1 in 5,000.
     - type: info
       speaker: vega
       title: A practice file
@@ -93,28 +93,32 @@
       speaker: phred
       title: Reading a real report
       body: >-
-        You made two reports. You ran FastQC by hand, so the rule lets me
-        repeat it: here are the reports of the 16 whole files, named as the
-        pipeline will name them. Start with the verdict list: ✔ pass,
-        ! warning, ✖ fail. One module warns in every file. As alarms go, that
-        one rates about Q20: open Sequence Duplication Levels.
+        You made two reports of the practice file. You ran FastQC by hand,
+        so the rule lets me repeat it: here are the reports of the 16 whole
+        files, named as the pipeline will name them. Start with the verdict
+        list: ✔ pass, ! warning, ✖ fail. Sequence Duplication Levels warns in
+        all 16 files, but not in your two practice reports. Open it in
+        HM27_sensitive_raw_1. Half of the files also warn about GC content:
+        the card at the end explains it.
     - type: report
       report: fastqc_raw
     - type: mcq
       speaker: phred
       prompt: >-
-        Every one of the 16 whole files warns about Sequence Duplication
-        Levels: in HM27_sensitive_raw_1, many reads have exactly the same
-        sequence as another read. What is the most likely reason?
+        Sequence Duplication Levels warns in all 16 whole files. In
+        HM27_sensitive_raw_1 the plot's title says 59% of reads would remain
+        if every repeat were removed. Your practice file, 200,000 reads of the
+        same sample, passes. What is the most likely reason?
       facts: [F-LIB-010, F-SIM-009]
       options:
-        - text: A few genes make a large share of the mRNA, so their reads often repeat. That is normal for RNA-seq.
+        - text: A few genes make a large share of the mRNA, so their reads often repeat.
           correct: true
           feedback: >-
             Yes. FastQC was designed for DNA, where each place in the genome is
             read about equally often. In RNA-seq, highly expressed genes give
             many identical reads, and the more reads a file holds, the more
-            often a sequence comes back.
+            often a sequence comes back. That is why your 200,000-read
+            practice file passes and the 25-million-read file warns.
         - text: Too many PCR cycles copied the same molecules. The library must be made again.
           misconception: pcr-causes-duplicates
           feedback: >-
@@ -123,8 +127,8 @@
         - text: The duplicated reads are errors. Remove them before counting.
           misconception: always-dedup
           feedback: >-
-            Most of them are real reads from busy genes. Removing them would
-            lower the counts of exactly those genes.
+            Most of them are real reads from highly expressed genes. Removing
+            them would lower the counts of exactly those genes.
     - type: mcq
       advanced: true
       speaker: phred
@@ -157,7 +161,7 @@
           misconception: red-flag-bad
           feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
         - text: Yes — it means reads from another species got in.
-          feedback: Contamination looks different (for example GC-content peaks or overrepresented sequences). This pattern comes from random priming.
+          feedback: "Contamination looks different: for example a second peak in the GC-content curve, or overrepresented sequences from another organism. This pattern comes from random priming."
     - type: card
       card: fastqc
 
@@ -171,9 +175,9 @@
       title: Reading quality characters
       body: >-
         In FASTQ, each quality character's ASCII code minus 33 is its Q score.
-        'F' is Q37, ':' is Q25, ',' is Q11. Look at the first read of
-        HM27_sensitive: most bases carry 'F'; bases 44 and 45 carry ',' — the
-        machine was less confident there.
+        'F' is Q37, the colon ':' is Q25 and the comma ',' is Q11. Look at
+        the first read of HM27_sensitive: most bases carry 'F'; bases 44 and
+        45 carry commas: the machine was less confident there.
     - type: chart
       chart: fastqc
 
@@ -244,7 +248,7 @@
             Yes. With stringency 1, a read ending in A (the adapter's first
             letter) loses that base. About one read in four ends in A by
             chance, so the count is high and the loss is tiny.
-        - text: A third of the library is adapter dimers, so the run failed.
+        - text: Almost 40% of the library is adapter dimers, so the run failed.
           misconception: red-flag-bad
           feedback: >-
             Look at the table in the report: most of those reads lost 1 to 3

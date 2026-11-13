@@ -114,6 +114,27 @@
     - type: terminal
       console: salmon
     - type: mcq
+      speaker: salma
+      prompt: >-
+        Your quant.sf has a NumReads column and a TPM column. Which one will
+        DESeq2 need to compare a gene between sensitive and resistant cells?
+      facts: [F-DE-001, F-QUANT-005]
+      options:
+        - text: NumReads, the estimated number of reads.
+          correct: true
+          feedback: >-
+            Yes. DESeq2 works on counts and corrects for depth itself (size
+            factors). TPM is for comparing genes within one sample.
+        - text: TPM, because it is already normalised.
+          misconception: tpm-for-de
+          feedback: >-
+            TPM corrects for length and rescales each sample to a million, so
+            the link to the number of reads is lost. DESeq2 needs the counts.
+        - text: Either one; they hold the same information.
+          feedback: >-
+            They differ: TPM divides by transcript length and rescales each
+            sample. Only NumReads says how many reads were seen.
+    - type: mcq
       advanced: true
       speaker: salma
       prompt: >-

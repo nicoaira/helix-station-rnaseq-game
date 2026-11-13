@@ -203,8 +203,8 @@
       what: "A GTF that says which transcripts belong to which gene; also writes gene-level estimates. Passed by nf-core/rnaseq."
       advanced: true
   examples:
-    - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
     - "salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output counts/sampleA"
+    - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
     - "salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8"
   notes:
     - "quant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads."

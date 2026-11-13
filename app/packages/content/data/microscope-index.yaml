@@ -114,7 +114,7 @@
 
 - id: salmon_strand
   title: Which strand? Let Salmon find out
-  facts: [F-TOOL-005, F-TOOL-006, F-NF-004, F-LIB-020]
+  facts: [F-TOOL-005, F-TOOL-006, F-NF-004, F-LIB-004]
   lo: [LO11]
   steps:
     - caption: "Before counting, Salmon must know the library type: does read 1 lie on the gene's sense strand, the opposite strand, or either?"

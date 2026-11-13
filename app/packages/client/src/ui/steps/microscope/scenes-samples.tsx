@@ -969,8 +969,8 @@ export const demux: SceneDef = {
               <g key={s.key}>
                 <rect className={`dx-rule dx-rule${i}`} x={SORT.x + 12} y={y - 18} width={SORT.w - 24} height={32} rx={8} fill={s.color} opacity={0} />
                 <Chip x={SORT.x + 24} y={y - 10} index={s.index} />
-                <Arrow x1={SORT.x + 94} y1={y - 2} x2={SORT.x + 120} y2={y - 2} />
-                <Label x={SORT.x + 130} y={y + 2.5} anchor="start" size={12.5} color={s.color}>
+                <Arrow x1={SORT.x + 36 + 9 * IDX_LEN} y1={y - 2} x2={SORT.x + 56 + 9 * IDX_LEN} y2={y - 2} />
+                <Label x={SORT.x + 64 + 9 * IDX_LEN} y={y + 2.5} anchor="start" size={12.5} color={s.color}>
                   {`${L("sample", "sample")} ${s.name}`}
                 </Label>
               </g>

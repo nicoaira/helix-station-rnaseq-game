@@ -165,7 +165,7 @@
 
 - id: star_translate
   title: From genome positions to transcripts
-  facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001]
+  facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001, F-TOOL-006, F-QC-003]
   lo: [LO10, LO11]
   steps:
     - caption: "STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3."
@@ -178,7 +178,7 @@
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      detail: In this game's real practice run, STAR mapped 98.67% of 199,996 read pairs to exactly one place and counted 115,804 splices, all of them at annotated junctions.
+      detail: In this game's practice run, STAR placed 98.67% of 199,996 read pairs in exactly one place and counted 115,804 splices, all annotated. Simulated reads come from annotated transcripts, so they map better than real ones (about 70–90%).
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

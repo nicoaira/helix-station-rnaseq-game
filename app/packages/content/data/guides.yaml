@@ -42,7 +42,7 @@
 - id: guide_fastqc
   title: "FastQC: look before you analyse"
   lo: [LO8]
-  facts: [F-QC-001, F-QC-002, F-QC-004, F-TOOL-001, F-FASTQ-002]
+  facts: [F-QC-001, F-QC-002, F-QC-004, F-TOOL-001, F-FASTQ-002, F-LIB-010, F-SIM-009]
   pages:
     - type: slide
       title: What FastQC does
@@ -52,13 +52,14 @@
         - It only looks. The reads are not changed.
         - One report per file, so a paired-end sample gives two.
     - type: slide
-      title: Three modules to read first
+      title: Four modules to read first
       table:
         head: [Module, What it shows, What to look for]
         rows:
           - [Per base sequence quality, "Phred quality at each position of the read", "Mostly above Q30; a gentle drop at the end is normal"]
           - [Adapter Content, "Share of reads that contain adapter, by position", "A curve rising towards the end means read-through"]
           - [Overrepresented sequences, "Any sequence above 0.1% of reads", "Adapter dimers, rRNA or contamination"]
+          - [Sequence Duplication Levels, "How many reads have exactly the same sequence", "The title: the share of reads left if every repeat were removed"]
     - type: slide
       title: A verdict is not a decision
       bullets:
@@ -121,7 +122,7 @@
 - id: guide_star
   title: "STAR: find where each read came from"
   lo: [LO10, LO11]
-  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001]
+  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001, F-TOOL-006, F-QC-003]
   pages:
     - type: slide
       title: The job
@@ -162,14 +163,16 @@
           - ["--quantTranscriptomeSAMoutput BanSingleEnd", "Transcript BAM keeps only complete pairs", "also bans indels"]
     - type: slide
       title: Reading Log.final.out (the real practice run)
+      bullets:
+        - "Simulated reads come from annotated transcripts, so they map better than real ones: real human libraries map about 70–90%."
       table:
         head: [Line, Value, Meaning]
         rows:
-          - [Number of input reads, "198,182", "read pairs that survived trimming"]
-          - [Uniquely mapped reads %, "94.22%", "pairs with exactly one place in the genome"]
-          - ["% of reads mapped to multiple loci", "4.23%", "pairs that fit 2 to 10 places"]
-          - ["% of reads unmapped: too short", "1.48%", "less than two thirds of the pair could be aligned"]
-          - ["Number of splices: Total", "85,971", "times a uniquely mapped read was split across an intron; 85,640 at annotated junctions"]
+          - [Number of input reads, "199,996", "read pairs that survived trimming"]
+          - [Uniquely mapped reads %, "98.67%", "pairs with exactly one place in the genome"]
+          - ["% of reads mapped to multiple loci", "1.30%", "pairs that fit 2 to 10 places"]
+          - ["% of reads unmapped: too short", "0.02%", "less than two thirds of the pair could be aligned"]
+          - ["Number of splices: Total", "115,804", "times a uniquely mapped read was split across an intron; all at annotated junctions"]
 
 - id: guide_star_index
   title: "Going deeper: how STAR's index is built and used"
@@ -205,7 +208,7 @@
 - id: guide_salmon
   title: "Salmon: from alignments to counts"
   lo: [LO11, LO12]
-  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-005, F-NF-004]
+  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-005, F-NF-004, F-TOOL-008, F-TOOL-009, F-TOOL-010]
   pages:
     - type: slide
       title: The job
@@ -253,10 +256,11 @@
           - ["transcript ID", "letters", "length that can start a fragment", "share per million", "estimated read pairs"]
     - type: slide
       advanced: true
-      title: Two details of the pipeline
+      title: Three details of the pipeline
       bullets:
-        - "Decoys: nf-core/rnaseq puts the whole genome into Salmon's index too. A read that fits the genome better than any transcript is dropped instead of being forced onto a transcript."
-        - "No alignment score: STAR's transcript BAM carries no AS tag, so Salmon warns and treats every placement of a read as equally good. In the practice run it then sorted 195,470 read pairs into 72,396 groups."
+        - "Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped."
+        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 195,470 read pairs in 72,396 groups)."
+        - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
 
 - id: guide_salmon_index
   title: "Going deeper: Salmon's index, a dictionary of words"

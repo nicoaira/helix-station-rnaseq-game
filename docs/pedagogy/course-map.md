@@ -87,11 +87,11 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
 | 2 | QC Observatory: FastQC by hand, reports (`qc`) | 11 | pipeline page; the "above Q30" question |
-| 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "33.1% with adapters" question |
+| 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "38.4% with adapters" question |
 | 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
-| 2 | Salmon Run: wget + gunzip (transcripts), counting (`quant`) | 18 | **index: scene + build command**; strand check (strandedness is not taught in class); length scene; decoys |
+| 2 | Salmon Run: wget + gunzip (transcripts), one counting command, a question on quant.sf (`quant`) | 15 | **index: scene + build command**; strand check (strandedness is not taught in class); length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
-| | **Session 2 total** | **75 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19: check in rehearsal |
+| | **Session 2 total** | **72 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19; the minutes freed at Salmon Run (one command since 2026-11-13) absorb that: check in rehearsal |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
 | 3 | Oracle: DESeq2 by hand, several designs (`design`) | 16 | depth scene; what DESeq() does inside |
 | 3 | FDR Gate (`fdr`) | 5 | — |
@@ -135,20 +135,24 @@ HM27_sensitive, in `raw_reads/`.
   transcripts at the Salmon Run console. Open the real GENCODE page, find the
   release, copy the links, `wget`, `gunzip`, then look at the first lines.
 - QC Observatory: **FastQC by hand**; read the two reports. *Freeze-frame: a
-  verdict is not a decision.*
+  verdict is not a decision. Your practice reports (200,000 reads) pass
+  Sequence Duplication Levels; all 16 whole files (25 million reads) warn.
+  Why?* (F-SIM-009, F-LIB-010)
 - Trimming Mill: **Trim Galore by hand**, with its own quality check of the
   trimmed reads (`--fastqc`); compare the two reports of read 1. *Why does
   the trimmed report fail "Per base sequence content"?* (F-TRIM-009)
-  Debrief with both reports on the projector: "Overrepresented sequences"
-  went from WARN to PASS (most adapter-dimer pairs had an unreadable read 2
-  and were removed as too short; 182 remain, just under FastQC's 0.1% limit,
-  F-TRIM-010); one module went red and "Sequence Length Distribution" went
-  orange (side effects of the cut: the reads are no longer all 63 bases).
+  Debrief with both reports on the projector: before trimming every module
+  passes; after trimming "Per base sequence content" fails and "Sequence
+  Length Distribution" warns. Both are side effects of the cut: the reads are
+  no longer all 100 bases, and none of the full-length reads ends in A
+  (F-TRIM-009).
 - Alignment Starfield: **STAR by hand**, one command, with the ready index;
   read `Log.final.out`. The index is mentioned in one sentence.
 - Salmon Run: **Salmon by hand**: counting from STAR's transcriptome BAM;
-  counts vs. TPM. (The strandedness check is on the detailed route:
-  strandedness is not taught in class.)
+  counts vs. TPM (a question on the student's own quant.sf). Salmon prints
+  warnings: ask who read them (read, then decide; F-TOOL-008, F-TOOL-009).
+  (The strandedness check is on the detailed route: strandedness is not
+  taught in class.)
 - Control Room: **the Flow Engine** — samplesheet + `params.yaml` + one
   `nextflow run`; each manual command ↔ pipeline process ↔ parameter.
 - Exit ticket: LO7, LO9–LO12, LO18. **Scaffolding:** hint ladders end in the

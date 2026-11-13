@@ -97,10 +97,40 @@ export const PROCESSES: readonly ProcessDef[] = [
 
 const truthy = (v: unknown) => v === true || v === "true";
 
+/**
+ * Processes that a run with the game's parameters never creates (their branch of the workflow is not taken), so the
+ * real log does not list them; the other "off" processes are created but get no task and show as "[-        ] … -".
+ * From the real run of 2026-11-13 ("Creating process" lines of nextflow.log; F-NF-007).
+ */
+const NEVER_CREATED = new Set([
+  "PREPARE_GENOME_REFERENCES:GUNZIP_GTF",
+  "PREPARE_GENOME_REFERENCES:GUNZIP_ADDITIONAL_FASTA",
+  "PREPARE_GENOME_REFERENCES:CUSTOM_CATADDITIONALFASTA",
+  "PREPARE_GENOME_INDICES:BBMAP_BBSPLIT",
+  "RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:BBMAP_BBSPLIT",
+  "RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FQ_LINT_AFTER_BBSPLIT",
+  "RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQC_FILTERED",
+  "RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:SALMON_QUANT",
+  "RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:CUSTOM_TX2GENE",
+  "RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:TXIMETA_TXIMPORT",
+  "RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_GENE_UNIFIED",
+  "RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT:SE_TRANSCRIPT_UNIFIED",
+  "RNASEQ:DESEQ2_QC_PSEUDO",
+]);
+
 /** Biotype QC (featureCounts) needs the GTF attribute it groups by: GENCODE has gene_type, not gene_biotype. */
 export function biotypeQc(params: Params): boolean {
   if (truthy(params.skip_biotype_qc)) return false;
   return truthy(params.gencode) || params.featurecounts_group_type === "gene_type";
+}
+
+/**
+ * Whether the pipeline prints its biotype warning: only when neither skip_qc nor skip_biotype_qc is set and the GTF
+ * lacks the attribute it groups by, whatever else runs (main.nf, defineQcTools in
+ * subworkflows/local/utils_nfcore_rnaseq_pipeline, release 3.27.0; F-NF-007).
+ */
+export function biotypeWarning(params: Params): boolean {
+  return !truthy(params.skip_qc) && !truthy(params.skip_biotype_qc) && !(truthy(params.gencode) || params.featurecounts_group_type === "gene_type");
 }
 
 /** The pipeline's real warning when biotype QC is skipped (run of 2026-11-13, GENCODE release 50). */
@@ -123,7 +153,8 @@ export const BIOTYPE_WARNING = [
  * "null": its meta map is empty) replace UNTAR_SALMON_INDEX
  * (subworkflows/nf-core/fastq_subsample_fq_salmon, release 3.27.0; the real
  * run of 2026-11-13). SALMON_INDEX is called before FQ_SUBSAMPLE in that
- * subworkflow, so it is listed first.
+ * subworkflow, so it is listed first; MAKE_TRANSCRIPTS_FASTA is created
+ * between EAUTILS_GTF2BED and SAMTOOLS_FAIDX.
  */
 function processesFor(params: Params): readonly ProcessDef[] {
   const biotype = biotypeQc(params);
@@ -139,10 +170,10 @@ function processesFor(params: Params): readonly ProcessDef[] {
         out.push(P("RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX", "strand", false, "null"));
       }
     }
-    out.push(def);
     if (def.name === "PREPARE_GENOME_REFERENCES:SAMTOOLS_FAIDX" && params.transcript_fasta === undefined) {
       out.push(P("PREPARE_GENOME_REFERENCES:MAKE_TRANSCRIPTS_FASTA", "align", false, `rsem/${String(params.fasta ?? "genome.fa").split("/").pop()}`));
     }
+    out.push(def);
   }
   return out;
 }
@@ -225,6 +256,7 @@ export function planRun(
   let cachedTotal = 0;
   const lastSample = SAMPLES[SAMPLES.length - 1]!.name;
   for (const def of processesFor(params)) {
+    if (def.layer === "off" && NEVER_CREATED.has(def.name)) continue;
     if (def.layer === "off" || !layers.has(def.layer)) {
       lines.push({ process: def.name, hash: null, tag: "", total: 0, cached: 0, layer: def.layer });
       continue;

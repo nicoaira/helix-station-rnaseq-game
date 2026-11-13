@@ -14,7 +14,7 @@ import {
   type ParamValue,
   type Params,
 } from "./params";
-import { BIOTYPE_WARNING, biotypeQc, COMPLETION_LINE, planRun, renderHeader, renderProcessLine, type Layer, type RunPlan } from "./pipeline";
+import { BIOTYPE_WARNING, biotypeWarning, COMPLETION_LINE, planRun, renderHeader, renderProcessLine, type Layer, type RunPlan } from "./pipeline";
 import type { Vfs } from "./vfs";
 
 export type ChamberId = "qc" | "trim" | "align" | "auto" | "launchkey";
@@ -213,7 +213,7 @@ export function executeNextflow(vfs: Vfs, argv: string[], ctx: NextflowContext):
   }
 
   // printed by the real pipeline while it builds the workflow, before the first task (run of 2026-11-13)
-  if (plan.layers.has("align") && !biotypeQc(params)) res.lines.push(...BIOTYPE_WARNING);
+  if (biotypeWarning(params)) res.lines.push(...BIOTYPE_WARNING);
   res.lines.push("executor >  local (" + plan.submitted + ")");
   res.lines.push(...plan.lines.map(renderProcessLine));
   res.lines.push(COMPLETION_LINE, "");

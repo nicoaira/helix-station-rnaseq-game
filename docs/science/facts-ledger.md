@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.11** (2026-11-13: stations re-recorded on the simulated reads and GENCODE release 50 — F-FASTQ-003,
+> Status: **v0.12** (2026-11-13: science review of the re-recording — F-TOOL-010, F-NF-007, F-QC-005 added; F-REF-004,
+> F-LIB-004, F-SIM-006, F-SIM-009 amended.
+> v0.11 2026-11-13: stations re-recorded on the simulated reads and GENCODE release 50 — F-FASTQ-003,
 > F-REF-002/004, F-IDX-004/005/006, F-TRIM-007/008/009, F-TOOL-006/009 rewritten, F-LIB-004 extended, F-TRIM-010 marked.
 > v0.10 2026-11-13: numbers of the second-version data run — F-SIM-004/005/006 filled, F-SIM-001
 > verified, F-SIM-009 added.
@@ -239,7 +241,11 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   genes without evidence of change, the one whose normalised counts agree
   best in these two samples): raw 798 and 698, normalised 735 and 740. With
   depths this close, random noise is as large as the depth effect in many
-  genes; the scene says the gene was picked. Replaces F-DE-010. *Source:*
+  genes; the scene says the gene was picked. HMBS carries no simulated change
+  (`genes_truth.tsv`: kind none, imposed log2FC 0; simulated abundance in HM73
+  20.99 vs 20.62). Among 5,854 genes with padj > 0.5 and baseMean > 100, the
+  SD of the raw log2 ratio HM73_sensitive / HM73_resistant is 0.24, against a
+  depth offset of 0.20 (science review). Replaces F-DE-010. *Source:*
   `build_intro.R`. *Verified:* [run] 2026-11-13.
 
 - **F-SIM-007 — The simulated libraries' indexes.** Each library carries one
@@ -273,8 +279,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   "Per base sequence content" passes: the simulator does not add the
   random-hexamer bias of real libraries (F-QC-001). Per-base quality: mean
   36.4 at base 1 falling to 35.6 at base 95 (HM27_sensitive_1, 25,253,437
-  reads, 46% GC). *Simplify:* "FastQC only warns about duplicates, normal for
-  RNA-seq." *Avoid:* "Real RNA-seq reads pass every FastQC check."
+  reads, 46% GC). rnaseq-readsim models no PCR duplicates, so the
+  duplication comes from expression and depth; 59% is FastQC's "Total
+  Deduplicated Percentage" (59.04). The GC warning: F-QC-005. *Simplify:*
+  "FastQC only warns about duplicates, normal for RNA-seq." *Avoid:* "Real RNA-seq reads pass every FastQC check."
   *Source:* `results/fastqc/raw/*_fastqc.zip` of the second-version run.
   *Verified:* [run] 2026-11-13.
 
@@ -386,11 +394,15 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   origin. Sequenced paired-end, read 1 then comes from the strand opposite to
   the RNA and read 2 from the RNA's own strand: Salmon's library type ISR
   ("reverse" in nf-core/rnaseq's samplesheet). The game's simulated libraries
-  are made this way (F-SIM-001); the practice reads give ISR (F-TOOL-006).
+  are reverse-stranded, like dUTP libraries (F-SIM-001); the practice reads
+  give ISR (F-TOOL-006).
   *Avoid:* "Stranded means both strands are sequenced"; "read 1 on the
   opposite strand means a failed library." *Source:* Parkhomchuk_2009; doc
   1000000124518; Salmon documentation, "What's this LIBTYPE?"
-  (https://salmon.readthedocs.io/en/latest/library_type.html). *Verified:*
+  (https://salmon.readthedocs.io/en/latest/library_type.html: fr-firststrand =
+  ISR); TopHat manual, `--library-type`
+  (https://ccb.jhu.edu/software/tophat/manual.shtml: "fr-firststrand … dUTP,
+  NSR, NNSR"). *Verified:*
   [lit][vendor]; ISR of the practice reads [run] 2026-11-13.
 - **F-LIB-005 — The airway study's libraries.** *Describes the airway data
   (retired from the game, ADR-0009).* Himes et al. used Illumina
@@ -642,6 +654,18 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   report. *Source:* Ewels_2016. *Verified:* [lit].
 - **F-QC-003 — Mapping rate.** Typical human RNA-seq maps ~70–90% of reads to
   the genome (including multi-mapping reads). *Source:* Conesa_2016. *Verified:* [lit].
+- **F-QC-005 — FastQC's "Per sequence GC content" warning.** The module
+  compares the reads' GC distribution with a normal distribution fitted to
+  the observed data; it warns when the summed deviation exceeds 15% of reads
+  and fails above 30%. In the game's 16 whole files it warns in 8: read 1
+  only in HM27_sensitive, HM27_resistant, HM73_sensitive and HM73_resistant,
+  both reads in HM41_sensitive and HM41_resistant, neither in HM58. Each
+  curve has a single peak. *Simplify:* "FastQC expects a bell curve and warns
+  when more than 15% of reads lie off it." *Avoid:* "A GC warning means
+  contamination." Why RNA-seq curves deviate is not stated in the game
+  ([UNVERIFIED] for these reads). *Source:* FastQC help, "Per Sequence GC
+  Content"; `packages/content/data/fastq/fastqc_summary.json`. *Verified:*
+  [doc][run] 2026-11-13 (science review).
 - **F-QC-004 — Adapter dimers in the real airway FastQC reports.** *Describes
   the airway data (retired from the game, ADR-0009).*
   - FastQC 0.12.1 flags "Overrepresented sequences" when one sequence exceeds
@@ -836,8 +860,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   - "Transcript sequences" (`gencode.v50.transcripts.fa.gz`) is region ALL:
     "Nucleotide sequences of all transcripts on the reference chromosomes,
     scaffolds, assembly patches and alternate loci (haplotypes)".
-  - It holds at least 670,670 sequences (Salmon index: 654,828 kept + 15,842
-    exact duplicates removed), while the CHR annotation names 644,292
+  - It holds 670,670 sequences (`grep -c '^>'`; Salmon index: 654,828 kept +
+    15,842 exact duplicates removed), while the CHR annotation names 644,292
     transcripts (`num_valid_targets` of the recorded `salmon quant`: the
     transcripts in STAR's transcriptome BAM).
   - In alignment mode Salmon uses only the transcripts named in the BAM
@@ -1080,6 +1104,20 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the counts are wrong." *Source:* runs of 2026-11-12 and 2026-11-13 in the
   pipeline's Salmon container (`manual_runs.json`, run `salmon.quant`).
   *Verified:* [run] 2026-11-12, 2026-11-13.
+- **F-TOOL-010 — Salmon's warnings on the practice BAM leave the counts
+  unchanged (real).** Salmon 2.7.0 in alignment mode on
+  `aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam` (GENCODE v50) gives
+  a byte-identical `quant.sf` with `--libType A` and with `--libType ISR`,
+  and with the untouched `gencode.v50.transcripts.fa` and a copy whose names
+  are cut at the first `|` (195,470 fragments, 72,396 equivalence classes).
+  Adding `--errorModel` (cut names) moves 97 of 195,470 fragments between
+  transcripts (largest change 18.5 reads in one transcript). The warning
+  about missing alignment scores (F-TOOL-008) also concerns the pipeline's own
+  runs, which count from the same kind of BAM. *Simplify:* "These warnings
+  are notes, not errors; here they do not change the counts." *Avoid:* "A
+  WARN line means the counts are wrong." *Source:* runs in
+  `community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9` on the
+  recorded practice files. *Verified:* [run] 2026-11-13 (science review).
 ## DE — statistics
 
 - **F-DE-001 — Counts, not TPM.** DESeq2 takes un-normalised counts and
@@ -1236,6 +1274,25 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   duplicate marking, RSeQC, Qualimap, dupRadar, DESeq2 QC, MultiQC).
   *Source:* `workflows/rnaseq/main.nf`, modules and `conf/modules/*.config`
   (3.27.0); pinned reference §5. *Verified:* [pipeline] 2026-11-11.
+- **F-NF-007 — What a 3.27.0 run creates with the game's parameters.** With
+  an unpacked GENCODE v50 GTF, `aligner: star_salmon`, `strandedness: auto`
+  and no `salmon_index`, nf-core/rnaseq 3.27.0 creates 55 processes.
+  Processes that are never invoked (e.g. GUNZIP_GTF, the BBSplit processes,
+  QUANTIFY_PSEUDO_ALIGNMENT) are not created and the log does not list them;
+  created processes without tasks (RNASEQ:SAMTOOLS_INDEX, CAT_FASTQ,
+  PRESEQ_LCEXTRAP, the biotype QC pair) show as `[-        ] … -`. In creation
+  order MAKE_TRANSCRIPTS_FASTA comes after EAUTILS_GTF2BED and before
+  SAMTOOLS_FAIDX, and FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX (tag "null")
+  before FQ_SUBSAMPLE. The biotype QC warning is printed only when neither
+  `skip_qc` nor `skip_biotype_qc` is set and the GTF lacks the attribute
+  (`gene_biotype` by default, `gene_type` with `gencode`) on exon rows; it
+  does not depend on alignment. *Simplify:* "The log lists only the steps the
+  pipeline set up for your settings." *Avoid:* "Every process of the
+  pipeline appears in every run's log." *Source:* `dataset-sim/run/nextflow.log`
+  of 2026-11-13 ("Creating process" lines; the warning); `main.nf`;
+  `subworkflows/local/utils_nfcore_rnaseq_pipeline/main.nf` (defineQcTools),
+  release 3.27.0; captured ANSI log `passD_ansi-rendered.txt`. *Verified:*
+  [run][pipeline] 2026-11-13 (science review).
 
 ## DA — nf-core/differentialabundance
 

@@ -216,9 +216,9 @@
       text: Write the result into quant/HM27_sensitive.
     - id: quant.threads
       text: 'Use 8 threads (8 processor cores work at once: faster).'
-    done: 'Counts are in quant/HM27_sensitive/quant.sf. Salmon printed a few warnings (WARN); here they do not change the counts. Look at the first rows: head quant/HM27_sensitive/quant.sf'
+    done: 'Counts are in quant/HM27_sensitive/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: head quant/HM27_sensitive/quant.sf'
     hints:
-    - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual lists the option for the library type.'
+    - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual''s first example is this kind of command: copy it and change the names.'
     - salmon quant --targets __ --alignments __ --libType A --threads __ --output __
     - salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive
   - id: salmon.strand
