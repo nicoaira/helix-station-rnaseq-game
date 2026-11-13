@@ -1,6 +1,6 @@
 # Course Map — 3 × 90 min
 
-> Status: **DRAFT v0.3** (2026-11-13: simulated dataset, ADR-0009 — sensitive
+> Status: **DRAFT v0.3** (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
 > and resistant tubes, `~ condition` then `line`, the seven genes to find, the
 > ending run as the debrief, the strand check moved to the detailed route;
 > LO2 example trimmed and LO17 example changed 2026-11-13, ADR-0009).
