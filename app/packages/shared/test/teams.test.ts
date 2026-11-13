@@ -13,7 +13,6 @@ import {
   PARTNER_ID,
   reduce,
   robotTarget,
-  AIRWAY_SAMPLES,
   SAMPLES,
   SAMPLESHEET_COMPLETE,
   TEAM_COLORS,
@@ -84,7 +83,7 @@ describe("what the trainee carries", () => {
 });
 
 describe("the automated run (Flow Engine console)", () => {
-  const heads = Object.fromEntries(AIRWAY_SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nA\n+\nI\n"], [`${s.run}_2`, "@r\nA\n+\nI\n"]]));
+  const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, "@r\nA\n+\nI\n"], [`${s.name}_2`, "@r\nA\n+\nI\n"]]));
   const argv = ["run", "nf-core/rnaseq", "-r", "3.27.0", "-profile", "docker", "-params-file", "params.yaml"];
   const launch = (params: string) => {
     const vfs = buildStation(heads);
@@ -106,8 +105,11 @@ describe("the automated run (Flow Engine console)", () => {
     expect(r.ok).toBe(true);
     expect(r.reached).toBe("auto");
     const log = strip(r.lines.join("\n"));
-    expect(log).toContain("PREPARE_GENOME_INDICES:SALMON_INDEX (null)");
-    expect(log).toContain("PREPARE_GENOME_REFERENCES:MAKE_TRANSCRIPTS_FASTA (GRCh38.primary_assembly.genome.fa)");
+    expect(log).toContain("FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX (null)");
+    expect(log).toContain("PREPARE_GENOME_REFERENCES:MAKE_TRANSCRIPTS_FASTA (rsem/GRCh38.primary_assembly.genome.fa)");
+    // GENCODE has gene_type, not gene_biotype: the real pipeline skips biotype QC and says so
+    expect(log).toContain("Biotype QC will be skipped");
+    expect(log).toMatch(/\[-\s+\] process > NFCORE_RNASEQ:RNASEQ:BAM_QC_RNASEQ:SUBREAD_FEATURECOUNTS -/);
     expect(log).not.toContain("UNTAR_SALMON_INDEX (");
     expect(log).toContain("ALIGN_STAR:STAR_ALIGN");
     expect(log).toContain("Pipeline completed successfully");

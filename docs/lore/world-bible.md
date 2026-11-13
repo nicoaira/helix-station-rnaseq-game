@@ -66,7 +66,8 @@ mRNA, not the proteins or the signal: the next experiment would test it.
 I's opening Magic Microscope scene shows three example genes without names:
 "gene ↑", "gene =", "gene ↓". In Act IV, just before the trainees click the
 marked genes, Dr. Vega reveals them: the one that rose is EGFR, the one that
-fell is PMEL, the steady one is a housekeeping gene chosen from the data.
+fell is PMEL, the steady one is SDHB, a housekeeping gene chosen from the
+data by a stated rule (F-SIM-005).
 
 **The ending** *(instructor's decisions, 2026-11-12 and 2026-11-13)*. Before
 the last question Dr. Vega shows a simple two-road diagram (Magic Microscope
@@ -307,7 +308,7 @@ stale and what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
   with the wrong genome. Since then every crew fetches the reference itself
   — genome, annotation and transcripts, from GENCODE — and so knows which
   release it used (GENCODE release 50 since ADR-0009, 2026-11-13; the
-  stations, recorded on release 48, will be re-recorded on it). *Changed
+  stations were re-recorded on it the same day). *Changed
   2026-11-12 (instructor's note): the
   Archivist and the Reference Vault station are removed. Each crew fetches a
   file at the computer of the station that uses it: genome and annotation at

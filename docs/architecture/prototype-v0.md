@@ -39,16 +39,16 @@ university server). Everything runs client-side; students only need a browser.
      the Sequencing Core opens to the Flow Deck once the FASTQ files are
      downloaded. **N** opens the Lab Notebook.
 2. **Jump to "Samplesheet ready" / "Raw QC run" (4 min).**
-   - In the terminal try `ls -l fastq`, `zcat fastq/SRR1039508_1.fastq.gz | head -n 8`
-     (real reads) and `cat params.yaml`.
+   - In the terminal try `ls -l fastq`, `zcat fastq/HM27_sensitive_1.fastq.gz | head -n 8`
+     (simulated reads, ADR-0009) and `cat params.yaml`.
    - **⬇ Download** `samplesheet.csv`, open it in a text editor on your
      computer, add the missing row and set strandedness to `auto`. Save it and
      **⬆ Load** it back. Try a file saved with semicolons too.
    - Then run `nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml`.
      The log appears line by line; any key skips ahead.
    - Also try the mistake `... --skip_alignment` (real Nextflow 26 error).
-   - After the run, `open results/fastqc/raw/N61311_untrt_raw_1_fastqc.html`
-     shows a real FastQC report.
+   - After the run, `open results/fastqc/raw/HM27_sensitive_raw_1_fastqc.html`
+     shows the real FastQC report the pipeline made of that file.
    - The task list and a *Need a hint?* ladder sit beside the terminal.
 3. **Jump to "Design formula chosen" (3 min).** Pick the preview design on the
    title screen (blocked, crossed or confounded). At the Oracle, try
@@ -65,16 +65,17 @@ university server). Everything runs client-side; students only need a browser.
 
 | Element | Status |
 |---|---|
-| Samples, donors, conditions (airway, GSE52778) | real |
-| FASTQ reads shown in the terminal; FastQC quality boxplots | **real** (first reads of each ENA file) |
-| FastQC HTML reports (QC Observatory, `open`, download) | **real** FastQC 0.12.1 output on the first 200,000 reads of each file |
-| Reads in the trimming scene; adapter read-through rate | **real** reads from SRR1039508_1; cuts follow Trim Galore 2.3.0's rules (exact matches only) |
-| Theory-scene numbers (FKBP5, VCAM1, SDHA; depth and size factors) | **real** DESeq2 on airway (`build_intro.R`) |
-| File sizes, read counts (`ls -l`, `wc -l` where known) | real (ENA metadata) |
+| Experiment, drug, cell lines, conditions (HXS-6014; HM27–HM73, sensitive / resistant) | invented (ADR-0009) |
+| FASTQ reads shown in the terminal; FastQC quality boxplots | reads **simulated** (rnaseq-readsim); boxplots computed from them |
+| FastQC HTML reports (QC Observatory, `open`, download) | **real** FastQC 0.12.1 reports that nf-core/rnaseq 3.27.0 made of the whole simulated files; the by-hand ones from real runs on the practice reads |
+| By-hand tool output (FastQC, Trim Galore, STAR, Salmon) | **real** runs on the first 200,000 read pairs of HM27_sensitive, GENCODE release 50 |
+| Reads in the trimming scene; adapter read-through rate | simulated reads from HM27_sensitive_1; cuts follow Trim Galore 2.3.0's rules (exact matches only) |
+| Theory-scene numbers (EGFR, PMEL, SDHB; depth example HMBS) | **real** DESeq2 on the pipeline's counts of the simulated reads (`build_intro.R`) |
+| File sizes, read counts (`ls -l`, `wc -l`) | real sizes of the simulated files (`libraries.json`) |
 | nf-core/rnaseq parameter validation and error messages | real formats (vendored 3.27.0 schema; captured messages) |
-| Process names, log format, `-resume` caching behaviour | real (captured 3.27.0 runs); which tasks run for airway is simulated |
-| Count matrix, PCA, DE results, volcano, positive controls | **real DESeq2** on real airway counts **plus a documented simulated Kit B artefact** |
-| MultiQC mapping % and duplication % | simulated (labelled) until the harvest run |
+| Process names, log format, `-resume` caching behaviour | real (captured 3.27.0 runs); which tasks run follows the real run of the game's reads |
+| Count matrix, PCA, DE results, volcano, genes to find | **real DESeq2** on the pipeline's counts of the simulated reads **plus a documented simulated Kit B artefact** |
+| MultiQC mapping % and duplication % | simulated (labelled): they react to the kit and the bench choices |
 | Class rehearsal trainees | simulated (in-browser bots) |
 | Art | procedural canvas illustration in 3/4 view; no image files or third-party assets (ADR-0006) |
 

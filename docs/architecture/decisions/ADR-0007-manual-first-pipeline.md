@@ -3,6 +3,10 @@
 - Status: **ACCEPTED** by the instructor's request of 2026-11-11 ("the game is
   too simple … run each tool manually, then automate with a single Nextflow
   pipeline"); details below are the implementation of that request.
+- Amended by ADR-0009 (2026-11-13): the practice reads are now the first
+  200,000 read pairs of the simulated library HM27_sensitive, in `raw_reads/`,
+  with GENCODE release 50; on the class route Salmon counts with
+  `--libType A` and the strand check is an optional step.
 - Supersedes ADR-0004 decisions 4 and 6 (the staged Checkpoint Protocol with
   `skip_*` flags and `-resume`, and the unaided Master Launch Key terminal).
   ADR-0004 decisions 1–3 and 5 stand: pinned versions, the game never executes

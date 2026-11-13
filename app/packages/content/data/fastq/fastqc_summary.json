@@ -1,11 +1,10 @@
 {
- "source": "ENA SRP033351 (airway, Himes et al. 2014): first reads of each FASTQ file",
- "date": "2026-11-09",
+ "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the reports nf-core/rnaseq 3.27.0 made of the whole raw files",
+ "date": "2026-11-13",
  "generator": "tools/qc-reports/build_qc_assets.py",
- "reads_per_file": 200000,
  "fastqc": "FastQC v0.12.1",
  "reports": {
-  "N61311_untrt_raw_1": {
+  "HM27_sensitive_raw_1": {
    "modules": [
     {
      "status": "PASS",
@@ -26,67 +25,9 @@
     {
      "status": "PASS",
      "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
     },
     {
      "status": "WARN",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N61311_untrt_raw_1.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "50"
-   }
-  },
-  "N61311_untrt_raw_2": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per tile sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
      "module": "Per sequence GC content"
     },
     {
@@ -96,71 +37,13 @@
     {
      "status": "PASS",
      "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N61311_untrt_raw_2.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "50"
-   }
-  },
-  "N61311_dex_raw_1": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per tile sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
     },
     {
      "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
      "module": "Overrepresented sequences"
     },
     {
@@ -169,17 +52,17 @@
     }
    ],
    "basic": {
-    "Filename": "N61311_dex_raw_1.gz",
+    "Filename": "HM27_sensitive_raw_1.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "25253437",
+    "Total Bases": "2.5 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "46"
    }
   },
-  "N61311_dex_raw_2": {
+  "HM27_sensitive_raw_2": {
    "modules": [
     {
      "status": "PASS",
@@ -214,7 +97,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -227,17 +110,75 @@
     }
    ],
    "basic": {
-    "Filename": "N61311_dex_raw_2.gz",
+    "Filename": "HM27_sensitive_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "25253437",
+    "Total Bases": "2.5 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N052611_untrt_raw_1": {
+  "HM27_resistant_raw_1": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM27_resistant_raw_1.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "24690392",
+    "Total Bases": "2.4 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "46"
+   }
+  },
+  "HM27_resistant_raw_2": {
    "modules": [
     {
      "status": "PASS",
@@ -272,7 +213,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -285,17 +226,249 @@
     }
    ],
    "basic": {
-    "Filename": "N052611_untrt_raw_1.gz",
+    "Filename": "HM27_resistant_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "24690392",
+    "Total Bases": "2.4 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N052611_untrt_raw_2": {
+  "HM41_sensitive_raw_1": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM41_sensitive_raw_1.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "25123589",
+    "Total Bases": "2.5 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "45"
+   }
+  },
+  "HM41_sensitive_raw_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM41_sensitive_raw_2.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "25123589",
+    "Total Bases": "2.5 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "46"
+   }
+  },
+  "HM41_resistant_raw_1": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM41_resistant_raw_1.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "26246348",
+    "Total Bases": "2.6 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "45"
+   }
+  },
+  "HM41_resistant_raw_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM41_resistant_raw_2.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "26246348",
+    "Total Bases": "2.6 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "46"
+   }
+  },
+  "HM58_sensitive_raw_1": {
    "modules": [
     {
      "status": "PASS",
@@ -330,7 +503,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -343,233 +516,17 @@
     }
    ],
    "basic": {
-    "Filename": "N052611_untrt_raw_2.gz",
+    "Filename": "HM58_sensitive_raw_1.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "24481298",
+    "Total Bases": "2.4 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N052611_dex_raw_1": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N052611_dex_raw_1.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "48"
-   }
-  },
-  "N052611_dex_raw_2": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N052611_dex_raw_2.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "48"
-   }
-  },
-  "N080611_untrt_raw_1": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N080611_untrt_raw_1.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
-   }
-  },
-  "N080611_untrt_raw_2": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N080611_untrt_raw_2.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
-   }
-  },
-  "N080611_dex_raw_1": {
+  "HM58_sensitive_raw_2": {
    "modules": [
     {
      "status": "PASS",
@@ -604,7 +561,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -617,17 +574,17 @@
     }
    ],
    "basic": {
-    "Filename": "N080611_dex_raw_1.gz",
+    "Filename": "HM58_sensitive_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "24481298",
+    "Total Bases": "2.4 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N080611_dex_raw_2": {
+  "HM58_resistant_raw_1": {
    "modules": [
     {
      "status": "PASS",
@@ -662,7 +619,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -675,17 +632,17 @@
     }
    ],
    "basic": {
-    "Filename": "N080611_dex_raw_2.gz",
+    "Filename": "HM58_resistant_raw_1.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "26571558",
+    "Total Bases": "2.6 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N061011_untrt_raw_1": {
+  "HM58_resistant_raw_2": {
    "modules": [
     {
      "status": "PASS",
@@ -694,6 +651,10 @@
     {
      "status": "PASS",
      "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
     },
     {
      "status": "PASS",
@@ -716,7 +677,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -729,17 +690,17 @@
     }
    ],
    "basic": {
-    "Filename": "N061011_untrt_raw_1.gz",
+    "Filename": "HM58_resistant_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "26571558",
+    "Total Bases": "2.6 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N061011_untrt_raw_2": {
+  "HM73_sensitive_raw_1": {
    "modules": [
     {
      "status": "PASS",
@@ -748,6 +709,68 @@
     {
      "status": "PASS",
      "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM73_sensitive_raw_1.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "26413902",
+    "Total Bases": "2.6 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "46"
+   }
+  },
+  "HM73_sensitive_raw_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
     },
     {
      "status": "PASS",
@@ -770,7 +793,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -783,17 +806,17 @@
     }
    ],
    "basic": {
-    "Filename": "N061011_untrt_raw_2.gz",
+    "Filename": "HM73_sensitive_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "26413902",
+    "Total Bases": "2.6 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   },
-  "N061011_dex_raw_1": {
+  "HM73_resistant_raw_1": {
    "modules": [
     {
      "status": "PASS",
@@ -802,6 +825,68 @@
     {
      "status": "PASS",
      "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per sequence quality scores"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence content"
+    },
+    {
+     "status": "WARN",
+     "module": "Per sequence GC content"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base N content"
+    },
+    {
+     "status": "PASS",
+     "module": "Sequence Length Distribution"
+    },
+    {
+     "status": "WARN",
+     "module": "Sequence Duplication Levels"
+    },
+    {
+     "status": "PASS",
+     "module": "Overrepresented sequences"
+    },
+    {
+     "status": "PASS",
+     "module": "Adapter Content"
+    }
+   ],
+   "basic": {
+    "Filename": "HM73_resistant_raw_1.gz",
+    "File type": "Conventional base calls",
+    "Encoding": "Sanger / Illumina 1.9",
+    "Total Sequences": "24107546",
+    "Total Bases": "2.4 Gbp",
+    "Sequences flagged as poor quality": "0",
+    "Sequence length": "100",
+    "%GC": "46"
+   }
+  },
+  "HM73_resistant_raw_2": {
+   "modules": [
+    {
+     "status": "PASS",
+     "module": "Basic Statistics"
+    },
+    {
+     "status": "PASS",
+     "module": "Per base sequence quality"
+    },
+    {
+     "status": "PASS",
+     "module": "Per tile sequence quality"
     },
     {
      "status": "PASS",
@@ -824,7 +909,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "PASS",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -837,68 +922,14 @@
     }
    ],
    "basic": {
-    "Filename": "N061011_dex_raw_1.gz",
+    "Filename": "HM73_resistant_raw_2.gz",
     "File type": "Conventional base calls",
     "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
+    "Total Sequences": "24107546",
+    "Total Bases": "2.4 Gbp",
     "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
-   }
-  },
-  "N061011_dex_raw_2": {
-   "modules": [
-    {
-     "status": "PASS",
-     "module": "Basic Statistics"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence quality"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence quality scores"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base sequence content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per sequence GC content"
-    },
-    {
-     "status": "PASS",
-     "module": "Per base N content"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Length Distribution"
-    },
-    {
-     "status": "PASS",
-     "module": "Sequence Duplication Levels"
-    },
-    {
-     "status": "PASS",
-     "module": "Overrepresented sequences"
-    },
-    {
-     "status": "PASS",
-     "module": "Adapter Content"
-    }
-   ],
-   "basic": {
-    "Filename": "N061011_dex_raw_2.gz",
-    "File type": "Conventional base calls",
-    "Encoding": "Sanger / Illumina 1.9",
-    "Total Sequences": "200000",
-    "Total Bases": "12.6 Mbp",
-    "Sequences flagged as poor quality": "0",
-    "Sequence length": "63",
-    "%GC": "49"
+    "Sequence length": "100",
+    "%GC": "47"
    }
   }
  }

@@ -15,6 +15,9 @@ FASTQ files or from FastQC's own reports.
 3. Read previews for the terminal (zcat | head): the first reads of each file,
    <sample>_<mate>.head.fastq, and per-position quality quartiles of the first
    reads in packages/content/data/fastq/quality.json.
+4. The files themselves, as the workstation lists them (ls -l, wc -l): size in
+   bytes of each FASTQ file and read pairs per library, in
+   packages/content/data/fastq/libraries.json.
 
 Usage (from app/):
     python3 -I tools/qc-reports/build_qc_assets.py [--env tools/dataset-sim/local.env] [--app DIR]
@@ -102,9 +105,10 @@ def main() -> None:
     for old in list(data_dir.glob("*.head.fastq")) + list(reports_dir.glob("*_fastqc.html")):
         old.unlink()
 
-    adapter, quality, summary, version = {}, {}, {}, ""
+    adapter, quality, summary, libraries, version = {}, {}, {}, {}, ""
     for s in design["samples"]:
         sample, pairs = s["sample"], s["read_pairs"]
+        libraries[sample] = {"read_pairs": pairs, "bytes": [(sim / "fastq" / f"{sample}_{m}.fastq.gz").stat().st_size for m in (1, 2)]}
         for mate in (1, 2):
             recs = first_records(sim / "fastq" / f"{sample}_{mate}.fastq.gz", a.reads)
             hits = [{"header": h, "seq": q, "qual": ql, "adapter_at": q.find(ADAPTER)} for h, q, _, ql in recs if ADAPTER in q]
@@ -139,6 +143,9 @@ def main() -> None:
         "generator": "tools/qc-reports/build_qc_assets.py", "fastqc": f"FastQC v{version}".replace("vv", "v"), "reports": summary}, indent=1) + "\n")
     (data_dir / "quality.json").write_text(json.dumps({
         "source": source, "date": today, "method": f"first {a.stats} reads of each file", "encoding": "Phred+33", "files": quality}, indent=1) + "\n")
+    (data_dir / "libraries.json").write_text(json.dumps({
+        "source": source + ": the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
+        "date": today, "generator": "tools/qc-reports/build_qc_assets.py", "libraries": libraries}, indent=1) + "\n")
     text = "".join(p.read_text() for p in data_dir.glob("*.json"))
     if any(x in text for x in (str(sim), str(run), str(Path.home()))):
         sys.exit("refusing: a local path leaked into the outputs")

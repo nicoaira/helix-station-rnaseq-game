@@ -3,8 +3,8 @@
 - Status: **ACCEPTED** by the instructor's decisions of 2026-11-12 (listed
   below), with the instructor's further decisions of 2026-11-13 (decision
   11, names; story decisions 1–4) and the review fixes of that day.
-  Implementation in progress: the game still ships the airway data until the
-  rebuild is complete.
+  Implemented on the development branch on 2026-11-13: every station now
+  plays recordings of the simulated reads (see "Stations re-recorded" below).
 - Changes golden rule 2 ("never fabricate scientific results") and ADR-0003
   (scenario packs from real airway counts): results are now *real tool output
   on simulated reads*, with the simulation labelled wherever students meet it.
@@ -126,6 +126,34 @@ careful); world bible v0.5 (the answer stated as a hypothesis; stale canon
 cleaned); course map (sensitive/resistant tubes, `~ condition` then `line`,
 the seven genes to find, the ending run as the debrief); the dataset README
 ("on average" across the three published sub-lines).
+
+## Stations re-recorded (2026-11-13)
+
+The second-version reads went through the real nf-core/rnaseq 3.27.0 (its
+last Qualimap job was killed for memory while other work ran on the machine;
+nothing the game uses came from it). From that run and from new runs of the
+by-hand commands:
+
+- **Practice reads:** the first 200,000 read pairs of HM27_sensitive, in the
+  folder `raw_reads/` (instructor's note of 2026-11-12, item 4: "Reads should
+  not be in a directory called `practice`").
+- **Recordings:** FastQC, Trim Galore, STAR (alignment; the index listing is
+  the pipeline's own build) and Salmon run for real on those reads with
+  GENCODE release 50 (`capture_manual.py`); the 16 raw FastQC reports are
+  the pipeline's own, on the whole files (`build_qc_assets.py`).
+- **Salmon on the class route** (decision 6, "strandedness not explained"):
+  one counting command with `--libType A`, which lets Salmon find the type
+  itself; the strand check (`--skipQuant`) becomes an optional step and its
+  Microscope scene an Advanced page. This changes ADR-0007 decision 1 for the
+  class route only: the strand check stays in the game, for after class.
+- **Salmon's warnings are kept** as the real tool prints them, including the
+  one about GENCODE's long transcript names (F-TOOL-009): the recording uses
+  the transcript file exactly as students download it.
+- **Pipeline replay:** processes and tags follow the real run with GENCODE:
+  biotype QC is skipped with the pipeline's real warning (GENCODE has
+  `gene_type`, not `gene_biotype`), forward and reverse bigWigs are made for
+  the stranded reads, and the Salmon index for the strand check is built
+  inside `FASTQ_SUBSAMPLE_FQ_SALMON`.
 
 ## Consequences
 

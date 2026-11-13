@@ -26,7 +26,7 @@ import {
   referenceFiles,
   replayUpTo,
   runShell,
-  AIRWAY_SAMPLES,
+  SAMPLES,
   scriptBlanks,
   stepDone,
   stepsOf,
@@ -37,7 +37,7 @@ import {
   type Vfs,
 } from "../src";
 
-const heads = Object.fromEntries(AIRWAY_SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.run}_2`, "@r\nACGT\n+\nIIII\n"]]));
+const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.name}_2`, "@r\nACGT\n+\nIIII\n"]]));
 const P = PRACTICE;
 
 /** A tiny stand-in for the captured runs (the real file is checked in the content tests). */
@@ -117,7 +117,7 @@ describe("FastQC console", () => {
   it("needs no --threads option, and takes the files from a wildcard", () => {
     const vfs = station();
     vfs.mkdirp("qc");
-    expect(run(vfs, "fastqc --outdir qc practice/*", "fastqc").ok).toBe(true); // the shell expands practice/* to the two files
+    expect(run(vfs, "fastqc --outdir qc raw_reads/*", "fastqc").ok).toBe(true); // the shell expands raw_reads/* to the two files
     expect(run(vfs, `fastqc --threads 2 --outdir qc ${P.r1} ${P.r2}`, "fastqc").ok).toBe(true); // still allowed
   });
   it("fails like FastQC when the output folder does not exist", () => {
@@ -235,7 +235,7 @@ describe("reference downloads (wget, gunzip) at the stations that need them", ()
     const vfs = station();
     expect(expandGlobs(vfs, ["ls", "genome/*.fa"])).toEqual(["ls", P.transcripts, P.fasta]); // gencode… sorts before GRCh38…, as in ls
     expect(expandGlobs(vfs, ["ls", "genome/*.zip"])).toEqual(["ls", "genome/*.zip"]);
-    expect(runShell(vfs, "ls genome/*.gtf").out.join(" ")).toContain("gencode.v48.annotation.gtf");
+    expect(runShell(vfs, "ls genome/*.gtf").out.join(" ")).toContain("gencode.v50.annotation.gtf");
   });
 });
 
@@ -275,7 +275,7 @@ describe("line editing, as in bash", () => {
     expect(insertText(st("ad", 1), "bc")).toMatchObject({ line: "abcd", cursor: 3 });
   });
   it("Tab completes as far as the candidates agree", () => {
-    expect(commonPrefix(["practice/N61311_untrt_1.fastq.gz", "practice/N61311_untrt_2.fastq.gz"])).toBe("practice/N61311_untrt_");
+    expect(commonPrefix(["raw_reads/HM27_sensitive_1.fastq.gz", "raw_reads/HM27_sensitive_2.fastq.gz"])).toBe("raw_reads/HM27_sensitive_");
     expect(commonPrefix(["genome/"])).toBe("genome/");
     expect(commonPrefix(["abc", "xbc"])).toBe("");
     expect(commonPrefix([])).toBe("");
@@ -340,7 +340,7 @@ describe("STAR console", () => {
 });
 
 describe("Salmon console", () => {
-  it("runs the strand check and the counting with the ready index; building an index is optional", () => {
+  it("counts with library type A; the strand check with the ready index and building an index are optional", () => {
     const vfs = station();
     replayUpTo(vfs, FX, ["trimgalore", "star"]);
     const ready = P.salmonIndexReady;
@@ -351,8 +351,9 @@ describe("Salmon console", () => {
     const strand = run(vfs, `salmon quant -i ${ready} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon");
     expect(strand).toMatchObject({ ok: true, step: "salmon.strand" });
     apply(vfs, strand);
-    expect(run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.libtype"] });
-    const quant = run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType=IU --threads 8 -o ${P.quantDir}`, "salmon");
+    // in class Salmon finds the library type itself (A); the type the check reported is not what was recorded
+    expect(run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType ISR --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.libtype"] });
+    const quant = run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType=A --threads 8 -o ${P.quantDir}`, "salmon");
     expect(quant.ok).toBe(true);
     apply(vfs, quant);
     expect(consoleDone(vfs, "salmon")).toBe(true);
@@ -365,7 +366,7 @@ describe("Salmon console", () => {
   it("lists every step's requirement ids exactly once", () => {
     const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.strand", "salmon.quant", "salmon.index"]);
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.quant", "salmon.strand", "salmon.index"]);
   });
 });
 

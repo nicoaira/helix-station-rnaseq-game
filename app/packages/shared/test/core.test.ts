@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  AIRWAY_SAMPLES,
   allValidMasks,
   allocationFromMask,
   BLOCKED_REFERENCE_MASK,
@@ -37,8 +36,6 @@ describe("samples (app/tools/dataset-sim/README.md, \"Names the game uses\")", (
     const text = JSON.stringify(SAMPLES) + JSON.stringify(GENES_TO_FIND);
     expect(text).not.toMatch(/SRR\d|N\d{5,6}|untrt|dex|trt/);
     expect(SAMPLES.every((s) => !("run" in s))).toBe(true);
-    // the stations that are not re-recorded yet read the old names from their own list
-    expect(AIRWAY_SAMPLES).toHaveLength(8);
   });
   it("asks for the genes of the dataset contract, with their direction", () => {
     expect(GENES_TO_FIND.filter((g) => g.direction === "up").map((g) => `${g.symbol} ${g.gene}`)).toEqual(["EGFR ENSG00000146648", "EREG ENSG00000124882", "HBEGF ENSG00000113070", "AXL ENSG00000167601"]);

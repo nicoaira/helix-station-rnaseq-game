@@ -109,9 +109,9 @@ needs it). The Director opens sessions one at a time (the doors after a
 session's last station stay shut until then); fast teams can use the Advanced
 material.
 
-Numbers quoted from the airway recordings (the read count of Session 1, the
-trimming results of Session 2) change when the stations are re-recorded on
-the simulated reads (ADR-0009).
+The stations play recordings of the simulated reads (ADR-0009, re-recorded
+2026-11-13): the practice reads are the first 200,000 read pairs of
+HM27_sensitive, in `raw_reads/`.
 
 ### Session 1 — Act I and the Launch Bay: from tube to FASTQ
 - Docking Bay: two conditions of cells, zoom into one cell, RNA, "these are
@@ -125,7 +125,7 @@ the simulated reads (ADR-0009).
   practice files and the data drive. The trainee counts the reads of one
   file: the station shows that a read takes four lines but never says to
   divide; a question after the console asks for the number of reads
-  (22,935,521 in the airway recording; to be re-recorded, ADR-0009).
+  (25,253,437 for HM27_sensitive_1, F-FASTQ-003).
 - Exit ticket: LO2, LO4, LO5.
 
 ### Session 2 — Acts II–III: every tool by hand, then the pipeline (ADR-0007)

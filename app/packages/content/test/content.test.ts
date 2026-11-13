@@ -50,7 +50,7 @@ describe("game content", () => {
 
   it("ships the real first reads of all 16 FASTQ files", () => {
     expect(Object.keys(FASTQ_HEADS)).toHaveLength(16);
-    expect(FASTQ_HEADS["SRR1039508_1"]!.startsWith("@SRR1039508.1 ")).toBe(true);
+    expect(FASTQ_HEADS["HM27_sensitive_1"]!.startsWith("@A00001:1:H7SIMDSXX:")).toBe(true); // the simulated libraries (ADR-0009)
     expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(16);
   });
 
@@ -138,7 +138,7 @@ describe("manual tool stations (ADR-0007)", () => {
     const trim = MANUAL_RUNS!.runs["trimgalore.run"]!;
     expect(trim.command).toContain("--fastqc");
     const status = (stem: string, module: string) => MANUAL_RUNS!.fastqc[stem]?.modules.find((m) => m.module === module)?.status;
-    for (const [raw, trimmed] of [["N61311_untrt_1", "N61311_untrt_1_val_1"], ["N61311_untrt_2", "N61311_untrt_2_val_2"]] as const) {
+    for (const [raw, trimmed] of [["HM27_sensitive_1", "HM27_sensitive_1_val_1"], ["HM27_sensitive_2", "HM27_sensitive_2_val_2"]] as const) {
       expect(trim.files.some((f) => f.path === `trimmed/${trimmed}_fastqc.html`), trimmed).toBe(true);
       expect(status(raw, "Per base sequence content")).toBe("PASS");
       expect(status(trimmed, "Per base sequence content")).toBe("FAIL");
@@ -152,7 +152,7 @@ describe("manual tool stations (ADR-0007)", () => {
     // as they were recorded: each index was built first, then used from its own folder
     const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
     // within a station: the downloads, then the index build (optional in the game), then the rest
-    const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.optional ? 1 : 2);
+    const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.id.endsWith(".index") ? 1 : 2);
     const order = [...RECORDED].sort((a, b) => (a.console === b.console ? rank(a) - rank(b) : 0));
     for (const s of order) {
       const run = MANUAL_RUNS!.runs[s.run ?? s.id]!;

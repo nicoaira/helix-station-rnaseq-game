@@ -697,8 +697,8 @@ export const salmon_strand: SceneDef = {
     const r1 = L("r1", "read 1");
     const r2 = L("r2", "read 2");
     // real counts of the practice sample (lib_format_counts.json): kept in the YAML labels
-    const nSense = num(L("n_sense", "93,793"));
-    const nAnti = num(L("n_anti", "94,027"));
+    const nSense = num(L("n_sense", "8,530"));
+    const nAnti = num(L("n_anti", "197,360"));
     const share = (100 * nSense) / (nSense + nAnti);
     const shareTxt = share.toFixed(1);
     const verdict =
@@ -860,10 +860,10 @@ export const salmon_strand: SceneDef = {
         <g className="verdict" opacity={0}>
           <Arrow x1={mx} y1={312} x2={mx} y2={272} color="#ffffff" />
           <Label x={480} y={329} size={14.5} color={GOOD}>
-            {`${L("sample", "practice sample N61311_untrt")}: ${fill(verdict, { pct: shareTxt })}`}
+            {`${L("sample", "practice sample HM27_sensitive")}: ${fill(verdict, { pct: shareTxt })}`}
           </Label>
           <Label x={480} y={349} size={11.5} color={MUTED}>
-            {L("kit", "the airway libraries were made with an unstranded kit")}
+            {L("kit", "these libraries were made with a stranded kit")}
           </Label>
         </g>
       </>

@@ -1,7 +1,7 @@
 /**
  * The two rules Trim Galore 2.3.0 applies to each read, as configured in
  * nf-core/rnaseq 3.27.0 (captured trimming report, F-TRIM-005), used to
- * animate trimming on real airway reads:
+ * animate trimming on the game's reads:
  *  1. 3′ quality trimming at the Phred cutoff (default 20), same running-sum
  *     algorithm as Cutadapt;
  *  2. 3′ adapter trimming of AGATCGGAAGAGC, including partial matches of at

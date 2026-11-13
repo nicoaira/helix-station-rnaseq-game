@@ -211,9 +211,9 @@ export function Title() {
           </label>
         </div>
         <div className="fineprint">
-          The experiment is invented and its reads are simulated; the genes and pathways are real. Counts and DESeq2 results are what the real
-          tools made from those reads, with a documented simulated kit artefact. The first stations still show reads of a published study
-          (airway smooth muscle; Himes et al. 2014, GEO GSE52778). Pipeline runs are dummy runs of nf-core/rnaseq 3.27.0 (validated against its real schema).
+          The experiment is invented and its reads are simulated; the genes and pathways are real. The reports and tables you see are what the
+          real tools made from those reads (FastQC, Trim Galore, STAR, Salmon, nf-core/rnaseq 3.27.0, DESeq2), with a documented simulated kit
+          artefact added to the counts. Pipeline launches are replays, checked against nf-core/rnaseq's real parameter schema.
           Runs fully in your browser — nothing is installed and no data leaves this computer.
         </div>
       </div>

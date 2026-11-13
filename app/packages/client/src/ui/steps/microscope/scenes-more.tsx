@@ -2,7 +2,7 @@
  * Station explainers added at the instructor's request ("more slides and
  * animations for each step"): FASTQ anatomy (Launch Bay), spliced alignment
  * (Alignment Starfield), multiple testing (FDR Gate), building a volcano plot
- * (Volcano). Real data where it exists: the first record of SRR1039508_1,
+ * (Volcano). Real data where it exists: the first record of HM27_sensitive_1 (simulated reads),
  * and the three example genes of the game's DESeq2 run (DATASET_INTRO: up, unchanged, down).
  */
 import type { ReactElement } from "react";
@@ -12,13 +12,22 @@ import type { SceneDef } from "./types";
 
 // ------------------------------------------------------------------ FASTQ anatomy
 
-const REC = (FASTQ_HEADS["SRR1039508_1"] ?? "").trim().split("\n").slice(0, 4);
+const FASTQ_FILE = "HM27_sensitive_1";
+const REC = (FASTQ_HEADS[FASTQ_FILE] ?? "").trim().split("\n").slice(0, 4);
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
 const FX = 70;
 const FY = [96, 136, 176, 216];
-const CHW = 8.6; // char width at 14 px
-/** Quality characters we decode (index in the quality string). */
-const DECODE = [0, 1, 15, 23, 25, 26];
+/** Char width: 8.6 px at 14 px, narrower for long reads so that the record fits (100 bases: 8.0 px). */
+const CHW = Math.min(8.6, 800 / Math.max(1, (REC[1] ?? "").length));
+const FONT = Math.round((CHW / 8.6) * 14 * 10) / 10;
+/** Quality characters we decode: the first base, then the first base of each other quality character (index in the string). */
+const DECODE = ((q: string) => {
+  const out = [0];
+  for (let i = 1; i < q.length && out.length < 4; i++) if (!out.some((j) => q[j] === q[i])) out.push(i);
+  return out;
+})(REC[3] ?? "");
+/** Centre of the k-th decoding box. */
+const boxX = (k: number) => 480 + (k - (DECODE.length - 1) / 2) * 200;
 const phred = (c: string) => c.charCodeAt(0) - 33;
 
 export const fastq: SceneDef = {
@@ -32,12 +41,12 @@ export const fastq: SceneDef = {
     return (
       <>
         <Defs />
-        <Tag x={480} y={40} text="zcat fastq/SRR1039508_1.fastq.gz | head -n 4" color="#5ad1c8" size={12} />
+        <Tag x={480} y={40} text={`zcat fastq/${FASTQ_FILE}.fastq.gz | head -n 4`} color="#5ad1c8" size={12} />
         <rect x={FX - 14} y={70} width={seqL.length * CHW + 28} height={166} rx={10} fill="#05070f" stroke="#2c3a6e" />
         <text className="ln ln0" x={FX} y={FY[0]} fontFamily={MONO} fontSize={13} fill="#9aa6d6" opacity={0}>
           {h}
         </text>
-        <text className="ln ln1" x={FX} y={FY[1]} fontFamily={MONO} fontSize={14} fontWeight={700} opacity={0}>
+        <text className="ln ln1" x={FX} y={FY[1]} fontFamily={MONO} fontSize={FONT} fontWeight={700} opacity={0}>
           {seqL.split("").map((b, i) => (
             <tspan key={i} x={FX + i * CHW} fill={BASE[b] ?? "#c8d2e8"}>
               {b}
@@ -47,7 +56,7 @@ export const fastq: SceneDef = {
         <text className="ln ln2" x={FX} y={FY[2]} fontFamily={MONO} fontSize={14} fill="#9aa6d6" opacity={0}>
           {plus}
         </text>
-        <text className="ln ln3" x={FX} y={FY[3]} fontFamily={MONO} fontSize={14} fontWeight={700} opacity={0}>
+        <text className="ln ln3" x={FX} y={FY[3]} fontFamily={MONO} fontSize={FONT} fontWeight={700} opacity={0}>
           {qual.split("").map((c, i) => (
             <tspan key={i} x={FX + i * CHW} fill={phred(c) >= 30 ? "#7bd389" : phred(c) >= 20 ? "#f7c948" : "#ff7a7a"} className={DECODE.includes(i) ? `qc qc${i}` : undefined}>
               {c}
@@ -65,17 +74,17 @@ export const fastq: SceneDef = {
           </Label>
         ))}
         {DECODE.map((i, k) => {
-          const c = qual[i] ?? "J";
+          const c = qual[i] ?? "F";
           const q = phred(c);
           const x = FX + i * CHW + 4;
           return (
             <g key={i} className="dec" opacity={0}>
-              <line x1={x} y1={FY[3]! + 6} x2={110 + k * 140} y2={262} stroke="#9aa6d6" strokeWidth={1} strokeDasharray="3 3" />
-              <rect x={110 + k * 140 - 60} y={262} width={120} height={46} rx={8} fill="#0f1733" stroke={q >= 30 ? "#7bd389" : q >= 20 ? "#f7c948" : "#ff7a7a"} />
-              <text x={110 + k * 140} y={281} fill="#e8ecff" fontSize={13} fontFamily={MONO} textAnchor="middle" fontWeight={700}>
+              <line x1={x} y1={FY[3]! + 6} x2={boxX(k)} y2={262} stroke="#9aa6d6" strokeWidth={1} strokeDasharray="3 3" />
+              <rect x={boxX(k) - 70} y={262} width={140} height={46} rx={8} fill="#0f1733" stroke={q >= 30 ? "#7bd389" : q >= 20 ? "#f7c948" : "#ff7a7a"} />
+              <text x={boxX(k)} y={281} fill="#e8ecff" fontSize={13} fontFamily={MONO} textAnchor="middle" fontWeight={700}>
                 {`'${c}' ${c.charCodeAt(0)}−33 = Q${q}`}
               </text>
-              <text className="perr" x={110 + k * 140} y={299} fill="#9aa6d6" fontSize={11.5} fontFamily={MONO} textAnchor="middle" opacity={0}>
+              <text className="perr" x={boxX(k)} y={299} fill="#9aa6d6" fontSize={11.5} fontFamily={MONO} textAnchor="middle" opacity={0}>
                 {q >= 10 ? `1 error in ${Math.round(10 ** (q / 10)).toLocaleString("en")}` : `${Math.round(10 ** (-q / 10) * 100)}% error`}
               </text>
             </g>

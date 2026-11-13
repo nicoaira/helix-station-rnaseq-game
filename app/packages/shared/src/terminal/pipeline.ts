@@ -1,12 +1,13 @@
 /**
- * Dummy-run model of nf-core/rnaseq 3.27.0 for the airway samples (ADR-0004).
+ * Dummy-run model of nf-core/rnaseq 3.27.0 for the game's samples (ADR-0004).
  * Process names and display order are copied from real 3.27.0 runs
- * (app/tools/nfcore-capture/captured/). Which processes run in the airway
- * configuration and the timing are SIMULATED until the harvest run exists.
+ * (app/tools/nfcore-capture/captured/). Which processes run, and their tags,
+ * follow the real run of the game's simulated libraries (reverse-stranded, 2 ×
+ * 100 bases) with GENCODE release 50 (app/tools/dataset-sim, 2026-11-13). The
+ * timing of the replay is SIMULATED.
  */
 import { hashString } from "../rng";
-// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
-import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
+import { SAMPLES } from "../samples";
 import { defaultOf, SCHEMA_PARAMS, type Params } from "./params";
 
 export type Layer = "ref" | "qc" | "trim" | "strand" | "align" | "report" | "off";
@@ -22,11 +23,12 @@ const P = (name: string, layer: Layer, perSample = false, tag?: string): Process
 
 /** Real display order (from the ANSI log of a real 3.27.0 run). */
 export const PROCESSES: readonly ProcessDef[] = [
-  P("PREPARE_GENOME_REFERENCES:GUNZIP_GTF", "ref", false, "gencode.v48.annotation.gtf.gz"),
-  P("PREPARE_GENOME_REFERENCES:CUSTOM_GTFFILTER", "align", false, "gencode.v48.annotation.filtered"),
+  // the trainee gives the unpacked annotation (gunzip at the Alignment Starfield): nothing to unpack
+  P("PREPARE_GENOME_REFERENCES:GUNZIP_GTF", "off"),
+  P("PREPARE_GENOME_REFERENCES:CUSTOM_GTFFILTER", "align", false, "gencode.v50.annotation.filtered"),
   P("PREPARE_GENOME_REFERENCES:GUNZIP_ADDITIONAL_FASTA", "off"),
   P("PREPARE_GENOME_REFERENCES:CUSTOM_CATADDITIONALFASTA", "off"),
-  P("PREPARE_GENOME_REFERENCES:EAUTILS_GTF2BED", "ref", false, "gencode.v48.annotation"),
+  P("PREPARE_GENOME_REFERENCES:EAUTILS_GTF2BED", "ref", false, "gencode.v50.annotation.filtered"),
   P("PREPARE_GENOME_REFERENCES:SAMTOOLS_FAIDX", "ref", false, "GRCh38.primary_assembly.genome.fa"),
   P("PREPARE_GENOME_INDICES:BBMAP_BBSPLIT", "off"),
   P("PREPARE_GENOME_INDICES:STAR_GENOMEGENERATE", "align", false, "GRCh38.primary_assembly.genome.fa"),
@@ -61,6 +63,7 @@ export const PROCESSES: readonly ProcessDef[] = [
   P("RNASEQ:BAM_MARKDUPLICATES_PICARD:BAM_STATS_SAMTOOLS:SAMTOOLS_IDXSTATS", "align", true),
   P("RNASEQ:STRINGTIE_STRINGTIE", "align", true),
   P("RNASEQ:BAM_QC_RNASEQ:PRESEQ_LCEXTRAP", "off"),
+  // biotype QC: skipped with a GENCODE GTF unless gencode or featurecounts_group_type says gene_type (biotypeQc)
   P("RNASEQ:BAM_QC_RNASEQ:SUBREAD_FEATURECOUNTS", "align", true),
   P("RNASEQ:BAM_QC_RNASEQ:CUSTOM_MULTIQCCUSTOMBIOTYPE", "align", true),
   P("RNASEQ:BAM_QC_RNASEQ:SAMTOOLS_SORT_QUALIMAP", "align", true),
@@ -73,14 +76,14 @@ export const PROCESSES: readonly ProcessDef[] = [
   P("RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_JUNCTIONSATURATION", "align", true),
   P("RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_READDISTRIBUTION", "align", true),
   P("RNASEQ:BAM_QC_RNASEQ:BAM_RSEQC:RSEQC_READDUPLICATION", "align", true),
-  // airway is unstranded: since 3.25.0 only the strand-agnostic bigWig is made
-  P("RNASEQ:BEDTOOLS_GENOMECOV_FW", "off"),
-  P("RNASEQ:BEDTOOLS_GENOMECOV_REV", "off"),
+  // the game's libraries are stranded: the real run made forward, reverse and combined bigWigs
+  P("RNASEQ:BEDTOOLS_GENOMECOV_FW", "align", true),
+  P("RNASEQ:BEDTOOLS_GENOMECOV_REV", "align", true),
   P("RNASEQ:BEDTOOLS_GENOMECOV_COMBINED", "align", true),
-  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDCLIP", "off"),
-  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDGRAPHTOBIGWIG", "off"),
-  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDCLIP", "off"),
-  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDGRAPHTOBIGWIG", "off"),
+  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDCLIP", "align", true),
+  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_FORWARD:UCSC_BEDGRAPHTOBIGWIG", "align", true),
+  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDCLIP", "align", true),
+  P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_REVERSE:UCSC_BEDGRAPHTOBIGWIG", "align", true),
   P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_COMBINED:UCSC_BEDCLIP", "align", true),
   P("RNASEQ:BEDGRAPH_BEDCLIP_BEDGRAPHTOBIGWIG_COMBINED:UCSC_BEDGRAPHTOBIGWIG", "align", true),
   P("RNASEQ:QUANTIFY_PSEUDO_ALIGNMENT:SALMON_QUANT", "off"),
@@ -94,22 +97,51 @@ export const PROCESSES: readonly ProcessDef[] = [
 
 const truthy = (v: unknown) => v === true || v === "true";
 
+/** Biotype QC (featureCounts) needs the GTF attribute it groups by: GENCODE has gene_type, not gene_biotype. */
+export function biotypeQc(params: Params): boolean {
+  if (truthy(params.skip_biotype_qc)) return false;
+  return truthy(params.gencode) || params.featurecounts_group_type === "gene_type";
+}
+
+/** The pipeline's real warning when biotype QC is skipped (run of 2026-11-13, GENCODE release 50). */
+export const BIOTYPE_WARNING = [
+  "WARN: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "  Biotype attribute 'gene_biotype' not found on 'exon' rows of the GTF file!",
+  "",
+  "  Biotype QC will be skipped to circumvent the issue below:",
+  "  https://github.com/nf-core/rnaseq/issues/460",
+  "",
+  "  Amend '--featurecounts_group_type' to change this behaviour.",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+];
+
 /**
  * Processes for these params. Without a ready-made `salmon_index` the pipeline
- * builds one itself: MAKE_TRANSCRIPTS_FASTA (transcript sequences cut from the
- * genome with the GTF; tag = the genome FASTA) and SALMON_INDEX (tag "null":
- * its meta map is empty) replace UNTAR_SALMON_INDEX
- * (subworkflows/local/prepare_genome_{references,indices}, release 3.27.0).
- * Their position in the display order is SIMULATED until the harvest run.
+ * builds one itself, inside the strand check: MAKE_TRANSCRIPTS_FASTA
+ * (transcript sequences cut from the genome with the GTF; tag
+ * "rsem/<genome FASTA>") and FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX (tag
+ * "null": its meta map is empty) replace UNTAR_SALMON_INDEX
+ * (subworkflows/nf-core/fastq_subsample_fq_salmon, release 3.27.0; the real
+ * run of 2026-11-13). SALMON_INDEX is called before FQ_SUBSAMPLE in that
+ * subworkflow, so it is listed first.
  */
 function processesFor(params: Params): readonly ProcessDef[] {
-  if (params.salmon_index !== undefined) return PROCESSES;
+  const biotype = biotypeQc(params);
   const out: ProcessDef[] = [];
   for (const def of PROCESSES) {
-    if (def.name === "PREPARE_GENOME_INDICES:UNTAR_SALMON_INDEX") out.push(P("PREPARE_GENOME_INDICES:SALMON_INDEX", "strand", false, "null"));
-    else out.push(def);
+    if (!biotype && /SUBREAD_FEATURECOUNTS|CUSTOM_MULTIQCCUSTOMBIOTYPE/.test(def.name)) {
+      out.push(P(def.name, "off"));
+      continue;
+    }
+    if (params.salmon_index === undefined) {
+      if (def.name === "PREPARE_GENOME_INDICES:UNTAR_SALMON_INDEX") continue;
+      if (def.name.endsWith("FASTQ_SUBSAMPLE_FQ_SALMON:FQ_SUBSAMPLE")) {
+        out.push(P("RNASEQ:FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS:FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX", "strand", false, "null"));
+      }
+    }
+    out.push(def);
     if (def.name === "PREPARE_GENOME_REFERENCES:SAMTOOLS_FAIDX" && params.transcript_fasta === undefined) {
-      out.push(P("PREPARE_GENOME_REFERENCES:MAKE_TRANSCRIPTS_FASTA", "align", false, "GRCh38.primary_assembly.genome.fa"));
+      out.push(P("PREPARE_GENOME_REFERENCES:MAKE_TRANSCRIPTS_FASTA", "align", false, `rsem/${String(params.fasta ?? "genome.fa").split("/").pop()}`));
     }
   }
   return out;

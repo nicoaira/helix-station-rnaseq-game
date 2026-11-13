@@ -22,7 +22,7 @@
       bullets:
         - "Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same."
         - "The three files must come from the same release. So must any index built from them."
-        - "This station uses GENCODE release 48. The website shows a newer release first."
+        - "This station uses GENCODE release 50. When a newer release comes out, this game keeps 50."
     - type: slide
       title: From link to file
       bullets:
@@ -112,8 +112,8 @@
       advanced: true
       title: Reading the real report
       bullets:
-        - "Practice run: 200,000 read pairs in; 1,818 pairs (0.9%) removed as too short."
-        - "Reads with adapters: 33.1% of read 1. That sounds alarming, but 46,189 of those 66,194 reads lost a single base."
+        - "Practice run: 200,000 read pairs in; 4 pairs removed as too short."
+        - "Reads with adapters: 38.4% of read 1. That sounds alarming, but 46,313 of those 76,825 reads lost a single base."
         - "With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance."
       params:
         - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
@@ -194,7 +194,7 @@
       title: "The command: build the index"
       bullets:
         - Done once per genome and annotation, then reused for every sample.
-        - "The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. The real build took 31 minutes on 12 threads."
+        - "The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. nf-core/rnaseq built this game's index in 33 minutes on 16 threads."
       code: "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N"
       params:
         - { flag: "--runMode genomeGenerate", note: "build an index instead of aligning" }
@@ -212,9 +212,10 @@
       bullets:
         - "A gene often has several transcripts that share exons. A read from a shared exon fits all of them."
         - "Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly."
-        - "Here STAR has already done the first part. Salmon still uses its own index of the transcripts (ready in index/salmon) for one check: the library type."
+        - "Here STAR has already done the first part: Salmon counts from STAR's alignments."
     - type: scene
       scene: salmon_strand
+      advanced: true
     - type: scene
       scene: salmon_em
       advanced: true
@@ -224,13 +225,22 @@
     - type: slide
       title: "From idea to command"
       bullets:
-        - "Command 1 uses Salmon's index to detect the library type. Command 2 counts from STAR's BAM file."
-      code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK\nsalmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output COUNTS"
+        - "One command counts from STAR's BAM file."
+        - "Salmon must be told what kind of library it reads (the library type). --libType A lets it work this out itself; the detailed route shows how."
+      code: "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType A --output COUNTS"
       params:
-        - { flag: "--libType A", note: "let Salmon detect the library type" }
-        - { flag: "--skipQuant", note: "map and report the type only" }
+        - { flag: "--targets", note: "the transcript sequences the BAM refers to" }
         - { flag: "--alignments", note: "count from STAR's transcript BAM" }
-        - { flag: "--libType TYPE", note: "the library type your check reported" }
+        - { flag: "--libType A", note: "let Salmon detect the library type" }
+    - type: slide
+      advanced: true
+      title: "Checking the library type yourself"
+      bullets:
+        - "Salmon can map the reads with its own index and report the library type without counting."
+        - "In the practice run 197,360 fragments had read 1 on the opposite strand and 8,530 on the sense strand: reverse-stranded (ISR)."
+      code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
+      params:
+        - { flag: "--skipQuant", note: "map and report the type only" }
     - type: slide
       title: What Salmon writes
       bullets:
@@ -246,7 +256,7 @@
       title: Two details of the pipeline
       bullets:
         - "Decoys: nf-core/rnaseq puts the whole genome into Salmon's index too. A read that fits the genome better than any transcript is dropped instead of being forced onto a transcript."
-        - "No alignment score: STAR's transcript BAM carries no AS tag, so Salmon warns and treats every placement of a read as equally good. In the practice run it then sorted 175,950 read pairs into 51,113 groups."
+        - "No alignment score: STAR's transcript BAM carries no AS tag, so Salmon warns and treats every placement of a read as equally good. In the practice run it then sorted 195,470 read pairs into 72,396 groups."
 
 - id: guide_salmon_index
   title: "Going deeper: Salmon's index, a dictionary of words"
@@ -269,7 +279,7 @@
     - type: slide
       title: "The command: build the index"
       bullets:
-        - "One command, about a minute for the human transcripts."
+        - "One command, about a minute and a half for the human transcripts."
       code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --threads N"
       params:
         - { flag: "--transcripts", note: "the transcript sequences to index" }
@@ -303,14 +313,14 @@
       bullets:
         - "One row per sample: its name, its two FASTQ files, its strandedness."
         - "It replaces typing file names into every command."
-        - "auto asks the pipeline to run the strand check you ran by hand."
-      code: "sample,fastq_1,fastq_2,strandedness\nN61311_untrt,fastq/SRR1039508_1.fastq.gz,fastq/SRR1039508_2.fastq.gz,auto"
+        - "auto asks the pipeline to find each sample's library type, as Salmon's type A did for you."
+      code: "sample,fastq_1,fastq_2,strandedness\nHM27_sensitive,fastq/HM27_sensitive_1.fastq.gz,fastq/HM27_sensitive_2.fastq.gz,auto"
     - type: slide
       title: "File 2: the params file"
       bullets:
         - "One line per decision: which samples, which genome, which tools."
         - "The file is also the record of the run: anyone can read what was done."
-      code: "input: samplesheet.csv\noutdir: results\nfasta: genome/GRCh38.primary_assembly.genome.fa\ngtf: genome/gencode.v48.annotation.gtf\ntrimmer: trimgalore\naligner: star_salmon"
+      code: "input: samplesheet.csv\noutdir: results\nfasta: genome/GRCh38.primary_assembly.genome.fa\ngtf: genome/gencode.v50.annotation.gtf\ntrimmer: trimgalore\naligner: star_salmon"
     - type: slide
       title: The launch command
       bullets:
@@ -493,7 +503,7 @@
         - { flag: "blocking", note: "the other columns of your design, joined with ;" }
     - type: slide
       title: "File 2: the params file, and the launch"
-      code: "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v48.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
+      code: "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v50.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
       params:
         - { flag: "-r 2.0.0", note: "the pipeline release: pinned" }
         - { flag: "-profile", note: "the analysis (DESeq2 + enrichment), then docker" }

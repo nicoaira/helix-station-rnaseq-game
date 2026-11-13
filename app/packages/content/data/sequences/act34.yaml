@@ -32,8 +32,8 @@
       speaker: nav
       prompt: >-
         STAR's summary of your run (Log.final.out) says: "Uniquely mapped
-        reads % | 94.22%" and "% of reads mapped to multiple loci | 4.23%".
-        What happened to that 4.23%?
+        reads % | 98.67%" and "% of reads mapped to multiple loci | 1.30%".
+        What happened to that 1.30%?
       facts: [F-TOOL-006, F-QUANT-001]
       options:
         - text: They fit several places in the genome equally well, and STAR reported each place.
@@ -45,10 +45,10 @@
           misconception: multimappers-discarded
           feedback: >-
             They are kept. Only reads that fit more than 10 places were dropped
-            here ("too many loci": 0.03%).
+            here ("too many loci": 0.01%).
         - text: They did not match the genome at all.
           feedback: >-
-            Those are the unmapped reads, listed lower in the file (1.48% "too
+            Those are the unmapped reads, listed lower in the file (0.02% "too
             short"). Multi-mapping reads match well, in more than one place.
     - type: mcq
       speaker: nav
@@ -60,7 +60,7 @@
           feedback: >-
             Yes. STAR is splice-aware: it places both parts and records the
             jump as a splice junction. In your run, reads were split like this
-            85,971 times, at 33,607 different junctions (the file SJ.out.tab).
+            115,804 times, at 46,970 different junctions (the file SJ.out.tab).
         - text: It discards the read, because it does not match the genome in one piece.
           feedback: >-
             A plain DNA aligner might, but STAR was built for RNA: it splits
@@ -106,38 +106,39 @@
       guide: guide_salmon
     - type: info
       speaker: salma
-      title: One more file, then two commands
+      title: One more file, then one command
       body: >-
         Plug in your drive: STAR's alignments are on it. First fetch the
-        transcript sequences, as you did for the genome. Then two runs: one
-        checks which strand the reads come from, the second counts.
+        transcript sequences, as you did for the genome. Then one run counts
+        the reads of each transcript.
     - type: terminal
       console: salmon
     - type: mcq
       advanced: true
       speaker: salma
       prompt: >-
-        [TBD: rewrite from the strand check of HM27_sensitive — this question is about the airway reads.]
-        The strand check (lib_format_counts.json) counted 93,793 fragments
-        with read 1 on the sense strand (ISF) and 94,027 with read 1 on the
+        The optional strand check (strandcheck/lib_format_counts.json) counted
+        8,530 fragments with read 1 on the sense strand (ISF) and 197,360 on the
         opposite strand (ISR). What kind of library is this?
-      facts: [F-TOOL-006, F-NF-004]
+      facts: [F-TOOL-006, F-NF-004, F-LIB-004]
       options:
-        - text: Unstranded — about half each way, so reads come from both strands.
+        - text: Reverse-stranded — read 1 comes from the strand opposite to the gene.
           correct: true
           feedback: >-
-            Yes: 49.9% against 50.1%. The kit used for the airway samples does not
-            keep the strand, so Salmon's type is IU (paired-end, unstranded).
-        - text: Reverse-stranded — ISR has more fragments.
+            Yes: only 4.1% of fragments have read 1 on the sense strand.
+            nf-core/rnaseq calls a library reverse-stranded at 20% or less, so
+            Salmon's type is ISR. With --libType A, Salmon found this for you
+            while counting.
+        - text: Unstranded — reads come from both strands.
           feedback: >-
-            nf-core/rnaseq calls a library stranded when at least 80% of
-            fragments lie on one strand.
-            A difference of 234 fragments out of 187,820 is chance.
-        - text: A failed library — a good one puts all reads on one strand.
+            An unstranded library gives about half each way. Here 96% of
+            fragments have read 1 on the opposite strand.
+        - text: A failed library — a good one has read 1 on the gene's own strand.
           misconception: red-flag-bad
           feedback: >-
-            Unstranded kits are valid: they simply do not record the strand.
-            What matters is telling the tools which kind you have.
+            Stranded kits differ. In dUTP kits, read 1 comes from the opposite
+            strand: that is a good library. What matters is telling the tools
+            which kind you have.
     - type: card
       card: counts-vs-tpm
 
@@ -389,9 +390,6 @@
       guide: guide_volcano
     - type: terminal
       console: volcano
-    - type: microscope
-      scene: volcano
-      advanced: true
     - type: mcq
       speaker: vega
       prompt: >-
@@ -414,6 +412,9 @@
         On your first day the Microscope hid three names. Now you can read
         them on your own plot: the gene that rose is EGFR, the one that fell
         is PMEL, and the steady one is SDHB.
+    - type: microscope
+      scene: volcano
+      advanced: true
     - type: info
       speaker: vega
       title: Seven genes to look at

@@ -29,8 +29,7 @@ import {
   parseParamsYaml,
   playbackDelay,
   runShell,
-  // the launch console's samplesheet still lists the airway samples (see samples-airway.ts)
-  AIRWAY_SAMPLES as SAMPLES,
+  SAMPLES,
   CONTRAST,
   scriptBlanks,
   stepDone,

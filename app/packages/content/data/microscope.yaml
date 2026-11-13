@@ -178,7 +178,7 @@
   - caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
   - caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
   - caption: 'Read 2: each strand bridges again to rebuild its partner; the original is cut away. The purple Read 2 primer reads the insert''s other end.'
-  simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. Our libraries carry a second index, read in its own short read; it is not drawn. The letters are the first bases of [TBD: first FASTQ file] (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
+  simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. Our libraries carry a second index, read in its own short read; it is not drawn. The letters are the first bases of HM27_sensitive_1.fastq.gz and HM27_sensitive_2.fastq.gz (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
@@ -192,7 +192,6 @@
   - F-TRIM-002
   - F-TRIM-004
   - F-TRIM-007
-  - F-LIB-005
   - F-LIB-015
   lo:
   - LO9
@@ -200,14 +199,14 @@
   - caption: When an insert is shorter than the read, the sequencer reads past the insert into the adapter.
   - caption: The end of such a read is adapter sequence, starting AGATCGGAAGAGC — the Read 2 site (purple).
   - caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
-  simplifies: The read shown is real (SRR1039508_1). Read-through needs an insert shorter than the 75 bases sequenced; most airway inserts are longer, so only 0.18% of the first 200,000 reads of SRR1039508_1 contain the full adapter start.
+  simplifies: The read shown comes from HM27_sensitive_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 4.2% of the first 200,000 reads of HM27_sensitive_1 contain the full adapter start.
   labels:
     insert: short insert (cDNA)
     read1: Read 1 →
     adapter_seq: adapter sequence (Read 2 site)
     trimmed: trimmed read
 - id: trimming
-  title: Trimming real reads
+  title: Trimming the reads
   facts:
   - F-TRIM-002
   - F-TRIM-005
@@ -219,18 +218,18 @@
   lo:
   - LO9
   steps:
-  - caption: 'Real reads from SRR1039508_1. Each base has a quality score: tall green bars mean high quality, short red bars low.'
+  - caption: 'Reads from HM27_sensitive_1, their last 60 bases. Each base has a quality score: tall green bars mean high quality, short red bars low.'
   - caption: 'Trim Galore looks at each read''s 3′ end: adapter sequence (purple, AGATCGGAAGAGC…) and low-quality bases (grey) will go.'
   - caption: Cut! Even a single trailing adapter-like base goes. Reads under 20 bases are too short to place on the genome, so the pair is removed.
-  - caption: The trimmed reads go to a new file, N61311_untrt_1_val_1.fq.gz, with a trimming report. With --fastqc, Trim Galore then checks their quality.
-  simplifies: Seven reads are shown; Trim Galore processed all 200,000 read pairs of the practice file (22.9 million in the full sample) and allows about one mismatch per ten adapter bases. nf-core/rnaseq keeps the trimmed FASTQ files only with save_trimmed set to true.
+  - caption: The trimmed reads go to a new file, HM27_sensitive_1_val_1.fq.gz, with a trimming report. With --fastqc, Trim Galore then checks their quality.
+  simplifies: Seven reads are shown, and only their last 60 bases; Trim Galore processed all 200,000 read pairs of the practice file (25.3 million in the full sample) and allows about one mismatch per ten adapter bases. nf-core/rnaseq keeps the trimmed FASTQ files only with save_trimmed set to true.
   labels:
     adapter: adapter (AGATCGGAAGAGC…)
     lowq: low-quality 3′ end
     q30: quality ≥ 30
     q20: quality 20–29
     qlow: quality < 20
-    real: real reads from SRR1039508_1 (63 bases each)
+    real: 'reads from HM27_sensitive_1: bases 41–100 of each read'
     tooshort: '< 20 bases: pair removed'
     stat: In the first
     stat2: reads of this file,
@@ -279,14 +278,14 @@
   facts:
   - F-FASTQ-001
   - F-FASTQ-002
-  - F-LIB-013
+  - F-SIM-001
   lo:
   - LO6
   steps:
-  - caption: This is the real first read of SRR1039508_1. A FASTQ file stores every read as four lines.
-  - caption: Line 2 holds the bases — 63 per read here, because the authors trimmed the first 12 of 75 before sharing.
+  - caption: This is the first read of HM27_sensitive_1 (simulated reads). A FASTQ file stores every read as four lines.
+  - caption: Line 2 holds the bases, 100 per read here.
   - caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
-  - caption: Q30 means 1 wrong base in 1,000. Q2 means the base is almost a guess — exactly where this read has N (unknown base).
+  - caption: "'F' is Q37: about 1 wrong base in 5,000. ',' is Q11: about 1 in 13, so the machine was less sure of those bases."
   simplifies: Only one record is shown; the file holds millions of them, plus a matching Read 2 file.
   labels:
     l1: 'line 1: name'

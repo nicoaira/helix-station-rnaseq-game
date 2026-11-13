@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.10** (2026-11-13: numbers of the second-version data run — F-SIM-004/005/006 filled, F-SIM-001
+> Status: **v0.11** (2026-11-13: stations re-recorded on the simulated reads and GENCODE release 50 — F-FASTQ-003,
+> F-REF-002/004, F-IDX-004/005/006, F-TRIM-007/008/009, F-TOOL-006/009 rewritten, F-LIB-004 extended, F-TRIM-010 marked.
+> v0.10 2026-11-13: numbers of the second-version data run — F-SIM-004/005/006 filled, F-SIM-001
 > verified, F-SIM-009 added.
 > v0.9 2026-11-13: review fixes — science review of the story commit: F-BIO-003/004 and F-DE-014 verified;
 > F-BIO-005, F-SIM-001/002/003/007, F-CLIN-001…004 amended; F-BIO-006/007/008, F-SIM-008, F-SEQ-008 and
@@ -381,8 +383,15 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Source:* doc 1000000124518. *Verified:* [vendor].
 - **F-LIB-004 — Stranded libraries (dUTP).** In the second strand dUTP replaces
   dTTP; that strand is not amplified, so reads retain the RNA's strand of
-  origin. *Avoid:* "Stranded means both strands are sequenced." *Source:*
-  Parkhomchuk_2009; doc 1000000124518. *Verified:* [lit][vendor].
+  origin. Sequenced paired-end, read 1 then comes from the strand opposite to
+  the RNA and read 2 from the RNA's own strand: Salmon's library type ISR
+  ("reverse" in nf-core/rnaseq's samplesheet). The game's simulated libraries
+  are made this way (F-SIM-001); the practice reads give ISR (F-TOOL-006).
+  *Avoid:* "Stranded means both strands are sequenced"; "read 1 on the
+  opposite strand means a failed library." *Source:* Parkhomchuk_2009; doc
+  1000000124518; Salmon documentation, "What's this LIBTYPE?"
+  (https://salmon.readthedocs.io/en/latest/library_type.html). *Verified:*
+  [lit][vendor]; ISR of the practice reads [run] 2026-11-13.
 - **F-LIB-005 — The airway study's libraries.** *Describes the airway data
   (retired from the game, ADR-0009).* Himes et al. used Illumina
   TruSeq RNA v2 (**unstranded**), HiSeq 2000, 2×75 bp, ERCC spike-ins and Qubit
@@ -609,18 +618,19 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   quality binning values: [UNVERIFIED].)
 
 - **F-FASTQ-003 — Size of the Launch Bay file.**
-  - ENA run SRR1039508 (N61311_untrt) holds 22,935,521 read pairs
-    (base_count 2,889,875,646 = 22,935,521 × 126).
-  - Each of its two FASTQ files therefore has 22,935,521 records, that is
-    91,742,084 lines (4 per record, F-FASTQ-001; derived, not counted). File
-    sizes: 1,243,786,980 and 1,230,997,455 bytes.
+  - The simulated library HM27_sensitive holds 25,253,437 read pairs
+    (`design.json` of the second-version dataset, ADR-0009).
+  - Each of its two FASTQ files therefore has 25,253,437 records, that is
+    101,013,748 lines (4 per record, F-FASTQ-001). File sizes: 1,264,231,066
+    and 1,302,820,347 bytes (gzip). FastQC's "Total Sequences" for
+    HM27_sensitive_1 is 25,253,437.
 
-  *Simplify:* "about 23 million reads in this file". *Avoid:* "The number of
-  lines is the number of reads." *Source:* ENA portal API, filereport for
-  SRR1039508 (read_count, base_count, fastq_bytes);
-  `app/packages/shared/src/terminal/station.ts`. *Verified:* [run] 2026-11-12
-  (science reviewer, ENA API).
-
+  *Simplify:* "about 25 million reads in this file". *Avoid:* "The number of
+  lines is the number of reads." *Source:*
+  `app/packages/content/data/fastq/libraries.json`
+  (`app/tools/qc-reports/build_qc_assets.py`); the pipeline's FastQC report.
+  *Verified:* [run] 2026-11-13. (Until 2026-11-13 this fact described the
+  airway run SRR1039508: 22,935,521 read pairs.)
 ## QC
 
 - **F-QC-001 — Expected FastQC "fails".** Random-hexamer priming biases base
@@ -705,61 +715,63 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 
   *Source:* captured 3.27.0 results tree; vendored `nextflow_schema.json`
   (`save_trimmed`). *Verified:* [run][pipeline] 2026-11-09.
-- **F-TRIM-007 — Read-through is rare in airway.**
-  - 367 of the first 200,000 reads of SRR1039508_1 (0.18%) contain the full
-    `AGATCGGAAGAGC`.
-  - Read-through needs an insert shorter than the 75 bases sequenced
-    (F-LIB-005).
-  - Salmon's fragment-length distribution for SRR1039508 (airway 1.22.0
-    `extdata/quants/SRR1039508/libParams/flenDist.txt`, estimated from the
-    deposited reads) has a median of 141 bp, with 0.9% below 75 bp.
+- **F-TRIM-007 — How often reads run into the adapter.**
+  - 8,303 of the first 200,000 reads of HM27_sensitive_1 (4.2%) contain the
+    full `AGATCGGAAGAGC`; in the 16 files of the dataset 4.1–4.2%.
+  - Read-through needs an insert shorter than the 100 bases sequenced. The
+    simulated fragments of the practice run have a mean length of 191 bases
+    (SD 78; Salmon's estimate from the alignments, `meta_info.json`).
 
   *Simplify:* "Most inserts are longer than the read." *Avoid:* "Every read
   ends in adapter." *Source:* `packages/content/data/fastq/adapter_reads.json`;
-  airway_pkg. *Verified:* [run] 2026-11-09.
-
+  `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-13. (The
+  airway reads of the earlier recording: 0.18%, 75-base reads.)
 - **F-TRIM-008 — The practice run's trimming report (real).**
   - Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of
-    SRR1039508 (`practice/N61311_untrt_{1,2}.fastq.gz`).
-  - "Reads with adapters": 66,194 of read 1 (33.1%) and 65,398 of read 2
-    (32.7%). In read 1, 46,189 of them lost 1 base, 14,499 lost 2 and 3,977
+    HM27_sensitive (`raw_reads/HM27_sensitive_{1,2}.fastq.gz`).
+  - "Reads with adapters": 76,825 of read 1 (38.4%) and 79,118 of read 2
+    (39.6%). In read 1, 46,313 of them lost 1 base, 13,411 lost 2 and 3,841
     lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and
-    about one read in four ends in A by chance (expected 50,000).
-  - 84,714 bp (0.7%) of read 1 were quality-trimmed.
-  - 1,818 pairs (0.9%) were removed because a read fell below 20 bases;
-    198,182 pairs remain.
+    about one read in four ends in A by chance (expected 50,000; 53,012 of
+    the 200,000 raw reads end in A).
+  - 23,111 bp (0.1%) of read 1 were quality-trimmed.
+  - 4 pairs (0.002%) were removed because a read fell below 20 bases;
+    199,996 pairs remain.
 
   *Avoid:* "A third of the reads contained adapter." *Source:*
   `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`,
-  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-11.
-
+  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-13.
 - **F-TRIM-009 — Quality check of the trimmed practice reads (real).**
   - `trim_galore --fastqc` checks the trimmed files when the trimming is done.
     Trim Galore 2.3.0 does it with a built-in engine ("bundled fastqc-rust
     library; no external Java or FastQC binary needed") and writes "FastQC
     0.12.1-compatible" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed
-    file (`trimmed/N61311_untrt_1_val_1_fastqc.html`).
-  - Read 1, before → after trimming: 200,000 → 198,182 sequences; length
-    63 → 20–63.
-  - "Overrepresented sequences": WARN → PASS (before: one sequence, 563
-    reads, 0.28%, "TruSeq Adapter, Index 2"; why: F-TRIM-010).
-  - "Adapter Content": PASS before and after (Illumina Universal Adapter
-    0.19% → 0.00% at the last window).
+    file (`trimmed/HM27_sensitive_1_val_1_fastqc.html`).
+  - Read 1, before → after trimming: 200,000 → 199,996 sequences; length
+    100 → 22–100.
+  - Before trimming every module passes (the 200,000-read practice file; the
+    whole files warn about duplication, F-SIM-009).
   - "Sequence Length Distribution": PASS → WARN (the reads now differ in
     length).
-  - "Per base sequence content": PASS → FAIL. At position 63 A is 0.0% (G
-    26.0, T 36.7, C 37.2); at position 62 A is 19.2%. Before trimming A was
-    25.3% at position 63. Every read that ended in A lost that base
-    (stringency 1, F-TRIM-005, F-TRIM-008). Read 2 fails the same module.
+  - "Per base sequence content": PASS → FAIL. At position 100 A is 0.0% (G
+    23.8, T 40.0, C 36.3); at positions 98–99 A is 22.8%. Before trimming A
+    was 26.5% at position 100. Of the 118,918 trimmed read-1 reads still 100
+    bases long, none ends in A (T 47,509, C 43,133, G 28,276): every read
+    that ended in A lost that base (stringency 1, F-TRIM-005, F-TRIM-008).
+    Read 2 fails the same module and also warns about GC content.
 
   *Simplify:* "After trimming, the reads that are still full length never end
   in A, so FastQC flags the base mix of the last position." *Avoid:* "The FAIL
   means the trimmed reads are bad"; "FastQC (the Java program) ran": the
-  check is Trim Galore's own. *Source:* real run, 2026-11-12
+  check is Trim Galore's own. *Source:* real run, 2026-11-13
   (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
-  `fastqc`); `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-12.
-
+  `fastqc`; the trimmed file itself); `trim_galore --help` (2.3.0).
+  *Verified:* [run] 2026-11-13.
 - **F-TRIM-010 — Why "Overrepresented sequences" passes after trimming; the built-in check equals FastQC.**
+  *The first three points describe the airway recording (retired, ADR-0009):
+  the game's simulated reads have no adapter dimers, and their
+  "Overrepresented sequences" passes before and after trimming. The last
+  point still holds.*
   - In the practice run, 377 of the 563 adapter-dimer pairs of read 1
     (F-QC-004) are removed by the pair filter because their read 2 is
     quality-trimmed below 20 bases; none is removed through read 1. 186
@@ -792,21 +804,22 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   come from the same assembly and a compatible release. *Source:* Conesa_2016.
   *Verified:* [lit].
 - **F-REF-002 — Where the reference comes from.** The game's reference is
-  GENCODE human release 48 (GRCh38.p14, Ensembl 114). Its release page
-  (`gencodegenes.org/human/release_48.html`) lists, with links to
-  `https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/`:
+  GENCODE human release 50 (GRCh38.p14, Ensembl 116; GTF dated 2026-04-08).
+  Its release page (`gencodegenes.org/human/release_50.html`, title "GENCODE -
+  Human Release 50") lists, with links to
+  `https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/`:
   "Comprehensive gene annotation", region CHR, GTF →
-  `gencode.v48.annotation.gtf.gz` (58,971,717 bytes); "Genome sequence,
+  `gencode.v50.annotation.gtf.gz` (124,527,720 bytes); "Genome sequence,
   primary assembly (GRCh38)", region PRI → `GRCh38.primary_assembly.genome.fa.gz`
-  (845,635,028 bytes); "Transcript sequences" → `gencode.v48.transcripts.fa.gz`
-  (109,374,505 bytes). On 2026-11-12 the newest human release was 50, so
-  release 48 has to be chosen on purpose. *Simplify:* "Genome, annotation and
-  transcripts come from one release of one provider." *Avoid:* "Take the
-  newest files": an index built from another release no longer matches.
-  *Source:* GENCODE release page and HTTP headers, read 2026-11-12;
-  Mudge_2025. *Verified:* [run] 2026-11-12. *Note 2026-11-13:* ADR-0009
-  moves the game to GENCODE release 50; this fact describes the release-48
-  recordings until the stations are re-recorded.
+  (845,635,028 bytes); "Transcript sequences" → `gencode.v50.transcripts.fa.gz`
+  (183,554,921 bytes). On 2026-11-13 release 50 was the newest human release
+  (the GENCODE human page shows "Release 50"; release_51.html does not exist);
+  the game keeps 50 when newer releases appear. *Simplify:* "Genome,
+  annotation and transcripts come from one release of one provider." *Avoid:*
+  "Take the newest files": an index built from another release no longer
+  matches. *Source:* GENCODE pages read 2026-11-13; wget's own lines in
+  `app/packages/content/data/manual/refs_runs.json`; Mudge_2025. *Verified:*
+  [web][run] 2026-11-13.
 - **F-REF-003 — wget and gunzip.** `wget -P DIR URL` saves the file into
   `DIR` ("-P, --directory-prefix=PREFIX save files to PREFIX/..") and creates
   the folder; `gunzip FILE.gz` replaces the file by its unpacked version
@@ -820,24 +833,21 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   2026-11-12.
 
 - **F-REF-004 — GENCODE's transcript file covers more than the CHR annotation.**
-  - On the release 48 page, "Transcript sequences"
-    (`gencode.v48.transcripts.fa.gz`) is region ALL: "Nucleotide sequences of
-    all transcripts on the reference chromosomes, scaffolds, assembly patches
-    and alternate loci (haplotypes)".
-  - It holds at least 412,044 sequences (Salmon index: 395,452 kept + 16,592
-    exact duplicates removed), while the CHR annotation has 385,669
-    transcripts (GENCODE statistics, release 48; `num_valid_targets` in the
-    recorded `salmon quant`).
+  - "Transcript sequences" (`gencode.v50.transcripts.fa.gz`) is region ALL:
+    "Nucleotide sequences of all transcripts on the reference chromosomes,
+    scaffolds, assembly patches and alternate loci (haplotypes)".
+  - It holds at least 670,670 sequences (Salmon index: 654,828 kept + 15,842
+    exact duplicates removed), while the CHR annotation names 644,292
+    transcripts (`num_valid_targets` of the recorded `salmon quant`: the
+    transcripts in STAR's transcriptome BAM).
   - In alignment mode Salmon uses only the transcripts named in the BAM
     (F-TOOL-009).
 
   *Simplify:* "The transcript file holds every annotated transcript, including
   some on alternative copies of regions." *Avoid:* "The transcript file and
   the CHR annotation list exactly the same transcripts." *Source:*
-  gencodegenes.org/human/release_48.html and stats_48.html, read 2026-11-12;
-  `manual_runs.json` (`salmon.index` info.json, `salmon.quant`
-  meta_info.json). *Verified:* [lit][run] 2026-11-12 (science reviewer).
-
+  gencodegenes.org/human/release_50.html, read 2026-11-13; `manual_runs.json`
+  (runs `salmon.index`, `salmon.quant`). *Verified:* [web][run] 2026-11-13.
 - **F-ALIGN-001 — Spliced alignment.** STAR aligns reads to the genome and can
   split a read across an intron. *Source:* Dobin_2012. *Verified:* [lit].
 - **F-QUANT-001 — Salmon.** Estimates transcript abundances, sharing
@@ -902,36 +912,36 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-IDX-004 — Annotated junctions are built into STAR's index.** With
   `--sjdbGTFfile` at index building, STAR inserts the annotated junctions
   (`--sjdbOverhang` letters on each side; default 100, "ideally = (mate_length
-  - 1)"). The GTF gave the game's index (GRCh38 primary assembly + GENCODE v48, built by
-  nf-core/rnaseq 3.27.0) 526,983 annotated junctions, of which STAR inserted
-  526,957. Minimum overhang
+  - 1)"). The GTF gave the game's index (GRCh38 primary assembly + GENCODE v50, built by
+  nf-core/rnaseq 3.27.0) 696,803 annotated junctions, of which STAR inserted
+  696,773 ("number of new junctions" in `Log.out`). Minimum overhang
   for an alignment across an annotated junction: `--alignSJDBoverhangMin`,
   STAR default 3, nf-core/rnaseq 1; for a new junction `--alignSJoverhangMin`
   5. nf-core/rnaseq's `--twopassMode Basic` re-inserts junctions found in a
   first pass. *Source:* STAR 2.7.11b `--help`; `Log.out` of the index build;
-  `conf/modules/align_star.config` (3.27.0). *Verified:* [help][run][pipeline]
-  2026-11-11.
+  `conf/modules/align_star.config` (3.27.0). *Verified:* [help][pipeline]
+  2026-11-11; junction counts [run] 2026-11-13.
 - **F-IDX-005 — Size and cost of the human STAR index (real).** GRCh38
-  primary assembly + GENCODE v48, STAR 2.7.11b: `Genome` 3.24 GB, `SA`
-  25.2 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to
-  align); built in 31 min with 12 threads. Loading it for the practice
-  alignment took 39 s; aligning 198,182 read pairs then took 5 s.
+  primary assembly + GENCODE v50, STAR 2.7.11b: `Genome` 3.28 GB, `SA`
+  25.5 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to
+  align); nf-core/rnaseq built it in 33 min with 16 threads. Loading it for
+  the practice alignment took 38 s; aligning 199,996 read pairs then took 7 s.
   `--genomeFastaFiles` must be plain text ("they *cannot* be zipped").
   *Source:* index built by nf-core/rnaseq 3.27.0 (file sizes, `Log.out`);
   `manual_runs.json` (runs `star.index`, `star.align`). *Verified:* [run]
-  2026-11-11.
+  2026-11-13.
 - **F-IDX-006 — Salmon's index is a dictionary of words.** `salmon index`
   cuts the transcript sequences into overlapping words of k letters (k-mers;
   default 31), stores each different word once and records which transcripts
   contain it and where. A read's words are looked up exactly; the candidate
   placements are then scored by alignment (selective alignment). The game's
-  index of the GENCODE v48 transcripts (Salmon 2.7.0, no decoys) holds
-  395,452 sequences after 16,592 exact duplicates were removed, took 61 s
-  with 8 threads and is 0.9 GB on disk. *Simplify:* "A dictionary of
+  index of the GENCODE v50 transcripts (Salmon 2.7.0, no decoys) holds
+  654,828 sequences after 15,842 exact duplicates were removed, took 96 s
+  with 8 threads and is 2.1 GB on disk. *Simplify:* "A dictionary of
   31-letter words: one lookup says which transcripts contain the word."
   *Source:* Patro_2017; Salmon 2.7.0 `salmon index --help`;
-  `manual_runs.json` (run `salmon.index`). *Verified:* [lit][help][run]
-  2026-11-11.
+  `manual_runs.json` (run `salmon.index`). *Verified:* [lit][help] 2026-11-11;
+  [run] 2026-11-13.
 - **F-IDX-007 — Salmon's index in nf-core/rnaseq.** When a genome FASTA is
   given, the pipeline's `SALMON_INDEX` adds the genome as decoys
   (`-d decoys.txt` on a transcripts + genome file): a read that fits the
@@ -1016,23 +1026,27 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `conf/modules/{strandedness,quantify_pseudo_alignment}.config` (3.27.0).
   *Verified:* [help][pipeline] 2026-11-11.
 - **F-TOOL-006 — Results of the practice run (real).** First 200,000 read
-  pairs of SRR1039508 (N61311_untrt), default commands of the game, GRCh38 +
-  GENCODE v48.
-  - STAR (`Log.final.out`): 198,182 input pairs; uniquely mapped 186,733
-    (94.22%); multiple loci 8,393 (4.23%); too many loci 69 (0.03%); unmapped
-    "too short" 2,924 (1.48%), "other" 63 (0.03%); 85,971 splices (splice
-    events in uniquely mapped reads), 85,640 of them annotated; `SJ.out.tab`
-    lists 33,607 different junctions; mismatch rate 0.09% per base.
-  - Salmon strand check (`lib_format_counts.json`): ISF 93,793, ISR 94,027
-    (strand_mapping_bias 0.4994), expected_format `IU`: unstranded, as
-    expected for the TruSeq RNA v2 kit (F-LIB-005).
-  - Salmon counting from STAR's BAM: 175,950 fragments quantified in 51,113
-    equivalence classes; Salmon warns that no alignment carries an `AS` tag,
-    so every placement of a fragment is weighted equally.
+  pairs of the simulated library HM27_sensitive, default commands of the game,
+  GRCh38 + GENCODE v50.
+  - STAR (`Log.final.out`): 199,996 input pairs; uniquely mapped 197,330
+    (98.67%); multiple loci 2,601 (1.30%); too many loci 12 (0.01%); unmapped
+    "too short" 38 (0.02%), "other" 15 (0.01%); 115,804 splices (splice
+    events in uniquely mapped reads), all of them annotated; `SJ.out.tab`
+    lists 46,970 different junctions; mismatch rate 0.24% per base. The
+    simulated reads come from annotated transcripts only, which is why they
+    map better than real reads (F-QC-003, F-SIM-001).
+  - Salmon strand check (`lib_format_counts.json`): ISF 8,530, ISR 197,360
+    (strand_mapping_bias 0.041), expected_format `ISR`: reverse-stranded, as
+    simulated (F-LIB-004).
+  - Salmon counting from STAR's BAM with `--libType A`: library type found
+    ISR; 195,470 of 195,503 fragments quantified (99.98%) in 72,396
+    equivalence classes. Salmon warns that no alignment carries an `AS` tag
+    (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's
+    (F-TOOL-009), and that `-l A` infers the type from the alignments the
+    aligner reported.
 
   *Source:* `packages/content/data/manual/manual_runs.json`
-  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-11.
-
+  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-13.
 - **F-TOOL-007 — STAR creates its output folders.** STAR 2.7.11b creates the
   folder(s) named in `--outFileNamePrefix` (nested ones too) and, with
   `--runMode genomeGenerate`, the `--genomeDir` folder, when they do not
@@ -1055,14 +1069,17 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   FASTA names each sequence `ENST…|ENSG…|…`, while STAR's transcriptome BAM
   names transcripts by the GTF `transcript_id` (`ENST…`). Salmon 2.7.0 in
   alignment mode (`salmon quant --targets … --alignments …`) run on the
-  untouched GENCODE release 48 file and the practice BAM gave a `quant.sf`
-  identical, row for row, to the recorded run made with a copy whose names
-  were cut to the transcript ID (385,669 rows, 175,950 fragments, 51,113
-  equivalence classes). `salmon index` has `--gencode` to cut the names at
-  the first `|`; the recorded optional index build used the copy with cut
-  names. *Source:* run of 2026-11-12 in the pipeline's Salmon container.
-  *Verified:* [run] 2026-11-12.
-
+  untouched GENCODE file warns "none of the … reference(s) in the alignment
+  input were found in … The error and sequence-bias models will contribute
+  nothing" and still quantifies every fragment; on the release 48 practice
+  BAM the `quant.sf` was identical, row for row, to a run with a copy whose
+  names were cut to the transcript ID (385,669 rows, 175,950 fragments,
+  51,113 equivalence classes). The game's recording (2026-11-13) uses the
+  untouched release 50 file, as students download it. `salmon index` has
+  `--gencode` to cut the names at the first `|`. *Avoid:* "The warning means
+  the counts are wrong." *Source:* runs of 2026-11-12 and 2026-11-13 in the
+  pipeline's Salmon container (`manual_runs.json`, run `salmon.quant`).
+  *Verified:* [run] 2026-11-12, 2026-11-13.
 ## DE — statistics
 
 - **F-DE-001 — Counts, not TPM.** DESeq2 takes un-normalised counts and

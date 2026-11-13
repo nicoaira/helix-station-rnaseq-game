@@ -147,8 +147,8 @@ lines = [
     "- **optional console commands** (for example building an index yourself), never needed to finish a station;",
     "- **more options** on the tool manual pages.",
     "",
-    "Items marked `[TBD: …]` are placeholders for numbers that wait for the data run (ADR-0009).",
-    "",
+    *(["Items marked `[TBD: …]` are placeholders for numbers that wait for the data run (ADR-0009).", ""]
+      if any("[TBD" in f.read_text() for f in DATA.rglob("*.yaml")) else []),
 ]
 
 summary, body = [], []

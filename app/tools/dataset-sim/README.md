@@ -1,6 +1,6 @@
 # dataset-sim — the game's simulated RNA-seq dataset
 
-> Status: **DRAFT**, second version (2026-11-13). Replaces the airway data by
+> Status: **v2** (2026-11-13), in use by the game. Replaces the airway data by
 > the instructor's decision (ADR-0009). Needs a Reality Card before the data
 > reach students.
 
@@ -86,32 +86,37 @@ want a natural volcano plot)". Target: behave like the airway data the game
 was written for (PC1 treatment, PC2 donor; the paired design finds about four
 times as many genes as the naive one).
 
-| Check (no kit effect unless stated) | airway | v2, simulated counts | v2, 5 M reads + Salmon |
-|---|---|---|---|
-| PC1 / PC2 | treatment 43% / donor 25% | condition 47% / line 28% | condition 46% / line 28% |
-| Blocked split: PC1 / PC2 | donor + kit / treatment | line + kit / condition | line + kit / condition |
-| Confounded split: PC1 | treatment + kit | condition + kit | condition + kit |
-| Significant genes, `~ line + condition` | 4,081 | 2,570 (25 M) | 1,798 (5 M) |
-| `~ condition` as a share of that | 22% | 20% | 26% |
-| Called without a simulated change | — | 1.0% | 0.9% |
-| Top GO term, up / down list | — | EGFR signalling / developmental pigmentation | the same |
+| Check (no kit effect unless stated) | airway | v2, simulated counts | v2, 5 M reads + Salmon | v2, 25 M reads + nf-core/rnaseq |
+|---|---|---|---|---|
+| PC1 / PC2 | treatment 43% / donor 25% | condition 47% / line 28% | condition 46% / line 28% | condition 47% / line 27% |
+| Blocked split: PC1 / PC2 | donor + kit / treatment | line + kit / condition | line + kit / condition | line + kit / condition |
+| Confounded split: PC1 | treatment + kit | condition + kit | condition + kit | condition + kit |
+| Significant genes, `~ line + condition` | 4,081 | 2,570 (25 M) | 1,798 (5 M) | 2,623 |
+| `~ condition` as a share of that | 22% | 20% | 26% | 20% |
+| Called without a simulated change | — | 1.0% | 0.9% | 1.2% |
+| Top GO term, up / down list | — | EGFR signalling / developmental pigmentation | the same | the same |
 
 In the crossed split the kit is on PC1 (airway: hidden) and `~ line + condition`
-finds only about 300 genes against about 2,300 with the kit in the formula.
+finds only 328 genes against 2,461 with the kit in the formula (25 M reads).
 
 `pipeline-output/` holds what the real nf-core/rnaseq 3.27.0 run produced from
-the simulated reads and the game needs as input (first version, 2026-11-12/13;
-to be replaced by the run of the second version):
+the second-version reads (2026-11-13) and the game needs as input:
 `salmon.merged.gene_counts.tsv.gz` (the pipeline's gene count table, 78,733
-genes × 8 samples, unchanged), `software_versions.yml`, and `design.json` (the
-simulation's sample list and library sizes). Check of that run: with
-`~ line + condition`, DESeq2 finds all 53 signature genes (correlation between
-imposed and estimated log2 fold change 0.999) and 7 other genes at adjusted
-p < 0.05, all with small changes; STAR mapped 97.7–98.1% of the read pairs
-uniquely; the library type was inferred as reverse-stranded.
+genes × 8 samples, unchanged), `software_versions.yml` (the same pipeline and
+containers as the first-version run), and `design.json` (the simulation's
+sample list and library sizes). Check of that run (`check_dataset.R
+--counts`): with `~ line + condition`, DESeq2 finds 2,623 genes at adjusted
+p < 0.05, all 53 signature genes among them; STAR mapped 97.8–98.0% of the
+read pairs uniquely; the library type was inferred as reverse-stranded (ISR)
+in all eight libraries. The run stopped at its last Qualimap job (killed for
+memory while other work ran on the machine), so it made no MultiQC report;
+nothing the game uses comes from those steps. Any new run uses
+`use_rustqc: true` (`run_pipeline.sh`).
 
-## Not done yet
+## What the game uses (2026-11-13)
 
-Scenario packs, tool recordings, FASTQ heads, FastQC reports and all game text
-still use the airway data. They are being rebuilt from the outputs of the
-steps above (see the commit history of this folder).
+Built from the outputs above: the scenario packs and the intro numbers
+(`tools/scenario-builder`), the FASTQ previews, FastQC reports and file sizes
+(`tools/qc-reports/build_qc_assets.py`), and the by-hand tool recordings on
+the first 200,000 read pairs of HM27_sensitive
+(`tools/manual-capture/capture_manual.py`).

@@ -94,7 +94,7 @@ must copy from there, not from memory.**
 | Sample metadata | **Invented** (ADR-0009): four melanoma lines HM27, HM41, HM58, HM73 × sensitive/resistant, both grown with the invented drug HXS-6014; eight libraries (`app/tools/dataset-sim/`) |
 | The pipeline run itself | **Dummy run**: the game never executes Nextflow; it validates the student's command/params against the real schema and plays back a real *harvest run* (ADR-0004) |
 | FASTQ snippets shown in the terminal | **Simulated** reads (rnaseq-readsim, 2 × 100 bases); the by-hand stations use the first 200,000 read pairs of HM27_sensitive |
-| Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output of nf-core/rnaseq 3.27.0 and of the tools run on the simulated reads (the airway recordings until the stations are re-recorded) |
+| Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output of nf-core/rnaseq 3.27.0 and of the tools run on the simulated reads (re-recorded 2026-11-13, ADR-0009) |
 | Count matrix (baseline) | Real tool output on simulated reads: `salmon.merged.gene_counts.tsv` from the pipeline run of the simulated libraries |
 | Batch artefacts | **Simulated** on the pipeline's counts (documented model; GM-visible); upstream QC signatures generated consistently |
 | DE results, PCA, volcano | Real DESeq2 run on each scenario at build time |

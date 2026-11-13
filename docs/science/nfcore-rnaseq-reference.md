@@ -187,31 +187,43 @@ tool's `--help` in the pipeline's containers). Paths are the game's.
 
 ```bash
 mkdir qc
-fastqc --outdir qc practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
-trim_galore --paired --cores 4 --fastqc --output_dir trimmed practice/N61311_untrt_1.fastq.gz practice/N61311_untrt_2.fastq.gz
+fastqc --outdir qc raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz
+trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz
 STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
-     --sjdbGTFfile genome/gencode.v48.annotation.gtf --runThreadN 12
-STAR --genomeDir star_index --readFilesIn trimmed/N61311_untrt_1_val_1.fq.gz trimmed/N61311_untrt_2_val_2.fq.gz \
-     --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/N61311_untrt. \
+     --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12        # optional step; the listing is the pipeline's own build
+STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_1_val_1.fq.gz trimmed/HM27_sensitive_2_val_2.fq.gz \
+     --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive. \
      --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
-salmon index --transcripts genome/gencode.v48.transcripts.fa --index salmon_index --kmerLen 31 --threads 8
-salmon quant --index salmon_index --libType A --mates1 trimmed/…_val_1.fq.gz --mates2 trimmed/…_val_2.fq.gz --skipQuant --output strandcheck
-salmon quant --targets genome/gencode.v48.transcripts.fa --alignments aligned/N61311_untrt.Aligned.toTranscriptome.out.bam \
-     --libType IU --threads 8 --output quant/N61311_untrt
+salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8   # optional step
+salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam \
+     --libType A --threads 8 --output quant/HM27_sensitive
+salmon quant --index salmon_index --libType A --mates1 trimmed/HM27_sensitive_1_val_1.fq.gz \
+     --mates2 trimmed/HM27_sensitive_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009)
 ```
 
-Differences from what the pipeline runs (stated in the game's manuals and
-guides): the pipeline adds `--gzip` to Trim Galore and asks for its quality check with `--fastqc_args '-t N'` (the game: `--fastqc`); many extra
-STAR options (`--twopassMode Basic`, `--outFilterMultimapNmax 20`,
+The practice reads are the first 200,000 read pairs of the simulated library
+HM27_sensitive (ADR-0009); the station's ready indexes are `index/star` and
+`index/salmon`. Differences from what the pipeline runs (stated in the
+game's manuals and guides): the pipeline adds `--gzip` to Trim Galore and
+asks for its quality check with `--fastqc_args '-t N'` (the game: `--fastqc`);
+many extra STAR options (`--twopassMode Basic`, `--outFilterMultimapNmax 20`,
 `--alignSJDBoverhangMin 1`, `--outSAMstrandField intronMotif`,
 `--quantTranscriptomeSAMoutput BanSingleEnd`, `--outSAMattributes NH HI AS NM
 MD`, `--runRNGseed 0`, a read-group line, `--sjdbGTFfile` at alignment);
-STAR creates the output folder itself, FastQC does not (F-TOOL-007); genome decoys in the Salmon index; the
-strandedness check on a 1 M-pair subsample without `--libType`; and
-`--geneMap` for Salmon. `genome/gencode.v48.transcripts.fa` stands for the
-transcript FASTA the pipeline makes itself (`MAKE_TRANSCRIPTS_FASTA`); in the
-capture it is the GENCODE v48 transcript file with names cut to the
-transcript ID.
+STAR creates the output folder itself, FastQC does not (F-TOOL-007); genome
+decoys in the Salmon index; the strandedness check on a 1 M-pair subsample
+without `--libType`, then the explicit type (here ISR) for the counting
+(the game: `--libType A`); and `--geneMap` for Salmon. The pipeline counts
+against the transcript FASTA it makes itself (`MAKE_TRANSCRIPTS_FASTA`,
+names = transcript IDs); the game's recording uses GENCODE's
+`gencode.v50.transcripts.fa` as downloaded, so Salmon warns that the long
+names do not match the BAM's (F-TOOL-009).
+
+The real run of the game's reads (GENCODE release 50 GTF) also shows:
+biotype QC is skipped with a warning, because GENCODE's GTF has `gene_type`
+and not `gene_biotype` (set `featurecounts_group_type: gene_type` or
+`gencode: true` to keep it); for stranded reads forward, reverse and combined
+bigWigs are made.
 
 ## 9. Teaching gotchas (verified)
 

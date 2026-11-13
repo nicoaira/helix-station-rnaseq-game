@@ -3,7 +3,7 @@
  * context (last successful params, Nextflow cache, run counter).
  * Persisted alongside the solo save.
  */
-import { FASTQ_HEADS, MANUAL_RUNS } from "@ttt/content";
+import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
 import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
 import { TERM_KEY } from "./store";
 
@@ -28,7 +28,7 @@ export function resetTerminal(): void {
 }
 
 function fresh(): TerminalContext {
-  return { vfs: buildStation(FASTQ_HEADS, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS)), lastParams: null, cache: {}, runIndex: 0, history: [] };
+  return { vfs: buildStation(FASTQ_HEADS, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), LIBRARY_FILES?.libraries ?? {}), lastParams: null, cache: {}, runIndex: 0, history: [] };
 }
 
 export function save(): void {

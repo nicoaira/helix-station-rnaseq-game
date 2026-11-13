@@ -349,7 +349,7 @@ export const samples: SceneDef = {
           <Arrow x1={452} y1={212} x2={376} y2={212} />
           <Arrow x1={508} y1={212} x2={584} y2={212} />
           <Label x={480} y={342} size={13} color={MUTED}>
-            {L("cells_title", "airway smooth-muscle cells in two culture dishes")}
+            {L("cells_title", "melanoma cells in two culture dishes, both with HXS-6014")}
           </Label>
         </g>
 

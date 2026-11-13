@@ -1,0 +1,63 @@
+{
+ "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
+ "date": "2026-11-13",
+ "generator": "tools/qc-reports/build_qc_assets.py",
+ "libraries": {
+  "HM27_sensitive": {
+   "read_pairs": 25253437,
+   "bytes": [
+    1264231066,
+    1302820347
+   ]
+  },
+  "HM27_resistant": {
+   "read_pairs": 24690392,
+   "bytes": [
+    1235838722,
+    1273642759
+   ]
+  },
+  "HM41_sensitive": {
+   "read_pairs": 25123589,
+   "bytes": [
+    1258619528,
+    1297083362
+   ]
+  },
+  "HM41_resistant": {
+   "read_pairs": 26246348,
+   "bytes": [
+    1315115576,
+    1355056355
+   ]
+  },
+  "HM58_sensitive": {
+   "read_pairs": 24481298,
+   "bytes": [
+    1226230741,
+    1263631254
+   ]
+  },
+  "HM58_resistant": {
+   "read_pairs": 26571558,
+   "bytes": [
+    1331915044,
+    1372363241
+   ]
+  },
+  "HM73_sensitive": {
+   "read_pairs": 26413902,
+   "bytes": [
+    1323583180,
+    1363990483
+   ]
+  },
+  "HM73_resistant": {
+   "read_pairs": 24107546,
+   "bytes": [
+    1207583970,
+    1244320209
+   ]
+  }
+ }
+}

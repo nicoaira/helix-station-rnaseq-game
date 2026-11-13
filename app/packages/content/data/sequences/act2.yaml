@@ -27,16 +27,16 @@
       console: launch
     - type: mcq
       speaker: vega
-      prompt: How many reads does the file fastq/SRR1039508_1.fastq.gz hold?
+      prompt: How many reads does the file fastq/HM27_sensitive_1.fastq.gz hold?
       facts: [F-FASTQ-001]
       options:
-        - text: "22,935,521"
+        - text: "25,253,437"
           correct: true
-          feedback: Yes. The file has 91,742,084 lines, and each read takes four of them, as you saw when you printed one read.
-        - text: "91,742,084"
+          feedback: Yes. The file has 101,013,748 lines, and each read takes four of them, as you saw when you printed one read.
+        - text: "101,013,748"
           misconception: lines-are-reads
           feedback: That is the number of lines. Look again at the read you printed. How many lines did it take?
-        - text: "45,871,042"
+        - text: "50,506,874"
           feedback: >-
             That is half the line count: two lines per read. It is also what
             both files of the pair hold together, but the question is about
@@ -45,34 +45,35 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        In the first read of SRR1039508_1, base 26 has the quality character
-        '?' (ASCII code 63). What is its Phred quality?
+        In the first read of HM27_sensitive_1, base 1 has the quality character
+        'F' (ASCII code 70). What is its Phred quality?
       facts: [F-FASTQ-002]
       options:
-        - text: Q30 — the ASCII code minus 33
+        - text: Q37 — the ASCII code minus 33
           correct: true
-          feedback: Yes. 63 − 33 = 30, so a 1-in-1,000 chance that this base is wrong.
-        - text: Q63 — the ASCII code itself
+          feedback: Yes. 70 − 33 = 37, so about a 1-in-5,000 chance that this base is wrong.
+        - text: Q70 — the ASCII code itself
           misconception: no-phred-offset
           feedback: FASTQ stores Q + 33 so that every score is a printable character. Subtract 33.
-        - text: A 30% chance that the base is wrong
+        - text: A 37% chance that the base is wrong
           misconception: q30-percent
-          feedback: Q30 means P(error) = 10^(−3) = 1 in 1,000. The scale is logarithmic.
+          feedback: Q37 means P(error) = 10^(−3.7), about 1 in 5,000. The scale is logarithmic.
     - type: info
       speaker: vega
       title: A practice file
       body: >-
-        This sample holds about 23 million read pairs: each tool needs
+        This sample holds about 25 million read pairs: each tool needs
         minutes on it, and eight samples add up to hours. By hand you will use
-        the practice files: the first 200,000 read pairs of sample
-        N61311_untrt. Analysts test every command on a small file first.
+        the practice files in raw_reads/: the first 200,000 read pairs of
+        sample HM27_sensitive. Analysts test every command on a small file
+        first.
 
 - id: qc_console
   title: FastQC, by hand
   completes: qc
   requires: reads
   lo: [LO8]
-  facts: [F-QC-001, F-QC-002, F-QC-004, F-LIB-013, F-TOOL-001]
+  facts: [F-QC-001, F-QC-002, F-SIM-009, F-LIB-010, F-TOOL-001]
   steps:
     - type: info
       speaker: phred
@@ -93,36 +94,37 @@
       title: Reading a real report
       body: >-
         You made two reports. You ran FastQC by hand, so the rule lets me
-        repeat it: here are the reports for all 16 files, named as the
-        pipeline will name them. Start with the verdict
-        list: ✔ pass, ! warning, ✖ fail. One module warns in N61311_dex_raw_1:
-        pick that file, open Overrepresented sequences and read the Possible
-        Source column.
+        repeat it: here are the reports of the 16 whole files, named as the
+        pipeline will name them. Start with the verdict list: ✔ pass,
+        ! warning, ✖ fail. One module warns in every file. As alarms go, that
+        one rates about Q20: open Sequence Duplication Levels.
     - type: report
       report: fastqc_raw
     - type: mcq
       speaker: phred
       prompt: >-
-        In N61311_dex_raw_1 one sequence makes up 0.81% of all reads. FastQC's
-        Possible Source: "TruSeq Adapter, Index 4". What is it most likely?
-      facts: [F-QC-004, F-LIB-015]
+        Every one of the 16 whole files warns about Sequence Duplication
+        Levels: in HM27_sensitive_raw_1, many reads have exactly the same
+        sequence as another read. What is the most likely reason?
+      facts: [F-LIB-010, F-SIM-009]
       options:
-        - text: "Adapter dimers: two adapters joined with no cDNA between them."
+        - text: A few genes make a large share of the mRNA, so their reads often repeat. That is normal for RNA-seq.
           correct: true
           feedback: >-
-            Yes. The read is pure adapter, including this sample's own index
-            (Index 4). FastQC warns once a sequence passes 0.1% of reads; under
-            1% is a small share — worth noting, not a reason to re-sequence.
-        - text: The run failed — any warning means the samples must be sequenced again.
-          misconception: red-flag-bad
+            Yes. FastQC was designed for DNA, where each place in the genome is
+            read about equally often. In RNA-seq, highly expressed genes give
+            many identical reads, and the more reads a file holds, the more
+            often a sequence comes back.
+        - text: Too many PCR cycles copied the same molecules. The library must be made again.
+          misconception: pcr-causes-duplicates
           feedback: >-
-            FastQC warns as soon as one sequence passes 0.1% of reads. Here it
-            is under 1% and every other module passes. Note it and move on.
-        - text: Adapters from another lab contaminated the sample.
-          misconception: adapters-are-contamination
+            PCR adds some duplicates, but in RNA-seq most come from expression
+            itself. A warning is a prompt to look, not a verdict.
+        - text: The duplicated reads are errors. Remove them before counting.
+          misconception: always-dedup
           feedback: >-
-            The index inside it (Index 4) is this sample's own barcode, so these
-            are our adapters — joined to each other instead of to cDNA.
+            Most of them are real reads from busy genes. Removing them would
+            lower the counts of exactly those genes.
     - type: mcq
       advanced: true
       speaker: phred
@@ -146,11 +148,11 @@
         Not shown here: in most raw RNA-seq data, FastQC's "Per base sequence
         content" module flags the first ~12 bases in red, because their
         A/C/G/T are uneven. Is such data bad?
-      facts: [F-QC-001, F-LIB-013]
+      facts: [F-QC-001, F-SIM-009]
       options:
         - text: Not necessarily — this pattern is expected in RNA-seq.
           correct: true
-          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. The airway authors trimmed those 12 bases before sharing, so your files pass this check. Interpret QC flags in context.
+          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. Our reads were simulated without that bias, so your files pass this check. Interpret QC flags in context.
         - text: Yes — any red flag means the run failed.
           misconception: red-flag-bad
           feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
@@ -169,8 +171,9 @@
       title: Reading quality characters
       body: >-
         In FASTQ, each quality character's ASCII code minus 33 is its Q score.
-        'J' is Q41, 'F' is Q37, '#' is Q2. Look at the first read of
-        SRR1039508: the N bases carry '#' — the machine was not confident.
+        'F' is Q37, ':' is Q25, ',' is Q11. Look at the first read of
+        HM27_sensitive: most bases carry 'F'; bases 44 and 45 carry ',' — the
+        machine was less confident there.
     - type: chart
       chart: fastqc
 
@@ -205,15 +208,15 @@
     - type: mcq
       speaker: cutter
       prompt: >-
-        A real read from SRR1039509_1:
-        TCTACACCTACATTGGCCCCGTCCTGGTCTCTGCAGCCGGCAGATCGGAAGAGCACACGTCTG.
-        Bases 42 to 54 are AGATCGGAAGAGC. What does Trim Galore do with it?
+        A read from HM27_sensitive_1 (its first 66 of 100 bases):
+        TGATTCCGCCATAGCAGTACCACGATCCTCTCCGCCACTACAGCAACAACCAGAGATCGGAAGAGC…
+        Bases 54 to 66 are AGATCGGAAGAGC. What does Trim Galore do with it?
       facts: [F-TRIM-002, F-TRIM-005]
       options:
-        - text: It keeps the first 41 bases, and the read pair stays in the data.
+        - text: It keeps the first 53 bases, and the read pair stays in the data.
           correct: true
           feedback: >-
-            Yes. Everything from the adapter start (base 42) on is cut. 41
+            Yes. Everything from the adapter start (base 54) on is cut. 53
             bases is well above the 20-base minimum, so the pair is kept. The
             insert was shorter than the read, so the sequencer read on into the
             adapter.
@@ -221,21 +224,21 @@
           misconception: adapters-are-gene
           feedback: >-
             Adapter sequence is synthetic: we ligated it at the Library Bench.
-            Trim Galore cuts from base 42 on.
+            Trim Galore cuts from base 54 on.
         - text: It removes the read pair, because the read contains adapter.
           feedback: >-
-            Only reads left shorter than 20 bases are removed. After the cut, 41
+            Only reads left shorter than 20 bases are removed. After the cut, 53
             good bases remain, so the pair stays.
     - type: mcq
       advanced: true
       speaker: cutter
       prompt: >-
-        Your report says "Reads with adapters: 66,194 (33.1%)". Yet only 367
-        of the 200,000 reads (0.18%) contain the full adapter start. Why does
+        Your report says "Reads with adapters: 76,825 (38.4%)". Yet only 8,303
+        of the 200,000 reads (4.2%) contain the full adapter start. Why does
         Trim Galore report so many?
       facts: [F-TRIM-005, F-TRIM-007, F-TRIM-008]
       options:
-        - text: It cuts even one base that matches the adapter's first letter, and 46,189 reads lost just one base.
+        - text: It cuts even one base that matches the adapter's first letter, and 46,313 reads lost just one base.
           correct: true
           feedback: >-
             Yes. With stringency 1, a read ending in A (the adapter's first
@@ -254,11 +257,11 @@
       speaker: cutter
       prompt: >-
         Compare the two reports of read 1. Before trimming, "Per base sequence
-        content" passed. After trimming it fails: at the last position (63)
+        content" passed. After trimming it fails: at the last position (100)
         not one read has an A. The adapter is AGATCGGAAGAGC. What happened?
       facts: [F-TRIM-005, F-TRIM-008, F-TRIM-009]
       options:
-        - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 63 bases long never end in A.
+        - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 100 bases long never end in A.
           correct: true
           feedback: >-
             Yes. The adapter starts with A, and Trim Galore cuts even one

@@ -5,7 +5,7 @@
  */
 import type { ReactElement } from "react";
 import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION, rng, SingleBar, shade, Tag, Thermo } from "./kit";
-import { ADAPTER_READS } from "@ttt/content";
+import { ADAPTER_READS, FASTQ_HEADS } from "@ttt/content";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
 import type { SceneDef } from "./types";
 
@@ -15,10 +15,13 @@ const TOTAL = LIBRARY.reduce((n, s) => n + s.len, 0);
 const X0 = (960 - TOTAL) / 2;
 const shadeSegs = (segs: Seg[], k: number): Seg[] => segs.map((s) => ({ ...s, color: shade(s.color, k) }));
 
-/** Real first bases of SRR1039508 (content/data/fastq): read 1, its qualities, read 2. */
-const READ1 = "CATTGCTGATACC";
-const QUAL1 = "HJJJJJJJJJJJJ";
-const READ2 = "CAGATGAGGCGTG";
+/** The library files the scene ends with: the first record of each gives the letters read (simulated reads, ADR-0009). */
+const FILE = "HM27_sensitive";
+const firstRecord = (mate: 1 | 2) => (FASTQ_HEADS[`${FILE}_${mate}`] ?? "").split("\n");
+/** First bases of read 1 and read 2 of that library, and read 1's quality characters. */
+const READ1 = firstRecord(1)[1]?.slice(0, 13) || "TGGGCTCAAGCAA";
+const QUAL1 = firstRecord(1)[3]?.slice(0, 13) || "FFFFFFFFFFFFF";
+const READ2 = firstRecord(2)[1]?.slice(0, 13) || "NNNNNNNNNNNNN";
 
 function Rungs({ x, y0, y1, n, className, opacity }: { x: number; y0: number; y1: number; n: number; className?: string; opacity?: number }): ReactElement {
   return (
@@ -293,8 +296,8 @@ export const sbs: SceneDef = {
           <BaseBox key={k} x={612 + k * 24} y={222} b={b} className="r2" opacity={0} />
         ))}
         <g className="files" opacity={0}>
-          <FileIcon x={640} y={256} name="SRR1039508_1.fastq.gz" color={REGION.rd1} />
-          <FileIcon x={790} y={256} name="SRR1039508_2.fastq.gz" color={REGION.rd2} />
+          <FileIcon x={640} y={256} name={`${FILE}_1.fastq.gz`} color={REGION.rd1} />
+          <FileIcon x={790} y={256} name={`${FILE}_2.fastq.gz`} color={REGION.rd2} />
         </g>
       </>
     );
@@ -343,9 +346,9 @@ function flash(tl: gsap.core.Timeline, q: (s: string) => Element[], k: number, a
 
 // ------------------------------------------------------------------ adapter read-through
 
-/** Real read SRR1039508.121106 (content/data/fastq/adapter_reads.json): 19 insert bases, then the adapter. */
-const RT_READ = ADAPTER_READS?.files["SRR1039508_1"]?.examples.find((e) => e.adapter_at === 19);
-const INSERT_BASES = RT_READ ? RT_READ.seq.slice(0, RT_READ.adapter_at) : "CTGGGGCCACCCACAGCCC";
+/** The read of HM27_sensitive_1 with the shortest insert among the examples (content/data/fastq/adapter_reads.json): insert bases, then the adapter. */
+const RT_READ = ADAPTER_READS?.files[`${FILE}_1`]?.examples[0];
+const INSERT_BASES = RT_READ ? RT_READ.seq.slice(0, RT_READ.adapter_at) : "GGAGGTAAGCTCCGTGGGCCTCTCCGGACTGTCATACTCA";
 const ADAPTER = "AGATCGGAAGAGC"; // start of the TruSeq read-through sequence (F-LIB-015, F-TRIM-002)
 const LETTER = 8; // px per base in this scene
 const INS_W = INSERT_BASES.length * LETTER + 8;

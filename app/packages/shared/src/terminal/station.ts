@@ -1,33 +1,23 @@
 /**
  * Builds the workstation filesystem students explore in the Launch Bay.
- * FASTQ contents are REAL reads (first reads of each ENA file, see
- * app/tools/fastq-sampler); sizes are the real ENA file sizes; line counts
- * are real only where ENA metadata pins them down (runs without an extra
- * unpaired file).
+ * FASTQ contents are the first reads of the game's simulated libraries
+ * (ADR-0009; tools/qc-reports/build_qc_assets.py); file sizes and read counts
+ * are those of the real simulated files (content/data/fastq/libraries.json).
  */
-// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
-import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
+import { SAMPLES } from "../samples";
 import type { ManualRunFile } from "./tools";
 import { dir, file, HOME, Vfs, type VDir } from "./vfs";
 
-/** ENA fastq_bytes for _1/_2 and read counts (ENA portal API, 2026-11-08). */
-const ENA: Record<string, { bytes: [number, number]; pairs?: number }> = {
-  SRR1039508: { bytes: [1243786980, 1230997455], pairs: 22935521 },
-  SRR1039509: { bytes: [1144872640, 1152074727], pairs: 21155707 },
-  SRR1039512: { bytes: [1592766115, 1588864003], pairs: 28136282 },
-  SRR1039513: { bytes: [918567614, 921283600] },
-  SRR1039516: { bytes: [1478023204, 1481099287] },
-  SRR1039517: { bytes: [2034416969, 2029298187], pairs: 34298260 },
-  SRR1039520: { bytes: [1162698060, 1164935922] },
-  SRR1039521: { bytes: [1289159510, 1290887405] },
-};
+/** The libraries' FASTQ files: gzip size in bytes (read 1, read 2) and read pairs (generated; see the content package). */
+export type LibraryFileInfo = Record<string, { read_pairs: number; bytes: readonly [number, number] }>;
 
+/** First lines of gencode.v50.annotation.gtf (GENCODE human release 50). */
 const GTF_HEAD = [
-  "##description: evidence-based annotation of the human genome (GRCh38), version 48 (Ensembl 114)",
+  "##description: evidence-based annotation of the human genome (GRCh38), version 50 (Ensembl 116)",
   "##provider: GENCODE",
   "##contact: gencode-help@ebi.ac.uk",
   "##format: gtf",
-  "##date: 2025-01-19",
+  "##date: 2026-04-08",
   'chr1\tHAVANA\tgene\t11121\t24894\t.\t+\t.\tgene_id "ENSG00000290825.2"; gene_type "lncRNA"; gene_name "DDX11L16"; level 2; tag "overlaps_pseudogene";',
   'chr1\tHAVANA\ttranscript\t11121\t14413\t.\t+\t.\tgene_id "ENSG00000290825.2"; transcript_id "ENST00000832824.1"; gene_type "lncRNA"; gene_name "DDX11L16"; transcript_type "lncRNA"; transcript_name "DDX11L16-260"; level 2; tag "TAGENE";',
 ].join("\n");
@@ -37,14 +27,14 @@ const FASTA_HEAD = [">chr1 1", ...Array.from({ length: 12 }, () => "N".repeat(60
 /** What students start from: the last sample's row is missing (LO7 task). */
 export const SAMPLESHEET_TEMPLATE = [
   "sample,fastq_1,fastq_2,strandedness",
-  ...SAMPLES.slice(0, -1).map((s) => `${s.name},fastq/${s.run}_1.fastq.gz,fastq/${s.run}_2.fastq.gz,`),
+  ...SAMPLES.slice(0, -1).map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,`),
   "",
 ].join("\n");
 
 /** A complete, valid samplesheet (previews, tests). */
 export const SAMPLESHEET_COMPLETE = [
   "sample,fastq_1,fastq_2,strandedness",
-  ...SAMPLES.map((s) => `${s.name},fastq/${s.run}_1.fastq.gz,fastq/${s.run}_2.fastq.gz,auto`),
+  ...SAMPLES.map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,auto`),
   "",
 ].join("\n");
 
@@ -58,7 +48,7 @@ export interface StationInput {
 }
 
 /**
- * The three reference files as they are once unpacked (GENCODE release 48):
+ * The three reference files as they are once unpacked (GENCODE release 50):
  * real sizes; first lines only. They are not on the workstation at the start:
  * the trainee fetches them with wget at the stations that use them (the
  * genome and annotation at the Alignment Starfield, the transcripts at Salmon Run).
@@ -66,8 +56,8 @@ export interface StationInput {
 export function referenceFiles(inputs: readonly StationInput[] = []): ManualRunFile[] {
   const base: ManualRunFile[] = [
     { path: "genome/GRCh38.primary_assembly.genome.fa", size: 3151417447, text: FASTA_HEAD + "\n", note: "only the first lines of the 3.2 GB genome are loaded" },
-    { path: "genome/gencode.v48.annotation.gtf", size: 1810329219, text: GTF_HEAD + "\n", note: "only the first lines of the 1.8 GB annotation are loaded" },
-    { path: "genome/gencode.v48.transcripts.fa", size: 616757891, text: "(sequence data)\n", note: "only the first lines of this file are loaded in the game" },
+    { path: "genome/gencode.v50.annotation.gtf", size: 4685327139, text: GTF_HEAD + "\n", note: "only the first lines of the 4.7 GB annotation are loaded" },
+    { path: "genome/gencode.v50.transcripts.fa", size: 1575713375, text: "(sequence data)\n", note: "only the first lines of this file are loaded in the game" },
   ];
   return base.map((f) => {
     const real = inputs.find((i) => i.path === f.path);
@@ -75,17 +65,22 @@ export function referenceFiles(inputs: readonly StationInput[] = []): ManualRunF
   });
 }
 
-export function buildStation(fastqHeads: Record<string, string>, inputs: readonly StationInput[] = [], ready: readonly ManualRunFile[] = []): Vfs {
+export function buildStation(
+  fastqHeads: Record<string, string>,
+  inputs: readonly StationInput[] = [],
+  ready: readonly ManualRunFile[] = [],
+  libraries: LibraryFileInfo = {},
+): Vfs {
   const fastq: VDir = dir();
   for (const s of SAMPLES) {
-    const meta = ENA[s.run];
+    const meta = libraries[s.name];
     for (const mate of [1, 2] as const) {
-      const content = fastqHeads[`${s.run}_${mate}`] ?? "";
+      const content = fastqHeads[`${s.name}_${mate}`] ?? "";
       const loadedReads = content.split("\n").filter(Boolean).length / 4;
-      fastq.children[`${s.run}_${mate}.fastq.gz`] = file(content, {
+      fastq.children[`${s.name}_${mate}.fastq.gz`] = file(content, {
         gz: true,
         size: meta?.bytes[mate - 1],
-        lines: meta?.pairs !== undefined ? meta.pairs * 4 : undefined,
+        lines: meta ? meta.read_pairs * 4 : undefined,
         note: `only the first ${loadedReads} reads of this file are loaded in the game; the real file is ${(((meta?.bytes[mate - 1]) ?? 0) / 1e9).toFixed(2)} GB`,
       });
     }
@@ -99,15 +94,15 @@ export function buildStation(fastqHeads: Record<string, string>, inputs: readonl
               "Helix Station — Launch Bay workstation",
               "",
               "fastq/     raw reads from the Lumen sequencer (8 samples x 2 files)",
-              "practice/  the first 200,000 read pairs of sample N61311_untrt (run SRR1039508),",
+              "raw_reads/ the first 200,000 read pairs of sample HM27_sensitive,",
               "           for running each tool by hand: the full files would take hours",
               "index/     ready-made indexes of the reference, built once and shared by everyone:",
               "           index/star (for STAR) and index/salmon (for Salmon)",
               "genome/    not here yet: the reference genome, annotation and transcripts",
-              "           (GENCODE release 48) are fetched with wget at the stations that use them",
+              "           (GENCODE release 50) are fetched with wget at the stations that use them",
               "",
               "Try:  ls -l fastq",
-              "      zcat fastq/SRR1039508_1.fastq.gz | head -n 4",
+              "      zcat fastq/HM27_sensitive_1.fastq.gz | head -n 4",
               "      man fastqc",
               "",
             ].join("\n"),

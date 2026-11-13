@@ -24,7 +24,7 @@
     - caption: "STAR keeps only the column of positions, in this sorted order. The letters are not copied: they stay in the genome."
       detail: This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.
     - caption: "The index is saved as files: Genome holds the letters, SA the sorted positions. It is built once and reused for every sample."
-      detail: "This game's real human index (GRCh38 with GENCODE v48, STAR 2.7.11b): Genome 3.2 GB, SA 25.2 GB, SAindex 1.6 GB. Building it took 31 minutes with 12 threads."
+      detail: "This game's real human index (GRCh38 with GENCODE v50, STAR 2.7.11b): Genome 3.3 GB, SA 25.5 GB, SAindex 1.6 GB. nf-core/rnaseq built it in 33 minutes with 16 threads."
       params:
         - flag: --genomeDir
           note: Sets the folder where the index files are written.
@@ -139,7 +139,7 @@
           note: "Sets the letters taken on each side (default 100; ideal: read length − 1)."
     - caption: "Now the whole read matches the joined sequence in one piece. STAR places it back on the genome with the splice: 3M800N97M."
     - caption: STAR does this for every annotated junction. A junction that is not in the annotation needs at least 5 letters on each side.
-      detail: This game's real index was given 526,983 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.
+      detail: This game's real index was given 696,803 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.
   simplifies: Not drawn to scale, and only one junction of the toy gene is drawn. The joined sequences are sorted into the index together with the genome's own positions.
   labels:
     genome: genome
@@ -178,7 +178,7 @@
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      detail: In this game's real practice run, STAR mapped 94.22% of 198,182 read pairs to exactly one place and counted 85,971 splices, 85,640 of them at annotated junctions.
+      detail: In this game's real practice run, STAR mapped 98.67% of 199,996 read pairs to exactly one place and counted 115,804 splices, all of them at annotated junctions.
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

@@ -24,16 +24,16 @@ import type { Vfs } from "./vfs";
 
 export type ToolConsoleId = "fastqc" | "trimgalore" | "star" | "salmon" | "deseq" | "volcano" | "enrich";
 
-/** The reference files of the game: GENCODE human release 48 (GRCh38), as nf-core/rnaseq was run with. */
+/** The reference files of the game: GENCODE human release 50 (GRCh38), as nf-core/rnaseq was run with (ADR-0009). */
 export const GENCODE = {
-  release: "48",
+  release: "50",
   /** Page a student opens to find the links (official site). */
-  page: "https://www.gencodegenes.org/human/release_48.html",
+  page: "https://www.gencodegenes.org/human/release_50.html",
   host: "ftp.ebi.ac.uk",
-  folder: "/pub/databases/gencode/Gencode_human/release_48/",
-  gtf: "gencode.v48.annotation.gtf.gz",
+  folder: "/pub/databases/gencode/Gencode_human/release_50/",
+  gtf: "gencode.v50.annotation.gtf.gz",
   fasta: "GRCh38.primary_assembly.genome.fa.gz",
-  transcripts: "gencode.v48.transcripts.fa.gz",
+  transcripts: "gencode.v50.transcripts.fa.gz",
 } as const;
 
 /** The R scripts of the differential-abundance stations (templates: packages/content/data/de/). */
@@ -51,28 +51,28 @@ export const DE_SCRIPTS = {
   enrichment: "de/enrichment.csv",
 } as const;
 
-/** Canonical paths of the practice run (sample N61311_untrt, first reads of SRR1039508). */
+/** Canonical paths of the practice run (the first 200,000 read pairs of HM27_sensitive; tools/manual-capture). */
 export const PRACTICE = {
-  sample: "N61311_untrt",
-  r1: "practice/N61311_untrt_1.fastq.gz",
-  r2: "practice/N61311_untrt_2.fastq.gz",
+  sample: "HM27_sensitive",
+  r1: "raw_reads/HM27_sensitive_1.fastq.gz",
+  r2: "raw_reads/HM27_sensitive_2.fastq.gz",
   qcDir: "qc",
   trimDir: "trimmed",
-  t1: "trimmed/N61311_untrt_1_val_1.fq.gz",
-  t2: "trimmed/N61311_untrt_2_val_2.fq.gz",
+  t1: "trimmed/HM27_sensitive_1_val_1.fq.gz",
+  t2: "trimmed/HM27_sensitive_2_val_2.fq.gz",
   fasta: "genome/GRCh38.primary_assembly.genome.fa",
-  gtf: "genome/gencode.v48.annotation.gtf",
-  transcripts: "genome/gencode.v48.transcripts.fa",
+  gtf: "genome/gencode.v50.annotation.gtf",
+  transcripts: "genome/gencode.v50.transcripts.fa",
   /** The station's ready-made STAR index (built once, shared); `starIndex` is the folder of a trainee's own build. */
   starIndexReady: "index/star",
   starIndex: "star_index",
   alignDir: "aligned",
-  alignPrefix: "aligned/N61311_untrt.",
-  txBam: "aligned/N61311_untrt.Aligned.toTranscriptome.out.bam",
+  alignPrefix: "aligned/HM27_sensitive.",
+  txBam: "aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam",
   salmonIndexReady: "index/salmon",
   salmonIndex: "salmon_index",
   strandDir: "strandcheck",
-  quantDir: "quant/N61311_untrt",
+  quantDir: "quant/HM27_sensitive",
 } as const;
 
 // ------------------------------------------------------------------ fixtures
@@ -598,9 +598,29 @@ export const TOOL_STEPS: readonly ToolStep[] = [
   downloadStep("salmon", "refs.transcripts", "transcripts", () => true),
   unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]),
   {
+    id: "salmon.quant",
+    console: "salmon",
+    tool: "salmon",
+    match: (a) => a.sub === "quant" && has(a, "--alignments"),
+    checks: {
+      "quant.bam": (a, vfs) => samePath(vfs, one(a, "--alignments"), P.txBam) && !has(a, "--mates1") && !has(a, "--index"),
+      "quant.targets": (a, vfs) => samePath(vfs, one(a, "--targets"), P.transcripts),
+      "quant.libtype": (a) => one(a, "--libType") === "A", // the recorded run; Salmon reports ISR
+      "quant.out": (a, vfs) => samePath(vfs, one(a, "--output"), P.quantDir),
+      "quant.threads": (a) => num(one(a, "--threads")) === 8,
+    },
+    needs: (a) => [
+      { path: one(a, "--alignments") ?? "", error: "salmon.nofile" },
+      { path: one(a, "--targets") ?? "", error: "salmon.nofile" },
+    ],
+    doneFile: `${P.quantDir}/quant.sf`,
+    recorded: { "--targets": null, "--alignments": null, "--libType": null, "--threads": null, "--output": null },
+  },
+  {
     id: "salmon.strand",
     console: "salmon",
     tool: "salmon",
+    optional: true, // the library type in detail is for after class: in class Salmon finds it itself (type A)
     match: (a) => a.sub === "quant" && !has(a, "--alignments"),
     checks: {
       "strand.index": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndexReady) || (samePath(vfs, one(a, "--index"), P.salmonIndex) && vfs.exists(`${P.salmonIndex}/info.json`)),
@@ -616,25 +636,6 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     ],
     doneFile: `${P.strandDir}/lib_format_counts.json`,
     recorded: { "--index": null, "--libType": null, "--mates1": null, "--mates2": null, "--skipQuant": null, "--output": null, "--threads": null },
-  },
-  {
-    id: "salmon.quant",
-    console: "salmon",
-    tool: "salmon",
-    match: (a) => a.sub === "quant" && has(a, "--alignments"),
-    checks: {
-      "quant.bam": (a, vfs) => samePath(vfs, one(a, "--alignments"), P.txBam) && !has(a, "--mates1") && !has(a, "--index"),
-      "quant.targets": (a, vfs) => samePath(vfs, one(a, "--targets"), P.transcripts),
-      "quant.libtype": (a) => one(a, "--libType") === "IU",
-      "quant.out": (a, vfs) => samePath(vfs, one(a, "--output"), P.quantDir),
-      "quant.threads": (a) => num(one(a, "--threads")) === 8,
-    },
-    needs: (a) => [
-      { path: one(a, "--alignments") ?? "", error: "salmon.nofile" },
-      { path: one(a, "--targets") ?? "", error: "salmon.nofile" },
-    ],
-    doneFile: `${P.quantDir}/quant.sf`,
-    recorded: { "--targets": null, "--alignments": null, "--libType": null, "--threads": null, "--output": null },
   },
   {
     id: "salmon.index",

@@ -3,8 +3,7 @@
  * `nextflow` command. In-world console messages are prefixed with ◆ so they
  * are never mistaken for real Nextflow output.
  */
-// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
-import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
+import { SAMPLES } from "../samples";
 import {
   parseCsv,
   parseParamsYaml,
@@ -15,7 +14,7 @@ import {
   type ParamValue,
   type Params,
 } from "./params";
-import { COMPLETION_LINE, planRun, renderHeader, renderProcessLine, type Layer, type RunPlan } from "./pipeline";
+import { BIOTYPE_WARNING, biotypeQc, COMPLETION_LINE, planRun, renderHeader, renderProcessLine, type Layer, type RunPlan } from "./pipeline";
 import type { Vfs } from "./vfs";
 
 export type ChamberId = "qc" | "trim" | "align" | "auto" | "launchkey";
@@ -213,6 +212,8 @@ export function executeNextflow(vfs: Vfs, argv: string[], ctx: NextflowContext):
     return res;
   }
 
+  // printed by the real pipeline while it builds the workflow, before the first task (run of 2026-11-13)
+  if (plan.layers.has("align") && !biotypeQc(params)) res.lines.push(...BIOTYPE_WARNING);
   res.lines.push("executor >  local (" + plan.submitted + ")");
   res.lines.push(...plan.lines.map(renderProcessLine));
   res.lines.push(COMPLETION_LINE, "");
@@ -305,7 +306,7 @@ export function autoParamsComplete(): string {
     "input: samplesheet.csv",
     "outdir: results",
     "fasta: genome/GRCh38.primary_assembly.genome.fa",
-    "gtf: genome/gencode.v48.annotation.gtf",
+    "gtf: genome/gencode.v50.annotation.gtf",
     "trimmer: trimgalore",
     "aligner: star_salmon",
     "",
@@ -319,7 +320,7 @@ export function starterParams(): string {
     "input: samplesheet.csv",
     "outdir: results",
     "fasta: genome/GRCh38.primary_assembly.genome.fa",
-    "gtf: genome/gencode.v48.annotation.gtf",
+    "gtf: genome/gencode.v50.annotation.gtf",
     "skip_trimming: true",
     "skip_alignment: true",
     "skip_pseudo_alignment: true",

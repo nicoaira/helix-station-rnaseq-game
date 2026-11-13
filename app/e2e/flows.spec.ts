@@ -229,19 +229,19 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await page.waitForTimeout(300);
   const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
   // a command that does not meet the requirements is not run; each unmet requirement is named
-  await term("fastqc practice/N61311_untrt_1.fastq.gz");
+  await term("fastqc raw_reads/HM27_sensitive_1.fastq.gz");
   await expect(page.getByTestId("req-fastqc.reads")).toHaveClass(/bad/);
   await expect(page.getByTestId("req-fastqc.outdir")).toHaveClass(/bad/);
   await expect(page.locator(".xterm-rows")).toContainText("Check both read files of the practice sample");
   await shot(page, "14-fastqc-requirements");
   // the right command fails like the real FastQC until the folder exists
-  const good = "fastqc --outdir qc practice/*"; // no --threads needed; the shell expands practice/* to the two files
+  const good = "fastqc --outdir qc raw_reads/*"; // no --threads needed; the shell expands raw_reads/* to the two files
   await term(good);
   await expect(page.locator(".xterm-rows")).toContainText("Specified output directory 'qc' does not exist");
   await term("mkdir qc");
   await term(good);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
-  await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for N61311_untrt_2.fastq.gz");
+  await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_2.fastq.gz");
   await shot(page, "15-fastqc-by-hand");
   await next(page);
   await page.waitForTimeout(600);
@@ -409,7 +409,7 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   const LAUNCH = "nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml";
   await term(page, LAUNCH);
   await expect(screenText(page)).toContainText("still has blanks (____) for: contrasts, matrix, gtf");
-  await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v48.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
+  await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v50.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
   await term(page, "clear");
   await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line\n");
   await expect(screenText(page)).toContainText("reference and target are swapped");

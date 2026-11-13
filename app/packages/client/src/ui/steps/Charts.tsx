@@ -4,7 +4,7 @@ import { BoxplotChart, LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { FASTQ_QUALITY } from "@ttt/content";
-import { AIRWAY_SAMPLES, CELL_LINES, CONTRAST, GENES_TO_FIND, hashString, SAMPLES } from "@ttt/shared";
+import { CELL_LINES, CONTRAST, GENES_TO_FIND, hashString, SAMPLES } from "@ttt/shared";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 
@@ -135,12 +135,11 @@ function MultiqcTable() {
           </tr>
         </thead>
         <tbody>
-          {/* still the airway reads: this table is rebuilt with the FastQC data of the new dataset (samples-airway.ts) */}
-          {AIRWAY_SAMPLES.map((s) => {
-            const q = FASTQ_QUALITY.files[`${s.run}_1`];
+          {SAMPLES.map((s) => {
+            const q = FASTQ_QUALITY.files[`${s.name}_1`];
             const meanQ = q ? (q.per_base_quality.reduce((a, b) => a + b.mean, 0) / q.per_base_quality.length).toFixed(1) : "—";
             const kit = alloc?.[s.tube] ?? "?";
-            const jitter = (hashString(s.run) % 100) / 100;
+            const jitter = (hashString(s.name) % 100) / 100;
             const degraded = s.tube === 6 && choices.rin_choice === "proceed";
             const mapped = 90.5 - (kit === "B" ? 2.6 : 0) - (degraded ? 3.1 : 0) - jitter * 1.4;
             const dup = 18 + (kit === "B" ? 6 : 0) + jitter * 4 + (choices.pcr_cycles === 18 ? 2 : 0);
@@ -159,8 +158,8 @@ function MultiqcTable() {
         </tbody>
       </table>
       <p style={{ color: "var(--muted)", fontSize: 13 }}>
-        Real columns come from ENA metadata and the sampled reads. Simulated columns are placeholders until the one-time harvest run of
-        nf-core/rnaseq on these samples exists (they react to the kit and to your RIN and PCR choices).
+        Real columns are computed from each library's reads (which are themselves simulated, ADR-0009). Simulated columns are made up
+        by the game so that they react to the kit and to your RIN and PCR choices.
       </p>
     </div>
   );

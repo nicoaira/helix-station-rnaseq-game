@@ -1,13 +1,14 @@
 /**
- * Real FastQC reports (FastQC 0.12.1 on the first reads of each airway FASTQ
- * file; tools/qc-reports/build_qc_assets.py). Shown in a sandboxed frame, with
+ * Real FastQC reports: those nf-core/rnaseq 3.27.0 made of the whole raw files
+ * of the simulated libraries, and those of the trainee's own run on the
+ * practice reads (tools/qc-reports/build_qc_assets.py,
+ * tools/manual-capture/capture_manual.py). Shown in a sandboxed frame, with
  * the module verdicts as text and a download link so students can open the
  * same file on their own computer.
  */
 import { useState } from "react";
 import { ADAPTER_READS, FASTQC_SUMMARY, MANUAL_RUNS } from "@ttt/content";
-// airway names until the reports are rebuilt from the new reads (see samples-airway.ts)
-import { AIRWAY_SAMPLES as SAMPLES } from "@ttt/shared";
+import { SAMPLES } from "@ttt/shared";
 
 const MARK = { PASS: "✔", WARN: "!", FAIL: "✖" } as const;
 
@@ -30,22 +31,23 @@ export function FastqcReport({ file }: { file: string }) {
   const summary = manual ? MANUAL_RUNS!.fastqc[stem] : FASTQC_SUMMARY?.reports[stem];
   const sample = SAMPLES.find((s) => stem.startsWith(`${s.name}_raw_`));
   const mate = stem.endsWith("_2") ? 2 : 1;
-  const ar = sample ? ADAPTER_READS?.files[`${sample.run}_${mate}`] : undefined;
+  const ar = sample ? ADAPTER_READS?.files[`${sample.name}_${mate}`] : undefined;
   if (!summary) return <div className="feedback bad">This report is not part of this build yet (run tools/qc-reports/build_qc_assets.py).</div>;
   return (
     <div className="report">
       {manual ? (
         <div className="report-note">
           Real <strong>{MANUAL_RUNS!.versions.fastqc}</strong> report: the one your command made, recorded from a real run on{" "}
-          <span className="mono">practice/{stem}.fastq.gz</span> (the first {MANUAL_RUNS!.read_pairs.toLocaleString("en")} reads of the sample).
+          <span className="mono">{/_val_\d$/.test(stem) ? `trimmed/${stem}.fq.gz` : `raw_reads/${stem}.fastq.gz`}</span> (from the first{" "}
+          {MANUAL_RUNS!.read_pairs.toLocaleString("en")} read pairs of the sample).
         </div>
       ) : (
       <div className="report-note">
-        Real <strong>{FASTQC_SUMMARY!.fastqc}</strong> report, computed on the first {FASTQC_SUMMARY!.reads_per_file.toLocaleString("en")} reads of{" "}
-        <span className="mono">{sample ? `${sample.run}_${mate}.fastq.gz` : stem}</span>
-        {ar ? ` (the whole file has ${ar.run_read_pairs.toLocaleString("en")} reads)` : ""}. File name as nf-core/rnaseq names it:{" "}
-        <span className="mono">results/fastqc/raw/{file}</span>. The Kit A/B differences elsewhere in the game are simulated; these real
-        reports do not contain them.
+        Real <strong>{FASTQC_SUMMARY!.fastqc}</strong> report that nf-core/rnaseq 3.27.0 made of the whole file{" "}
+        <span className="mono">{sample ? `fastq/${sample.name}_${mate}.fastq.gz` : stem}</span>
+        {ar ? ` (${ar.run_read_pairs.toLocaleString("en")} reads)` : ""}, named as the pipeline names it:{" "}
+        <span className="mono">results/fastqc/raw/{file}</span>. The reads are simulated (ADR-0009). The Kit A/B differences
+        elsewhere in the game are added to the counts later; these reports do not contain them.
       </div>
       )}
       <div className="report-body">
