@@ -1,19 +1,19 @@
 import { allocationFromMask, classifyAllocation, counterfactualMask, type DesignClass } from "@ttt/shared";
-import { DESIGNS, type AllocationPack, type DesignKey } from "../../scenario";
+import { DEFAULT_DESIGN, DESIGNS, type AllocationPack, type DesignKey } from "../../scenario";
 import { me, useStore } from "../../store";
-import { PcaPlot, usePack } from "./Charts";
+import { PcaPlot, useManifest, usePack } from "./Charts";
 
 const EXPLAIN: Record<DesignClass, string> = {
-  confounded: "Every treated tube went to one kit. Kit and treatment carry the same information — no statistics can separate them.",
-  blocked: "Each donor's untreated and treated tubes used the same kit. Kit differences are absorbed by the donor term (blocking).",
-  crossed: "Each kit processed both conditions from different donors. Batch is estimable — and must be in the design formula.",
-  partial: "The kits are unevenly spread over the conditions. Batch is partly tangled with treatment; adding it to the design helps.",
+  confounded: "Every resistant tube went to one kit. Kit and condition carry the same information — no statistics can separate them.",
+  blocked: "Each cell line's sensitive and resistant tubes used the same kit. Kit differences are absorbed by the cell-line term (blocking).",
+  crossed: "Each kit processed both conditions from different cell lines. Batch is estimable — and must be in the design formula.",
+  partial: "The kits are unevenly spread over the conditions. Batch is partly tangled with condition; adding it to the design helps.",
 };
 
 function bestOk(pack: AllocationPack, preferred?: DesignKey): DesignKey {
   if (preferred && pack.designs[preferred]?.status === "ok") return preferred;
-  for (const k of ["cell_batch_dex", "cell_dex", "batch_dex", "dex"] as const) if (pack.designs[k]?.status === "ok") return k;
-  return "dex";
+  for (const k of ["line_batch_condition", "line_condition", "batch_condition", "condition"] as const) if (pack.designs[k]?.status === "ok") return k;
+  return "condition";
 }
 
 function Side({ title, pack, design }: { title: string; pack: AllocationPack; design: DesignKey }) {
@@ -46,7 +46,7 @@ function Side({ title, pack, design }: { title: string; pack: AllocationPack; de
               <td style={{ color: res.summary.false_pos_null > 100 ? "var(--bad)" : undefined }}>{res.summary.false_pos_null.toLocaleString("en")}</td>
             </tr>
             <tr>
-              <th>Real response recovered*</th>
+              <th>Real difference recovered*</th>
               <td>{res.summary.recall_pct}%</td>
             </tr>
           </tbody>
@@ -62,6 +62,7 @@ export function CouncilStep() {
   const preferred = me(game)?.choices.design as DesignKey | undefined;
   const { pack: ours } = usePack(mask);
   const { pack: other } = usePack(mask === null ? null : counterfactualMask(mask));
+  const manifest = useManifest();
   if (!ours || !other) return <p>The hologram flickers into view…</p>;
   const oursClass = classifyAllocation(allocationFromMask(ours.mask));
   return (
@@ -74,7 +75,8 @@ export function CouncilStep() {
         <Side title={oursClass === "confounded" ? "A blocked design (for comparison)" : "The Haste Lab's design"} pack={other} design={bestOk(other)} />
       </div>
       <p style={{ color: "var(--muted)", fontSize: 13 }}>
-        * Compared with the analysis of the original counts without any kit artefact (DESeq2, ~ cell + dex: 4,081 genes). "Probably false" =
+        * Compared with the analysis of the original counts without any kit artefact (DESeq2, {DESIGNS.find((d) => d.key === DEFAULT_DESIGN)?.formula}
+        {manifest ? `: ${manifest.truth_n_sig.toLocaleString("en")} genes` : ""}). "Probably false" =
         genes with no evidence of change in that reference analysis (padj &gt; 0.5 or not tested) — no evidence of change is not proof of no change.
       </p>
     </div>

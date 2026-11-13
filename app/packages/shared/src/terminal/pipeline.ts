@@ -5,7 +5,8 @@
  * configuration and the timing are SIMULATED until the harvest run exists.
  */
 import { hashString } from "../rng";
-import { SAMPLES } from "../samples";
+// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
+import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
 import { defaultOf, SCHEMA_PARAMS, type Params } from "./params";
 
 export type Layer = "ref" | "qc" | "trim" | "strand" | "align" | "report" | "off";

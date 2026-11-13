@@ -26,7 +26,8 @@ FILES = {
 }
 FRAMES = 14  # progress-bar states kept per download (the real run redraws the bar hundreds of times)
 HEAD_LINES = 12  # first lines of each unpacked file kept, so `head` works in the game
-OUT = Path(__file__).resolve().parents[2] / "packages/content/data/manual/refs_runs.json"
+# TTT_REFS_OUT: write the recording somewhere else (staging) instead of into the app
+OUT = Path(os.environ.get("TTT_REFS_OUT") or Path(__file__).resolve().parents[2] / "packages/content/data/manual/refs_runs.json")
 
 
 def run_wget(work: Path, name: str) -> None:

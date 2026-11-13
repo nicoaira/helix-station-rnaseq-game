@@ -73,8 +73,8 @@ export function Projector({ onClose }: { onClose: () => void }) {
                 {SAMPLES.map((s) => (
                   <div key={s.tube} className={`tube kit-${alloc[s.tube]}`} style={{ cursor: "default" }}>
                     <strong>Tube {s.tube}</strong> · Kit {alloc[s.tube]}
-                    <div className={`cond ${s.condition}`}>{s.condition === "trt" ? "dexamethasone" : "untreated"}</div>
-                    <div style={{ fontSize: 13, color: "var(--muted)" }}>donor {s.donor}</div>
+                    <div className={`cond ${s.condition}`}>{s.condition}</div>
+                    <div style={{ fontSize: 13, color: "var(--muted)" }}>cell line {s.line}</div>
                   </div>
                 ))}
               </div>

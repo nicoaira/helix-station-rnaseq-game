@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
 """
-Real QC assets for the game (no hand-made numbers):
+QC assets of the game, from the simulated libraries and the real pipeline run
+(app/tools/dataset-sim). No hand-made numbers: everything is read from the
+FASTQ files or from FastQC's own reports.
 
-1. Downloads the beginning of each airway FASTQ file from ENA (HTTP range
-   request) and keeps the first N complete reads (default 200,000).
-2. Runs real FastQC on those subsamples, staged the way nf-core/rnaseq
-   3.27.0's FASTQC module stages reads (a link named <sample>_raw_<mate>.gz, so
-   the report's Filename reads e.g. N61311_untrt_raw_1.gz, as in the captured
-   run's WT_REP1_raw_1.gz), and copies the HTML reports
-   (<sample>_raw_<mate>_fastqc.html) to packages/client/public/data/fastqc/raw/.
-3. Scans the same reads for the TruSeq adapter start AGATCGGAAGAGC (adapter
-   read-through, F-TRIM-002 / F-LIB-015) and writes counts plus real example
-   reads to packages/content/data/fastq/adapter_reads.json.
-4. Writes FastQC's PASS/WARN/FAIL summary per module to
-   packages/content/data/fastq/fastqc_summary.json.
+1. FastQC reports: the HTML reports nf-core/rnaseq 3.27.0 wrote for the raw
+   reads of each library (results/fastqc/raw/<sample>_raw_<mate>_fastqc.html,
+   FastQC 0.12.1 on the whole file) are copied to
+   packages/client/public/data/fastqc/raw/, and FastQC's PASS/WARN/FAIL verdict
+   per module to packages/content/data/fastq/fastqc_summary.json.
+2. Adapter read-through: the first N reads of each file (default 200,000) are
+   scanned for the adapter start AGATCGGAAGAGC; counts and example reads go to
+   packages/content/data/fastq/adapter_reads.json.
+3. Read previews for the terminal (zcat | head): the first reads of each file,
+   <sample>_<mate>.head.fastq, and per-position quality quartiles of the first
+   reads in packages/content/data/fastq/quality.json.
 
-Usage (from app/; downloads go to WORK, which should be a scratch directory):
-    python3 -I tools/qc-reports/build_qc_assets.py WORK [--reads 200000] [--fastqc PATH]
-
-Outputs are generated files: never edit them by hand; change this script.
+Usage (from app/):
+    python3 -I tools/qc-reports/build_qc_assets.py [--env tools/dataset-sim/local.env] [--app DIR]
+The env file gives OUT (simulated FASTQ files and design.json) and RUN (the
+pipeline run). Outputs are generated files: never edit them by hand.
 """
 from __future__ import annotations
 
@@ -27,157 +28,121 @@ import datetime as dt
 import gzip
 import json
 import shutil
-import subprocess
+import statistics
 import sys
-import urllib.request
 import zipfile
-import zlib
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2]
-SAMPLES = [  # same table as packages/shared/src/samples.ts
-    ("SRR1039508", "N61311_untrt"), ("SRR1039509", "N61311_dex"),
-    ("SRR1039512", "N052611_untrt"), ("SRR1039513", "N052611_dex"),
-    ("SRR1039516", "N080611_untrt"), ("SRR1039517", "N080611_dex"),
-    ("SRR1039520", "N061011_untrt"), ("SRR1039521", "N061011_dex"),
-]
-ENA = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP033351&result=read_run&fields=run_accession,fastq_ftp,read_count&format=tsv"
-ADAPTER = "AGATCGGAAGAGC"  # start of the TruSeq read-through sequence on both reads (Illumina doc 1000000002694)
-UA = {"User-Agent": "tube-to-truth-course-tool/1.0"}
+ADAPTER = "AGATCGGAAGAGC"
 
 
-def ena_urls() -> dict[str, tuple[list[str], int]]:
-    with urllib.request.urlopen(urllib.request.Request(ENA, headers=UA), timeout=60) as r:
-        rows = r.read().decode().strip().split("\n")
-    head = rows[0].split("\t")
-    out = {}
-    for line in rows[1:]:
-        rec = dict(zip(head, line.split("\t")))
-        urls = sorted(u for u in rec["fastq_ftp"].split(";") if u.endswith(("_1.fastq.gz", "_2.fastq.gz")))
-        out[rec["run_accession"]] = (urls, int(rec["read_count"]))
+def read_env(path: Path) -> dict[str, str]:
+    env = {}
+    for line in path.read_text().splitlines():
+        line = line.split("#")[0].strip()
+        if "=" in line:
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip().strip('"')
+    return env
+
+
+def first_records(path: Path, n: int) -> list[tuple[str, str, str, str]]:
+    out = []
+    with gzip.open(path, "rt") as f:
+        while len(out) < n:
+            rec = [f.readline().rstrip("\n") for _ in range(4)]
+            if not rec[3]:
+                break
+            out.append((rec[0], rec[1], rec[2], rec[3]))
     return out
 
 
-def first_reads(url: str, n: int) -> list[str]:
-    """First n complete FASTQ records (4 lines each) from the start of a gzipped file (3 attempts)."""
-    nbytes = 14_000_000
-    for attempt in range(3):
-        try:
-            while True:
-                req = urllib.request.Request("https://" + url, headers={**UA, "Range": f"bytes=0-{nbytes - 1}"})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    data = r.read()
-                d = zlib.decompressobj(16 + zlib.MAX_WBITS)
-                text = d.decompress(data).decode("ascii", errors="replace")
-                lines = text.split("\n")[:-1]  # drop the possibly truncated last line
-                complete = len(lines) // 4
-                if complete >= n or len(data) < nbytes:
-                    return lines[: min(complete, n) * 4]
-                nbytes *= 2
-        except OSError as e:  # timeouts, resets: try again
-            print(f"  retry {attempt + 1} for {url}: {e}", file=sys.stderr)
-    raise RuntimeError(f"could not download {url}")
+def quartiles(values: list[int]) -> dict[str, float]:
+    v = sorted(values)
 
+    def pct(p: float) -> float:
+        k = (len(v) - 1) * p
+        f, c = int(k), min(int(k) + 1, len(v) - 1)
+        return round(v[f] + (v[c] - v[f]) * (k - f), 1)
 
-def subsample(url: str, out: Path, n: int) -> list[str]:
-    """Reuse an earlier download if it is complete (the tool can be re-run after a network failure)."""
-    if out.exists():
-        with gzip.open(out, "rt") as fh:
-            lines = fh.read().split("\n")[:-1]
-        if len(lines) // 4 >= n:
-            return lines[: n * 4]
-    lines = first_reads(url, n)
-    tmp = out.with_suffix(".part")
-    with gzip.open(tmp, "wt") as fh:
-        fh.write("\n".join(lines) + "\n")
-    tmp.rename(out)
-    return lines
+    return {"p10": pct(0.10), "q1": pct(0.25), "median": pct(0.5), "q3": pct(0.75), "p90": pct(0.90), "mean": round(statistics.fmean(v), 2)}
 
 
 def fastqc_summary(zip_path: Path) -> dict:
     with zipfile.ZipFile(zip_path) as z:
-        name = next(x for x in z.namelist() if x.endswith("/summary.txt"))
-        rows = z.read(name).decode().strip().split("\n")
-        data_name = next(x for x in z.namelist() if x.endswith("/fastqc_data.txt"))
-        data = z.read(data_name).decode()
-    modules = [{"status": r.split("\t")[0], "module": r.split("\t")[1]} for r in rows]
+        name = next(n for n in z.namelist() if n.endswith("summary.txt"))
+        modules = [{"status": ln.split("\t")[0], "module": ln.split("\t")[1]} for ln in z.read(name).decode().strip().split("\n")]
+        data = z.read(name.replace("summary.txt", "fastqc_data.txt")).decode().split("\n")
     basic = {}
-    for line in data.split(">>Basic Statistics")[1].split(">>END_MODULE")[0].strip().split("\n")[2:]:
-        k, v = line.split("\t", 1)
-        basic[k] = v
-    return {"modules": modules, "basic": basic}
+    for ln in data:
+        if ln.startswith(">>Per base sequence quality"):
+            break
+        if "\t" in ln and not ln.startswith(("#", ">>")):
+            k, v = ln.split("\t")[:2]
+            basic[k] = v
+    return {"modules": modules, "basic": basic, "version": data[0].split("\t")[1] if data and data[0].startswith("##FastQC") else ""}
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("work", type=Path)
-    ap.add_argument("--reads", type=int, default=200_000)
-    ap.add_argument("--fastqc", default=shutil.which("fastqc") or "fastqc")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--env", type=Path, default=APP / "tools/dataset-sim/local.env")
+    ap.add_argument("--app", type=Path, default=APP, help="write under this folder instead of the app (staging)")
+    ap.add_argument("--reads", type=int, default=200_000, help="reads scanned for the adapter in each file")
+    ap.add_argument("--head", type=int, default=40, help="reads kept for the terminal preview")
+    ap.add_argument("--stats", type=int, default=4000, help="reads used for the quality quartiles")
     a = ap.parse_args()
-    work = a.work.resolve()
-    (work / "fastq").mkdir(parents=True, exist_ok=True)
-    (work / "fastqc").mkdir(parents=True, exist_ok=True)
-    (work / "staged").mkdir(parents=True, exist_ok=True)
-    version = subprocess.run([a.fastqc, "--version"], capture_output=True, text=True, check=True).stdout.strip()
+    env = read_env(a.env)
+    sim, run = Path(env["OUT"]), Path(env["RUN"])
+    design = json.loads((sim / "design.json").read_text())
+    data_dir = a.app / "packages/content/data/fastq"
+    reports_dir = a.app / "packages/client/public/data/fastqc/raw"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    for old in list(data_dir.glob("*.head.fastq")) + list(reports_dir.glob("*_fastqc.html")):
+        old.unlink()
 
-    meta = ena_urls()
-    jobs = []
-    for run, sample in SAMPLES:
-        urls, total = meta[run]
-        for url in urls:
-            mate = 1 if url.endswith("_1.fastq.gz") else 2
-            jobs.append((run, sample, mate, url, total))
-
-    def one(job):
-        run, sample, mate, url, total = job
-        out = work / "fastq" / f"{sample}_raw_{mate}.fastq.gz"
-        lines = subsample(url, out, a.reads)
-        n = len(lines) // 4
-        hits = []
-        for i in range(n):
-            seq = lines[4 * i + 1]
-            pos = seq.find(ADAPTER)
-            if pos >= 0:
-                hits.append({"header": lines[4 * i], "seq": seq, "qual": lines[4 * i + 3], "adapter_at": pos})
-        hits.sort(key=lambda h: h["adapter_at"])
-        step = max(1, len(hits) // 8)  # a spread of positions: long inserts to very short ones
-        print(f"{run}_{mate}: {n} reads, {len(hits)} with {ADAPTER}", file=sys.stderr)
-        staged = work / "staged" / f"{sample}_raw_{mate}.gz"  # nf-core: "${prefix}_${i}.${extension}"
-        if staged.is_symlink() or staged.exists():
-            staged.unlink()
-        staged.symlink_to(out)
-        return staged, f"{run}_{mate}", {
-            "sample": sample, "mate": mate, "reads_scanned": n, "with_adapter": len(hits),
-            "percent": round(100 * len(hits) / n, 3) if n else 0,
-            "examples": hits[::step][:8], "run_read_pairs": total,
-        }
-
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(one, jobs))
-    files = [r[0] for r in results]
-    adapter = {key: stats for _, key, stats in results}
-
-    subprocess.run([a.fastqc, "--quiet", "--threads", "4", "--outdir", str(work / "fastqc"), *map(str, files)], check=True)
-    dest = APP / "packages/client/public/data/fastqc/raw"
-    dest.mkdir(parents=True, exist_ok=True)
-    summary = {}
-    for f in files:
-        stem = f.name.removesuffix(".gz")
-        shutil.copy(work / "fastqc" / f"{stem}_fastqc.html", dest / f"{stem}_fastqc.html")
-        summary[stem] = fastqc_summary(work / "fastqc" / f"{stem}_fastqc.zip")
+    adapter, quality, summary, version = {}, {}, {}, ""
+    for s in design["samples"]:
+        sample, pairs = s["sample"], s["read_pairs"]
+        for mate in (1, 2):
+            recs = first_records(sim / "fastq" / f"{sample}_{mate}.fastq.gz", a.reads)
+            hits = [{"header": h, "seq": q, "qual": ql, "adapter_at": q.find(ADAPTER)} for h, q, _, ql in recs if ADAPTER in q]
+            hits.sort(key=lambda h: h["adapter_at"])
+            step = max(1, len(hits) // 8)  # a spread of positions: long inserts to very short ones
+            key = f"{sample}_{mate}"
+            adapter[key] = {
+                "sample": sample, "mate": mate, "reads_scanned": len(recs), "with_adapter": len(hits),
+                "percent": round(100 * len(hits) / len(recs), 3), "examples": hits[::step][:8], "run_read_pairs": pairs,
+            }
+            (data_dir / f"{key}.head.fastq").write_text("".join(f"{h}\n{q}\n{p}\n{ql}\n" for h, q, p, ql in recs[: a.head]))
+            stat = recs[: a.stats]
+            length = max(len(q) for _, q, _, _ in stat)
+            quality[key] = {
+                "run": sample, "mate": mate, "reads_sampled": len(stat), "read_length": length, "run_read_pairs": pairs,
+                "per_base_quality": [quartiles([ord(ql[i]) - 33 for _, _, _, ql in stat if len(ql) > i]) for i in range(length)],
+                "mean_gc_percent": round(statistics.fmean(100 * sum(c in "GC" for c in q) / max(1, len(q)) for _, q, _, _ in stat), 1),
+            }
+            stem = f"{sample}_raw_{mate}"
+            shutil.copyfile(run / "results/fastqc/raw" / f"{stem}_fastqc.html", reports_dir / f"{stem}_fastqc.html")
+            fq = fastqc_summary(run / "results/fastqc/raw" / f"{stem}_fastqc.zip")
+            version = fq.pop("version") or version
+            summary[stem] = fq
+            print(f"{key}: {len(hits)} of {len(recs)} reads with {ADAPTER}; FastQC: " + ", ".join(f"{m['status']} {m['module']}" for m in fq["modules"] if m["status"] != "PASS"), file=sys.stderr)
 
     today = dt.date.today().isoformat()
-    common = {
-        "source": "ENA SRP033351 (airway, Himes et al. 2014): first reads of each FASTQ file",
-        "date": today,
-        "generator": "tools/qc-reports/build_qc_assets.py",
-        "reads_per_file": a.reads,
-    }
-    out_dir = APP / "packages/content/data/fastq"
-    (out_dir / "adapter_reads.json").write_text(json.dumps({**common, "adapter": ADAPTER, "files": adapter}, indent=1) + "\n")
-    (out_dir / "fastqc_summary.json").write_text(json.dumps({**common, "fastqc": version, "reports": summary}, indent=1) + "\n")
-    print("done", file=sys.stderr)
+    source = "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim)"
+    common = {"source": source + f": first {a.reads:,} reads of each FASTQ file", "date": today, "generator": "tools/qc-reports/build_qc_assets.py", "reads_per_file": a.reads}
+    (data_dir / "adapter_reads.json").write_text(json.dumps({**common, "adapter": ADAPTER, "files": adapter}, indent=1) + "\n")
+    (data_dir / "fastqc_summary.json").write_text(json.dumps({
+        "source": source + ": the reports nf-core/rnaseq 3.27.0 made of the whole raw files", "date": today,
+        "generator": "tools/qc-reports/build_qc_assets.py", "fastqc": f"FastQC v{version}".replace("vv", "v"), "reports": summary}, indent=1) + "\n")
+    (data_dir / "quality.json").write_text(json.dumps({
+        "source": source, "date": today, "method": f"first {a.stats} reads of each file", "encoding": "Phred+33", "files": quality}, indent=1) + "\n")
+    text = "".join(p.read_text() for p in data_dir.glob("*.json"))
+    if any(x in text for x in (str(sim), str(run), str(Path.home()))):
+        sys.exit("refusing: a local path leaked into the outputs")
+    print(f"[qc-assets] {len(summary)} reports, {len(adapter)} files scanned -> {data_dir}")
 
 
 if __name__ == "__main__":

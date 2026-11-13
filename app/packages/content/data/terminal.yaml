@@ -284,33 +284,33 @@
   files:
   - scripts/01_deseq2.R
   tasks:
-  - 'Add the kit to the design as well: ~ cell + batch + dex. DESeq2 may stop: read its message.'
-  - 'Compare your runs: cat de/runs/dex.txt and cat de/runs/cell_dex.txt. The last design you run goes on to the next stations.'
+  - 'Add the kit to the design as well: ~ line + batch + condition. DESeq2 may stop: read its message.'
+  - 'Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.'
   steps:
   - id: deseq.fit
-    goal: '1. Run DESeq2 with the treatment only: design ~ dex. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)'
+    goal: '1. Run DESeq2 with the condition only: design ~ condition. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)'
     requirements:
     - id: fit.design
-      text: 'The design is a formula made of column names of de/samples.csv. For this first run, the treatment only: ~ dex.'
+      text: 'The design is a formula made of column names of de/samples.csv. For this first run, the condition only: ~ condition.'
     - id: fit.contrast
-      text: 'Compare treated (trt) with untreated (untrt): the group of interest first, the reference group last.'
+      text: 'Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.'
     done: 'DESeq2 wrote de/deseq2_results.csv: one row per gene. Look: head -n 4 de/deseq2_results.csv'
     hints:
-    - 'Open the script: edit scripts/01_deseq2.R (or the button in the file box). It has three blanks. The values of the dex column are in the sample table: cat de/samples.csv'
-    - 'design = ~ dex — the contrast names the column, then two of its values, in quotes: c("dex", "__", "__") — save, then: Rscript scripts/01_deseq2.R'
-    - 'design = ~ dex    contrast = c("dex", "trt", "untrt") — no quotes around the formula. Save, then: Rscript scripts/01_deseq2.R'
+    - 'Open the script: edit scripts/01_deseq2.R (or the button in the file box). It has three blanks. The values of the condition column are in the sample table: cat de/samples.csv'
+    - 'design = ~ condition — the contrast names the column, then two of its values, in quotes: c("condition", "__", "__") — save, then: Rscript scripts/01_deseq2.R'
+    - 'design = ~ condition    contrast = c("condition", "resistant", "sensitive") — no quotes around the formula. Save, then: Rscript scripts/01_deseq2.R'
   - id: deseq.block
-    goal: '2. Run it again with the donor added: design ~ cell + dex. Compare the number of genes.'
+    goal: '2. Run it again with the cell line added: design ~ line + condition. Compare the number of genes.'
     requirements:
     - id: block.design
-      text: 'Add the donor to the design: the column cell of de/samples.csv, before the treatment. The treatment (dex) stays in the formula.'
+      text: 'Add the cell line to the design: the column line of de/samples.csv, before the condition. The condition stays in the formula.'
     - id: block.contrast
-      text: 'The same comparison as before: treated (trt) first, untreated (untrt) last.'
-    done: 'Compare the two summaries: cat de/runs/dex.txt, then cat de/runs/cell_dex.txt. Same counts, different model.'
+      text: 'The same comparison as before: resistant first, sensitive last.'
+    done: 'Compare the two summaries: cat de/runs/condition.txt, then cat de/runs/line_condition.txt. Same counts, different model.'
     hints:
     - 'Only the design changes. A formula joins column names with a plus sign. Look at the column names: head -n 1 de/samples.csv'
-    - 'design = ~ __ + dex — save, then run the script again (↑ brings the command back).'
-    - 'design = ~ cell + dex    contrast = c("dex", "trt", "untrt"), as before. Save, then: Rscript scripts/01_deseq2.R'
+    - 'design = ~ __ + condition — save, then run the script again (↑ brings the command back).'
+    - 'design = ~ line + condition    contrast = c("condition", "resistant", "sensitive"), as before. Save, then: Rscript scripts/01_deseq2.R'
   hints: []
 - id: volcano
   title: Volcano console (R)
@@ -374,7 +374,7 @@
   - 'Launch: nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml'
   hints:
   - 'contrasts.csv: variable is the column of de/samples.csv that holds the condition; reference and target are two of its values; blocking lists the other columns of your design.'
-  - 'Careful: here the reference group comes first and the target second. Several blocking columns are joined with a semicolon, for example cell;batch. With no blocking column, leave the last field empty.'
-  - 'A complete row for the design ~ cell + dex: dex_trt_vs_untrt,dex,untrt,trt,cell'
+  - 'Careful: here the reference group comes first and the target second. Several blocking columns are joined with a semicolon, for example line;batch. With no blocking column, leave the last field empty.'
+  - 'A complete row for the design ~ line + condition: condition_resistant_vs_sensitive,condition,sensitive,resistant,line'
   - 'de_params.yaml: contrasts is the file you just filled in; matrix is the gene counts table in results/star_salmon/ (ls results/star_salmon); gtf is the annotation in genome/.'
   - 'Complete de_params.yaml: contrasts: contrasts.csv · matrix: results/star_salmon/salmon.merged.gene_counts.tsv · gtf: genome/gencode.v48.annotation.gtf (the other lines stay as they are).'

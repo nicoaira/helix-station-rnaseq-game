@@ -1,67 +1,88 @@
-# Real numbers for the "theory" Microscope scenes (expression intro, sequencing depth).
+# Numbers for the "theory" Microscope scenes (expression intro, sequencing depth).
 #
-# Same data, filtering and design as build_scenarios.R's truth fit:
-# Bioconductor `airway` (Himes et al. 2014), genes with >= 10 counts in >= 4
-# samples, DESeq2 `~ cell + dex`, untreated as reference.
+# Same data, filtering and design as build_scenarios.R's reference fit: the gene
+# count table the real nf-core/rnaseq made from the game's simulated reads
+# (ADR-0009; tools/dataset-sim/pipeline-output/), counts rounded, genes with
+# >= 10 counts in >= 4 samples, DESeq2 `~ line + condition`, sensitive cells as
+# reference.
 #
 # Usage (from app/):
-#   Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/airway-intro.json
+#   Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/dataset-intro.json
 #
 # The output is a generated file: never edit it by hand; change this script.
 suppressPackageStartupMessages({
-  library(airway)
   library(DESeq2)
   library(jsonlite)
 })
 
 args <- commandArgs(trailingOnly = TRUE)
-out <- if (length(args) >= 1) args[1] else "airway-intro.json"
+out <- if (length(args) >= 1) args[1] else "dataset-intro.json"
+this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
+pipeline_dir <- normalizePath(file.path(dirname(this_file), "..", "dataset-sim", "pipeline-output"))
 
-data(airway)
-se <- airway
-se$dex <- relevel(se$dex, ref = "untrt")
-cts <- assay(se, "counts")
+SAMPLE_NAMES <- c("HM27_sensitive", "HM27_resistant", "HM41_sensitive", "HM41_resistant",
+                  "HM58_sensitive", "HM58_resistant", "HM73_sensitive", "HM73_resistant")   # tubes 1..8
+CONTRAST <- c("condition", "resistant", "sensitive")
+tab <- read.delim(gzfile(file.path(pipeline_dir, "salmon.merged.gene_counts.tsv.gz")), check.names = FALSE)
+stopifnot(setequal(colnames(tab)[-(1:2)], SAMPLE_NAMES))
+cts <- round(as.matrix(tab[, SAMPLE_NAMES]))
+rownames(cts) <- tab$gene_id
 keep <- rowSums(cts >= 10) >= 4
 cts <- cts[keep, ]
 storage.mode(cts) <- "integer"
-cd <- data.frame(row.names = colnames(se), cell = droplevels(se$cell), dex = se$dex)
-dds <- DESeqDataSetFromMatrix(cts, cd, ~ cell + dex)
+symbols <- tab$gene_name[keep]
+cd <- data.frame(row.names = SAMPLE_NAMES, line = factor(sub("_.*", "", SAMPLE_NAMES)),
+                 condition = factor(sub(".*_", "", SAMPLE_NAMES), levels = CONTRAST[3:2]))
+dds <- DESeqDataSetFromMatrix(cts, cd, ~ line + condition)
 dds <- DESeq(dds, quiet = TRUE)
-res <- results(dds, contrast = c("dex", "trt", "untrt"), alpha = 0.05)
+res <- results(dds, contrast = CONTRAST, alpha = 0.05)
 nc <- counts(dds, normalized = TRUE)
 sf <- sizeFactors(dds)
 
-# Ensembl ids (fixed, so the output does not depend on annotation package versions)
-genes <- c(FKBP5 = "ENSG00000096060",   # strongly induced by dexamethasone (F-DE-007)
-           SDHA = "ENSG00000073578",    # stable: |log2FC| < 0.05, padj > 0.8
-           VCAM1 = "ENSG00000162692")   # strongly repressed
-untrt <- cd$dex == "untrt"
+# One gene that goes up, one that does not change, one that goes down (Ensembl ids without version).
+bare <- sub("\\.[0-9]+$", "", rownames(cts))
+# the unchanged gene: of these widely used reference genes, the one with the smallest change in this dataset
+reference_genes <- c(SDHA = "ENSG00000073578", ACTB = "ENSG00000075624", GAPDH = "ENSG00000111640", TBP = "ENSG00000112592",
+                     HPRT1 = "ENSG00000165704", PGK1 = "ENSG00000102144", RPLP0 = "ENSG00000089157", B2M = "ENSG00000166710",
+                     PPIA = "ENSG00000196262", GUSB = "ENSG00000169919")
+ref_idx <- match(reference_genes, bare)
+stopifnot(!anyNA(ref_idx), identical(symbols[ref_idx], names(reference_genes)))
+stable_sym <- names(reference_genes)[which.min(abs(res$log2FoldChange[ref_idx]))]
+genes <- c(EGFR = "ENSG00000146648",                       # the bypass: much higher in resistant cells
+           setNames(reference_genes[[stable_sym]], stable_sym),
+           PMEL = "ENSG00000185664")                       # a pigment gene: much lower in resistant cells
+ref <- cd$condition == CONTRAST[3]
 gene_rows <- lapply(names(genes), function(sym) {
-  i <- match(genes[[sym]], rownames(cts))
+  i <- match(genes[[sym]], bare)
+  stopifnot(!is.na(i), symbols[i] == sym)
   list(symbol = sym, id = genes[[sym]],
-       untrt_mean = round(mean(nc[i, untrt])), trt_mean = round(mean(nc[i, !untrt])),
-       untrt = unname(round(nc[i, untrt])), trt = unname(round(nc[i, !untrt])),
+       sensitive_mean = round(mean(nc[i, ref])), resistant_mean = round(mean(nc[i, !ref])),
+       sensitive = unname(round(nc[i, ref])), resistant = unname(round(nc[i, !ref])),
        log2fc = round(res$log2FoldChange[i], 2), padj = signif(res$padj[i], 3),
        baseMean = round(res$baseMean[i]))
 })
+names(gene_rows) <- names(genes)
+stopifnot(gene_rows$EGFR$log2fc > 1, gene_rows$EGFR$padj < 0.05, gene_rows$PMEL$log2fc < -1, gene_rows$PMEL$padj < 0.05,
+          abs(gene_rows[[stable_sym]]$log2fc) < 0.05, gene_rows[[stable_sym]]$padj > 0.8)
 
-# Sequencing depth: two dexamethasone-treated libraries with very different depths
-pair <- c("SRR1039513", "SRR1039517")
-sdha <- match(genes[["SDHA"]], rownames(cts))
-depth_rows <- lapply(pair, function(run) list(
-  run = run, donor = as.character(cd[run, "cell"]), dex = as.character(cd[run, "dex"]),
-  counted_reads = sum(cts[, run]), size_factor = round(unname(sf[run]), 3),
-  raw = unname(cts[sdha, run]), normalised = round(unname(nc[sdha, run]))))
+# Sequencing depth: the two libraries whose numbers of counted reads differ most, and the unchanged gene in them
+lib <- colSums(cts)
+pair <- c(names(which.min(lib)), names(which.max(lib)))
+stable <- match(genes[[stable_sym]], bare)
+depth_rows <- lapply(unname(pair), function(s) list(
+  sample = s, line = as.character(cd[s, "line"]), condition = as.character(cd[s, "condition"]),
+  counted_reads = unname(lib[s]), size_factor = round(unname(sf[s]), 3),
+  raw = unname(cts[stable, s]), normalised = round(unname(nc[stable, s]))))
 
 doc <- list(
-  source = "Bioconductor airway (Himes et al. 2014, GEO GSE52778)",
-  method = sprintf("DESeq2 %s, design ~ cell + dex (untrt reference); genes with >= 10 counts in >= 4 samples (%d genes); means of DESeq2-normalised counts over the 4 donors",
+  source = "Simulated reads (ADR-0009) quantified by the real nf-core/rnaseq: tools/dataset-sim/pipeline-output/salmon.merged.gene_counts.tsv.gz",
+  method = sprintf("DESeq2 %s, design ~ line + condition (sensitive reference); counts rounded; genes with >= 10 counts in >= 4 samples (%d genes); means of DESeq2-normalised counts over the 4 cell lines",
                    as.character(packageVersion("DESeq2")), nrow(cts)),
   generator = "tools/scenario-builder/build_intro.R",
-  genes = gene_rows,
-  depth = list(gene = "SDHA", samples = depth_rows),
-  library_sizes = as.list(setNames(as.numeric(colSums(cts)), colnames(cts))),
-  size_factors = as.list(setNames(round(as.numeric(sf), 3), colnames(cts)))
+  genes = unname(gene_rows),
+  depth = list(gene = stable_sym, samples = depth_rows),
+  library_sizes = as.list(setNames(as.numeric(lib), SAMPLE_NAMES)),
+  size_factors = as.list(setNames(round(as.numeric(sf), 3), SAMPLE_NAMES))
 )
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 write_json(doc, out, auto_unbox = TRUE, pretty = TRUE, digits = NA)

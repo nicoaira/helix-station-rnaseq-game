@@ -68,8 +68,8 @@ export function Notebook({ onClose }: { onClose: () => void }) {
             <thead>
               <tr>
                 <th>Tube</th>
-                <th>SRA run</th>
-                <th>Donor</th>
+                <th>Sample</th>
+                <th>Cell line</th>
                 <th>Condition</th>
                 <th>Kit</th>
               </tr>
@@ -78,9 +78,9 @@ export function Notebook({ onClose }: { onClose: () => void }) {
               {SAMPLES.map((s) => (
                 <tr key={s.tube}>
                   <td>{s.tube}</td>
-                  <td className="mono">{s.run}</td>
-                  <td>{s.donor}</td>
-                  <td>{s.condition === "trt" ? "dexamethasone" : "untreated"}</td>
+                  <td className="mono">{s.name}</td>
+                  <td>{s.line}</td>
+                  <td>{s.condition}</td>
                   <td style={{ color: alloc[s.tube] === "A" ? "var(--kit-a)" : "var(--kit-b)", fontWeight: 700 }}>Kit {alloc[s.tube]}</td>
                 </tr>
               ))}

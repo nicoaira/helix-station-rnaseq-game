@@ -5,7 +5,7 @@
 import type { Allocation } from "./allocation";
 import { CHECKPOINTS } from "./checkpoints";
 import { createRng, hashString, type Rng } from "./rng";
-import { SAMPLES } from "./samples";
+import { CELL_LINES, CONTRAST, SAMPLES } from "./samples";
 
 export interface BotProfile {
   id: string;
@@ -75,15 +75,15 @@ export function botVote(bot: BotProfile, seed: number): Allocation {
   if (bot.instinct === "naive") {
     // "It's tidier if each squad does one condition" — the classic mistake.
     const kitForTreated = rng.chance(0.5) ? "B" : "A";
-    for (const s of SAMPLES) a[s.tube] = s.condition === "trt" ? kitForTreated : kitForTreated === "B" ? "A" : "B";
+    for (const s of SAMPLES) a[s.tube] = s.condition === CONTRAST.target ? kitForTreated : kitForTreated === "B" ? "A" : "B";
     return a;
   }
   if (bot.instinct === "careful") {
-    // Keep each donor's pair together (blocking).
-    const donors = [...new Set(SAMPLES.map((s) => s.donor))];
-    const order = donors.sort(() => rng.next() - 0.5);
+    // Keep each cell line's pair together (blocking).
+    const lines: string[] = [...CELL_LINES];
+    const order = lines.sort(() => rng.next() - 0.5);
     const kitB = new Set(order.slice(0, 2));
-    for (const s of SAMPLES) a[s.tube] = kitB.has(s.donor) ? "B" : "A";
+    for (const s of SAMPLES) a[s.tube] = kitB.has(s.line) ? "B" : "A";
     return a;
   }
   const tubes = SAMPLES.map((s) => s.tube).sort(() => rng.next() - 0.5);

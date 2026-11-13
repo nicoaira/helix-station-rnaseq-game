@@ -3,7 +3,8 @@
  * `nextflow` command. In-world console messages are prefixed with ◆ so they
  * are never mistaken for real Nextflow output.
  */
-import { SAMPLES } from "../samples";
+// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
+import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
 import {
   parseCsv,
   parseParamsYaml,

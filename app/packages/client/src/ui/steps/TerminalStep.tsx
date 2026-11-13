@@ -29,7 +29,9 @@ import {
   parseParamsYaml,
   playbackDelay,
   runShell,
-  SAMPLES,
+  // the launch console's samplesheet still lists the airway samples (see samples-airway.ts)
+  AIRWAY_SAMPLES as SAMPLES,
+  CONTRAST,
   scriptBlanks,
   stepDone,
   stepsOf,
@@ -48,7 +50,7 @@ import {
 import { MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
 import { CONSOLES, GUIDES, MANUALS, ROOMS } from "../../content";
 import { deFixture, prepareDeFiles } from "../../deFixture";
-import { DESIGNS } from "../../scenario";
+import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
 import { save, terminal } from "../../terminalState";
 import { TEST_API } from "../../testflag";
@@ -113,7 +115,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   /** The design of the last DESeq2 run made by hand, if any. */
   const chosen = me(game)?.choices.design as DesignKey | undefined;
   // a station opened without that run (instructor preview) works on a design this tube split can fit
-  const design: DesignKey | undefined = chosen ?? (pack ? (pack.designs.cell_dex.status === "ok" ? "cell_dex" : "dex") : undefined);
+  const design: DesignKey | undefined = chosen ?? (pack ? (pack.designs[DEFAULT_DESIGN].status === "ok" ? DEFAULT_DESIGN : "condition") : undefined);
   const fx = useMemo<ManualRuns | null>(() => (needsPack ? deFixture(pack, manifest, design) : MANUAL_RUNS), [needsPack, pack, manifest, design]);
   const live = useRef({ fx, pack, design, chosen });
   live.current = { fx, pack, design, chosen };
@@ -356,7 +358,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         if (res.step) helperCtx({ command: argv.join(" "), unmet: [] });
         if (res.step?.startsWith("deseq."))
           station(
-            "That is DESeq2's real error for this design with your class's tube split. One column of de/samples.csv can be worked out from the others, so DESeq2 cannot separate their effects. Look at the table (cat de/samples.csv). If both tubes of each donor used the same kit, ~ cell + dex already accounts for the kit. If every treated tube used one kit, no design can separate kit from treatment.",
+            `That is DESeq2's real error for this design with your class's tube split. One column of de/samples.csv can be worked out from the others, so DESeq2 cannot separate their effects. Look at the table (cat de/samples.csv). If both tubes of each cell line used the same kit, ${FORMULA[DEFAULT_DESIGN]} already accounts for the kit. If every resistant tube used one kit, no design can separate kit from condition.`,
           );
         else station("That is R's real error message for this script.");
         return;
@@ -409,7 +411,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           if (tried.current.size === 1) station("The lines above \"estimating size factors\" are R loading its packages. They are not errors.");
           if (tried.current.size > 1) {
             station("Designs you have run so far:");
-            for (const [k, v] of tried.current) term.write(`\r\n     ${FORMULA[k].padEnd(22)} ${v}${k === key ? "   ← on your drive now" : ""}`);
+            for (const [k, v] of tried.current) term.write(`\r\n     ${FORMULA[k].padEnd(27)} ${v}${k === key ? "   ← on your drive now" : ""}`);
           }
           station(`de/deseq2_results.csv now holds the result of ${FORMULA[key]}${sum ? `: ${sum.n_sig.toLocaleString("en")} genes at padj < 0.05` : ""}. A copy of this summary is kept in de/runs/${key}.txt. The last design you run is the one you carry forward.`);
         }
@@ -635,7 +637,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       if (c.problems.length) {
         term.write("\r\n\u001b[33m◆ contrasts.csv is not usable yet:\u001b[0m");
         c.problems.forEach((x) => term.write(`\r\n   \u001b[33m✗\u001b[0m ${x}`));
-      } else term.write(`\r\n\u001b[32m◆ contrasts.csv describes the model ${FORMULA[c.design!]}, treated against untreated.\u001b[0m`);
+      } else term.write(`\r\n\u001b[32m◆ contrasts.csv describes the model ${FORMULA[c.design!]}, ${CONTRAST.target} against ${CONTRAST.reference}.\u001b[0m`);
     } else if (base === DE_PIPELINE.params && term) {
       const { params, errors } = parseParamsYaml(text);
       const blanks = Object.entries(params).filter(([, v]) => typeof v === "string" && /^_+$/.test(v)).map(([k]) => k);
@@ -1011,8 +1013,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             ) : needsPack ? (
               <>
                 The game does not run R: your script is checked against the requirements, then you see what <strong>real R printed for the same
-                script</strong> (DESeq2 {manifest?.versions.DESeq2 ?? ""}, clusterProfiler {manifest?.versions.clusterProfiler ?? ""}). Counts: the
-                published airway data, with the Kit B effect simulated for your class's tube split. Lines starting with ◆ are the station speaking.
+                script</strong> (DESeq2 {manifest?.versions.DESeq2 ?? ""}, clusterProfiler {manifest?.versions.clusterProfiler ?? ""}). Counts: those
+                the pipeline made from the simulated reads, with the Kit B effect simulated for your class's tube split. Lines starting with ◆ are the station speaking.
               </>
             ) : isToolConsole(consoleId) ? (
               <>
@@ -1065,13 +1067,13 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           <div className="box" style={{ width: "min(900px, 96vw)", padding: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <strong className="mono" style={{ flex: 1 }}>
-                de/volcano.png — {FORMULA[design ?? "cell_dex"]}
+                de/volcano.png — {FORMULA[design ?? DEFAULT_DESIGN]}
               </strong>
               <button className="btn" onClick={() => { setPlot(false); setTimeout(() => termRef.current?.focus(), 30); }} data-testid="plot-close" autoFocus>
                 Close
               </button>
             </div>
-            <VolcanoPlot pack={pack} design={design ?? "cell_dex"} genes={genes} />
+            <VolcanoPlot pack={pack} design={design ?? DEFAULT_DESIGN} genes={genes} />
             <div className="file-note">Drawn by the game from the numbers in de/deseq2_results.csv (real DESeq2), so that you can hover over genes. ggplot2 wrote a still image.</div>
           </div>
         </div>

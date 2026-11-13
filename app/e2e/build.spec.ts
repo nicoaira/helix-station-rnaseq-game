@@ -55,7 +55,7 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   const rows = page.locator(".xterm-rows");
   await expect.poll(async () => { await term("ls scripts"); return rows.innerText(); }).toContain("01_deseq2.R");
   let k = 0;
-  const values = ["~ cell + dex", "trt", "untrt"];
+  const values = ["~ line + condition", "resistant", "sensitive"];
   const script = readFileSync(new URL("../packages/content/data/de/01_deseq2.R", import.meta.url), "utf8")
     .split("\n")
     .map((line) => (line.trim().startsWith("#") ? line : line.replace(/____/g, () => values[k++] ?? "____")))
@@ -64,7 +64,7 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   await page.getByTestId("editor-text").fill(script);
   await page.getByTestId("editor-save").click();
   await term("Rscript scripts/01_deseq2.R");
-  await expect(rows).toContainText("3,895 genes at padj < 0.05");
+  await expect(rows).toContainText("55 genes at padj < 0.05");
   await page.screenshot({ path: "e2e/artifacts/40-build-oracle.png" });
   expect(errors).toEqual([]);
 });

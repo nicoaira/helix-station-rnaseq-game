@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { eachHasBothConditions, isBalancedSize, isComplete, majorityAllocation, PARTNER_NAME, SAMPLES, type Allocation, type Kit } from "@ttt/shared";
+import { CONTRAST, eachHasBothConditions, isBalancedSize, isComplete, majorityAllocation, PARTNER_NAME, SAMPLES, type Allocation, type Kit } from "@ttt/shared";
 import { useStore } from "../../store";
 
 export function AllocationStep({ onDone }: { onDone: () => void }) {
@@ -39,7 +39,7 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
           <>
             Click a tube to take it yourself (<strong style={{ color: "var(--kit-a)" }}>You · Kit A</strong>); click again to give it to your
             partner (<strong style={{ color: "var(--kit-b)" }}>{PARTNER_NAME} · Kit B</strong>). Four tubes each, and each of you takes{" "}
-            <span style={{ color: "var(--untrt)" }}>untreated</span> and <span style={{ color: "var(--trt)" }}>dexamethasone</span> tubes.
+            <span style={{ color: "var(--untrt)" }}>{CONTRAST.reference}</span> and <span style={{ color: "var(--trt)" }}>{CONTRAST.target}</span> tubes.
           </>
         ) : (
           <>
@@ -53,13 +53,13 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
           const kit = shown[s.tube];
           const bVotes = Object.values(votes).filter((v) => v[s.tube] === "B").length;
           return (
-            <button key={s.tube} className={`tube ${kit ? `kit-${kit}` : ""}`} onClick={() => toggle(s.tube)} disabled={!!locked} data-testid={`tube-${s.tube}`} aria-label={`Tube ${s.tube}, donor ${s.donor}, ${s.condition === "trt" ? "dexamethasone" : "untreated"}, ${kit ? `kit ${kit}` : "unassigned"}`}>
+            <button key={s.tube} className={`tube ${kit ? `kit-${kit}` : ""}`} onClick={() => toggle(s.tube)} disabled={!!locked} data-testid={`tube-${s.tube}`} aria-label={`Tube ${s.tube}, cell line ${s.line}, ${s.condition}, ${kit ? `kit ${kit}` : "unassigned"}`}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <strong>Tube {s.tube}</strong>
                 <span style={{ fontWeight: 800, color: kit === "A" ? "var(--kit-a)" : kit === "B" ? "var(--kit-b)" : "var(--muted)" }}>{kit ? who[kit] : "—"}</span>
               </div>
-              <div className={`cond ${s.condition}`}>{s.condition === "trt" ? "dexamethasone" : "untreated"}</div>
-              <div style={{ fontSize: 13, color: "var(--muted)" }}>donor {s.donor}</div>
+              <div className={`cond ${s.condition}`}>{s.condition}</div>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>cell line {s.line}</div>
               {nVotes > 0 && (
                 <div style={{ fontSize: 12, marginTop: 4 }} title="Trainee votes for Kit B">
                   votes B: {bVotes}/{nVotes}
@@ -92,8 +92,8 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
           {balanced && !mixed && (
             <span style={{ color: "var(--warn)" }} data-testid="alloc-mixed-warning">
               {solo
-                ? "One of you has only one condition. Each of you needs untreated and dexamethasone tubes — otherwise the drug's effect cannot be separated from the person's."
-                : "Warning: one kit holds a single condition. Treatment and kit cannot be told apart in this design."}
+                ? `One of you has only one condition. Each of you needs ${CONTRAST.reference} and ${CONTRAST.target} tubes — otherwise the difference between the cells cannot be separated from the person's.`
+                : "Warning: one kit holds a single condition. Condition and kit cannot be told apart in this design."}
             </span>
           )}
         </div>

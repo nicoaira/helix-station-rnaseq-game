@@ -13,6 +13,7 @@ import {
   insertText,
   deParamsComplete,
   deParamsTemplate,
+  designFormula,
   designOf,
   executeNextflowDe,
   executeTool,
@@ -25,7 +26,7 @@ import {
   referenceFiles,
   replayUpTo,
   runShell,
-  SAMPLES,
+  AIRWAY_SAMPLES,
   scriptBlanks,
   stepDone,
   stepsOf,
@@ -36,7 +37,7 @@ import {
   type Vfs,
 } from "../src";
 
-const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.run}_2`, "@r\nACGT\n+\nIIII\n"]]));
+const heads = Object.fromEntries(AIRWAY_SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.run}_2`, "@r\nACGT\n+\nIIII\n"]]));
 const P = PRACTICE;
 
 /** A tiny stand-in for the captured runs (the real file is checked in the content tests). */
@@ -372,8 +373,8 @@ describe("R scripts with blanks", () => {
   const T = ["# fill in ____ (a comment may show blanks)", "library(DESeq2)", "x <- f(a = ____, b = c(\"k\", \"____\"))   # note", "summary(x)", ""].join("\n");
   it("reads the blanks, tolerant of spacing, strict about every other line", () => {
     expect(scriptBlanks(T, T)).toEqual({ ok: false, reason: "blanks", left: 2 });
-    const filled = T.replace("a = ____", "a = ~ cell + dex").replace('"____"', '"trt"');
-    expect(scriptBlanks(T, filled)).toEqual({ ok: true, values: ["~ cell + dex", "trt"] });
+    const filled = T.replace("a = ____", "a = ~ line + condition").replace('"____"', '"resistant"');
+    expect(scriptBlanks(T, filled)).toEqual({ ok: true, values: ["~ line + condition", "resistant"] });
     expect(scriptBlanks(T, filled.replace("x <- f(", "x  <-  f("))).toMatchObject({ ok: true }); // re-spaced
     expect(scriptBlanks(T, filled.replace("summary(x)", "print(x)"))).toEqual({ ok: false, reason: "changed", line: 4 });
     expect(scriptBlanks(T, filled.replace("   # note", ""))).toEqual({ ok: false, reason: "changed", line: 3 });
@@ -381,38 +382,45 @@ describe("R scripts with blanks", () => {
     expect(scriptBlanks(T, filled.replace(/\n/g, "\r\n"))).toMatchObject({ ok: true }); // saved on Windows
   });
   it("maps a design formula to its recorded design, in any order", () => {
-    expect(designOf("~ dex").key).toBe("dex");
-    expect(designOf("~dex+cell").key).toBe("cell_dex");
-    expect(designOf("~ batch + cell + dex").key).toBe("cell_batch_dex");
-    expect(designOf("~ cell")).toEqual({ valid: true }); // a formula, but without the treatment
+    expect(designOf("~ condition").key).toBe("condition");
+    expect(designOf("~condition+line").key).toBe("line_condition");
+    expect(designOf("~ batch + condition").key).toBe("batch_condition");
+    expect(designOf("~ batch + line + condition").key).toBe("line_batch_condition");
+    expect(designOf("~ line")).toEqual({ valid: true }); // a formula, but without the condition
     expect(designOf("~ treatment").valid).toBe(false);
-    expect(designOf("dex").valid).toBe(false);
-    expect(designOf("~ dex + dex").valid).toBe(false);
+    expect(designOf("~ cell + dex").valid).toBe(false); // the columns of the airway data are gone
+    expect(designOf("condition").valid).toBe(false);
+    expect(designOf("~ condition + condition").valid).toBe(false);
+    for (const key of ["condition", "line_condition", "batch_condition", "line_batch_condition"] as const) expect(designOf(designFormula(key)).key).toBe(key);
+    expect(designFormula("line_batch_condition")).toBe("~ line + batch + condition");
   });
 });
 
 describe("nf-core/differentialabundance console", () => {
   const D = DE_PIPELINE;
   const launch = tokenize(DE_USAGE)[0]!.slice(1);
-  function ready(design: "dex" | "cell_dex" | "cell_batch_dex" = "cell_dex"): Vfs {
+  function ready(design: "condition" | "line_condition" | "line_batch_condition" = "line_condition"): Vfs {
     const vfs = station();
-    vfs.write(D.samples, "sample,cell,dex,batch\n");
+    vfs.write(D.samples, "sample,line,condition,batch\n");
     vfs.write(D.matrix, "x");
     vfs.write(D.lengths, "x");
     vfs.write(D.contrasts, contrastsComplete(design));
     vfs.write(D.params, deParamsComplete());
     return vfs;
   }
-  const ctx = { design: "cell_dex" as const, failing: {}, seed: 1 };
+  const ctx = { design: "line_condition" as const, failing: {}, seed: 1 };
   it("reads the contrasts file as documented for release 2.0.0", () => {
     expect(checkContrasts(contrastsTemplate()).problems[0]).toContain("blanks");
-    expect(checkContrasts(contrastsComplete("cell_batch_dex"))).toEqual({ problems: [], design: "cell_batch_dex" });
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,\n")).toEqual({ problems: [], design: "dex" });
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,batch;cell\n").design).toBe("cell_batch_dex");
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,trt,untrt,cell\n").problems[0]).toContain("swapped");
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,cell,batch\n").problems[0]).toContain("semicolon");
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,treatment,untrt,trt,donor\n").problems.length).toBe(2);
-    expect(checkContrasts("variable,reference,target\ndex,untrt,trt\n").problems[0]).toContain("column names");
+    expect(contrastsComplete("line_batch_condition")).toBe("id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch\n");
+    expect(contrastsComplete("condition")).toBe("id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,\n");
+    expect(checkContrasts(contrastsComplete("line_batch_condition"))).toEqual({ problems: [], design: "line_batch_condition" });
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,\n")).toEqual({ problems: [], design: "condition" });
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,batch;line\n").design).toBe("line_batch_condition");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,resistant,sensitive,line\n").problems[0]).toContain("swapped");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,line,batch\n").problems[0]).toContain("semicolon");
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,treatment,sensitive,resistant,donor\n").problems.length).toBe(2);
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,cell\n").problems.length).toBe(4); // the airway names are not columns or values any more
+    expect(checkContrasts("variable,reference,target\ncondition,sensitive,resistant\n").problems[0]).toContain("column names");
   });
   it("launches when the two files describe the analysis done by hand", () => {
     const r = executeNextflowDe(ready(), launch, ctx);
@@ -420,7 +428,9 @@ describe("nf-core/differentialabundance console", () => {
     expect(r.submitted).toBe(12);
     const text = r.lines.join("\n");
     expect(text).toContain("nf-core/differentialabundance 2.0.0");
-    expect(text).toContain("ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (contrast1_airway_dex)");
+    expect(text).toContain("ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (contrast1_hxs6014_resistance)");
+    expect(text).toContain("PLOT_EXPLORATORY (condition)");
+    expect(text).not.toMatch(/airway|dex\b|untrt/);
     expect(text).toContain("GPROFILER2_GOST");
     expect(text).toContain("Pipeline completed successfully");
     expect(text).toContain("Limma specific options"); // header groups as the real pipeline prints them
@@ -440,15 +450,17 @@ describe("nf-core/differentialabundance console", () => {
     tpm.write(D.params, deParamsComplete().replace("gene_counts", "gene_tpm"));
     expect(say(launch, tpm)).toContain("DESeq2 needs counts");
     const nofile = ready();
-    nofile.write(D.params, deParamsComplete().replace("gencode.v48.annotation.gtf", "genes.gtf"));
+    nofile.write(D.params, deParamsComplete().replace(P.gtf, "genome/genes.gtf"));
     expect(say(launch, nofile)).toContain("* --gtf (genome/genes.gtf): the file or directory 'genome/genes.gtf' does not exist");
   });
   it("asks for the same model as the by-hand run, and reports a design DESeq2 cannot fit", () => {
-    expect(executeNextflowDe(ready("dex"), launch, ctx).lines.join("\n")).toContain("By hand you fitted ~ cell + dex");
-    const r = executeNextflowDe(ready("cell_batch_dex"), launch, { design: null, failing: { cell_batch_dex: "the model matrix is not full rank" }, seed: 1 });
+    const other = executeNextflowDe(ready("condition"), launch, ctx).lines.join("\n");
+    expect(other).toContain("By hand you fitted ~ line + condition. This contrasts file describes ~ condition. Write the same model: blocking = line");
+    const r = executeNextflowDe(ready("line_batch_condition"), launch, { design: null, failing: { line_batch_condition: "the model matrix is not full rank" }, seed: 1 });
     expect(r.ok).toBe(false);
     expect(r.failed).toBe(true);
     expect(r.lines.join("\n")).toContain("the model matrix is not full rank");
     expect(r.lines.join("\n")).toContain("Pipeline completed with errors");
+    expect(r.lines.join("\n")).toContain("DESeq2 cannot fit ~ line + batch + condition");
   });
 });

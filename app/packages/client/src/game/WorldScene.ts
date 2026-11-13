@@ -5,7 +5,7 @@
  * benches. Text-heavy UI lives in the React overlay (ADR-0001).
  */
 import * as Phaser from "phaser";
-import { carriedDrive, CHECKPOINTS, doorOpen, PARTNER_ID, PARTNER_NAME, robotTarget, SAMPLES, t, teamCheckpoints, teamOf, type DriveContent, type GameState } from "@ttt/shared";
+import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, PARTNER_ID, PARTNER_NAME, robotTarget, SAMPLES, t, teamCheckpoints, teamOf, type DriveContent, type GameState } from "@ttt/shared";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS } from "../content";
 import { simPositions, sim } from "../sim";
@@ -557,7 +557,7 @@ export class WorldScene extends Phaser.Scene {
     const maskOf = (kit: "A" | "B") =>
       SAMPLES.filter((smp) => alloc?.[smp.tube] === kit)
         .slice(0, 4)
-        .reduce((m, smp, i) => m | (smp.condition === "trt" ? 1 << i : 0), 0);
+        .reduce((m, smp, i) => m | (smp.condition === CONTRAST.target ? 1 << i : 0), 0);
     const key = carryTubes ? rackTexture(this, maskOf("A")) : "";
     if (key !== this.rackKey) {
       this.rackKey = key;

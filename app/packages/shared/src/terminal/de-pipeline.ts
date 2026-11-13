@@ -13,7 +13,8 @@
  * tags of a real run (the stub's placeholder contrast is called "contrast1"),
  * and how the pipeline reports a design DESeq2 cannot fit.
  */
-import type { DesignKey } from "./tools";
+import { BLOCK_COLUMNS, CONTRAST } from "../samples";
+import { designFormula, designKey, PRACTICE, type DesignKey } from "./tools";
 import { parseCsv, parseParamsYaml, type Params } from "./params";
 import { runName, taskHash } from "./pipeline";
 import type { Vfs } from "./vfs";
@@ -30,9 +31,10 @@ export const DE_PIPELINE = {
   params: "de_params.yaml",
   matrix: "results/star_salmon/salmon.merged.gene_counts.tsv",
   lengths: "results/star_salmon/salmon.merged.gene_lengths.tsv",
-  gtf: "genome/gencode.v48.annotation.gtf",
-  study: "airway_dex",
-  contrastId: "dex_trt_vs_untrt",
+  /** The annotation the counts were made with: the file fetched at the alignment station. */
+  gtf: PRACTICE.gtf,
+  study: "hxs6014_resistance",
+  contrastId: `${CONTRAST.variable}_${CONTRAST.target}_vs_${CONTRAST.reference}`,
 } as const;
 
 const DP = DE_PIPELINE;
@@ -78,10 +80,12 @@ export function deParamsTemplate(): string {
   ].join("\n");
 }
 
-const BLOCKING: Record<DesignKey, string> = { dex: "", cell_dex: "cell", batch_dex: "batch", cell_batch_dex: "cell;batch" };
+/** Blocking factors of a design as contrasts.csv writes them: the design's columns without the condition, joined by a semicolon. */
+const blockingOf = (design: DesignKey): string => design.split("_").slice(0, -1).join(";");
+const BLOCK_NAMES: readonly string[] = Object.values(BLOCK_COLUMNS);
 
 export function contrastsComplete(design: DesignKey): string {
-  return ["id,variable,reference,target,blocking", `${DP.contrastId},dex,untrt,trt,${BLOCKING[design]}`, ""].join("\n");
+  return ["id,variable,reference,target,blocking", `${DP.contrastId},${CONTRAST.variable},${CONTRAST.reference},${CONTRAST.target},${blockingOf(design)}`, ""].join("\n");
 }
 
 export function deParamsComplete(): string {
@@ -119,19 +123,18 @@ export function checkContrasts(text: string): ContrastCheck {
   const { rows } = parseCsv(lines.join("\n"));
   const row = rows[0]!;
   if (!row.id) problems.push("id is empty: it names the result files.");
-  if (row.variable !== "dex") problems.push(`variable must be a column of ${DP.samples} that holds the condition: ${row.variable ? `'${row.variable}' is not it` : "it is empty"}.`);
-  if (row.reference === "trt" && row.target === "untrt") problems.push("reference and target are swapped: the reference is the baseline group (untreated). Note the order: reference first here, last in R's contrast.");
+  if (row.variable !== CONTRAST.variable) problems.push(`variable must be a column of ${DP.samples} that holds the condition: ${row.variable ? `'${row.variable}' is not it` : "it is empty"}.`);
+  if (row.reference === CONTRAST.target && row.target === CONTRAST.reference) problems.push(`reference and target are swapped: the reference is the baseline group (${CONTRAST.reference}). Note the order: reference first here, last in R's contrast.`);
   else {
-    if (row.reference !== "untrt") problems.push(`reference must be a value of the dex column: the baseline group${row.reference ? ` ('${row.reference}' is not it)` : ""}.`);
-    if (row.target !== "trt") problems.push(`target must be a value of the dex column: the group of interest${row.target ? ` ('${row.target}' is not it)` : ""}.`);
+    if (row.reference !== CONTRAST.reference) problems.push(`reference must be a value of the ${CONTRAST.variable} column: the baseline group${row.reference ? ` ('${row.reference}' is not it)` : ""}.`);
+    if (row.target !== CONTRAST.target) problems.push(`target must be a value of the ${CONTRAST.variable} column: the group of interest${row.target ? ` ('${row.target}' is not it)` : ""}.`);
   }
   const blocking = (row.blocking ?? "").split(";").map((b) => b.trim()).filter(Boolean);
-  const unknown = blocking.filter((b) => !["cell", "batch"].includes(b));
-  if (unknown.length) problems.push(`blocking: ${unknown.join(", ")} ${unknown.length > 1 ? "are" : "is"} not a column of ${DP.samples} (the columns are cell, dex, batch).`);
+  const unknown = blocking.filter((b) => !BLOCK_NAMES.includes(b));
+  if (unknown.length) problems.push(`blocking: ${unknown.join(", ")} ${unknown.length > 1 ? "are" : "is"} not a column of ${DP.samples} (the columns are ${BLOCK_COLUMNS.line}, ${CONTRAST.variable}, ${BLOCK_COLUMNS.batch}).`);
   if (new Set(blocking).size !== blocking.length) problems.push("blocking names the same column twice.");
   if (problems.length) return { problems };
-  const design = ["cell", "batch"].filter((b) => blocking.includes(b)).concat("dex").join("_") as DesignKey;
-  return { problems: [], design };
+  return { problems: [], design: designKey(blocking) };
 }
 
 export interface DeContext {
@@ -150,8 +153,6 @@ export interface DeRunResult {
   submitted: number;
   files: Array<{ path: string; content: string; size?: number }>;
 }
-
-const FORMULA: Record<DesignKey, string> = { dex: "~ dex", cell_dex: "~ cell + dex", batch_dex: "~ batch + dex", cell_batch_dex: "~ cell + batch + dex" };
 
 const BANNER = [
   "-\u001b[2m----------------------------------------------------\u001b[0m-",
@@ -278,11 +279,11 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
   }
   const design = c.design!;
   if (ctx.design && design !== ctx.design) {
-    return say(`By hand you fitted ${FORMULA[ctx.design]}. This contrasts file describes ${FORMULA[design]}. Write the same model: blocking = ${BLOCKING[ctx.design] || "(empty)"} — or go back and run DESeq2 by hand with the model you prefer.`);
+    return say(`By hand you fitted ${designFormula(ctx.design)}. This contrasts file describes ${designFormula(design)}. Write the same model: blocking = ${blockingOf(ctx.design) || "(empty)"} — or go back and run DESeq2 by hand with the model you prefer.`);
   }
 
   // ---- the run
-  const tagOf = { study: String(p.study_name ?? "study"), input: String(p.input).split("/").pop() ?? "", contrast: `contrast1_${String(p.study_name ?? "study")}`, variable: "dex" };
+  const tagOf = { study: String(p.study_name ?? "study"), input: String(p.input).split("/").pop() ?? "", contrast: `contrast1_${String(p.study_name ?? "study")}`, variable: CONTRAST.variable };
   const line = (d: (typeof DE_PROCESSES)[number]) =>
     `[\u001b[34m${taskHash(`${d.name}|${design}|${ctx.seed}`)}\u001b[0m] process > ${PREFIX}${d.name} (${tagOf[d.tag]}) [100%] 1 of 1 \u001b[32m✔\u001b[0m`;
   const failing = ctx.failing[design];
@@ -304,7 +305,7 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
       " -- Check '.nextflow.log' file for details",
       `-\u001b[0;35m[${DP.name}]\u001b[0;31m Pipeline completed with errors\u001b[0m-`,
       "",
-      CONSOLE(`With your class's tube split, DESeq2 cannot fit ${FORMULA[design]}: the same error you met by hand. The error text is DESeq2's own. The lines around it are reconstructed from how Nextflow reports a failed process: this failure was not recorded from the pipeline.`),
+      CONSOLE(`With your class's tube split, DESeq2 cannot fit ${designFormula(design)}: the same error you met by hand. The error text is DESeq2's own. The lines around it are reconstructed from how Nextflow reports a failed process: this failure was not recorded from the pipeline.`),
     );
     res.failed = true;
     return res;

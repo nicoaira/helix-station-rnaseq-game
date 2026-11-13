@@ -3,7 +3,7 @@
  * The class's allocation is the experimental design; it selects the
  * precomputed scenario pack (ADR-0003). Kit B carries the simulated artefact.
  */
-import { SAMPLES, type Condition } from "./samples";
+import { CELL_LINES, CONTRAST, SAMPLES, type Condition } from "./samples";
 
 export type Kit = "A" | "B";
 /** tube number (1..8) -> kit */
@@ -58,28 +58,27 @@ export function eachHasBothConditions(a: Allocation): boolean {
 
 export function classifyAllocation(a: Allocation): DesignClass {
   const inB = (cond: Condition) => SAMPLES.filter((s) => s.condition === cond && a[s.tube] === "B").length;
-  const trtB = inB("trt");
-  const untrtB = inB("untrt");
-  if ((trtB === 4 && untrtB === 0) || (trtB === 0 && untrtB === 4)) return "confounded";
-  const donors = new Set(SAMPLES.map((s) => s.donor));
-  const blocked = [...donors].every((d) => {
-    const kits = new Set(SAMPLES.filter((s) => s.donor === d).map((s) => a[s.tube]));
+  const targetB = inB(CONTRAST.target);
+  const referenceB = inB(CONTRAST.reference);
+  if ((targetB === 4 && referenceB === 0) || (targetB === 0 && referenceB === 4)) return "confounded";
+  const blocked = CELL_LINES.every((line) => {
+    const kits = new Set(SAMPLES.filter((s) => s.line === line).map((s) => a[s.tube]));
     return kits.size === 1;
   });
   if (blocked) return "blocked";
-  if (trtB === 2 && untrtB === 2) return "crossed";
+  if (targetB === 2 && referenceB === 2) return "crossed";
   return "partial";
 }
 
-/** The allocation the Haste Lab used: every treated tube with kit B. */
+/** The allocation the Haste Lab used: every tube of the condition of interest with kit B. */
 export const HASTE_LAB_MASK = allocationMask(
-  Object.fromEntries(SAMPLES.map((s) => [s.tube, s.condition === "trt" ? "B" : "A"])) as Allocation,
+  Object.fromEntries(SAMPLES.map((s) => [s.tube, s.condition === CONTRAST.target ? "B" : "A"])) as Allocation,
 );
 
-/** A blocked allocation: donors N61311 and N052611 with kit A. */
+/** A blocked allocation: the first two cell lines with kit A. */
 export const BLOCKED_REFERENCE_MASK = allocationMask(
   Object.fromEntries(
-    SAMPLES.map((s) => [s.tube, s.donor === "N61311" || s.donor === "N052611" ? "A" : "B"]),
+    SAMPLES.map((s) => [s.tube, s.line === CELL_LINES[0] || s.line === CELL_LINES[1] ? "A" : "B"]),
   ) as Allocation,
 );
 

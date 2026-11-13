@@ -9,15 +9,15 @@
  * Actions and items are content (sequences/act1.yaml, bench.yaml).
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { SAMPLES, t, type Step } from "@ttt/shared";
+import { SAMPLES, t, type Condition, type Step } from "@ttt/shared";
 import { BENCH, SCENES } from "../../content";
 import { useStore } from "../../store";
 import { MicroscopeStep } from "./Microscope";
 
 type BenchStepDef = Extract<Step, { type: "bench" }>;
 
-/** Sample tube colours, shared with the world art: untreated teal, dexamethasone orange. */
-export const TUBE_COLORS = { untrt: "#4fd1a5", trt: "#ff9f5a" } as const;
+/** Sample tube colours, shared with the world art: sensitive cells teal, resistant cells orange. */
+export const TUBE_COLORS: Record<Condition, string> = { sensitive: "#4fd1a5", resistant: "#ff9f5a" };
 
 function ItemIcon({ kind, color, size = 44 }: { kind: string; color: string; size?: number }) {
   // small schematic icons: bottle, tube, bead vial, tool, machine
@@ -73,7 +73,7 @@ function Rack({
   cells,
   magnet,
 }: {
-  tubes: Array<{ tube: number; condition: "untrt" | "trt" }>;
+  tubes: Array<{ tube: number; condition: Condition }>;
   used: string[];
   pouring: string | null;
   /** Whole cells are still in the tube (before the lysis buffer). */
@@ -143,7 +143,7 @@ function Rack({
               {s.tube}
             </text>
             <text x={x} y={242} textAnchor="middle" fontSize={11.5} fill={TUBE_COLORS[s.condition]} fontWeight={700}>
-              {s.condition === "trt" ? "dexamethasone" : "untreated"}
+              {s.condition}
             </text>
             {magnet !== null && (
               <rect className="fp-magnet" x={x + 23} y={top + 30} width={9} height={74} rx={2} fill={magnet ? "#ff6b6b" : "#59627c"} stroke="#0b1020" strokeWidth={1.2} opacity={magnet ? 1 : 0.55} />

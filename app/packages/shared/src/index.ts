@@ -1,5 +1,6 @@
 export * from "./rng";
 export * from "./samples";
+export * from "./samples-airway";
 export * from "./allocation";
 export * from "./checkpoints";
 export * from "./game";

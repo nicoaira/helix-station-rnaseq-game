@@ -19,6 +19,7 @@
  *   (recordings of the same scripts run with real DESeq2, ggplot2 and
  *   clusterProfiler on the class's own counts; tools/scenario-builder).
  */
+import { BLOCK_COLUMNS, CONTRAST } from "../samples";
 import type { Vfs } from "./vfs";
 
 export type ToolConsoleId = "fastqc" | "trimgalore" | "star" | "salmon" | "deseq" | "volcano" | "enrich";
@@ -327,17 +328,33 @@ export function scriptBlanks(template: string, text: string): ScriptBlanks {
   return { ok: true, values };
 }
 
-export type DesignKey = "dex" | "cell_dex" | "batch_dex" | "cell_batch_dex";
+/**
+ * The four recorded designs, named after the columns of de/samples.csv they use
+ * (in the order line, batch, condition). Also the names of the summaries kept in de/runs/.
+ */
+export type DesignKey = "condition" | "line_condition" | "batch_condition" | "line_batch_condition";
 
-/** A design formula as typed (`~ cell + dex`, any order, any spacing) -> the recorded design it names. */
+/** Columns a design formula may name, in the order of a design key. */
+const DESIGN_TERMS: readonly string[] = [BLOCK_COLUMNS.line, BLOCK_COLUMNS.batch, CONTRAST.variable];
+
+/** The design that uses these blocking columns (any order) besides the condition. */
+export function designKey(blocking: readonly string[]): DesignKey {
+  return DESIGN_TERMS.filter((t) => t === CONTRAST.variable || blocking.includes(t)).join("_") as DesignKey;
+}
+
+/** The formula of a design, as R prints it: `~ line + condition`. */
+export function designFormula(key: DesignKey): string {
+  return `~ ${key.split("_").join(" + ")}`;
+}
+
+/** A design formula as typed (`~ line + condition`, any order, any spacing) -> the recorded design it names. */
 export function designOf(formula: string): { valid: boolean; key?: DesignKey } {
   const f = formula.replace(/\s+/g, "");
   if (!f.startsWith("~")) return { valid: false };
   const terms = f.slice(1).split("+");
-  const known = ["cell", "batch", "dex"];
-  if (terms.some((t) => !known.includes(t)) || new Set(terms).size !== terms.length) return { valid: false };
-  if (!terms.includes("dex")) return { valid: true };
-  return { valid: true, key: known.filter((t) => terms.includes(t)).join("_") as DesignKey };
+  if (terms.some((t) => !DESIGN_TERMS.includes(t)) || new Set(terms).size !== terms.length) return { valid: false };
+  if (!terms.includes(CONTRAST.variable)) return { valid: true };
+  return { valid: true, key: designKey(terms) };
 }
 
 // --------------------------------------------------------------------- steps
@@ -484,8 +501,12 @@ const blank = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null, name: string, i: 
   return b?.ok ? (b.values[i] ?? "") : "";
 };
 const unquote = (v: string): string => v.replace(/^["']|["']$/g, "");
-/** Does the design written in 01_deseq2.R name the donor (cell)? */
-const hasDonor = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean => /(^|[~+])cell($|\+)/.test(blank(a, vfs, fx, D.deseq, 0).replace(/\s+/g, ""));
+/** Does the design written in 01_deseq2.R name the cell line? */
+const hasLine = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean =>
+  blank(a, vfs, fx, D.deseq, 0).replace(/\s+/g, "").replace(/^~/, "").split("+").includes(BLOCK_COLUMNS.line);
+/** Blanks 2 and 3 of 01_deseq2.R: the group of interest, then the reference group. */
+const contrastOk = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean =>
+  unquote(blank(a, vfs, fx, D.deseq, 1)) === CONTRAST.target && unquote(blank(a, vfs, fx, D.deseq, 2)) === CONTRAST.reference;
 
 export const TOOL_STEPS: readonly ToolStep[] = [
   {
@@ -632,21 +653,21 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
   },
   // ---- differential abundance by hand (ADR-0007 §7): three R scripts with blanks
-  // The Oracle's station asks for two runs of the same script: the treatment alone, then with the donor added,
+  // The Oracle's station asks for two runs of the same script: the condition alone, then with the cell line added,
   // so that the two results can be compared (course outcome: the design changes what the test can see).
   {
     id: "deseq.fit",
     console: "deseq",
     tool: "Rscript",
-    match: (a, vfs, fx) => scriptOf(a) === D.deseq && !hasDonor(a, vfs, fx),
+    match: (a, vfs, fx) => scriptOf(a) === D.deseq && !hasLine(a, vfs, fx),
     pre: scriptPre(D.deseq, D.counts),
     checks: {
       "fit.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key !== undefined,
-      "fit.contrast": (a, vfs, fx) => unquote(blank(a, vfs, fx, D.deseq, 1)) === "trt" && unquote(blank(a, vfs, fx, D.deseq, 2)) === "untrt",
+      "fit.contrast": contrastOk,
     },
     needs: () => [],
-    doneFile: `${D.runs}/dex.txt`,
-    done: (vfs) => vfs.exists(`${D.runs}/dex.txt`) || vfs.exists(`${D.runs}/batch_dex.txt`),
+    doneFile: `${D.runs}/condition.txt`,
+    done: (vfs) => vfs.exists(`${D.runs}/condition.txt`) || vfs.exists(`${D.runs}/batch_condition.txt`),
     recorded: {},
     variant: (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key ?? "",
   },
@@ -654,15 +675,15 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     id: "deseq.block",
     console: "deseq",
     tool: "Rscript",
-    match: (a, vfs, fx) => scriptOf(a) === D.deseq && hasDonor(a, vfs, fx),
+    match: (a, vfs, fx) => scriptOf(a) === D.deseq && hasLine(a, vfs, fx),
     pre: scriptPre(D.deseq, D.counts),
     checks: {
       "block.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key !== undefined,
-      "block.contrast": (a, vfs, fx) => unquote(blank(a, vfs, fx, D.deseq, 1)) === "trt" && unquote(blank(a, vfs, fx, D.deseq, 2)) === "untrt",
+      "block.contrast": contrastOk,
     },
     needs: () => [],
-    doneFile: `${D.runs}/cell_dex.txt`,
-    done: (vfs) => vfs.exists(`${D.runs}/cell_dex.txt`) || vfs.exists(`${D.runs}/cell_batch_dex.txt`),
+    doneFile: `${D.runs}/line_condition.txt`,
+    done: (vfs) => vfs.exists(`${D.runs}/line_condition.txt`) || vfs.exists(`${D.runs}/line_batch_condition.txt`),
     recorded: {},
     variant: (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key ?? "",
   },

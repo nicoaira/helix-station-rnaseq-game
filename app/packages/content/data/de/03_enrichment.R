@@ -6,6 +6,8 @@ library(org.Hs.eg.db)
 
 res <- read.csv("de/deseq2_results.csv", row.names = 1)
 res <- res[!is.na(res$padj), ]
+# Gene Ontology lists genes by their Ensembl id without the version number: ENSG00000146648.23 becomes ENSG00000146648
+rownames(res) <- sub("\\.[0-9]+$", "", rownames(res))
 # three lists of genes. Changed = adjusted p below 0.05 and at least doubled or halved, as in your volcano plot
 tested <- rownames(res)             # every gene that got an adjusted p-value
 up     <- rownames(res)[res$padj < 0.05 & res$log2FoldChange >  1]

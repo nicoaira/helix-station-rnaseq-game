@@ -5,8 +5,8 @@
  * chooses which recording to play.
  */
 import { MANUAL_RUNS } from "@ttt/content";
-import { DE_SCRIPTS, SAMPLES, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
-import { DESIGNS, type AllocationPack, type ScenarioManifest } from "./scenario";
+import { BLOCK_COLUMNS, CONTRAST, DE_SCRIPTS, SAMPLES, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
+import { DEFAULT_DESIGN, DESIGNS, type AllocationPack, type ScenarioManifest } from "./scenario";
 
 const D = DE_SCRIPTS;
 const NOTE = "only the first rows of this file are loaded in the game";
@@ -26,8 +26,8 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
   for (const d of DESIGNS) {
     const r = pack.designs[d.key];
     const file = resultsFile(pack, d.key);
-    // runs without the donor belong to the station's first step, runs with it to the second
-    const key = `${d.key.includes("cell") ? "deseq.block" : "deseq.fit"}:${d.key}`;
+    // runs without the cell line belong to the station's first step, runs with it to the second
+    const key = `${d.key.split("_").includes(BLOCK_COLUMNS.line) ? "deseq.block" : "deseq.fit"}:${d.key}`;
     if (r.status === "ok" && r.console && file) {
       const summary = r.console.deseq.lines.slice(r.console.deseq.lines.findIndex((l) => l.startsWith("out of")));
       const copy: ManualRunFile = { path: `${D.runs}/${d.key}.txt`, size: 0, text: [`design = ${d.formula}`, ...summary, ""].join("\n") };
@@ -60,9 +60,9 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
   return { ...MANUAL_RUNS, runs };
 }
 
-/** de/samples.csv for this class: one row per sample with its donor, treatment and library kit. */
+/** de/samples.csv for this class: one row per sample with its cell line, condition and library kit. */
 export function samplesCsv(pack: AllocationPack): string {
-  return ["sample,cell,dex,batch", ...SAMPLES.map((s, i) => `${s.name},${s.donor},${s.condition},${pack.batch[i]}`), ""].join("\n");
+  return [`sample,${BLOCK_COLUMNS.line},${CONTRAST.variable},${BLOCK_COLUMNS.batch}`, ...SAMPLES.map((s, i) => `${s.name},${s.line},${s.condition},${pack.batch[i]}`), ""].join("\n");
 }
 
 /** de/gene_counts.tsv: the class's count matrix (first rows; the real table has one row per gene). */
@@ -85,7 +85,7 @@ export function prepareDeFiles(vfs: Vfs, pack: AllocationPack, nGenes: number, o
   if (!vfs.exists(D.counts)) vfs.write(D.counts, countsTsv(pack), { lines: nGenes + 1, note: `only the ${pack.counts_head.ids.length} most expressed genes are loaded in the game; the real table has ${nGenes.toLocaleString("en")} genes` });
   vfs.write(D.samples, samplesCsv(pack));
   if (opts.console !== "deseq" && !vfs.exists(D.results)) {
-    const file = resultsFile(pack, opts.design ?? "cell_dex") ?? resultsFile(pack, "dex");
+    const file = resultsFile(pack, opts.design ?? DEFAULT_DESIGN) ?? resultsFile(pack, "condition");
     if (file) vfs.write(file.path, file.text ?? "", { size: file.size, note: file.note });
   }
 }

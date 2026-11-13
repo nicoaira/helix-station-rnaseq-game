@@ -13,6 +13,7 @@ import {
   PARTNER_ID,
   reduce,
   robotTarget,
+  AIRWAY_SAMPLES,
   SAMPLES,
   SAMPLESHEET_COMPLETE,
   TEAM_COLORS,
@@ -83,7 +84,7 @@ describe("what the trainee carries", () => {
 });
 
 describe("the automated run (Flow Engine console)", () => {
-  const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nA\n+\nI\n"], [`${s.run}_2`, "@r\nA\n+\nI\n"]]));
+  const heads = Object.fromEntries(AIRWAY_SAMPLES.flatMap((s) => [[`${s.run}_1`, "@r\nA\n+\nI\n"], [`${s.run}_2`, "@r\nA\n+\nI\n"]]));
   const argv = ["run", "nf-core/rnaseq", "-r", "3.27.0", "-profile", "docker", "-params-file", "params.yaml"];
   const launch = (params: string) => {
     const vfs = buildStation(heads);

@@ -26,7 +26,7 @@ export interface Team {
 export const PARTNER_ID = "partner";
 /**
  * Colours a team can choose; the first is the default. Teal and orange are left
- * out: they mean "untreated" and "dexamethasone" on tubes and plots. (The solo
+ * out: they mean "sensitive" and "resistant" on tubes and plots. (The solo
  * Conduit is always green.)
  */
 export const TEAM_COLORS = ["#5aa9ff", "#b28dff", "#ff8fb1", "#f7c948", "#9ccc65", "#e57373"] as const;

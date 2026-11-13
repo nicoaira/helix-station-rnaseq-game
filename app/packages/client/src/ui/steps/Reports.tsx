@@ -6,7 +6,8 @@
  */
 import { useState } from "react";
 import { ADAPTER_READS, FASTQC_SUMMARY, MANUAL_RUNS } from "@ttt/content";
-import { SAMPLES } from "@ttt/shared";
+// airway names until the reports are rebuilt from the new reads (see samples-airway.ts)
+import { AIRWAY_SAMPLES as SAMPLES } from "@ttt/shared";
 
 const MARK = { PASS: "✔", WARN: "!", FAIL: "✖" } as const;
 

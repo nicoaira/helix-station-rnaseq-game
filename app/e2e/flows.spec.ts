@@ -66,15 +66,20 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await next(page, 2);
   await page.getByTestId("option-0").click();
   await next(page);
-  // one colour per person is refused: each partner must take untreated and treated tubes
+  // one colour per person is refused: each partner must take sensitive and resistant tubes
   for (const tube of [1, 3, 5, 7]) await page.getByTestId(`tube-${tube}`).click();
   for (const tube of [2, 4, 6, 8]) {
     await page.getByTestId(`tube-${tube}`).click();
     await page.getByTestId(`tube-${tube}`).click();
   }
   await expect(page.getByTestId("alloc-mixed-warning")).toContainText("only one condition");
+  await expect(page.getByTestId("tube-1")).toContainText("cell line HM27");
+  await expect(page.getByTestId("tube-1")).toContainText("sensitive");
+  await expect(page.getByTestId("tube-8")).toContainText("cell line HM73");
+  await expect(page.getByTestId("tube-8")).toContainText("resistant");
+  await expect(page.getByTestId("allocation")).not.toContainText(/dexamethasone|untreated|donor|N61311/);
   await expect(page.getByTestId("lock-allocation")).toBeDisabled();
-  // swap two tubes: now each has both colours (donors 1 and 2 with you, 3 and 4 with the partner would be tidier still)
+  // swap two tubes: now each has both colours (cell lines 1 and 2 with you, 3 and 4 with the partner would be tidier still)
   for (const tube of [3, 5, 7]) await page.getByTestId(`tube-${tube}`).click(); // -> partner
   await page.getByTestId("tube-3").click(); // clear
   await page.getByTestId("tube-5").click();
@@ -94,7 +99,7 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   const text = (await api(page, "window.__TTT__.text()")) as string;
   expect(text).toContain("checkpoints=alloc");
   expect(text).toContain("objective=liga"); // the open-plan lab points to the next station
-  expect(text).toMatch(/tubes=10 partner=yes/); // you carry tubes 1–4: untreated, dex, untreated, dex
+  expect(text).toMatch(/tubes=10 partner=yes/); // you carry tubes 1–4: sensitive, resistant, sensitive, resistant
   expect(errors).toEqual([]);
 });
 
@@ -244,47 +249,65 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   const script = "scripts/01_deseq2.R";
   await expect(page.getByTestId("file-box")).toContainText("01_deseq2.R");
   await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("01_deseq2.R");
+  // the sample table and the count table of the simulated experiment: four cell lines, sensitive and resistant cells
+  await term(page, "cat de/samples.csv");
+  await expect(screenText(page)).toContainText("sample,line,condition,batch");
+  await expect(screenText(page)).toContainText("HM27_sensitive,HM27,sensitive,A");
+  await expect(screenText(page)).toContainText("HM73_resistant,HM73,resistant,B");
+  await term(page, "clear");
+  await term(page, "head -n 2 de/gene_counts.tsv");
+  await expect(screenText(page)).toContainText("HM27_sensitive");
+  await expect(screenText(page)).toContainText(/ENSG\d{11}\.\d+/); // gene ids as in the pipeline's table: with their version
+  await term(page, "clear");
   // untouched: the blanks are still there
   await term(page, `Rscript ${script}`);
   await expect(screenText(page)).toContainText("3 blanks (____) still in 01_deseq2.R");
   // a line outside the blanks was changed
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ dex", "trt", "untrt"]).replace("dds <- DESeq(dds)", "dds <- DESeq(dds, quiet = TRUE)"));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]).replace("dds <- DESeq(dds)", "dds <- DESeq(dds, quiet = TRUE)"));
   await term(page, `Rscript ${script}`);
   await expect(screenText(page)).toContainText("is no longer as it was");
   // the reference group first: a requirement is not met, and the advice is about the script
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ dex", "untrt", "trt"]));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "sensitive", "resistant"]));
   await term(page, `Rscript ${script}`);
   await expect(page.getByTestId("req-fit.contrast")).toHaveClass(/bad/);
   await expect(screenText(page)).toContainText("Fix the blank in the script");
-  // donor and kit: in this tube split one can be worked out from the other: DESeq2's real error
+  // the column names of the old dataset are not a design any more
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ cell + dex", "resistant", "sensitive"]));
+  await term(page, `Rscript ${script}`);
+  await expect(page.getByTestId("req-fit.design")).toHaveClass(/bad/);
+  // cell line and kit: in this tube split one can be worked out from the other: DESeq2's real error
   await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ cell + batch + dex", "trt", "untrt"]));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ line + batch + condition", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
   await expect(screenText(page)).toContainText("the model matrix is not full rank");
   await expect(screenText(page)).toContainText("Execution halted");
   await shot(page, "17-deseq-error");
-  // run 1: the treatment only. The station is not finished yet.
+  // run 1: the condition only. The station is not finished yet.
   await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ dex", "trt", "untrt"]));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText("out of 16139 with nonzero total read count");
+  await expect(screenText(page)).toContainText("out of 12712 with nonzero total read count");
   await expect(page.getByTestId("req-step-deseq.fit")).toHaveClass(/done/);
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
-  // run 2: with the donor. Real summaries, and a comparison.
+  // run 2: with the cell line. Real summaries, and a comparison.
   await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ dex + cell", "trt", "untrt"]));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition + line", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
   await expect(screenText(page)).toContainText("Designs you have run so far");
-  await expect(screenText(page)).toContainText("3,895 genes at padj < 0.05");
+  await expect(screenText(page)).toContainText(/~ condition\s+31 genes/);
+  await expect(screenText(page)).toContainText("de/deseq2_results.csv now holds the result of ~ line + condition: 55 genes at padj < 0.05");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await shot(page, "18-deseq-by-hand");
   await term(page, "clear");
-  await term(page, "cat de/runs/dex.txt");
-  await expect(screenText(page)).toContainText("design = ~ dex");
+  await term(page, "ls de/runs");
+  await expect(screenText(page)).toContainText("condition.txt");
+  await expect(screenText(page)).toContainText("line_condition.txt");
+  await term(page, "cat de/runs/condition.txt");
+  await expect(screenText(page)).toContainText("design = ~ condition");
   await expect(screenText(page)).toContainText("LFC > 0 (up)");
   await term(page, "head -n 2 de/deseq2_results.csv");
   await expect(screenText(page)).toContainText("log2FoldChange");
-  expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("cell_dex");
+  expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("line_condition");
   await next(page);
   await page.getByTestId("option-0").click();
   await next(page);
@@ -315,6 +338,9 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await page.getByTestId("option-0").click();
   await next(page);
   await expect(page.getByTestId("controls")).toBeVisible();
+  // the genes to find: the EGFR bypass up, the pigment genes down
+  for (const gene of ["EGFR", "EREG", "HBEGF", "AXL", "SOX10", "MITF", "PMEL"]) await expect(page.getByTestId("controls").locator("table")).toContainText(gene);
+  await expect(page.getByTestId("controls")).not.toContainText(/DUSP1|dexamethasone|airway/);
   expect(errors).toEqual([]);
 });
 
@@ -340,7 +366,10 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await next(page);
   await expect(page.getByTestId("chart-enrichment")).toBeVisible();
   await expect(page.getByTestId("enrich-up")).toContainText("Times more than expected");
-  await expect(page.getByTestId("enrich-down")).toBeVisible();
+  await expect(page.getByTestId("enrich-up")).toContainText("Higher in resistant cells");
+  await expect(page.getByTestId("enrich-up")).toContainText("ERBB signaling pathway");
+  await expect(page.getByTestId("enrich-down")).toContainText("Lower in resistant cells");
+  await expect(page.getByTestId("enrich-down")).toContainText("pigmentation");
   await shot(page, "53-enrichment-chart");
   await next(page);
   await page.getByTestId("option-0").click();
@@ -358,18 +387,19 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   const LAUNCH = "nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml";
   await term(page, LAUNCH);
   await expect(screenText(page)).toContainText("still has blanks (____) for: contrasts, matrix, gtf");
-  await editFile(page, "de_params.yaml", ["study_name: airway_dex", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v48.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
+  await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v48.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
   await term(page, "clear");
-  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ndex_trt_vs_untrt,dex,trt,untrt,cell\n");
+  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line\n");
   await expect(screenText(page)).toContainText("reference and target are swapped");
-  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ndex_trt_vs_untrt,dex,untrt,trt,cell\n");
-  await expect(screenText(page)).toContainText("describes the model ~ cell + dex");
+  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line\n");
+  await expect(screenText(page)).toContainText("describes the model ~ line + condition, resistant against sensitive");
   await term(page, "clear");
   await term(page, "nextflow run nf-core/differentialabundance -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml");
   await expect(screenText(page)).toContainText("Pin the release");
   await term(page, LAUNCH);
   await expect(screenText(page)).toContainText("Pipeline completed successfully");
   await expect(screenText(page)).toContainText("GPROFILER2_GOST");
+  await expect(screenText(page)).toContainText("DESEQ2_DIFFERENTIAL (contrast1_hxs6014_resistance)");
   await shot(page, "54-differentialabundance");
   await next(page);
   await page.getByTestId("option-0").click();

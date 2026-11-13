@@ -13,8 +13,8 @@
   --warn: #ffb454;
   --kit-a: #6ec6ff;
   --kit-b: #b28dff;
-  --trt: #ff9f5a; /* dexamethasone tubes: orange everywhere (bench, world, charts) */
-  --untrt: #4fd1a5; /* untreated tubes: teal */
+  --trt: #ff9f5a; /* tubes of resistant cells: orange everywhere (bench, world, charts) */
+  --untrt: #4fd1a5; /* tubes of sensitive cells: teal */
   --radius: 10px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
@@ -140,8 +140,8 @@ button { font: inherit; }
 .tube.kit-A { border-color: var(--kit-a); }
 .tube.kit-B { border-color: var(--kit-b); }
 .tube .cond { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.tube .cond.trt { color: var(--trt); }
-.tube .cond.untrt { color: var(--untrt); }
+.tube .cond.resistant { color: var(--trt); }
+.tube .cond.sensitive { color: var(--untrt); }
 .kitbar { display: flex; gap: 12px; margin: 12px 0; font-weight: 700; }
 .kitbar .a { color: var(--kit-a); }
 .kitbar .b { color: var(--kit-b); }

@@ -4,8 +4,8 @@ import { BoxplotChart, LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { FASTQ_QUALITY } from "@ttt/content";
-import { hashString, POSITIVE_CONTROLS, SAMPLES } from "@ttt/shared";
-import { loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
+import { AIRWAY_SAMPLES, CELL_LINES, CONTRAST, GENES_TO_FIND, hashString, SAMPLES } from "@ttt/shared";
+import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 
 echarts.use([BoxplotChart, ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, CanvasRenderer]);
@@ -135,7 +135,8 @@ function MultiqcTable() {
           </tr>
         </thead>
         <tbody>
-          {SAMPLES.map((s) => {
+          {/* still the airway reads: this table is rebuilt with the FastQC data of the new dataset (samples-airway.ts) */}
+          {AIRWAY_SAMPLES.map((s) => {
             const q = FASTQ_QUALITY.files[`${s.run}_1`];
             const meanQ = q ? (q.per_base_quality.reduce((a, b) => a + b.mean, 0) / q.per_base_quality.length).toFixed(1) : "—";
             const kit = alloc?.[s.tube] ?? "?";
@@ -205,18 +206,20 @@ export function useGenes() {
   return genes;
 }
 
-type ColourBy = "none" | "kit" | "treatment" | "donor";
-const DONOR_COLORS: Record<string, string> = { N61311: "#f2c14e", N052611: "#7bd389", N080611: "#ff7a7a", N061011: "#6ec6ff" };
+type ColourBy = "none" | "kit" | "condition" | "line";
+const LINE_COLORS = ["#f2c14e", "#7bd389", "#ff7a7a", "#6ec6ff"];
+const lineColor = (line: string): string => LINE_COLORS[(CELL_LINES as readonly string[]).indexOf(line)] ?? "#c9d1f5";
+const isTarget = (s: { condition: string }): boolean => s.condition === CONTRAST.target;
 
 export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: AllocationPack; small?: boolean; colourBy?: ColourBy }) {
   const option = useMemo(() => {
     const points = SAMPLES.map((s, k) => {
       const kit = pack.batch[k]!;
-      const color = colourBy === "none" ? "#c9d1f5" : colourBy === "kit" ? (kit === "A" ? "#6ec6ff" : "#b28dff") : colourBy === "treatment" ? (s.condition === "trt" ? "#ff9f5a" : "#4fd1a5") : DONOR_COLORS[s.donor]!;
+      const color = colourBy === "none" ? "#c9d1f5" : colourBy === "kit" ? (kit === "A" ? "#6ec6ff" : "#b28dff") : colourBy === "condition" ? (isTarget(s) ? "#ff9f5a" : "#4fd1a5") : lineColor(s.line);
       return {
         value: [pack.pca.pc1[k], pack.pca.pc2[k]],
-        name: `${s.donor} · ${s.condition === "trt" ? "dex" : "untreated"} · kit ${kit}`,
-        symbol: s.condition === "trt" ? "diamond" : "circle",
+        name: `${s.line} · ${s.condition} · kit ${kit}`,
+        symbol: isTarget(s) ? "diamond" : "circle",
         itemStyle: { color, borderColor: "#e8ecff", borderWidth: 1 },
       };
     });
@@ -249,16 +252,16 @@ function PcaChart() {
           <select value={colourBy} onChange={(e) => setColourBy(e.target.value as ColourBy)}>
             <option value="none">nothing (all the same)</option>
             <option value="kit">kit (who prepared the tube)</option>
-            <option value="treatment">treatment</option>
-            <option value="donor">donor</option>
+            <option value="condition">condition</option>
+            <option value="line">cell line</option>
           </select>
         </label>
       </div>
       <PcaPlot pack={pack} colourBy={colourBy} />
       <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-        ● untreated · ◆ dexamethasone. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
-        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Counts: the real airway counts, Poisson-resampled, plus the
-        documented Kit B artefact for the tubes your class gave to Kit B.
+        ● {CONTRAST.reference} · ◆ {CONTRAST.target}. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
+        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Counts: those the pipeline made from the simulated reads,
+        Poisson-resampled, plus the documented Kit B artefact for the tubes your class gave to Kit B.
       </p>
     </div>
   );
@@ -268,7 +271,7 @@ function PcaChart() {
 
 export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: AllocationPack; design: DesignKey; genes: Genes; highlight?: Set<string>; onPick?: (symbol: string) => void }) {
   const res = pack.designs[design];
-  const controls = useMemo(() => new Set<string>(POSITIVE_CONTROLS.map((c) => c.symbol)), []);
+  const controls = useMemo(() => new Set<string>(GENES_TO_FIND.map((c) => c.symbol)), []);
   const option = useMemo(() => {
     if (!res?.volcano) return null;
     const { i, lfc, nlp } = res.volcano;
@@ -291,13 +294,13 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
       tooltip: { ...TOOLTIP, formatter: fmt },
       legend: { textStyle: { color: "#9aa6d6" }, top: 0 },
       grid: { left: 55, right: 20, top: 34, bottom: 45 },
-      xAxis: { ...AXIS, type: "value", name: "log2 fold change (dexamethasone vs untreated)", nameLocation: "middle", nameGap: 28 },
+      xAxis: { ...AXIS, type: "value", name: `log2 fold change (${CONTRAST.target} vs ${CONTRAST.reference})`, nameLocation: "middle", nameGap: 28 },
       yAxis: { ...AXIS, type: "value", name: "−log10(padj)", nameLocation: "middle", nameGap: 36 },
       series: [
         { name: "not significant", type: "scatter", symbolSize: 3, data: ns, itemStyle: { color: "#4c5672" } },
         { name: "up (padj < 0.05)", type: "scatter", symbolSize: 4, data: up, itemStyle: { color: "#ff7a7a" } },
         { name: "down (padj < 0.05)", type: "scatter", symbolSize: 4, data: down, itemStyle: { color: "#6ec6ff" } },
-        { name: "known dex-response genes", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#9aa6d6", type: "dashed" }, label: { formatter: "padj = 0.05", color: "#9aa6d6" }, data: [{ yAxis: 1.301 }] } },
+        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#9aa6d6", type: "dashed" }, label: { formatter: "padj = 0.05", color: "#9aa6d6" }, data: [{ yAxis: 1.301 }] } },
       ],
     };
   }, [res, genes, controls, highlight]);
@@ -308,7 +311,7 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
 
 function VolcanoChart() {
   const game = useStore((s) => s.game);
-  const design = (me(game)?.choices.design as DesignKey | undefined) ?? "cell_dex";
+  const design = (me(game)?.choices.design as DesignKey | undefined) ?? DEFAULT_DESIGN;
   const { pack, error } = usePack(game?.allocation.lockedMask);
   const genes = useGenes();
   if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
@@ -337,7 +340,7 @@ export function EnrichmentBars({ run, direction }: { run: EnrichmentRun; directi
   return (
     <div className="enrich" data-testid={`enrich-${direction}`}>
       <div className="enrich-head">
-        <strong>{direction === "up" ? "Higher with dexamethasone" : "Lower with dexamethasone"}</strong>
+        <strong>{direction === "up" ? `Higher in ${CONTRAST.target} cells` : `Lower in ${CONTRAST.target} cells`}</strong>
         <span className="badge">
           {run.n_genes?.toLocaleString("en")} genes · {run.n} GO terms at adjusted p &lt; 0.05
         </span>
@@ -371,7 +374,7 @@ export function EnrichmentBars({ run, direction }: { run: EnrichmentRun; directi
 
 function EnrichmentChart() {
   const game = useStore((s) => s.game);
-  const design = (me(game)?.choices.design as DesignKey | undefined) ?? "cell_dex";
+  const design = (me(game)?.choices.design as DesignKey | undefined) ?? DEFAULT_DESIGN;
   const { pack, error } = usePack(game?.allocation.lockedMask);
   const manifest = useManifest();
   if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
@@ -395,7 +398,7 @@ function EnrichmentChart() {
       </div>
       <p className="file-note">
         Gene Ontology from org.Hs.eg.db {manifest?.versions["org.Hs.eg.db"] ?? ""} (GO dated {manifest?.versions.GO_source_date ?? "?"}), clusterProfiler{" "}
-        {manifest?.versions.clusterProfiler ?? ""}. Counts: the published airway data with the Kit B effect simulated for your tube split.
+        {manifest?.versions.clusterProfiler ?? ""}. Counts: the pipeline's counts of the simulated reads, with the Kit B effect simulated for your tube split.
       </p>
     </div>
   );

@@ -18,7 +18,8 @@
 import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { AIRWAY_INTRO, FASTQ_HEADS } from "@ttt/content";
-import { SAMPLES } from "@ttt/shared";
+// this scene still tells the airway story (see samples-airway.ts)
+import { AIRWAY_SAMPLES as SAMPLES } from "@ttt/shared";
 import { Arrow, BASE, Defs, FileIcon, GENE, type GeneSym, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Steroid, Strand, Tag, Tube, wavePts } from "./kit";
 import type { SceneDef } from "./types";
 

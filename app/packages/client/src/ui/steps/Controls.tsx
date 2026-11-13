@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { POSITIVE_CONTROLS } from "@ttt/shared";
-import type { DesignKey } from "../../scenario";
+import { CONTRAST, GENES_TO_FIND } from "@ttt/shared";
+import { DEFAULT_DESIGN, type DesignKey } from "../../scenario";
 import { me, useStore } from "../../store";
 import { useGenes, usePack, VolcanoPlot } from "./Charts";
 
@@ -8,7 +8,7 @@ const NEEDED = 3;
 
 export function ControlsStep({ onDone }: { onDone: () => void }) {
   const game = useStore((s) => s.game);
-  const design = (me(game)?.choices.design as DesignKey | undefined) ?? "cell_dex";
+  const design = (me(game)?.choices.design as DesignKey | undefined) ?? DEFAULT_DESIGN;
   const { pack } = usePack(game?.allocation.lockedMask);
   const genes = useGenes();
   const [found, setFound] = useState<Set<string>>(new Set());
@@ -16,7 +16,7 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
   const onPick = useCallback(
     (symbol: string) => {
       setLast(symbol);
-      if (POSITIVE_CONTROLS.some((c) => c.symbol === symbol)) {
+      if (GENES_TO_FIND.some((c) => c.symbol === symbol)) {
         setFound((f) => {
           const n = new Set(f).add(symbol);
           if (n.size >= NEEDED) onDone();
@@ -31,8 +31,8 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
   return (
     <div data-testid="controls">
       <p style={{ marginTop: 0 }}>
-        Glucocorticoids are known to switch on a set of genes in airway cells (yellow). Click at least <strong>{NEEDED}</strong> of them to
-        read their fold change: how many times more expressed are they with dexamethasone? Is the biggest change also the smallest p-value?
+        {GENES_TO_FIND.length} genes are marked in yellow. Click at least <strong>{NEEDED}</strong> of them to read their fold change: how many
+        times more, or less, expressed are they in the {CONTRAST.target} cells? Is the biggest change also the smallest p-value?
       </p>
       <VolcanoPlot pack={pack} design={design} genes={genes} highlight={found} onPick={onPick} />
       <table className="data">
@@ -50,7 +50,7 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
             <tr key={c.symbol}>
               <td className="mono">{c.symbol}</td>
               <td>{found.has(c.symbol) ? c.lfc : "?"}</td>
-              <td>{found.has(c.symbol) ? `×${(2 ** c.lfc).toFixed(1)}` : "?"}</td>
+              <td>{found.has(c.symbol) ? (c.lfc >= 0 ? `×${(2 ** c.lfc).toFixed(1)}` : `÷${(2 ** -c.lfc).toFixed(1)}`) : "?"}</td>
               <td>{found.has(c.symbol) && c.padj !== null ? c.padj.toExponential(1) : "?"}</td>
               <td>{found.has(c.symbol) ? "✔" : ""}</td>
             </tr>
@@ -58,7 +58,7 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
         </tbody>
       </table>
       <div className="feedback" aria-live="polite">
-        {found.size >= NEEDED ? `Well spotted — ${found.size} found. These are among the most strongly induced genes; CRISPLD2 was the highlight of the original study.` : last ? `You clicked ${last}. ${found.size}/${NEEDED} known response genes found.` : "Hover to read gene names; click to check one."}
+        {found.size >= NEEDED ? `Well spotted — ${found.size} found.` : last ? `You clicked ${last}. ${found.size}/${NEEDED} marked genes found.` : "Hover to read gene names; click to check one."}
       </div>
     </div>
   );

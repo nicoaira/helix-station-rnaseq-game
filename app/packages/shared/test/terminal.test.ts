@@ -6,7 +6,7 @@ import {
   executeNextflow,
   parseParamsYaml,
   runShell,
-  SAMPLES,
+  AIRWAY_SAMPLES,
   SAMPLESHEET_COMPLETE,
   starterParams,
   tokenize,
@@ -17,7 +17,7 @@ import {
 } from "../src";
 
 const READ = "@SRR1039508.1 HWI-ST177:290:C0TECACXX:1:1101:1225:2130/1\nCATTGCTGATACCAANNNNNNNNGCAT\n+\nHJJJJJJJJJJJJJJ########00?G\n";
-const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.run}_1`, READ.repeat(3)], [`${s.run}_2`, READ.repeat(3)]]));
+const heads = Object.fromEntries(AIRWAY_SAMPLES.flatMap((s) => [[`${s.run}_1`, READ.repeat(3)], [`${s.run}_2`, READ.repeat(3)]]));
 const strip = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "");
 
 /** The workstation once the reference files are downloaded and unpacked. */

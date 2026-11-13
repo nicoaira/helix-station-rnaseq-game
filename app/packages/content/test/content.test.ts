@@ -197,8 +197,8 @@ describe("manual tool stations (ADR-0007)", () => {
   it("R stations: the script templates have the blanks the code reads, and the answers in the last hint run", () => {
     const scripts = MANUAL_RUNS!.scripts!;
     const answers: Record<string, string[]> = {
-      "deseq.fit": ["~ dex", "trt", "untrt"],
-      "deseq.block": ["~ cell + dex", "trt", "untrt"],
+      "deseq.fit": ["~ condition", "resistant", "sensitive"],
+      "deseq.block": ["~ line + condition", "resistant", "sensitive"],
       "volcano.plot": ["0.05", "1", "log2FoldChange", "padj"],
       "enrich.go": ["up", "tested", "BH"],
     };
@@ -216,9 +216,9 @@ describe("manual tool stations (ADR-0007)", () => {
       ...MANUAL_RUNS!,
       runs: {
         ...MANUAL_RUNS!.runs,
-        "deseq.fit:dex": fake("dex", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/dex.txt`]),
-        "deseq.block:cell_dex": fake("cell_dex", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/cell_dex.txt`]),
-        "deseq.block:cell_batch_dex": { ...fake("Error", []), fails: true },
+        "deseq.fit:condition": fake("condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/condition.txt`]),
+        "deseq.block:line_condition": fake("line_condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/line_condition.txt`]),
+        "deseq.block:line_batch_condition": { ...fake("Error", []), fails: true },
         "volcano.plot": fake("v", [DE_SCRIPTS.plot]),
         "enrich.go:up": fake("e", [DE_SCRIPTS.enrichment]),
       },
@@ -255,13 +255,16 @@ describe("manual tool stations (ADR-0007)", () => {
     }
     // a wrong answer is named by its requirement; a design DESeq2 cannot fit gives the real error
     const deseq = `${DE_SCRIPTS.dir}/${DE_SCRIPTS.deseq}`;
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ cell + dex", "untrt", "trt"]));
+    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ line + condition", "sensitive", "resistant"]));
     expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["block.contrast"]);
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ treatment", "trt", "untrt"]));
+    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ treatment", "resistant", "sensitive"]));
     expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["fit.design"]);
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ batch+cell + dex", "trt", "untrt"]));
+    // the names of the airway data are not columns or groups any more
+    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ cell + dex", "trt", "untrt"]));
+    expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["fit.design", "fit.contrast"]);
+    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ batch+line + condition", "resistant", "sensitive"]));
     const bad = executeTool(vfs, ["Rscript", deseq], fx, "deseq");
-    expect(bad.variant).toBe("cell_batch_dex");
+    expect(bad.variant).toBe("line_batch_condition");
     expect(bad.problem?.kind).toBe("tool-error");
   });
 

@@ -5,7 +5,8 @@
  * are real only where ENA metadata pins them down (runs without an extra
  * unpaired file).
  */
-import { SAMPLES } from "../samples";
+// airway names until this station is re-recorded on the new dataset (see samples-airway.ts)
+import { AIRWAY_SAMPLES as SAMPLES } from "../samples-airway";
 import type { ManualRunFile } from "./tools";
 import { dir, file, HOME, Vfs, type VDir } from "./vfs";
 

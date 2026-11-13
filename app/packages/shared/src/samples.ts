@@ -1,31 +1,37 @@
 /**
- * The 8 real samples of the airway study (Himes et al. 2014; GEO GSE52778;
- * SRA SRP033351): 4 airway smooth-muscle donors × {untreated, dexamethasone}.
- * Facts: F-LIB-005, F-DE-007.
+ * The 8 samples of the game's experiment (ADR-0009): four melanoma cell lines,
+ * each as the cells still sensitive to the BRAF V600E drug HXS-6014 and as the
+ * resistant cells grown from them. The experiment, the drug and the reads are
+ * simulated; names are those of app/tools/dataset-sim/README.md ("Names the
+ * game uses"), which is the single source for code, content and recordings.
  */
-export type Condition = "untrt" | "trt";
+export type Condition = "sensitive" | "resistant";
 
 export interface Sample {
   tube: number;
-  run: string; // SRA run accession
-  donor: string; // cell line / donor
+  /** Cell line: the two samples of a line are a pair. */
+  line: string;
   condition: Condition;
-  /** Sample name used in the samplesheet. */
+  /** Sample name: samplesheet, columns of the count table, FASTQ files (`fastq/<name>_1.fastq.gz`). */
   name: string;
 }
 
-export const SAMPLES: readonly Sample[] = [
-  { tube: 1, run: "SRR1039508", donor: "N61311", condition: "untrt", name: "N61311_untrt" },
-  { tube: 2, run: "SRR1039509", donor: "N61311", condition: "trt", name: "N61311_dex" },
-  { tube: 3, run: "SRR1039512", donor: "N052611", condition: "untrt", name: "N052611_untrt" },
-  { tube: 4, run: "SRR1039513", donor: "N052611", condition: "trt", name: "N052611_dex" },
-  { tube: 5, run: "SRR1039516", donor: "N080611", condition: "untrt", name: "N080611_untrt" },
-  { tube: 6, run: "SRR1039517", donor: "N080611", condition: "trt", name: "N080611_dex" },
-  { tube: 7, run: "SRR1039520", donor: "N061011", condition: "untrt", name: "N061011_untrt" },
-  { tube: 8, run: "SRR1039521", donor: "N061011", condition: "trt", name: "N061011_dex" },
-];
+export const CELL_LINES = ["HM27", "HM41", "HM58", "HM73"] as const;
 
-export const DONORS = ["N61311", "N052611", "N080611", "N061011"] as const;
+/** The comparison every analysis of the game makes, in the words of the sample table (de/samples.csv). */
+export const CONTRAST = { variable: "condition", target: "resistant", reference: "sensitive" } as const satisfies {
+  variable: string;
+  target: Condition;
+  reference: Condition;
+};
+
+/** The other columns of the sample table that a design formula may name. */
+export const BLOCK_COLUMNS = { line: "line", batch: "batch" } as const;
+
+/** Tube order: line by line, the sensitive cells first. */
+export const SAMPLES: readonly Sample[] = CELL_LINES.flatMap((line, i) =>
+  ([CONTRAST.reference, CONTRAST.target] as const).map((condition, j) => ({ tube: 2 * i + j + 1, line, condition, name: `${line}_${condition}` })),
+);
 
 export function sampleByTube(tube: number): Sample {
   const s = SAMPLES.find((x) => x.tube === tube);
@@ -33,13 +39,17 @@ export function sampleByTube(tube: number): Sample {
   return s;
 }
 
-/** Real dexamethasone-responsive genes (positive controls, F-DE-007). */
-export const POSITIVE_CONTROLS = [
-  { symbol: "DUSP1", gene: "ENSG00000120129" },
-  { symbol: "KLF15", gene: "ENSG00000163884" },
-  { symbol: "PER1", gene: "ENSG00000179094" },
-  { symbol: "TSC22D3", gene: "ENSG00000157514" },
-  { symbol: "FKBP5", gene: "ENSG00000096060" },
-  { symbol: "ZBTB16", gene: "ENSG00000109906" },
-  { symbol: "CRISPLD2", gene: "ENSG00000103196" },
+/**
+ * The genes students are asked to find in their results (direction: resistant
+ * against sensitive cells). Real genes; their change is imposed by the
+ * simulation (app/tools/dataset-sim/signature.tsv).
+ */
+export const GENES_TO_FIND = [
+  { symbol: "EGFR", gene: "ENSG00000146648", direction: "up" },
+  { symbol: "EREG", gene: "ENSG00000124882", direction: "up" },
+  { symbol: "HBEGF", gene: "ENSG00000113070", direction: "up" },
+  { symbol: "AXL", gene: "ENSG00000167601", direction: "up" },
+  { symbol: "SOX10", gene: "ENSG00000100146", direction: "down" },
+  { symbol: "MITF", gene: "ENSG00000187098", direction: "down" },
+  { symbol: "PMEL", gene: "ENSG00000185664", direction: "down" },
 ] as const;

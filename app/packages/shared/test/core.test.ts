@@ -1,17 +1,50 @@
 import { describe, expect, it } from "vitest";
 import {
+  AIRWAY_SAMPLES,
   allValidMasks,
   allocationFromMask,
   BLOCKED_REFERENCE_MASK,
+  CELL_LINES,
   classifyAllocation,
   counterfactualMask,
   createGame,
   doorOpen,
   HASTE_LAB_MASK,
+  GENES_TO_FIND,
   majorityAllocation,
   reduce,
+  SAMPLES,
   type Allocation,
 } from "../src";
+
+describe("samples (app/tools/dataset-sim/README.md, \"Names the game uses\")", () => {
+  it("lists the eight tubes in order: four cell lines, the sensitive cells first", () => {
+    expect(SAMPLES.map((s) => s.name)).toEqual([
+      "HM27_sensitive",
+      "HM27_resistant",
+      "HM41_sensitive",
+      "HM41_resistant",
+      "HM58_sensitive",
+      "HM58_resistant",
+      "HM73_sensitive",
+      "HM73_resistant",
+    ]);
+    expect(SAMPLES.map((s) => s.tube)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(CELL_LINES).toEqual(["HM27", "HM41", "HM58", "HM73"]);
+    for (const s of SAMPLES) expect(s.name).toBe(`${s.line}_${s.condition}`);
+  });
+  it("keeps nothing of the airway study in the sample table", () => {
+    const text = JSON.stringify(SAMPLES) + JSON.stringify(GENES_TO_FIND);
+    expect(text).not.toMatch(/SRR\d|N\d{5,6}|untrt|dex|trt/);
+    expect(SAMPLES.every((s) => !("run" in s))).toBe(true);
+    // the stations that are not re-recorded yet read the old names from their own list
+    expect(AIRWAY_SAMPLES).toHaveLength(8);
+  });
+  it("asks for the genes of the dataset contract, with their direction", () => {
+    expect(GENES_TO_FIND.filter((g) => g.direction === "up").map((g) => `${g.symbol} ${g.gene}`)).toEqual(["EGFR ENSG00000146648", "EREG ENSG00000124882", "HBEGF ENSG00000113070", "AXL ENSG00000167601"]);
+    expect(GENES_TO_FIND.filter((g) => g.direction === "down").map((g) => `${g.symbol} ${g.gene}`)).toEqual(["SOX10 ENSG00000100146", "MITF ENSG00000187098", "PMEL ENSG00000185664"]);
+  });
+});
 
 describe("allocation", () => {
   it("has exactly 70 valid 4:4 splits", () => {
@@ -20,7 +53,9 @@ describe("allocation", () => {
   it("classifies the canonical designs", () => {
     expect(classifyAllocation(allocationFromMask(HASTE_LAB_MASK))).toBe("confounded");
     expect(classifyAllocation(allocationFromMask(BLOCKED_REFERENCE_MASK))).toBe("blocked");
-    // kit B = N61311 dex, N052611 dex, N080611 untrt, N061011 untrt -> balanced, not blocked
+    expect(HASTE_LAB_MASK).toBe(0b10101010); // every resistant tube (2, 4, 6, 8) with kit B
+    expect(BLOCKED_REFERENCE_MASK).toBe(0b11110000); // HM27 and HM41 with kit A
+    // kit B = HM27 resistant, HM41 resistant, HM58 sensitive, HM73 sensitive -> balanced, not blocked
     const crossed: Allocation = { 1: "A", 2: "B", 3: "A", 4: "B", 5: "B", 6: "A", 7: "B", 8: "A" };
     expect(classifyAllocation(crossed)).toBe("crossed");
     const partial: Allocation = { 1: "B", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "A" };

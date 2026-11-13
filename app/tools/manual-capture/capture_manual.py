@@ -3,9 +3,9 @@
 Real output for the game's manual tool runs (ADR-0007) — no hand-made numbers.
 
 Runs, for real and with the exact commands the game teaches, each default tool
-of nf-core/rnaseq 3.27.0 on a small practice file: the first read pairs of one
-airway sample (N61311_untrt, SRR1039508; the subsample made by
-tools/qc-reports/build_qc_assets.py). Tools run in containers:
+of nf-core/rnaseq 3.27.0 on a small practice file: the first 200,000 read
+pairs of one simulated library (HM27_sensitive; app/tools/dataset-sim).
+Tools run in containers:
 
     FastQC 0.12.1 · Trim Galore 2.3.0 · STAR 2.7.11b · Salmon 2.7.0
 
@@ -50,7 +50,8 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-SAMPLE = "N61311_untrt"
+SAMPLE = "HM27_sensitive"  # the simulated library the by-hand stations use (app/tools/dataset-sim)
+READS = "raw_reads"  # the folder of the practice reads on the game's workstation
 HOME = "/home/trainee/helix-station"  # the game's working directory
 
 IMAGES = {
@@ -60,11 +61,11 @@ IMAGES = {
     "salmon": "community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9",
 }
 
-R1, R2 = f"practice/{SAMPLE}_1.fastq.gz", f"practice/{SAMPLE}_2.fastq.gz"
+R1, R2 = f"{READS}/{SAMPLE}_1.fastq.gz", f"{READS}/{SAMPLE}_2.fastq.gz"
 T1, T2 = f"trimmed/{SAMPLE}_1_val_1.fq.gz", f"trimmed/{SAMPLE}_2_val_2.fq.gz"
 FA = "genome/GRCh38.primary_assembly.genome.fa"
-GTF = "genome/gencode.v48.annotation.gtf"
-TX = "genome/gencode.v48.transcripts.fa"
+GTF = "genome/gencode.v50.annotation.gtf"
+TX = "genome/gencode.v50.transcripts.fa"
 
 # FastQC reports shown in the game: the raw reads (FastQC), then the trimmed reads (Trim Galore --fastqc)
 QC_ZIPS = [f"qc/{SAMPLE}_1_fastqc.zip", f"qc/{SAMPLE}_2_fastqc.zip", T1.replace(".fq.gz", "_fastqc.zip"), T2.replace(".fq.gz", "_fastqc.zip")]
@@ -78,15 +79,15 @@ COMMANDS = {
     "star.align": f"STAR --genomeDir star_index --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "salmon.index": f"salmon index --transcripts {TX} --index salmon_index --kmerLen 31 --threads 8",
     "salmon.strand": f"salmon quant --index salmon_index --libType A --mates1 {T1} --mates2 {T2} --skipQuant --output strandcheck",
-    "salmon.quant": f"salmon quant --targets {TX} --alignments aligned/{SAMPLE}.Aligned.toTranscriptome.out.bam --libType IU --threads 8 --output quant/{SAMPLE}",
+    "salmon.quant": f"salmon quant --targets {TX} --alignments aligned/{SAMPLE}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/{SAMPLE}",
 }
 
 # Mistakes whose real error text the game shows. {x} marks the offending value.
 MISTAKES = {
     "fastqc.nodir": ("fastqc", "fastqc --outdir XDIRX {R1} {R2}", "XDIRX"),
-    "fastqc.nofile": ("fastqc", "mkdir -p qc_tmp && fastqc --outdir qc_tmp practice/XFILEX", "practice/XFILEX"),
+    "fastqc.nofile": ("fastqc", "mkdir -p qc_tmp && fastqc --outdir qc_tmp raw_reads/XFILEX", "raw_reads/XFILEX"),
     "fastqc.unknown": ("fastqc", "fastqc --XOPTX 2 {R1}", "--XOPTX"),
-    "trimgalore.nofile": ("trim_galore", "trim_galore --paired --output_dir trim_tmp practice/XFILEX {R2}", "practice/XFILEX"),
+    "trimgalore.nofile": ("trim_galore", "trim_galore --paired --output_dir trim_tmp raw_reads/XFILEX {R2}", "raw_reads/XFILEX"),
     "trim_galore.unknown": ("trim_galore", "trim_galore --XOPTX {R1} {R2}", "--XOPTX"),
     "STAR.unknown": ("STAR", "STAR --XOPTX 8", "XOPTX"),
     "star.nofasta": ("STAR", "mkdir -p idx_tmp && cd idx_tmp && STAR --runMode genomeGenerate --genomeDir out --genomeFastaFiles XFILEX --runThreadN 2", "XFILEX"),
@@ -226,7 +227,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("work", type=Path)
     ap.add_argument("--env", type=Path, default=HERE / "local.env")
-    ap.add_argument("--mem", default="33g", help="memory cap of the STAR alignment container")
+    ap.add_argument("--app", type=Path, default=APP, help="write the outputs under this folder instead of the app (staging)")
+    ap.add_argument("--mem", default="40g", help="memory cap of the STAR alignment container")
     ap.add_argument("--only", default="", help="comma-separated step ids to (re)run; others are reused from WORK/_capture")
     args = ap.parse_args()
     env = read_env(args.env)
@@ -236,7 +238,7 @@ def main() -> None:
     only = {s for s in args.only.split(",") if s}
 
     # ---- inputs: the practice read pairs
-    (work / "practice").mkdir(exist_ok=True)
+    (work / READS).mkdir(exist_ok=True)
     for src, dst in ((env["FASTQ1"], R1), (env["FASTQ2"], R2)):
         if not (work / dst).exists():
             shutil.copyfile(src, work / dst)
@@ -349,7 +351,7 @@ def main() -> None:
             out[key] = [ln.replace(marker, "{x}").replace(bare, "{xb}").replace(bare.lower(), "{xl}") for ln in lines][:12]
         for tmp in ("qc_tmp", "trim_tmp", "idx_tmp", "noidx_tmp", "sidx_tmp", "strand_tmp", "_toy/idx_tmp"):
             shutil.rmtree(work / tmp, ignore_errors=True)
-        for stray in (work / "practice").glob("*_fastqc.*"):
+        for stray in (work / READS).glob("*_fastqc.*"):
             stray.unlink()
         return out
 
@@ -378,8 +380,9 @@ def main() -> None:
     )
 
     result = {
-        "source": f"Real runs on the first {pairs:,} read pairs of SRR1039508 ({SAMPLE}; ENA, study SRP033351), "
-        "GRCh38 primary assembly + GENCODE v48, in the containers listed under versions.",
+        "source": f"Real runs of the tools on the first {pairs:,} read pairs of the simulated library {SAMPLE} "
+        "(reads simulated with rnaseq-readsim, app/tools/dataset-sim), GRCh38 primary assembly + GENCODE v50, "
+        "in the containers listed under versions.",
         "date": dt.date.today().isoformat(),
         "generator": "app/tools/manual-capture/capture_manual.py",
         "sample": SAMPLE,
@@ -397,15 +400,15 @@ def main() -> None:
     leaked = [f for f in forbidden if f and f != "/" and f in text]
     if leaked or re.search(r"/(mnt|media|Users)/", text):
         sys.exit(f"refusing to write: local paths found in the output ({len(leaked)} patterns)")
-    out = APP / "packages/content/data/manual/manual_runs.json"
+    out = args.app / "packages/content/data/manual/manual_runs.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text + "\n")
-    pub = APP / "packages/client/public/data/fastqc/manual"
+    pub = args.app / "packages/client/public/data/fastqc/manual"
     pub.mkdir(parents=True, exist_ok=True)
     for z in QC_ZIPS:
         html = z.replace("_fastqc.zip", "_fastqc.html")
         shutil.copyfile(work / html, pub / Path(html).name)
-    print(f"[capture] wrote {out.relative_to(APP)} ({len(text) // 1000} kB) and {len(QC_ZIPS)} FastQC reports")
+    print(f"[capture] wrote {out.relative_to(args.app)} ({len(text) // 1000} kB) and {len(QC_ZIPS)} FastQC reports")
 
 
 if __name__ == "__main__":

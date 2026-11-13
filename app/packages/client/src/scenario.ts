@@ -60,6 +60,8 @@ export interface DesignResult {
 export interface ScenarioManifest {
   generated: string;
   n_genes: number;
+  /** Genes at padj < 0.05 in the reference analysis (the pipeline's counts without the kit effect, paired design). */
+  truth_n_sig: number;
   versions: Record<string, string>;
   /** One real `Rscript` run of each script: what it prints before the script's own output, and a real error. */
   rscript?: {
@@ -77,14 +79,15 @@ export interface AllocationPack {
   counts_head: { ids: string[]; symbols: string[]; counts: number[][] };
 }
 
-import type { DesignKey } from "@ttt/shared";
+import { designFormula, type DesignKey } from "@ttt/shared";
 export type { DesignKey };
-export const DESIGNS: Array<{ key: DesignKey; formula: string; hint: string }> = [
-  { key: "dex", formula: "~ dex", hint: "Treatment only." },
-  { key: "cell_dex", formula: "~ cell + dex", hint: "Donor (cell line) as a blocking factor, then treatment." },
-  { key: "batch_dex", formula: "~ batch + dex", hint: "Library kit (squad) as a batch factor, then treatment." },
-  { key: "cell_batch_dex", formula: "~ cell + batch + dex", hint: "Donor and kit, then treatment." },
-];
+/** The four recorded designs, simplest first. */
+export const DESIGNS: Array<{ key: DesignKey; formula: string }> = (["condition", "line_condition", "batch_condition", "line_batch_condition"] as const).map((key) => ({
+  key,
+  formula: designFormula(key),
+}));
+/** The paired design: what the stations fall back on when no design was chosen yet. */
+export const DEFAULT_DESIGN: DesignKey = "line_condition";
 
 export interface Genes {
   ids: string[];
