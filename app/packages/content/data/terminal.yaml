@@ -8,9 +8,9 @@
 - id: launch
   title: Launch Bay workstation
   tasks:
-  - text: 'Look at one read: zcat fastq/HM27_sensitive_1.fastq.gz | head -n 4'
+  - text: 'Look at one read: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4'
     match: '^zcat \S+\.fastq\.gz \| head'
-  - text: 'How many reads does that file hold? This counts its lines: zcat fastq/HM27_sensitive_1.fastq.gz | wc -l'
+  - text: 'How many reads does that file hold? This counts its lines: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l'
     match: '^zcat \S+\.fastq\.gz \| wc -l$'
   - text: 'Find the practice files you will use by hand: ls -l raw_reads'
     match: '^ls( -\S+)* raw_reads/?$'
@@ -30,11 +30,11 @@
       text: Check both read files of the practice sample (read 1 and read 2, in raw_reads/).
     - id: fastqc.outdir
       text: Put the reports in a folder called qc. FastQC does not create folders, so make it first.
-    done: 'FastQC wrote two reports in qc/. Look at one: open qc/HM27_sensitive_1_fastqc.html'
+    done: 'FastQC wrote two reports in qc/. Look at one: open qc/HM27_sensitive_rep1_1_fastqc.html'
     hints:
     - 'Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the option for the output folder.'
     - 'Shape of the command: fastqc --outdir __ FILE1 FILE2. List the files with: ls raw_reads'
-    - 'mkdir qc — then: fastqc --outdir qc raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz'
+    - 'mkdir qc — then: fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz'
   hints: []
 - id: trimgalore
   title: Trimming Mill console
@@ -59,11 +59,11 @@
     hints:
     - 'Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.'
     - 'Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2'
-    - trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz
+    - trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
   tasks:
-  - text: 'Open the quality report of the trimmed read 1: open trimmed/HM27_sensitive_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/HM27_sensitive_1_fastqc.html)'
-    match: '^open (\./)?trimmed/HM27_sensitive_1_val_1_fastqc\.html$'
-  - 'Read what was cut: cat trimmed/HM27_sensitive_1.fastq.gz_trimming_report.txt'
+  - text: 'Open the quality report of the trimmed read 1: open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/HM27_sensitive_rep1_1_fastqc.html)'
+    match: '^open (\./)?trimmed/HM27_sensitive_rep1_1_val_1_fastqc\.html$'
+  - 'Read what was cut: cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt'
   hints: []
 - id: star
   title: Alignment Starfield console
@@ -130,18 +130,18 @@
     - id: align.zcat
       text: The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).
     - id: align.prefix
-      text: Make every output file name start with aligned/HM27_sensitive. (with the final dot). STAR creates the folder aligned if it is missing.
+      text: Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.
     - id: align.bam
       text: Write the alignments as a BAM file, unsorted.
     - id: align.quant
       text: Also write the alignments translated to transcript positions. Salmon needs that file.
     - id: align.threads
       text: 'Use 12 threads (12 processor cores work at once: faster).'
-    done: 'Alignments written to aligned/. Read STAR''s summary: cat aligned/HM27_sensitive.Log.final.out'
+    done: 'Alignments written to aligned/. Read STAR''s summary: cat aligned/HM27_sensitive_rep1.Log.final.out'
     hints:
     - 'STAR''s options all start with two dashes and are case-sensitive (--runThreadN, not --runthreadn). Aligning needs --readFilesIn with the two trimmed files (see them with: ls trimmed). The STAR manual''s first example is this kind of command: copy it and change the names.'
     - STAR --genomeDir __ --readFilesIn __ __ --readFilesCommand __ --outFileNamePrefix __ --outSAMtype __ __ --quantMode __ --runThreadN __
-    - STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_1_val_1.fq.gz trimmed/HM27_sensitive_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
+    - STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
   - id: star.index
     optional: true
     goal: Build a STAR index yourself.
@@ -213,14 +213,14 @@
     - id: quant.libtype
       text: 'Let Salmon find the library type itself: type A (automatic).'
     - id: quant.out
-      text: Write the result into quant/HM27_sensitive.
+      text: Write the result into quant/HM27_sensitive_rep1.
     - id: quant.threads
       text: 'Use 8 threads (8 processor cores work at once: faster).'
-    done: 'Counts are in quant/HM27_sensitive/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: head quant/HM27_sensitive/quant.sf'
+    done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: head quant/HM27_sensitive_rep1/quant.sf'
     hints:
     - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual''s first example is this kind of command: copy it and change the names.'
     - salmon quant --targets __ --alignments __ --libType A --threads __ --output __
-    - salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive
+    - salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1
   - id: salmon.strand
     optional: true
     goal: 'Find out the library type yourself: which strand do the reads come from?'
@@ -239,7 +239,7 @@
     hints:
     - 'Salmon has sub-commands. This step is salmon quant in reads mode: it reads the two trimmed FASTQ files. Look in the manual for the library type, and for the option that skips the counting.'
     - salmon quant --index __ --libType __ --mates1 __ --mates2 __ --output __ plus one option that skips the counting
-    - salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_2_val_2.fq.gz --skipQuant --output strandcheck
+    - salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
   - id: salmon.index
     optional: true
     goal: Build a Salmon index yourself.
@@ -267,12 +267,12 @@
   - samplesheet.csv
   - params.yaml
   tasks:
-  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One sample is missing: add its row, and set strandedness to auto on every row. Load the file back.'
+  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. One tube failed QC at the QC Observatory: remove its row. Set strandedness to auto on every row. Load the file back.'
   - 'params.yaml: replace each ____ with the files and tools of the earlier stations. Load the file back.'
   - 'Launch: nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml'
   hints:
-  - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq'
-  - 'A complete row: HM27_sensitive,fastq/HM27_sensitive_1.fastq.gz,fastq/HM27_sensitive_2.fastq.gz,auto. The missing sample is HM73_resistant.'
+  - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Which tube did you leave out at the QC Observatory? Its row must go.'
+  - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2; the tube that failed QC is HM41_sensitive_rep2.'
   - 'params.yaml: input is the samplesheet; fasta and gtf are the genome and the annotation you downloaded into genome/; trimmer is trimgalore; aligner is star_salmon.'
   - 'Complete params.yaml: input: samplesheet.csv · outdir: results · fasta: genome/GRCh38.primary_assembly.genome.fa · gtf: genome/gencode.v50.annotation.gtf · trimmer: trimgalore · aligner: star_salmon (one per line).'
 # ---- Observatory Deck (ADR-0007 §7): the same pattern for the statistics. Each

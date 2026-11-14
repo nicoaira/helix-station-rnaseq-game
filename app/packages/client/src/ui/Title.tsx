@@ -41,12 +41,13 @@ export function Title() {
   const jumpTo = () => {
     sim.stop();
     clearSave();
-    resetTerminal();
     start("solo");
     const idx = CHECKPOINTS.findIndex((c) => c.id === jump);
     const granted = CHECKPOINTS.slice(0, idx).map((c) => c.id);
     if (idx > 0) dispatch({ type: "gmGrant", checkpoint: CHECKPOINTS[idx - 1]!.id });
     if (granted.includes("alloc")) dispatch({ type: "lockAllocation", allocation: allocationFromMask(previewMask) });
+    // after the lock: the workstation holds the libraries of the tube split (ADR-0010)
+    resetTerminal();
     prepareUpTo(granted);
     const room = CHECKPOINTS[idx]!.room;
     const g = useStore.getState().game!;
@@ -190,9 +191,9 @@ export function Title() {
               ))}
             </select>
             <select value={previewMask} onChange={(e) => setPreviewMask(Number(e.target.value))} data-testid="jump-design" aria-label="Design used for the preview">
-              <option value={240}>Design: blocked (donors kept together)</option>
-              <option value={90}>Design: crossed (balanced, not blocked)</option>
-              <option value={170}>Design: confounded (Haste Lab)</option>
+              <option value={240}>Design: blocked (each cell line with one kit)</option>
+              <option value={170}>Design: crossed (one culture of each group per kit)</option>
+              <option value={204}>Design: confounded (Haste Lab)</option>
             </select>
             <button className="btn" onClick={jumpTo} data-testid="btn-jump">
               Jump
@@ -212,8 +213,8 @@ export function Title() {
         </div>
         <div className="fineprint">
           The experiment is invented and its reads are simulated; the genes and pathways are real. The reports and tables you see are what the
-          real tools made from those reads (FastQC, Trim Galore, STAR, Salmon, nf-core/rnaseq 3.27.0, DESeq2), with a documented simulated kit
-          artefact added to the counts. Pipeline launches are replays, checked against nf-core/rnaseq's real parameter schema.
+          real tools made from those reads (FastQC, Trim Galore, STAR, Salmon, nf-core/rnaseq 3.27.0, DESeq2); the two kits differ in the simulated
+          reads themselves. Pipeline launches are replays, checked against nf-core/rnaseq's real parameter schema.
           Runs fully in your browser — nothing is installed and no data leaves this computer.
         </div>
       </div>

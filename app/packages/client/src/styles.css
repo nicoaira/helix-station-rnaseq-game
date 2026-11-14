@@ -173,6 +173,15 @@ table.data th { color: var(--muted); font-weight: 600; }
 .report-modules .st { margin-left: auto; font-size: 11px; color: var(--muted); }
 .report-frame { width: 100%; height: min(56vh, 520px); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .report-actions { display: flex; gap: 8px; margin-top: 8px; }
+.status-grid-wrap { max-height: min(430px, 58vh); overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.status-grid { font-size: 12px; width: 100%; }
+.status-grid td, .status-grid th { padding-top: 3px; padding-bottom: 3px; }
+.status-grid th { position: sticky; top: 0; background: var(--bg-2); font-size: 11.5px; }
+.status-grid tbody tr { cursor: pointer; }
+.status-grid tbody tr:hover, .status-grid tbody tr:focus-visible, .status-grid tbody tr.sel { outline: 2px solid var(--accent, #5ad1c8); outline-offset: -2px; }
+.status-grid td.st-pass { color: var(--good); }
+.status-grid td.st-warn { color: var(--warn); font-weight: 700; }
+.status-grid td.st-fail { color: var(--bad); font-weight: 700; }
 .report-actions a { text-decoration: none; }
 @media (max-width: 900px) { .report-body { grid-template-columns: 1fr; } }
 

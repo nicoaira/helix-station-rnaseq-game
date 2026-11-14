@@ -4,7 +4,7 @@ Real output for the game's manual tool runs (ADR-0007) — no hand-made numbers.
 
 Runs, for real and with the exact commands the game teaches, each default tool
 of nf-core/rnaseq 3.27.0 on a small practice file: the first 200,000 read
-pairs of one simulated library (HM27_sensitive; app/tools/dataset-sim).
+pairs of one simulated library (tube 1, HM27_sensitive_rep1, made with Kit A; app/tools/dataset-sim).
 Tools run in containers:
 
     FastQC 0.12.1 · Trim Galore 2.3.0 · STAR 2.7.11b · Salmon 2.7.0
@@ -50,7 +50,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-SAMPLE = "HM27_sensitive"  # the simulated library the by-hand stations use (app/tools/dataset-sim)
+SAMPLE = "HM27_sensitive_rep1"  # tube 1, its Kit A library: the practice files of the by-hand stations (app/tools/dataset-sim, ADR-0010)
 READS = "raw_reads"  # the folder of the practice reads on the game's workstation
 HOME = "/home/trainee/helix-station"  # the game's working directory
 

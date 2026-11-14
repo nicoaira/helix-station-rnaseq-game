@@ -1,14 +1,14 @@
-# Index pair of each library: IDT for Illumina - TruSeq DNA and RNA UD Indexes, UDI0001 to UDI0008
+# Index pair of each tube (the Kit A and Kit B libraries of a tube carry the same pair): IDT for Illumina - TruSeq DNA and RNA UD Indexes, UDI0001 to UDI0008
 # (Illumina Adapter Sequences, document 1000000002694 v22,
 #  https://support-docs.illumina.com/SHARE/AdapterSequences/Content/UDIndexes.htm, read 2026-11-12).
 # i7 = "i7 Bases in Adapter"; i5_rc = "i5 Bases for Sample Sheet in Reverse Complement Orientation",
 # which is how read 2 runs through index 2 and the form rnaseq-readsim takes for --index2.
 sample	udi	i7	i5_rc
-HM27_sensitive	UDI0001	CCGCGGTT	CTAGCGCT
-HM27_resistant	UDI0002	TTATAACC	TCGATATC
-HM41_sensitive	UDI0003	GGACTTGG	CGTCTGCG
-HM41_resistant	UDI0004	AAGTCCAA	TACTCATA
-HM58_sensitive	UDI0005	ATCCACTG	ACGCACCT
-HM58_resistant	UDI0006	GCTTGTCA	GTATGTTC
-HM73_sensitive	UDI0007	CAAGCTAG	CGCTATGT
-HM73_resistant	UDI0008	TGGATCGA	TATCGCAC
+HM27_sensitive_rep1	UDI0001	CCGCGGTT	CTAGCGCT
+HM27_sensitive_rep2	UDI0002	TTATAACC	TCGATATC
+HM27_resistant_rep1	UDI0003	GGACTTGG	CGTCTGCG
+HM27_resistant_rep2	UDI0004	AAGTCCAA	TACTCATA
+HM41_sensitive_rep1	UDI0005	ATCCACTG	ACGCACCT
+HM41_sensitive_rep2	UDI0006	GCTTGTCA	GTATGTTC
+HM41_resistant_rep1	UDI0007	CAAGCTAG	CGCTATGT
+HM41_resistant_rep2	UDI0008	TGGATCGA	TATCGCAC

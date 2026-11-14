@@ -5,7 +5,7 @@
  * chooses which recording to play.
  */
 import { MANUAL_RUNS } from "@ttt/content";
-import { BLOCK_COLUMNS, CONTRAST, DE_SCRIPTS, SAMPLES, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
+import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_SCRIPTS, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
 import { DEFAULT_DESIGN, DESIGNS, type AllocationPack, type ScenarioManifest } from "./scenario";
 
 const D = DE_SCRIPTS;
@@ -60,15 +60,15 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
   return { ...MANUAL_RUNS, runs };
 }
 
-/** de/samples.csv for this class: one row per sample with its cell line, condition and library kit. */
+/** de/samples.csv for this class: one row per analysed sample (the tube that failed QC is left out) with its cell line, condition and library kit. */
 export function samplesCsv(pack: AllocationPack): string {
-  return [`sample,${BLOCK_COLUMNS.line},${CONTRAST.variable},${BLOCK_COLUMNS.batch}`, ...SAMPLES.map((s, i) => `${s.name},${s.line},${s.condition},${pack.batch[i]}`), ""].join("\n");
+  return [`sample,${BLOCK_COLUMNS.line},${CONTRAST.variable},${BLOCK_COLUMNS.batch}`, ...ANALYSED_SAMPLES.map((s, i) => `${s.name},${s.line},${s.condition},${pack.batch[i]}`), ""].join("\n");
 }
 
 /** de/gene_counts.tsv: the class's count matrix (first rows; the real table has one row per gene). */
 export function countsTsv(pack: AllocationPack): string {
   const h = pack.counts_head;
-  return [["gene_id", ...SAMPLES.map((s) => s.name)].join("\t"), ...h.ids.map((id, k) => [id, ...h.counts[k]!].join("\t")), ""].join("\n");
+  return [["gene_id", ...ANALYSED_SAMPLES.map((s) => s.name)].join("\t"), ...h.ids.map((id, k) => [id, ...h.counts[k]!].join("\t")), ""].join("\n");
 }
 
 /**

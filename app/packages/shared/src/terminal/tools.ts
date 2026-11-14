@@ -51,15 +51,15 @@ export const DE_SCRIPTS = {
   enrichment: "de/enrichment.csv",
 } as const;
 
-/** Canonical paths of the practice run (the first 200,000 read pairs of HM27_sensitive; tools/manual-capture). */
+/** Canonical paths of the practice run (the first 200,000 read pairs of HM27_sensitive_rep1; tools/manual-capture). */
 export const PRACTICE = {
-  sample: "HM27_sensitive",
-  r1: "raw_reads/HM27_sensitive_1.fastq.gz",
-  r2: "raw_reads/HM27_sensitive_2.fastq.gz",
+  sample: "HM27_sensitive_rep1",
+  r1: "raw_reads/HM27_sensitive_rep1_1.fastq.gz",
+  r2: "raw_reads/HM27_sensitive_rep1_2.fastq.gz",
   qcDir: "qc",
   trimDir: "trimmed",
-  t1: "trimmed/HM27_sensitive_1_val_1.fq.gz",
-  t2: "trimmed/HM27_sensitive_2_val_2.fq.gz",
+  t1: "trimmed/HM27_sensitive_rep1_1_val_1.fq.gz",
+  t2: "trimmed/HM27_sensitive_rep1_2_val_2.fq.gz",
   fasta: "genome/GRCh38.primary_assembly.genome.fa",
   gtf: "genome/gencode.v50.annotation.gtf",
   transcripts: "genome/gencode.v50.transcripts.fa",
@@ -67,12 +67,12 @@ export const PRACTICE = {
   starIndexReady: "index/star",
   starIndex: "star_index",
   alignDir: "aligned",
-  alignPrefix: "aligned/HM27_sensitive.",
-  txBam: "aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam",
+  alignPrefix: "aligned/HM27_sensitive_rep1.",
+  txBam: "aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam",
   salmonIndexReady: "index/salmon",
   salmonIndex: "salmon_index",
   strandDir: "strandcheck",
-  quantDir: "quant/HM27_sensitive",
+  quantDir: "quant/HM27_sensitive_rep1",
 } as const;
 
 // ------------------------------------------------------------------ fixtures

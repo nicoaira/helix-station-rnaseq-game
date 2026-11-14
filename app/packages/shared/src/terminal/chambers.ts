@@ -3,7 +3,7 @@
  * `nextflow` command. In-world console messages are prefixed with ◆ so they
  * are never mistaken for real Nextflow output.
  */
-import { SAMPLES } from "../samples";
+import { ANALYSED_SAMPLES } from "../samples";
 import {
   parseCsv,
   parseParamsYaml,
@@ -15,6 +15,7 @@ import {
   type Params,
 } from "./params";
 import { BIOTYPE_WARNING, biotypeWarning, COMPLETION_LINE, planRun, renderHeader, renderProcessLine, type Layer, type RunPlan } from "./pipeline";
+import { SAMPLE_CHECK_NOTE, samplesheetSampleProblems } from "./station";
 import type { Vfs } from "./vfs";
 
 export type ChamberId = "qc" | "trim" | "align" | "auto" | "launchkey";
@@ -195,6 +196,16 @@ export function executeNextflow(vfs: Vfs, argv: string[], ctx: NextflowContext):
     res.lines.push(...VALIDATION_HEADER, ...errors);
     return res;
   }
+  // the real pipeline would run on any valid samplesheet; the game stops a run that includes the tube that failed
+  // QC or leaves out one that passed (ADR-0010)
+  if (typeof params.input === "string" && vfs.exists(params.input)) {
+    const names = new Set(parseCsv(vfs.readFile(params.input).content).rows.map((r) => r.sample ?? ""));
+    const problems = samplesheetSampleProblems(names);
+    if (problems.length) {
+      res.lines.push(CONSOLE(`${params.input} is valid, but it does not list the right samples:`), ...problems.map((e) => e.replace(/\t/g, "    ")), CONSOLE(SAMPLE_CHECK_NOTE));
+      return res;
+    }
+  }
   if (params.fasta === undefined || params.gtf === undefined) {
     res.lines.push(CONSOLE("The pipeline needs a genome (fasta) and a matching annotation (gtf) before it can run."));
     return res;
@@ -254,7 +265,7 @@ function stageHint(chamber: ChamberId, missing: Layer[], extra: Layer[]): string
 export function stageFiles(layers: Set<Layer>, outdir: string): Array<{ path: string; content: string; size?: number }> {
   const files: Array<{ path: string; content: string; size?: number }> = [];
   const note = (what: string) => `(${what} — in the full game this opens in the report viewer)\n`;
-  for (const s of SAMPLES) {
+  for (const s of ANALYSED_SAMPLES) {
     if (layers.has("qc")) {
       for (const r of [1, 2]) files.push({ path: `${outdir}/fastqc/raw/${s.name}_raw_${r}_fastqc.html`, content: note("FastQC HTML report"), size: 630_000 });
     }
@@ -289,7 +300,7 @@ export function stageFiles(layers: Set<Layer>, outdir: string): Array<{ path: st
  */
 export function autoParamsTemplate(): string {
   return [
-    "# params.yaml — everything you did by hand, written down once for all 8 samples",
+    "# params.yaml — everything you did by hand, written down once for all 7 samples",
     "input: ____          # the samplesheet: which FASTQ files belong to which sample",
     "outdir: results",
     "fasta: ____          # the genome sequence you downloaded (the pipeline builds its indexes from it)",

@@ -5,13 +5,14 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifact
 const api = (page: Page, expr: string) => page.evaluate(expr);
 const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
 
-const SAMPLES = ["HM27", "HM41", "HM58", "HM73"].flatMap((line) => [`${line}_sensitive`, `${line}_resistant`]);
+// the seven tubes that passed QC (tube 6, HM41_sensitive_rep2, is left out; ADR-0010)
+const SAMPLES = ["HM27", "HM41"].flatMap((line) => ["sensitive", "resistant"].flatMap((c) => [1, 2].map((r) => `${line}_${c}_rep${r}`))).filter((s) => s !== "HM41_sensitive_rep2");
 const SHEET = ["sample,fastq_1,fastq_2,strandedness", ...SAMPLES.map((n) => `${n},fastq/${n}_1.fastq.gz,fastq/${n}_2.fastq.gz,auto`)].join("\n");
 const PARAMS = ["input: samplesheet.csv", "outdir: results", "fasta: genome/GRCh38.primary_assembly.genome.fa", "gtf: genome/gencode.v50.annotation.gtf", "trimmer: trimgalore", "aligner: star_salmon"];
-const R1 = "raw_reads/HM27_sensitive_1.fastq.gz";
-const R2 = "raw_reads/HM27_sensitive_2.fastq.gz";
-const T1 = "trimmed/HM27_sensitive_1_val_1.fq.gz";
-const T2 = "trimmed/HM27_sensitive_2_val_2.fq.gz";
+const R1 = "raw_reads/HM27_sensitive_rep1_1.fastq.gz";
+const R2 = "raw_reads/HM27_sensitive_rep1_2.fastq.gz";
+const T1 = "trimmed/HM27_sensitive_rep1_1_val_1.fq.gz";
+const T2 = "trimmed/HM27_sensitive_rep1_2_val_2.fq.gz";
 const LAUNCH = "nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml";
 
 async function trackErrors(page: Page): Promise<string[]> {
@@ -54,12 +55,12 @@ test("Launch Bay: look at the reads, then pick up the data drive", async ({ page
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=none/);
   await api(page, "window.__TTT__.open('launch_console')");
   await next(page, 3);
-  await term(page, "zcat fastq/HM27_sensitive_1.fastq.gz | head -n 4");
-  await term(page, "zcat fastq/HM27_sensitive_1.fastq.gz | wc -l");
-  await expect(page.locator(".xterm-rows")).toContainText("101013748");
+  await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4");
+  await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
+  await expect(page.locator(".xterm-rows")).toContainText("111041048");
   await expect(page.getByTestId("terminal-task")).not.toContainText("Done");
   await term(page, "ls -l raw_reads");
-  await expect(page.locator(".xterm-rows")).toContainText("HM27_sensitive_1.fastq.gz");
+  await expect(page.locator(".xterm-rows")).toContainText("HM27_sensitive_rep1_1.fastq.gz");
   await expect(page.getByTestId("terminal-task")).toContainText("Done");
   // tools are installed at their own station only
   await term(page, "fastqc --help");
@@ -94,24 +95,24 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await term(page, `trim_galore --paired --cores 4 --output_dir trimmed ${R1} ${R2}`);
   await expect(page.getByTestId("req-trim.fastqc")).toHaveClass(/bad/); // the quality check of the trimmed reads was not asked for
   await term(page, `trim_galore --paired --cores 4 --fastqc --output_dir trimmed ${R1} ${R2}`);
-  await expect(page.locator(".xterm-rows")).toContainText("Running FastQC on trimmed/HM27_sensitive_1_val_1.fq.gz", { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("Running FastQC on trimmed/HM27_sensitive_rep1_1_val_1.fq.gz", { timeout: 20000 });
   await expect(page.locator(".xterm-rows")).toContainText("Pairs removed:");
   // the station is not done until the trainee has looked at the report of the trimmed reads
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
-  await term(page, "open trimmed/HM27_sensitive_1_val_1_fastqc.html");
+  await term(page, "open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html");
   await expect(page.getByTestId("report-viewer")).toBeVisible();
-  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/HM27_sensitive_1_val_1_fastqc.html");
+  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/HM27_sensitive_rep1_1_val_1_fastqc.html");
   await shot(page, "31b-trimmed-report");
   await page.getByTestId("report-close").click();
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await term(page, "clear");
-  await term(page, "head -n 24 trimmed/HM27_sensitive_1.fastq.gz_trimming_report.txt");
-  await expect(page.locator(".xterm-rows")).toContainText("76,825 (38.4%)");
+  await term(page, "head -n 24 trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt");
+  await expect(page.locator(".xterm-rows")).toContainText("74,214 (37.1%)");
   await shot(page, "31-trim-by-hand");
-  await next(page); // a HM27_sensitive_1 read with the adapter at base 54 (the trimming scene is on the detailed route)
+  await next(page); // a HM27_sensitive_rep1_1 read with the adapter at base 54 (the trimming scene is on the detailed route)
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("53");
-  await next(page); // why the report of the trimmed reads fails one module (the "38.4% with adapters" question is on the detailed route)
+  await next(page); // what trimming changed in the report (the "37.1% with adapters" question is on the detailed route)
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("even one matching base");
   expect(errors).toEqual([]);
@@ -166,7 +167,7 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   // option names are case-sensitive: STAR's own error
   await term(page, "STAR --runmode genomeGenerate");
   await expect(page.locator(".xterm-rows")).toContainText("unrecognized parameter name");
-  const align = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${T1} ${T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
+  const align = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${T1} ${T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
   await term(page, align("star_index")); // an index of their own that was never built
   await expect(page.getByTestId("req-align.index")).toHaveClass(/bad/);
   await term(page, align("index/star")); // STAR creates the folder aligned itself
@@ -177,8 +178,8 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await term(page, "clear");
-  await term(page, "cat aligned/HM27_sensitive.Log.final.out");
-  await expect(page.locator(".xterm-rows")).toContainText("98.67%");
+  await term(page, "cat aligned/HM27_sensitive_rep1.Log.final.out");
+  await expect(page.locator(".xterm-rows")).toContainText("98.60%");
   await shot(page, "33-star-by-hand");
   // going deeper: the index guide and the optional index build never block the station
   await expect(page.getByTestId("extra-steps")).toContainText("Build a STAR index yourself");
@@ -222,7 +223,7 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
   await expect(page.locator(".xterm-rows")).toContainText(">ENST");
   // class route: one counting command; Salmon finds the library type itself (A)
-  const quant = "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam --threads 8 --output quant/HM27_sensitive";
+  const quant = "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --threads 8 --output quant/HM27_sensitive_rep1";
   await term(page, `${quant} --libType ISR`);
   await expect(page.getByTestId("req-quant.libtype")).toHaveClass(/bad/);
   await term(page, `${quant} --libType A`);
@@ -281,12 +282,12 @@ test("Terminal: a link copied from a web page is pasted with Ctrl+V; a long comm
   await page.keyboard.press("Control+U");
   await page.keyboard.type("ls raw_reads/H");
   await page.keyboard.press("Tab");
-  await expect(rows).toContainText("ls raw_reads/HM27_sensitive_");
+  await expect(rows).toContainText("ls raw_reads/HM27_sensitive_rep1_");
   await page.keyboard.press("Tab");
-  await expect(rows).toContainText("HM27_sensitive_1.fastq.gz  HM27_sensitive_2.fastq.gz");
+  await expect(rows).toContainText("HM27_sensitive_rep1_1.fastq.gz  HM27_sensitive_rep1_2.fastq.gz");
   await page.keyboard.type("1");
   await page.keyboard.press("Tab");
-  await expect(rows).toContainText("ls raw_reads/HM27_sensitive_1.fastq.gz");
+  await expect(rows).toContainText("ls raw_reads/HM27_sensitive_rep1_1.fastq.gz");
   expect(errors).toEqual([]);
 });
 
@@ -478,7 +479,7 @@ test("Rehearsal: the Director locks the design and gates Act II", async ({ page 
   await next(page, 2);
   await page.getByTestId("option-0").click();
   await next(page);
-  for (const tube of [1, 2, 3, 4]) await page.getByTestId(`tube-${tube}`).click();
+  for (const tube of [2, 3, 4]) await page.getByTestId(`tube-${tube}`).click(); // tube 1 is always Kit A
   for (const tube of [5, 6, 7, 8]) {
     await page.getByTestId(`tube-${tube}`).click();
     await page.getByTestId(`tube-${tube}`).click();
@@ -509,23 +510,34 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   await term(page, "mkdir qc");
   await term(page, `fastqc --outdir qc ${R1} ${R2}`);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
-  await term(page, "open qc/HM27_sensitive_1_fastqc.html");
+  await term(page, "open qc/HM27_sensitive_rep1_1_fastqc.html");
   await expect(page.getByTestId("report-viewer")).toBeVisible();
-  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/HM27_sensitive_1_fastqc.html");
-  const res = await page.request.get("/data/fastqc/manual/HM27_sensitive_1_fastqc.html");
+  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/HM27_sensitive_rep1_1_fastqc.html");
+  const res = await page.request.get("/data/fastqc/manual/HM27_sensitive_rep1_1_fastqc.html");
   expect(res.ok()).toBe(true);
   const html = await res.text();
   expect(html).toContain("FastQC Report");
-  expect(html).toContain("HM27_sensitive_1.fastq.gz");
+  expect(html).toContain("HM27_sensitive_rep1_1.fastq.gz");
   await page.getByTestId("report-close").click();
   await next(page, 2); // "Reading a real report", the reports (the quality chart is on the detailed route)
   await expect(page.getByTestId("fastqc-reports")).toBeVisible();
-  await page.getByTestId("report-select").selectOption("HM73_resistant_raw_2_fastqc.html");
-  await expect(page.getByTestId("report-download")).toHaveAttribute("download", "HM73_resistant_raw_2_fastqc.html");
+  // the status grid: 16 files; only tube 6 fails Adapter Content
+  await expect(page.getByTestId("fastqc-grid").locator("tbody tr")).toHaveCount(16);
+  await expect(page.getByTestId("grid-6-1")).toContainText("FAIL");
+  await page.getByTestId("grid-6-1").click();
+  await expect(page.getByTestId("report-frame")).toHaveAttribute("src", /HM41_sensitive_rep2_raw_1_fastqc\.html$/);
+  await page.getByTestId("report-select").selectOption("HM41_resistant_rep2_raw_2_fastqc.html");
+  await expect(page.getByTestId("report-download")).toHaveAttribute("download", "HM41_resistant_rep2_raw_2_fastqc.html");
   await shot(page, "42-fastqc-report");
   await next(page);
-  await page.getByTestId("option-0").click();
-  await expect(page.locator(".feedback")).toContainText("highly expressed genes");
+  // the tube that failed QC (ADR-0010): found from the reports, left out of the analysis
+  await expect(page.getByTestId("sequence-panel")).toContainText("which tube's reads should be left out?");
+  await page.getByTestId("option-0").click(); // tube 1: its fails are shared by most files
+  await expect(page.locator(".feedback")).toContainText("Look for a fail only one tube has");
+  await page.getByTestId("option-2").click();
+  await expect(page.locator(".feedback")).toContainText("damaged RNA");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("What happened to tube 6");
   expect(errors).toEqual([]);
 });
 

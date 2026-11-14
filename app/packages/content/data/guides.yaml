@@ -113,8 +113,8 @@
       advanced: true
       title: Reading the real report
       bullets:
-        - "Practice run: 200,000 read pairs in; 4 pairs removed as too short."
-        - "Reads with adapters: 38.4% of read 1. That sounds alarming, but 46,313 of those 76,825 reads lost a single base."
+        - "Practice run: 200,000 read pairs in; 7 pairs removed as too short."
+        - "Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 of those 74,214 reads lost a single base."
         - "With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance."
       params:
         - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
@@ -168,11 +168,11 @@
       table:
         head: [Line, Value, Meaning]
         rows:
-          - [Number of input reads, "199,996", "read pairs that survived trimming"]
-          - [Uniquely mapped reads %, "98.67%", "pairs with exactly one place in the genome"]
-          - ["% of reads mapped to multiple loci", "1.30%", "pairs that fit 2 to 10 places"]
+          - [Number of input reads, "199,993", "read pairs that survived trimming"]
+          - [Uniquely mapped reads %, "98.60%", "pairs with exactly one place in the genome"]
+          - ["% of reads mapped to multiple loci", "1.36%", "pairs that fit 2 to 10 places"]
           - ["% of reads unmapped: too short", "0.02%", "less than two thirds of the pair could be aligned"]
-          - ["Number of splices: Total", "115,804", "times a uniquely mapped read was split across an intron; all at annotated junctions"]
+          - ["Number of splices: Total", "115,727", "times a uniquely mapped read was split across an intron; all but 2 at annotated junctions"]
 
 - id: guide_star_index
   title: "Going deeper: how STAR's index is built and used"
@@ -240,7 +240,7 @@
       title: "Checking the library type yourself"
       bullets:
         - "Salmon can map the reads with its own index and report the library type without counting."
-        - "In the practice run 197,360 fragments had read 1 on the opposite strand and 8,530 on the sense strand: reverse-stranded (ISR)."
+        - "In the practice run 197,875 fragments had read 1 on the opposite strand and 9,567 on the sense strand: reverse-stranded (ISR)."
       code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
       params:
         - { flag: "--skipQuant", note: "map and report the type only" }
@@ -259,7 +259,7 @@
       title: Three details of the pipeline
       bullets:
         - "Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped."
-        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 195,470 read pairs in 72,396 groups)."
+        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 195,760 read pairs in 70,544 groups)."
         - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
 
 - id: guide_salmon_index
@@ -299,7 +299,7 @@
       title: Why automate
       bullets:
         - "By hand you ran 5 tool commands for one sample, on a practice file."
-        - "The experiment has 8 samples: 40 commands, typed without a mistake. And the two indexes must exist first."
+        - "Seven samples passed QC: 35 commands, typed without a mistake. And the two indexes must exist first."
         - "A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
     - type: slide
       title: Your commands, inside the pipeline
@@ -318,7 +318,7 @@
         - "One row per sample: its name, its two FASTQ files, its strandedness."
         - "It replaces typing file names into every command."
         - "auto asks the pipeline to find each sample's library type, as Salmon's type A did for you."
-      code: "sample,fastq_1,fastq_2,strandedness\nHM27_sensitive,fastq/HM27_sensitive_1.fastq.gz,fastq/HM27_sensitive_2.fastq.gz,auto"
+      code: "sample,fastq_1,fastq_2,strandedness\nHM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto"
     - type: slide
       title: "File 2: the params file"
       bullets:

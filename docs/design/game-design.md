@@ -1,7 +1,7 @@
 # Game Design — *Tube to Truth*
 
 > Status: **DRAFT v0.1** (2026-11-08; 2026-11-13: airway-specific statements
-> replaced for the simulated dataset, ADR-0009; other parts are still partly
+> replaced for the simulated dataset, ADR-0009, ADR-0010; other parts are still partly
 > stale, see `docs/lore/lore-review-2026-11-12.md` §6). Companion docs: lore (`docs/lore/world-bible.md`),
 > course map (`docs/pedagogy/course-map.md`), classroom model
 > (`docs/design/classroom-model.md`), technical architecture
@@ -45,7 +45,7 @@
 | Station | Interaction | Decision (consequence) | Microscope scene |
 |---|---|---|---|
 | Briefing Room | Allocation board (class-wide) | Tube → squad allocation (design; see classroom model) | — |
-| Cold Room | Extraction steps; RNase hygiene check | (a) RIN 6.1 sample: proceed or re-extract (degradation → 3′-bias QC signature in Act II); (b) input amount (low input → low-complexity library → high duplication in Act II) | RNA integrity: intact vs degraded rRNA peaks |
+| Cold Room | Extraction steps; RNase hygiene check | (a) a hypothetical RIN 6.1 sample: proceed or re-extract (no RIN came with our tubes; in Act II one tube turns out damaged and fails QC, ADR-0010); (b) input amount (low input → low-complexity library → high duplication in Act II) | RNA integrity: intact vs degraded rRNA peaks |
 | Library Bench 1 | Poly-A capture with oligo-dT beads | Poly-A vs rRNA depletion (correct for this question: poly-A; depletion explained) | Beads catching poly-A tails |
 | Library Bench 2 | Fragmentation → first strand (random hexamers) → second strand | Fragmentation time (insert size → adapter read-through later) | Random priming; the simulated libraries are stranded, but strandedness is not explained in class (ADR-0009): dUTP marking only on the detailed route |
 | Library Bench 3 | End repair, A-tailing, adapter ligation | Adapter:insert ratio (too much adapter → adapter dimers on the trace) | **Adapter ligation** (A-overhang meets T-overhang on forked/Y adapters; index and flow-cell binding sites labelled) |
@@ -91,7 +91,7 @@ must copy from there, not from memory.**
 
 | Artefact | Source |
 |---|---|
-| Sample metadata | **Invented** (ADR-0009): four melanoma lines HM27, HM41, HM58, HM73 × sensitive/resistant, both grown with the invented drug HXS-6014; eight libraries (`app/tools/dataset-sim/`) |
+| Sample metadata | **Invented** (ADR-0009, ADR-0010): two melanoma lines HM27, HM41 × sensitive/resistant × two cultures, grown with the invented drug HXS-6014; eight tubes, each made into a library with Kit A and with Kit B (16 libraries); tube 6 fails QC (`app/tools/dataset-sim/`) |
 | The pipeline run itself | **Dummy run**: the game never executes Nextflow; it validates the student's command/params against the real schema and plays back a real *harvest run* (ADR-0004) |
 | FASTQ snippets shown in the terminal | **Simulated** reads (rnaseq-readsim, 2 × 100 bases); the by-hand stations use the first 200,000 read pairs of HM27_sensitive |
 | Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output of nf-core/rnaseq 3.27.0 and of the tools run on the simulated reads (re-recorded 2026-11-13, ADR-0009) |

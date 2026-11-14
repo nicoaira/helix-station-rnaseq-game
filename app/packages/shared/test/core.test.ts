@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatPadj,
   allValidMasks,
   allocationFromMask,
   BLOCKED_REFERENCE_MASK,
@@ -13,24 +14,31 @@ import {
   majorityAllocation,
   reduce,
   SAMPLES,
+  ANALYSED_SAMPLES,
+  FAILED_QC_SAMPLE,
+  PRACTICE_LIBRARY,
   type Allocation,
 } from "../src";
 
 describe("samples (app/tools/dataset-sim/README.md, \"Names the game uses\")", () => {
-  it("lists the eight tubes in order: four cell lines, the sensitive cells first", () => {
+  it("lists the eight tubes in order: two cell lines, sensitive first, two cultures each (ADR-0010)", () => {
     expect(SAMPLES.map((s) => s.name)).toEqual([
-      "HM27_sensitive",
-      "HM27_resistant",
-      "HM41_sensitive",
-      "HM41_resistant",
-      "HM58_sensitive",
-      "HM58_resistant",
-      "HM73_sensitive",
-      "HM73_resistant",
+      "HM27_sensitive_rep1",
+      "HM27_sensitive_rep2",
+      "HM27_resistant_rep1",
+      "HM27_resistant_rep2",
+      "HM41_sensitive_rep1",
+      "HM41_sensitive_rep2",
+      "HM41_resistant_rep1",
+      "HM41_resistant_rep2",
     ]);
     expect(SAMPLES.map((s) => s.tube)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(CELL_LINES).toEqual(["HM27", "HM41", "HM58", "HM73"]);
-    for (const s of SAMPLES) expect(s.name).toBe(`${s.line}_${s.condition}`);
+    expect(CELL_LINES).toEqual(["HM27", "HM41"]);
+    for (const s of SAMPLES) expect(s.name).toBe(`${s.line}_${s.condition}_rep${s.replicate}`);
+    // tube 6 failed QC: seven samples are analysed; tube 1 is the practice tube, made with Kit A
+    expect(FAILED_QC_SAMPLE).toBe("HM41_sensitive_rep2");
+    expect(ANALYSED_SAMPLES.map((s) => s.tube)).toEqual([1, 2, 3, 4, 5, 7, 8]);
+    expect(PRACTICE_LIBRARY).toBe("HM27_sensitive_rep1.kitA");
   });
   it("keeps nothing of the airway study in the sample table", () => {
     const text = JSON.stringify(SAMPLES) + JSON.stringify(GENES_TO_FIND);
@@ -44,21 +52,21 @@ describe("samples (app/tools/dataset-sim/README.md, \"Names the game uses\")", (
 });
 
 describe("allocation", () => {
-  it("has exactly 70 valid 4:4 splits", () => {
-    expect(allValidMasks()).toHaveLength(70);
+  it("has exactly 35 valid splits: 4 + 4, the practice tube with Kit A", () => {
+    expect(allValidMasks()).toHaveLength(35);
+    expect(allValidMasks().every((m) => (m & 1) === 0)).toBe(true);
   });
   it("classifies the canonical designs", () => {
     expect(classifyAllocation(allocationFromMask(HASTE_LAB_MASK))).toBe("confounded");
     expect(classifyAllocation(allocationFromMask(BLOCKED_REFERENCE_MASK))).toBe("blocked");
-    expect(HASTE_LAB_MASK).toBe(0b10101010); // every resistant tube (2, 4, 6, 8) with kit B
-    expect(BLOCKED_REFERENCE_MASK).toBe(0b11110000); // HM27 and HM41 with kit A
-    // kit B = HM27 resistant, HM41 resistant, HM58 sensitive, HM73 sensitive -> balanced, not blocked
-    const crossed: Allocation = { 1: "A", 2: "B", 3: "A", 4: "B", 5: "B", 6: "A", 7: "B", 8: "A" };
-    expect(classifyAllocation(crossed)).toBe("crossed");
-    const partial: Allocation = { 1: "B", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "A" };
+    expect(HASTE_LAB_MASK).toBe(0b11001100); // every resistant tube (3, 4, 7, 8) with kit B
+    expect(BLOCKED_REFERENCE_MASK).toBe(0b11110000); // HM27 with kit A, HM41 with kit B
+    // kit B = culture 2 of every line and condition -> balanced, not blocked
+    expect(classifyAllocation(allocationFromMask(0b10101010))).toBe("crossed");
+    const partial: Allocation = { 1: "A", 2: "B", 3: "B", 4: "B", 5: "A", 6: "A", 7: "A", 8: "B" }; // 1 sensitive + 3 resistant with kit B
     expect(classifyAllocation(partial)).toBe("partial");
   });
-  it("covers every class across the 70 splits", () => {
+  it("covers every class across the 35 splits", () => {
     const classes = new Set(allValidMasks().map((m) => classifyAllocation(allocationFromMask(m))));
     expect([...classes].sort()).toEqual(["blocked", "confounded", "crossed", "partial"]);
   });
@@ -116,5 +124,14 @@ describe("reducer", () => {
     const a = allocationFromMask(HASTE_LAB_MASK);
     const b = allocationFromMask(BLOCKED_REFERENCE_MASK);
     expect(majorityAllocation({ x: a, y: a, z: b })).toEqual(a);
+  });
+});
+
+describe("formatPadj", () => {
+  it("never prints a DESeq2 underflow (padj = 0) as zero", () => {
+    expect(formatPadj(0)).toBe("<1e-300");
+    expect(formatPadj(1.75e-161)).toBe("1.8e-161");
+    expect(formatPadj(0.874)).toBe("0.87");
+    expect(formatPadj(0.0123, 3)).toBe("0.012");
   });
 });

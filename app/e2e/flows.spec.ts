@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-/** Genes in the students' count table (scenario-builder manifest), as DESeq2 prints it. */
-const N_GENES: number = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/manifest.json", import.meta.url), "utf8")).n_genes;
 /** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
 const BLOCKED = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8"));
 const N_SIG = (design: string): number => BLOCKED.designs[design].summary.n_sig;
+/** "out of N with nonzero total read count", as the real DESeq2 run of that design printed it (a gene kept for its
+ * counts with the other kit can have none in this split, so N can be below the table's number of genes). */
+const NONZERO = (design: string): string =>
+  (BLOCKED.designs[design].console.deseq.lines as string[]).find((l) => /with nonzero total read count/.test(l))!.trim();
 const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
 /** A student R script with its ____ blanks filled in, in order (comment lines keep theirs). */
 function fillScript(name: string, values: string[]): string {
@@ -85,29 +87,26 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await next(page, 2);
   await page.getByTestId("option-0").click();
   await next(page);
+  // tube 1 is the practice tube: always Kit A, not clickable (ADR-0010)
+  await expect(page.getByTestId("tube-1")).toBeDisabled();
   // one colour per person is refused: each partner must take sensitive and resistant tubes
-  for (const tube of [1, 3, 5, 7]) await page.getByTestId(`tube-${tube}`).click();
-  for (const tube of [2, 4, 6, 8]) {
+  for (const tube of [2, 5, 6]) await page.getByTestId(`tube-${tube}`).click(); // sensitive -> you
+  for (const tube of [3, 4, 7, 8]) {
     await page.getByTestId(`tube-${tube}`).click();
-    await page.getByTestId(`tube-${tube}`).click();
+    await page.getByTestId(`tube-${tube}`).click(); // resistant -> partner
   }
   await expect(page.getByTestId("alloc-mixed-warning")).toContainText("only one condition");
   await expect(page.getByTestId("tube-1")).toContainText("cell line HM27");
   await expect(page.getByTestId("tube-1")).toContainText("sensitive");
-  await expect(page.getByTestId("tube-8")).toContainText("cell line HM73");
+  await expect(page.getByTestId("tube-8")).toContainText("cell line HM41");
   await expect(page.getByTestId("tube-8")).toContainText("resistant");
   await expect(page.getByTestId("allocation")).not.toContainText(/dexamethasone|untreated|donor|N61311/);
   await expect(page.getByTestId("lock-allocation")).toBeDisabled();
-  // swap two tubes: now each has both colours (cell lines 1 and 2 with you, 3 and 4 with the partner would be tidier still)
-  for (const tube of [3, 5, 7]) await page.getByTestId(`tube-${tube}`).click(); // -> partner
-  await page.getByTestId("tube-3").click(); // clear
-  await page.getByTestId("tube-5").click();
-  await page.getByTestId("tube-7").click();
-  for (const tube of [2, 3, 4]) await page.getByTestId(`tube-${tube}`).click(); // 2,4: B -> clear; 3: -> you
-  for (const tube of [2, 4]) await page.getByTestId(`tube-${tube}`).click(); // -> you
-  for (const tube of [5, 7]) {
-    await page.getByTestId(`tube-${tube}`).click();
-    await page.getByTestId(`tube-${tube}`).click();
+  // swap: you take tubes 1, 3, 5, 7 (sensitive, resistant, sensitive, resistant), the partner 2, 4, 6, 8
+  for (const tube of [2, 6]) await page.getByTestId(`tube-${tube}`).click(); // A -> partner
+  for (const tube of [3, 7]) {
+    await page.getByTestId(`tube-${tube}`).click(); // B -> clear
+    await page.getByTestId(`tube-${tube}`).click(); // -> you
   }
   await shot(page, "11-allocation");
   await expect(page.getByTestId("lock-allocation")).toBeEnabled();
@@ -118,7 +117,7 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   const text = (await api(page, "window.__TTT__.text()")) as string;
   expect(text).toContain("checkpoints=alloc");
   expect(text).toContain("objective=liga"); // the open-plan lab points to the next station
-  expect(text).toMatch(/tubes=10 partner=yes/); // you carry tubes 1–4: sensitive, resistant, sensitive, resistant
+  expect(text).toMatch(/tubes=10 partner=yes/); // you carry tubes 1, 3, 5, 7: sensitive, resistant, sensitive, resistant
   expect(errors).toEqual([]);
 });
 
@@ -229,7 +228,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await page.waitForTimeout(300);
   const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
   // a command that does not meet the requirements is not run; each unmet requirement is named
-  await term("fastqc raw_reads/HM27_sensitive_1.fastq.gz");
+  await term("fastqc raw_reads/HM27_sensitive_rep1_1.fastq.gz");
   await expect(page.getByTestId("req-fastqc.reads")).toHaveClass(/bad/);
   await expect(page.getByTestId("req-fastqc.outdir")).toHaveClass(/bad/);
   await expect(page.locator(".xterm-rows")).toContainText("Check both read files of the practice sample");
@@ -241,7 +240,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await term("mkdir qc");
   await term(good);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
-  await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_2.fastq.gz");
+  await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
   await shot(page, "15-fastqc-by-hand");
   await next(page);
   await page.waitForTimeout(600);
@@ -271,11 +270,11 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   // the sample table and the count table of the simulated experiment: four cell lines, sensitive and resistant cells
   await term(page, "cat de/samples.csv");
   await expect(screenText(page)).toContainText("sample,line,condition,batch");
-  await expect(screenText(page)).toContainText("HM27_sensitive,HM27,sensitive,A");
-  await expect(screenText(page)).toContainText("HM73_resistant,HM73,resistant,B");
+  await expect(screenText(page)).toContainText("HM27_sensitive_rep1,HM27,sensitive,A");
+  await expect(screenText(page)).toContainText("HM41_resistant_rep2,HM41,resistant,B");
   await term(page, "clear");
   await term(page, "head -n 2 de/gene_counts.tsv");
-  await expect(screenText(page)).toContainText("HM27_sensitive");
+  await expect(screenText(page)).toContainText("HM27_sensitive_rep1");
   await expect(screenText(page)).toContainText(/ENSG\d{11}\.\d+/); // gene ids as in the pipeline's table: with their version
   await term(page, "clear");
   // untouched: the blanks are still there
@@ -305,7 +304,7 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await term(page, "clear");
   await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText(`out of ${N_GENES} with nonzero total read count`);
+  await expect(screenText(page)).toContainText(NONZERO("condition"));
   await expect(page.getByTestId("req-step-deseq.fit")).toHaveClass(/done/);
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
   // run 2: with the cell line. Real summaries, and a comparison.

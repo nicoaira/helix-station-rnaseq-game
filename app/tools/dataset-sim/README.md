@@ -1,16 +1,22 @@
 # dataset-sim — the game's simulated RNA-seq dataset
 
-> Status: **v2** (2026-11-13), in use by the game. Replaces the airway data by
-> the instructor's decision (ADR-0009). Needs a Reality Card before the data
-> reach students.
+> Status: **v3** (2026-11-13), in use by the game. Replaces the airway data by
+> the instructor's decision (ADR-0009); version 3 (ADR-0010): two cell lines
+> with two cultures each, every tube made with two kits whose differences are
+> in the reads, and one tube that fails QC. The Reality Cards `the-study` and
+> `what-is-real` tell students what is simulated.
 
 ## The story the data serve (fictitious)
 
 A new drug, HXS-6014 (an invented code; no record in PubChem, ChEMBL or
-ClinicalTrials.gov on 2026-11-12), binds and inhibits BRAF V600E. In four melanoma cell lines it stops
-the growth; after some weeks the cells grow again. Each line gives two
-samples, both grown with the drug: the **sensitive** cells and the
-**resistant** cells derived from them. Eight libraries, paired by cell line.
+ClinicalTrials.gov on 2026-11-12), binds and inhibits BRAF V600E. In two melanoma cell lines it stops
+the growth; after some weeks the cells grow again. Each line gives four
+samples, all grown with the drug: two cultures of the **sensitive** cells and
+two of the **resistant** cells derived from them (biological replicates).
+Eight tubes; each is made into a library with Kit A and with Kit B (16
+libraries), and the game gives the players, tube by tube, the library of the
+kit they chose. Tube 6 (`HM41_sensitive_rep2`) had degraded RNA: its libraries
+fail QC and the analysis uses the other seven tubes.
 
 What students should find: the resistant cells make much more EGFR and of the
 growth factors that activate it. EGFR switches on RAS, and RAS switches on
@@ -22,11 +28,14 @@ against EGFR is the answer to the final question.
 | Element | Status |
 |---|---|
 | Genes, pathways, the bypass route (EGFR → RAS → CRAF → MEK → ERK) | Real |
-| Baseline expression | From real data: the published FPKM of M229, M238 and SK-MEL-28 grown without drug (GEO GSE65185; Hugo et al. 2015, doi:10.1016/j.cell.2015.07.061). Their mean is the common baseline; each simulated line (invented names HM27, HM41, HM58) keeps one real line's pattern of differences, scaled by 0.8 and softly capped at 1 log2 unit, so the lines are more alike than the real ones; HM73 gets random differences of the same size |
+| Baseline expression | From real data: the published FPKM of M229, M238 and SK-MEL-28 grown without drug (GEO GSE65185; Hugo et al. 2015, doi:10.1016/j.cell.2015.07.061). Their mean is the common baseline; each simulated line (invented names HM27, HM41) keeps one real line's pattern of differences (M229, M238), scaled by 0.8 and softly capped at 1 log2 unit, so the lines are more alike than the real ones |
 | Direction of every signature gene | Real on average across the three published resistant sub-lines of that series (several genes rest on one sub-line; see F-SIM-003 in `docs/science/facts-ledger.md`): `signature.tsv`, column `basis`; `check_basis.R` recomputes it |
-| Size of the signature changes, the same change in all four lines | Idealised |
+| Size of the signature changes, the same change in both lines | Idealised |
 | The other changes | Invented: 45% of the other expressed genes change a little (log2 SD 0.45), 3% a lot (log2 SD 1.2), chosen at random and with no common theme; each line responds a little differently. The 239 genes of the GO terms the story's enrichment rests on (`protected_genes.tsv`, made by `protected_genes.R`) are left out |
 | "Blocking EGFR restores the drug's effect" | Idealised for melanoma: in Sun et al. 2014 (doi:10.1038/nature13121) one EGFR inhibitor was not enough. A BRAF inhibitor plus an EGFR antibody is an approved pair in BRAF V600E colorectal cancer (BEACON CRC; Kopetz et al. 2019, doi:10.1056/NEJMoa1908075) |
+| Two cultures of each line and condition | Simulated: they differ by culture noise (log2 SD 0.15 per gene) and by counting noise |
+| The two kits | Simulated in the reads (rnaseq-readsim 0.2.0 library biases): Kit A favours intermediate-GC fragments mildly (centre 0.50, width 0.22), fragments of mean 190 bases, 6 molecules per read pair; Kit B prefers AT-rich fragments (centre 0.40, width 0.12), fragments of mean 160 bases, 3 molecules per read pair, and a gene-specific capture efficiency (log2 SD 0.35, the same in every Kit B library). Both: random-hexamer bias (strength 1) and a slight 3' bias (degradation 5,000) |
+| Tube 6 fails QC | Simulated: degraded RNA (3' pieces of mean 350 bases), fragments of mean 125 bases, 0.35 molecules per read pair, 55% of the depth; the night on a bench before freezing is story |
 | The drug, the experiment, the counts and the reads | Invented / simulated |
 
 Research notes behind these labels are kept outside the repository (they hold
@@ -36,26 +45,29 @@ downloaded data); their findings are summarised in the ADR.
 
 ```bash
 cp local.env.example local.env        # then fill in the paths (not in git)
-python3 -I simulate_dataset.py        # abundances per library, design.json, genes_truth.tsv
-Rscript check_dataset.R OUT           # optional: what the game would show (minutes, from simulated counts)
-./make_reads.sh                       # FASTQ files with rnaseq-readsim (about 4 min, 21 GB)
-./run_pipeline.sh                     # real nf-core/rnaseq 3.27.0 on them (hours; resumes)
+python3 -I simulate_dataset.py        # abundances per library (16), design.json, genes_truth.tsv
+./make_reads.sh --dir PILOT --scale 0.16   # optional pilot: about 4 M read pairs per library (4 min)
+./pilot_quant.sh PILOT SALMON_INDEX   # optional: Salmon on the pilot libraries -> one gene count table
+Rscript check_pilot.R PILOT PILOT/pilot_gene_counts.tsv.gz   # what the game would show: kit effect, failed tube, signature
+./make_reads.sh                       # FASTQ files with rnaseq-readsim (about 25 min, 37 GB)
+./run_pipeline.sh A; ./run_pipeline.sh B   # real nf-core/rnaseq 3.27.0, one run per kit (hours; resumes)
 ```
 
 - `signature.tsv`: the imposed log2 fold changes (27 up, 26 down).
-- `indexes.tsv`: one Illumina UDI index pair per library (UDI0001–UDI0008).
+- `indexes.tsv`: one Illumina UDI index pair per tube (UDI0001–UDI0008); the
+  Kit A and Kit B libraries of a tube carry the same pair.
 - `simulate_dataset.py`: model and parameters are in its header; seed fixed.
-- `check_dataset.R`: draws gene counts at the libraries' depth, adds the
-  scenario builder's Kit-B artefact for four tube splits and reports the PCA,
-  the significant genes per design formula, how many simulated changes are
-  found, the enrichment with the students' rules, and volcano/PCA plots. With
-  `--counts` it checks a real count table instead.
-- Reads: reverse-stranded, 2 × 100 bases, 24.1 to 26.6 million read pairs per
-  library (drawn around 25 million: the technical variation the instructor
-  asked for), simulated by
-  [rnaseq-readsim](https://github.com/nicoaira/rnaseq-readsim) from the GENCODE
-  release 50 transcript sequences. What that simulator does not model (priming
-  bias, PCR duplicates, intronic reads…) is listed in its README.
+- `check_pilot.R`: from a gene count table with one column per library, the
+  failed tube's distance to the others, the reference analysis (every tube
+  with Kit A) and, for the 35 tube splits the game allows, the PCA and the
+  significant genes per design formula. (`check_dataset.R` is the version-2
+  check from simulated counts; it does not know the kits.)
+- Reads: reverse-stranded, 2 × 100 bases, about 25 million read pairs per
+  library (23.0 to 27.9 million; tube 6: 13.8 million), simulated by
+  [rnaseq-readsim](https://github.com/nicoaira/rnaseq-readsim) 0.2.0 from the
+  GENCODE release 50 transcript sequences, with the library biases of each
+  kit (`make_reads.sh` passes them). What that simulator does not model
+  (intronic reads, rRNA, 5' bias…) is listed in its README.
 - `run_pipeline.sh` uses the parameters the game teaches
   (`strandedness: auto`; `input`, `outdir`, `fasta`, `gtf`, `trimmer`,
   `aligner`) plus this machine's resource limits and, from 2026-11-13 on,
@@ -67,10 +79,11 @@ Rscript check_dataset.R OUT           # optional: what the game would show (minu
 
 | Thing | Value |
 |---|---|
-| Tubes 1–8 (samples) | `HM27_sensitive`, `HM27_resistant`, `HM41_sensitive`, `HM41_resistant`, `HM58_sensitive`, `HM58_resistant`, `HM73_sensitive`, `HM73_resistant` |
-| Full FASTQ files | `fastq/<sample>_1.fastq.gz`, `fastq/<sample>_2.fastq.gz` |
-| Reads for the by-hand stations | `raw_reads/HM27_sensitive_1.fastq.gz` and `_2`: the first 200,000 read pairs of that library (the instructor's note: not a folder called `practice`) |
-| Sample table columns | `sample`, `line` (HM27…HM73), `condition` (`sensitive` = reference, `resistant`), `batch` (Kit A / Kit B, added by the scenario builder) |
+| Tubes 1–8 (samples) | `HM27_sensitive_rep1`, `HM27_sensitive_rep2`, `HM27_resistant_rep1`, `HM27_resistant_rep2`, `HM41_sensitive_rep1`, `HM41_sensitive_rep2` (fails QC), `HM41_resistant_rep1`, `HM41_resistant_rep2` |
+| Libraries | `<sample>.kitA`, `<sample>.kitB` (keys of the game's QC assets); files in `OUT/fastq/kit<A|B>/` |
+| Full FASTQ files | `fastq/<sample>_1.fastq.gz`, `fastq/<sample>_2.fastq.gz` (the kit the players chose for that tube) |
+| Reads for the by-hand stations | `raw_reads/HM27_sensitive_rep1_1.fastq.gz` and `_2`: the first 200,000 read pairs of tube 1's Kit A library (tube 1 always goes to Kit A; the instructor's note: not a folder called `practice`) |
+| Sample table columns | `sample` (the seven that passed QC), `line` (HM27, HM41), `condition` (`sensitive` = reference, `resistant`), `batch` (Kit A / Kit B, from the players' tube split) |
 | Design formulas | `~ condition`, `~ line + condition`, `~ batch + condition`, `~ line + batch + condition`; contrast `c("condition", "resistant", "sensitive")` |
 | Reference | GENCODE human release 50: `genome/gencode.v50.annotation.gtf`, `genome/GRCh38.primary_assembly.genome.fa`, `genome/gencode.v50.transcripts.fa` |
 | Drug | HXS-6014 (invented) |

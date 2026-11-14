@@ -1,10 +1,11 @@
 # Numbers for the "theory" Microscope scenes (expression intro, sequencing depth).
 #
 # Same data, filtering and design as build_scenarios.R's reference fit: the gene
-# count table the real nf-core/rnaseq made from the game's simulated reads
-# (ADR-0009; tools/dataset-sim/pipeline-output/), counts rounded, genes with
-# >= 10 counts in >= 4 samples, DESeq2 `~ line + condition`, sensitive cells as
-# reference.
+# count tables the real nf-core/rnaseq made from the game's simulated reads
+# (ADR-0009, ADR-0010; tools/dataset-sim/pipeline-output/kit<A|B>/), the seven
+# analysed tubes with their Kit A libraries (no batch), counts rounded, genes
+# with >= 10 counts in >= 3 of the 7 samples with either kit, DESeq2
+# `~ line + condition`, sensitive cells as reference.
 #
 # Usage (from app/):
 #   Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/dataset-intro.json
@@ -18,21 +19,26 @@ suppressPackageStartupMessages({
 args <- commandArgs(trailingOnly = TRUE)
 out <- if (length(args) >= 1) args[1] else "dataset-intro.json"
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
-pipeline_dir <- normalizePath(file.path(dirname(this_file), "..", "dataset-sim", "pipeline-output"))
+# TTT_PIPELINE_OUTPUT: another folder of the same layout (development runs on pilot data)
+pipeline_dir <- normalizePath(Sys.getenv("TTT_PIPELINE_OUTPUT", file.path(dirname(this_file), "..", "dataset-sim", "pipeline-output")))
 
-SAMPLE_NAMES <- c("HM27_sensitive", "HM27_resistant", "HM41_sensitive", "HM41_resistant",
-                  "HM58_sensitive", "HM58_resistant", "HM73_sensitive", "HM73_resistant")   # tubes 1..8
+design_json <- jsonlite::read_json(file.path(pipeline_dir, "design.json"))
+SAMPLE_NAMES <- vapply(design_json$samples, function(x) x$sample, "")   # tubes 1..8
+FAILED <- SAMPLE_NAMES[vapply(design_json$samples, function(x) isTRUE(x$failed_qc), TRUE)]
+ANALYSED <- setdiff(SAMPLE_NAMES, FAILED)
 CONTRAST <- c("condition", "resistant", "sensitive")
-tab <- read.delim(gzfile(file.path(pipeline_dir, "salmon.merged.gene_counts.tsv.gz")), check.names = FALSE)
-stopifnot(setequal(colnames(tab)[-(1:2)], SAMPLE_NAMES))
-cts <- round(as.matrix(tab[, SAMPLE_NAMES]))
+read_kit <- function(kit) read.delim(gzfile(file.path(pipeline_dir, paste0("kit", kit), "salmon.merged.gene_counts.tsv.gz")), check.names = FALSE)
+tab <- read_kit("A"); tab_b <- read_kit("B")
+stopifnot(setequal(colnames(tab)[-(1:2)], SAMPLE_NAMES), identical(tab$gene_id, tab_b$gene_id))
+cts <- round(as.matrix(tab[, ANALYSED]))
 rownames(cts) <- tab$gene_id
-keep <- rowSums(cts >= 10) >= 4
+keep <- rowSums(cts >= 10) >= 3 | rowSums(round(as.matrix(tab_b[, ANALYSED])) >= 10) >= 3
 cts <- cts[keep, ]
 storage.mode(cts) <- "integer"
 symbols <- tab$gene_name[keep]
-cd <- data.frame(row.names = SAMPLE_NAMES, line = factor(sub("_.*", "", SAMPLE_NAMES)),
-                 condition = factor(sub(".*_", "", SAMPLE_NAMES), levels = CONTRAST[3:2]))
+meta <- function(field) vapply(design_json$samples, function(x) as.character(x[[field]]), "")[match(ANALYSED, SAMPLE_NAMES)]
+cd <- data.frame(row.names = ANALYSED, line = factor(meta("line")), condition = factor(meta("condition"), levels = CONTRAST[3:2]),
+                 group = paste(meta("line"), meta("condition"), sep = "_"))
 dds <- DESeqDataSetFromMatrix(cts, cd, ~ line + condition)
 dds <- DESeq(dds, quiet = TRUE)
 res <- results(dds, contrast = CONTRAST, alpha = 0.05)
@@ -67,21 +73,17 @@ gene_rows <- lapply(names(genes), function(sym) {
 })
 names(gene_rows) <- names(genes)
 stopifnot(gene_rows$EGFR$log2fc > 1, gene_rows$EGFR$padj < 0.05, gene_rows$PMEL$log2fc < -1, gene_rows$PMEL$padj < 0.05,
-          abs(gene_rows[[stable_sym]]$log2fc) < 0.05, gene_rows[[stable_sym]]$padj > 0.8)
+          abs(gene_rows[[stable_sym]]$log2fc) < 0.1, gene_rows[[stable_sym]]$padj > 0.5)
 
-# Sequencing depth: two libraries of the same cell line (so only the drug resistance differs), the line whose
-# numbers of counted reads differ most; deeper library first. The example gene: of the reference genes without
-# evidence of change (padj > 0.5), the one whose normalised counts agree best in these two samples. It is picked as
-# a clear example (with 8 libraries between 23.9 M and 26.4 M read pairs, noise is as large as the depth effect for
-# many genes); the scene says so (F-SIM-006).
+# Sequencing depth: two cultures of the same cells (same line and condition: only chance and depth differ), the
+# pair whose numbers of counted reads differ most; deeper library first. The example gene: of the reference genes
+# without evidence of change (padj > 0.5), the one whose normalised counts agree best in these two samples. It is
+# picked as a clear example (the libraries differ in depth by a few tenths, and for many genes noise is as large);
+# the scene says so (F-SIM-006).
 lib <- colSums(cts)
-lines <- levels(cd$line)
-depth_ratio <- sapply(lines, function(l) {
-  x <- lib[paste0(l, c("_sensitive", "_resistant"))]
-  max(x) / min(x)
-})
-depth_line <- lines[which.max(depth_ratio)]
-pair <- paste0(depth_line, c("_sensitive", "_resistant"))
+groups <- Filter(function(g) sum(cd$group == g) == 2, unique(cd$group))
+depth_ratio <- sapply(groups, function(g) { x <- lib[rownames(cd)[cd$group == g]]; max(x) / min(x) })
+pair <- rownames(cd)[cd$group == groups[which.max(depth_ratio)]]
 pair <- pair[order(-lib[pair])]
 calm <- ref_idx[!is.na(res$padj[ref_idx]) & res$padj[ref_idx] > 0.5]
 stopifnot(length(calm) > 0)
@@ -93,15 +95,15 @@ depth_rows <- lapply(unname(pair), function(s) list(
   raw = unname(cts[stable, s]), normalised = round(unname(nc[stable, s]))))
 
 doc <- list(
-  source = "Simulated reads (ADR-0009) quantified by the real nf-core/rnaseq: tools/dataset-sim/pipeline-output/salmon.merged.gene_counts.tsv.gz",
-  method = sprintf("DESeq2 %s, design ~ line + condition (sensitive reference); counts rounded; genes with >= 10 counts in >= 4 samples (%d genes); means of DESeq2-normalised counts over the 4 cell lines",
+  source = "Simulated reads (ADR-0009, ADR-0010) quantified by the real nf-core/rnaseq: tools/dataset-sim/pipeline-output/kitA/salmon.merged.gene_counts.tsv.gz",
+  method = sprintf("DESeq2 %s, design ~ line + condition (sensitive reference); the 7 analysed tubes, Kit A libraries; counts rounded; genes with >= 10 counts in >= 3 of the 7 samples with either kit (%d genes); means of DESeq2-normalised counts per condition",
                    as.character(packageVersion("DESeq2")), nrow(cts)),
   generator = "tools/scenario-builder/build_intro.R",
   genes = unname(gene_rows),
   depth = list(gene = depth_sym, id = bare[stable], log2fc = round(res$log2FoldChange[stable], 2),
                padj = signif(res$padj[stable], 3), samples = depth_rows),
-  library_sizes = as.list(setNames(as.numeric(lib), SAMPLE_NAMES)),
-  size_factors = as.list(setNames(round(as.numeric(sf), 3), SAMPLE_NAMES))
+  library_sizes = as.list(setNames(as.numeric(lib), ANALYSED)),
+  size_factors = as.list(setNames(round(as.numeric(sf), 3), ANALYSED))
 )
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 write_json(doc, out, auto_unbox = TRUE, pretty = TRUE, digits = NA)

@@ -1,6 +1,6 @@
 # Course Map — 3 × 90 min
 
-> Status: **DRAFT v0.3** (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
+> Status: **DRAFT v0.4** (2026-11-14: ADR-0010 — two cultures per line and condition, tube 1 in Kit A, the tube that fails QC found at the QC Observatory (+2 min), the RIN decision as a hypothetical, practice numbers of the new recording). v0.3 (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
 > and resistant tubes, `~ condition` then `line`, the seven genes to find, the
 > ending run as the debrief, the strand check moved to the detailed route;
 > LO2 example trimmed and LO17 example changed 2026-11-13, ADR-0009).
@@ -86,12 +86,12 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 1 | Sequencing Core: loading, SBS, demultiplexing (`fastq`) | 10 | — |
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
-| 2 | QC Observatory: FastQC by hand, reports (`qc`) | 11 | pipeline page; the "above Q30" question |
-| 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "38.4% with adapters" question |
+| 2 | QC Observatory: FastQC by hand; the status grid of the 16 reports; find the tube that failed QC (`qc`) | 14 | pipeline page; the "above Q30" question; the duplication question |
+| 2 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads (`trim`) | 13 | the "37.1% with adapters" question |
 | 2 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command (`align`) | 19 | **index: 5 scenes + build command**; translation scene; pipeline options |
 | 2 | Salmon Run: wget + gunzip (transcripts), one counting command, a question on quant.sf (`quant`) | 15 | **index: scene + build command**; strand check (strandedness is not taught in class); length scene; decoys |
 | 2 | Control Room: Flow Engine, samplesheet + params + launch (`auto`) | 14 | -resume; what else the pipeline does |
-| | **Session 2 total** | **72 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19; the minutes freed at Salmon Run (one command since 2026-11-13) absorb that: check in rehearsal |
+| | **Session 2 total** | **75 + 15** | the pedagogy review (2026-11-12) estimates STAR at 21–23 min, not 19; the minutes freed at Salmon Run (one command since 2026-11-13) absorb that: check in rehearsal |
 | 3 | Control Room: MultiQC wall, PCA (`pca`) | 8 | — |
 | 3 | Oracle: DESeq2 by hand, several designs (`design`) | 16 | depth scene; what DESeq() does inside |
 | 3 | FDR Gate (`fdr`) | 5 | — |
@@ -109,15 +109,16 @@ needs it). The Director opens sessions one at a time (the doors after a
 session's last station stay shut until then); fast teams can use the Advanced
 material.
 
-The stations play recordings of the simulated reads (ADR-0009, re-recorded
-2026-11-13): the practice reads are the first 200,000 read pairs of
-HM27_sensitive, in `raw_reads/`.
+The stations play recordings of the simulated reads (ADR-0009, ADR-0010,
+re-recorded 2026-11-13): the practice reads are the first 200,000 read pairs
+of HM27_sensitive_rep1 (tube 1, always Kit A), in `raw_reads/`.
 
 ### Session 1 — Act I and the Launch Bay: from tube to FASTQ
 - Docking Bay: two conditions of cells, zoom into one cell, RNA, "these are
   our samples". Briefing Corner: each team's table holds 4 sensitive and 4
-  resistant tubes (one of each per cell line, both grown with HXS-6014); the
-  two partners split them (LO5; batch effect hinted, not explained).
+  resistant tubes (two cultures of each per cell line, all grown with
+  HXS-6014); the two partners split them between the kits, tube 1 in Kit A
+  (LO5; batch effect hinted, not explained).
 - Library Bench, PCR Station, Sequencing Core: first-person bench steps
   (reagents and tools dragged onto the tubes) with the Microscope view;
   all teams load the sequencer; demultiplexing by index.
@@ -125,7 +126,7 @@ HM27_sensitive, in `raw_reads/`.
   practice files and the data drive. The trainee counts the reads of one
   file: the station shows that a read takes four lines but never says to
   divide; a question after the console asks for the number of reads
-  (25,253,437 for HM27_sensitive_1, F-FASTQ-003).
+  (27,760,262 for HM27_sensitive_rep1_1, F-FASTQ-003).
 - Exit ticket: LO2, LO4, LO5.
 
 ### Session 2 — Acts II–III: every tool by hand, then the pipeline (ADR-0007)
@@ -134,10 +135,13 @@ HM27_sensitive, in `raw_reads/`.
   the annotation and the genome at the Alignment Starfield console, the
   transcripts at the Salmon Run console. Open the real GENCODE page, find the
   release, copy the links, `wget`, `gunzip`, then look at the first lines.
-- QC Observatory: **FastQC by hand**; read the two reports. *Freeze-frame: a
-  verdict is not a decision. Your practice reports (200,000 reads) pass
-  Sequence Duplication Levels; all 16 whole files (25 million reads) warn.
-  Why?* (F-SIM-009, F-LIB-010)
+- QC Observatory: **FastQC by hand**; read the two reports; then the status
+  grid of the class's 16 whole files and the question "which tube's reads
+  should be left out?" *Freeze-frame: a verdict is not a decision. On the
+  projector, tube 1's and tube 6's verdicts side by side: which flags do both
+  show, which only tube 6? Then the class's Session-1 answers to Liga's RIN
+  question.* (F-SIM-009, F-SIM-010, F-QC-001) If the Flow Engine slips to
+  Session 3, the briefing recaps tube 6.
 - Trimming Mill: **Trim Galore by hand**, with its own quality check of the
   trimmed reads (`--fastqc`); compare the two reports of read 1. *Why does
   the trimmed report fail "Per base sequence content"?* (F-TRIM-009)
@@ -153,9 +157,11 @@ HM27_sensitive, in `raw_reads/`.
   warnings: ask who read them (read, then decide; F-TOOL-008, F-TOOL-009).
   (The strandedness check is on the detailed route: strandedness is not
   taught in class.)
-- Control Room: **the Flow Engine** — samplesheet + `params.yaml` + one
-  `nextflow run`; each manual command ↔ pipeline process ↔ parameter.
-- Exit ticket: LO7, LO9–LO12, LO18. **Scaffolding:** hint ladders end in the
+- Control Room: **the Flow Engine** — samplesheet (add the missing row,
+  remove tube 6's row) + `params.yaml` + one `nextflow run`; each manual
+  command ↔ pipeline process ↔ parameter. Leaving out a failed sample is the
+  scientist's decision, not the pipeline's.
+- Exit ticket: LO7, LO8, LO9–LO12, LO18. **Scaffolding:** hint ladders end in the
   full command.
 
 ### Session 3 — Act IV: counts to conclusions, by hand, then the second pipeline
@@ -194,7 +200,8 @@ HM27_sensitive, in `raw_reads/`.
 
 | LO | Activity | Evidence |
 |---|---|---|
-| LO3 | RIN + TapeStation decisions | Decision log; exit ticket |
+| LO3 | RIN (hypothetical) + TapeStation decisions | Decision log; exit ticket |
+| LO8/LO3 | Find the tube that failed QC; the samplesheet refuses it | MCQ; samplesheet attempts |
 | LO5/LO15 | Allocation decision → design-formula outcome | Session 3 Council debrief; write-up |
 | LO10 | Reference download from GENCODE release 50 (ADR-0009) | Requirement-checked commands |
 | LO14/LO15 | DESeq2 script: design and contrast | Requirement-checked blanks; designs tried |

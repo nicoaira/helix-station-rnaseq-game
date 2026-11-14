@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.5** (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.7** (2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -38,7 +38,7 @@ decision, ADR-0009: the asthma request and the airway study are replaced.)*
 An oncology team on Earth has sent a puzzle:
 
 > *"Our new drug, HXS-6014, blocks BRAF V600E, the faulty switch that keeps
-> many melanoma cells dividing. In four melanoma cell lines it stopped the
+> many melanoma cells dividing. In two melanoma cell lines it stopped the
 > growth. After some weeks the cells grew again, with the drug still there.
 > HXS-6014 still binds BRAF, and their DNA shows no new mutation. What
 > changed?"*
@@ -48,13 +48,26 @@ The players are a new cohort of **Trainee Analysts**. The **Station Director**
 experiment and the reads are **invented** (a simulated dataset); the genes, the
 pathway and every tool are real.
 
-**The experiment** (card `the-study`). The Earth team sent four melanoma cell
-lines, HM27, HM41, HM58 and HM73, and from each line two dishes: the
-**sensitive** cells and the **resistant** cells that grew back. Both dishes are
-grown with HXS-6014. Eight samples, paired by line; their libraries, made on
-the Bench Deck, carry unique dual indexes UDI0001–UDI0008 and give about 25
-million read pairs each (24.1–26.6 million). The sample table has the columns `line`, `condition` (`sensitive` = reference,
-`resistant`) and `batch` (the kit, from the trainees' tube split).
+**The experiment** (card `the-study`; ADR-0010). The Earth team sent two
+melanoma cell lines, HM27 and HM41, and from each line four dishes: two of
+the **sensitive** cells and two of the **resistant** cells that grew back
+(biological replicates). All dishes are grown with HXS-6014. Eight tubes, in
+tube order line, condition, culture (`HM27_sensitive_rep1` … `HM41_resistant_rep2`);
+their libraries, made on the Bench Deck with the kit of each tube, carry unique
+dual indexes UDI0001–UDI0008 and give about 25 million read pairs each.
+**Tube 1** is the practice tube of the by-hand stations and always goes to
+Kit A. **Tube 6** (`HM41_sensitive_rep2`): the Earth team's notes say its
+cells waited a night on a bench on Earth before they were frozen for the trip
+(nobody on the station is at fault). The trainees extract the RNA on the
+Bench Deck, but nobody on the station measures its integrity (RIN): Liga's RIN
+question is a "suppose". Tube 6's library fails QC (duplicates, adapter, half
+the reads, 3' bias); the trainees find it at the QC Observatory and leave it
+out; the analysis uses seven samples. *(New canon 2026-11-14, author's
+decision under the instructor's "take the decisions on your own"; to
+confirm.)* The sample table has the columns `line`,
+`condition` (`sensitive` = reference, `resistant`) and `batch` (the kit, from
+the trainees' tube split). *(Changed 2026-11-13, ADR-0010: was four lines,
+one dish of each condition.)*
 
 **The answer is a hypothesis.** The trainees find that the resistant cells
 make far more EGFR mRNA and more mRNA of the growth factors that switch EGFR
@@ -119,8 +132,9 @@ that carried data from station to station — and set the **Hand-Run Rule**:
 - Until then, results travel on foot: each station writes its output to the
   trainee's **data drive**, which is carried to the next chamber.
 - When every segment is lit, the trainee teaches **the Flow Engine** (its
-  console banner plainly says **Nextflow**): a samplesheet for all eight
-  samples, a params file, one launch. The **courier cart** then carries the
+  console banner plainly says **Nextflow**): a samplesheet for the seven
+  samples that passed QC (the console refuses one that lists tube 6, or one
+  that leaves out a tube that passed), a params file, one launch. The **courier cart** then carries the
   data along the Conduit.
 - The Director's closing line: *"You ran every tool by hand, then wrote the
   two files that let anyone repeat the whole run. That is the Master Launch
@@ -225,14 +239,14 @@ The Archivist (Reference Vault) was removed on 2026-11-12 (§9): crews fetch
 the reference themselves.
 
 Player avatars: chosen at the Docking Bay. Each trainee carries a rack of four
-tubes (e.g., *Tube 4 — line HM41, resistant*) through Act I (§3).
+tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 
 ## 6. Metaphor ↔ reality ledger (Reality Cards)
 
 | In-game | Reality (shown on the card) |
 |---|---|
 | Magic Microscope | Schematic molecular animation — not real imaging. States what is simplified. |
-| The study (card `the-study`) | The experiment behind the game: four invented melanoma lines, sensitive and resistant cells of each, both grown with HXS-6014; eight paired libraries; a simulated dataset (F-SIM-001). |
+| The study (card `the-study`) | The experiment behind the game: two invented melanoma lines, two cultures each of sensitive and resistant cells, all grown with HXS-6014; eight tubes; reads simulated for each tube with both kits, and the trainees' tube split picks which they get; a simulated dataset (F-SIM-001, ADR-0010). |
 | FASTQ cartridges | Demultiplexed `fastq/<sample>_1.fastq.gz` / `fastq/<sample>_2.fastq.gz` files (one pair per sample). |
 | The Conduit, the data drive, the courier cart, the Flow Engine (card `pipeline`) | A workflow manager (Nextflow) running a pipeline (nf-core/rnaseq): the tools run by hand, chained for every sample from a samplesheet and a params file. |
 | Quality mountains | FastQC "per base sequence quality" plot, aggregated in MultiQC. |
@@ -274,14 +288,14 @@ Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
 ## 8. Naming conventions for content authors
 
 - *(Changed 2026-11-13, ADR-0009; names approved by the instructor
-  2026-11-13.)* The four melanoma cell lines have invented names: **HM27,
-  HM41, HM58, HM73** (F-SIM-008). "HM" ("Helix melanoma") is the station's
+  2026-11-13; two lines since ADR-0010.)* The two melanoma cell lines have
+  invented names: **HM27, HM41** (F-SIM-008). "HM" ("Helix melanoma") is the station's
   catalogue code for incoming melanoma lines; the lines themselves come from
   the Earth team. Samples are
-  `<line>_sensitive` and `<line>_resistant` (e.g., `HM27_sensitive`); sensitive
+  `<line>_<condition>_rep<culture>` (e.g., `HM27_sensitive_rep1`); sensitive
   tubes are teal, resistant tubes orange. FASTQ files are
   `fastq/<sample>_1.fastq.gz` / `_2`; the by-hand stations use the first
-  200,000 read pairs of HM27_sensitive in `raw_reads/`.
+  200,000 read pairs of HM27_sensitive_rep1 (tube 1, Kit A) in `raw_reads/`.
 - The drug is **HXS-6014** (an invented code, F-SIM-002). Real drug names
   appear only in Reality Cards about the real world (vemurafenib, encorafenib,
   cetuximab…).

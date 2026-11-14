@@ -32,7 +32,7 @@ university server). Everything runs client-side; students only need a browser.
      Next shows it all.
    - Briefing Corner: answer the batch question, allocate the 8 tubes to Kit
      A/B (try the tempting "one condition per kit" split!) and lock.
-   - Library Bench (Liga): the RIN decision, then the poly-A and
+   - Library Bench (Liga): the (hypothetical) RIN decision, then the poly-A and
      adapter-ligation Microscope scenes.
    - Polly (PCR), then the Lumen (sequencing-by-synthesis scene, Phred quiz).
    - Using a station too early says what to finish first. The blast door at
@@ -65,7 +65,7 @@ university server). Everything runs client-side; students only need a browser.
 
 | Element | Status |
 |---|---|
-| Experiment, drug, cell lines, conditions (HXS-6014; HM27–HM73, sensitive / resistant) | invented (ADR-0009) |
+| Experiment, drug, cell lines, conditions (HXS-6014; HM27 and HM41, sensitive / resistant, two cultures each) | invented (ADR-0009, ADR-0010) |
 | FASTQ reads shown in the terminal; FastQC quality boxplots | reads **simulated** (rnaseq-readsim); boxplots computed from them |
 | FastQC HTML reports (QC Observatory, `open`, download) | **real** FastQC 0.12.1 reports that nf-core/rnaseq 3.27.0 made of the whole simulated files; the by-hand ones from real runs on the practice reads |
 | By-hand tool output (FastQC, Trim Galore, STAR, Salmon) | **real** runs on the first 200,000 read pairs of HM27_sensitive, GENCODE release 50 |

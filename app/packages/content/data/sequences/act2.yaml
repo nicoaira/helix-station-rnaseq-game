@@ -27,16 +27,16 @@
       console: launch
     - type: mcq
       speaker: vega
-      prompt: How many reads does the file fastq/HM27_sensitive_1.fastq.gz hold?
+      prompt: How many reads does the file fastq/HM27_sensitive_rep1_1.fastq.gz hold?
       facts: [F-FASTQ-001]
       options:
-        - text: "25,253,437"
+        - text: "27,760,262"
           correct: true
-          feedback: Yes. The file has 101,013,748 lines, and each read takes four of them, as you saw when you printed one read.
-        - text: "101,013,748"
+          feedback: Yes. The file has 111,041,048 lines, and each read takes four of them, as you saw when you printed one read.
+        - text: "111,041,048"
           misconception: lines-are-reads
           feedback: That is the number of lines. Look again at the read you printed. How many lines did it take?
-        - text: "50,506,874"
+        - text: "55,520,524"
           feedback: >-
             That is half the line count: two lines per read. It is also what
             both files of the pair hold together, but the question is about
@@ -45,7 +45,7 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        In the first read of HM27_sensitive_1, base 1 has the quality character
+        In the first read of HM27_sensitive_rep1_1, base 1 has the quality character
         'F' (ASCII code 70). What is its Phred quality?
       facts: [F-FASTQ-002]
       options:
@@ -62,18 +62,18 @@
       speaker: vega
       title: A practice file
       body: >-
-        This sample holds about 25 million read pairs: each tool needs
+        This sample holds about 28 million read pairs: each tool needs
         minutes on it, and eight samples add up to hours. By hand you will use
         the practice files in raw_reads/: the first 200,000 read pairs of
-        sample HM27_sensitive. Analysts test every command on a small file
+        sample HM27_sensitive_rep1. Analysts test every command on a small file
         first.
 
 - id: qc_console
   title: FastQC, by hand
   completes: qc
   requires: reads
-  lo: [LO8]
-  facts: [F-QC-001, F-QC-002, F-SIM-009, F-LIB-010, F-TOOL-001]
+  lo: [LO8, LO3]
+  facts: [F-QC-001, F-QC-002, F-SIM-009, F-SIM-010, F-QC-006, F-LIB-010, F-TOOL-001]
   steps:
     - type: info
       speaker: phred
@@ -93,22 +93,75 @@
       speaker: phred
       title: Reading a real report
       body: >-
-        You made two reports of the practice file. You ran FastQC by hand,
-        so the rule lets me repeat it: here are the reports of the 16 whole
-        files, named as the pipeline will name them. Start with the verdict
-        list: ✔ pass, ! warning, ✖ fail. Sequence Duplication Levels warns in
-        all 16 files, but not in your two practice reports. Open it in
-        HM27_sensitive_raw_1. Half of the files also warn about GC content:
-        the card at the end explains it.
+        You ran FastQC by hand, so the rule lets me repeat it on the whole
+        files: 16 reports, read 1 and read 2 of each tube. The grid shows
+        every verdict: ✔ pass, ! warning, ✖ fail. A flag most files share is
+        usually normal for RNA-seq. A flag only one tube shows, or far fewer
+        reads, is a warning sign. Find that tube.
     - type: report
       report: fastqc_raw
+      labels:
+        title: Real FastQC reports of your class's 16 files
+        tube: Tube
+        file: File
+        read: read
+        pairs: Reads
+        others: Other modules
+        hint: Click a row to open its report below. Columns show only the modules that flag at least one file; every other module passes in all files.
+        report: Report
     - type: mcq
       speaker: phred
       prompt: >-
-        Sequence Duplication Levels warns in all 16 whole files. In
-        HM27_sensitive_raw_1 the plot's title says 59% of reads would remain
-        if every repeat were removed. Your practice file, 200,000 reads of the
-        same sample, passes. What is the most likely reason?
+        Before anything goes into the analysis: which tube's reads should be
+        left out?
+      facts: [F-SIM-010, F-QC-006, F-LIB-010]
+      options:
+        - text: "Tube 1 (HM27_sensitive_rep1): its read 1 fails two modules."
+          misconception: red-flag-bad
+          feedback: >-
+            Those two fails (base content at the start of the reads,
+            duplicates) appear in most read 1 files. A flag many files share
+            is a prompt to look, not a reason to drop a tube. Look for a fail
+            only one tube has.
+        - text: The tubes made with Kit B, because their reports differ from Kit A's.
+          feedback: >-
+            The two kits made somewhat different libraries, and the analysis
+            will have to account for that (the batch). Different is not
+            failed: those libraries are complete.
+        - text: "Tube 6 (HM41_sensitive_rep2)."
+          correct: true
+          feedback: >-
+            Yes. Only tube 6 fails Adapter Content, about three in four of its
+            reads are duplicates (about half elsewhere), and it holds about 14
+            million read pairs, against 23 to 28 million. Its library was made
+            from damaged RNA. Its reads would blur every comparison it
+            enters, so it stays out.
+        - text: None. FastQC "fails" are expected in RNA-seq.
+          misconception: fail-always-expected
+          feedback: >-
+            Some are: the base content of the first bases and the duplicates
+            flag every tube. But one tube fails Adapter Content, which no
+            other tube fails. Expected flags appear in every tube; this fail
+            appears in one tube only.
+    - type: info
+      speaker: phred
+      title: What happened to tube 6
+      body: >-
+        The Earth team's notes say tube 6's cells waited a night on a bench
+        before they were frozen for the trip. I rate that night Q3: a coin
+        toss, and the coin lost. The RNA broke into pieces. The poly(A) beads
+        keep only pieces still joined to the tail, so reads pile up at the 3'
+        ends of genes. The pieces were short (adapter in the reads), and so
+        little RNA was caught that the library held few different molecules
+        (duplicates) and fewer reads. Remember Liga's RIN question? Nobody
+        measured tube 6. From now on we work with seven samples.
+    - type: mcq
+      advanced: true
+      speaker: phred
+      prompt: >-
+        Sequence Duplication Levels warns or fails in the healthy files too,
+        but your practice file, 200,000 reads of tube 1, passes. What is the
+        most likely reason?
       facts: [F-LIB-010, F-SIM-009]
       options:
         - text: A few genes make a large share of the mRNA, so their reads often repeat.
@@ -118,12 +171,13 @@
             read about equally often. In RNA-seq, highly expressed genes give
             many identical reads, and the more reads a file holds, the more
             often a sequence comes back. That is why your 200,000-read
-            practice file passes and the 25-million-read file warns.
+            practice file passes and the 25-million-read files do not.
         - text: Too many PCR cycles copied the same molecules. The library must be made again.
           misconception: pcr-causes-duplicates
           feedback: >-
-            PCR adds some duplicates, but in RNA-seq most come from expression
-            itself. A warning is a prompt to look, not a verdict.
+            PCR adds some duplicates, and one kit's libraries started from
+            fewer different molecules, but in RNA-seq most come from
+            expression itself. A warning is a prompt to look, not a verdict.
         - text: The duplicated reads are errors. Remove them before counting.
           misconception: always-dedup
           feedback: >-
@@ -149,14 +203,14 @@
       advanced: true
       speaker: phred
       prompt: >-
-        Not shown here: in most raw RNA-seq data, FastQC's "Per base sequence
-        content" module flags the first ~12 bases in red, because their
-        A/C/G/T are uneven. Is such data bad?
+        In every report, FastQC's "Per base sequence content" module flags
+        the first bases of the reads (a fail for read 1, a warning for
+        read 2), because their A/C/G/T are uneven. Is such data bad?
       facts: [F-QC-001, F-SIM-009]
       options:
         - text: Not necessarily — this pattern is expected in RNA-seq.
           correct: true
-          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. Our reads were simulated without that bias, so your files pass this check. Interpret QC flags in context.
+          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. Your files show it too, in every report. Interpret QC flags in context.
         - text: Yes — any red flag means the run failed.
           misconception: red-flag-bad
           feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
@@ -176,8 +230,8 @@
       body: >-
         In FASTQ, each quality character's ASCII code minus 33 is its Q score.
         'F' is Q37, the colon ':' is Q25 and the comma ',' is Q11. Look at
-        the first read of HM27_sensitive: most bases carry 'F'; bases 44 and
-        45 carry commas: the machine was less confident there.
+        the first read of HM27_sensitive_rep1: most bases carry 'F'; bases 3
+        and 95 carry commas: the machine was less confident there.
     - type: chart
       chart: fastqc
 
@@ -212,8 +266,8 @@
     - type: mcq
       speaker: cutter
       prompt: >-
-        A read from HM27_sensitive_1 (its first 66 of 100 bases):
-        TGATTCCGCCATAGCAGTACCACGATCCTCTCCGCCACTACAGCAACAACCAGAGATCGGAAGAGC…
+        A read from HM27_sensitive_rep1_1 (its first 66 of 100 bases):
+        ATTTTCAACCAGTAAATAGTTGCCACTGAGAAACTGACAGCCAGGAGTCTGTCAGATCGGAAGAGC…
         Bases 54 to 66 are AGATCGGAAGAGC. What does Trim Galore do with it?
       facts: [F-TRIM-002, F-TRIM-005]
       options:
@@ -237,12 +291,12 @@
       advanced: true
       speaker: cutter
       prompt: >-
-        Your report says "Reads with adapters: 76,825 (38.4%)". Yet only 8,303
-        of the 200,000 reads (4.2%) contain the full adapter start. Why does
+        Your report says "Reads with adapters: 74,214 (37.1%)". Yet only 5,659
+        of the 200,000 reads (2.8%) contain the full adapter start. Why does
         Trim Galore report so many?
       facts: [F-TRIM-005, F-TRIM-007, F-TRIM-008]
       options:
-        - text: It cuts even one base that matches the adapter's first letter, and 46,313 reads lost just one base.
+        - text: It cuts even one base that matches the adapter's first letter, and 47,066 reads lost just one base.
           correct: true
           feedback: >-
             Yes. With stringency 1, a read ending in A (the adapter's first
@@ -260,9 +314,10 @@
     - type: mcq
       speaker: cutter
       prompt: >-
-        Compare the two reports of read 1. Before trimming, "Per base sequence
-        content" passed. After trimming it fails: at the last position (100)
-        not one read has an A. The adapter is AGATCGGAAGAGC. What happened?
+        Compare the two reports of read 1. "Per base sequence content" fails
+        in both, for the first bases. After trimming there is something new:
+        at the last position (100) not one read has an A. The adapter is
+        AGATCGGAAGAGC. What happened?
       facts: [F-TRIM-005, F-TRIM-008, F-TRIM-009]
       options:
         - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 100 bases long never end in A.
@@ -281,9 +336,9 @@
         - text: It is the random-primer effect that FastQC flags in RNA-seq. It can be ignored.
           misconception: fail-always-expected
           feedback: >-
-            That effect sits at the start of the read, and this file passed
-            before trimming. Here the change is at the last position and
-            appeared after trimming, so the trimmer caused it.
+            That effect sits at the start of the read, before and after
+            trimming. Here the change is at the last position and appeared
+            after trimming, so the trimmer caused it.
     - type: decision
       advanced: true
       speaker: cutter

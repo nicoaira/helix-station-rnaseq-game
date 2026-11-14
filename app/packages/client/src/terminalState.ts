@@ -4,7 +4,8 @@
  * Persisted alongside the solo save.
  */
 import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
-import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
+import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLES, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
+import { currentAllocation, libraryKey } from "./libraries";
 import { TERM_KEY } from "./store";
 
 export interface TerminalContext {
@@ -27,8 +28,26 @@ export function resetTerminal(): void {
   save();
 }
 
+/** The read previews and file sizes of this class's libraries, under the sample names the workstation shows. */
+function classLibraries(): { heads: Record<string, string>; libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> } {
+  const alloc = currentAllocation();
+  const heads: Record<string, string> = {};
+  const libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> = {};
+  for (const s of SAMPLES) {
+    const key = libraryKey(s, alloc);
+    for (const m of [1, 2]) {
+      const h = FASTQ_HEADS[`${key}_${m}`];
+      if (h !== undefined) heads[`${s.name}_${m}`] = h;
+    }
+    const lib = LIBRARY_FILES?.libraries[key];
+    if (lib) libraries[s.name] = lib;
+  }
+  return { heads, libraries };
+}
+
 function fresh(): TerminalContext {
-  return { vfs: buildStation(FASTQ_HEADS, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), LIBRARY_FILES?.libraries ?? {}), lastParams: null, cache: {}, runIndex: 0, history: [] };
+  const { heads, libraries } = classLibraries();
+  return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), libraries), lastParams: null, cache: {}, runIndex: 0, history: [] };
 }
 
 export function save(): void {

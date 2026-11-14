@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { CONTRAST, eachHasBothConditions, isBalancedSize, isComplete, majorityAllocation, PARTNER_NAME, SAMPLES, type Allocation, type Kit } from "@ttt/shared";
+import { CONTRAST, eachHasBothConditions, isBalancedSize, isComplete, majorityAllocation, PARTNER_NAME, PRACTICE_TUBE, SAMPLES, type Allocation, type Kit } from "@ttt/shared";
 import { useStore } from "../../store";
 
 export function AllocationStep({ onDone }: { onDone: () => void }) {
   const game = useStore((s) => s.game);
   const dispatch = useStore((s) => s.dispatch);
   const locked = game?.allocation.locked;
-  const [draft, setDraft] = useState<Partial<Allocation>>(locked ?? {});
+  // the practice tube is always made with Kit A: its first reads are the files of the by-hand stations
+  const [draft, setDraft] = useState<Partial<Allocation>>(locked ?? { [PRACTICE_TUBE]: "A" });
   useEffect(() => {
     if (locked) onDone();
   }, [locked, onDone]);
@@ -24,7 +25,7 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
   const valid = balanced && (mixed || !solo);
   const who = { A: solo ? "You" : "Kit A", B: solo ? PARTNER_NAME : "Kit B" } as const;
   const toggle = (tube: number) => {
-    if (locked) return;
+    if (locked || tube === PRACTICE_TUBE) return;
     const cur = draft[tube];
     const next: Kit | undefined = cur === undefined ? "A" : cur === "A" ? "B" : undefined;
     const d = { ...draft };
@@ -40,26 +41,31 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
             Click a tube to take it yourself (<strong style={{ color: "var(--kit-a)" }}>You · Kit A</strong>); click again to give it to your
             partner (<strong style={{ color: "var(--kit-b)" }}>{PARTNER_NAME} · Kit B</strong>). Four tubes each, and each of you takes{" "}
             <span style={{ color: "var(--untrt)" }}>{CONTRAST.reference}</span> and <span style={{ color: "var(--trt)" }}>{CONTRAST.target}</span> tubes.
+            Tube {PRACTICE_TUBE} is yours already: it is the practice tube of the by-hand stations.
           </>
         ) : (
           <>
             Click a tube to give it to <strong style={{ color: "var(--kit-a)" }}>Kit A</strong> (the first partner of every team), click again
-            for <strong style={{ color: "var(--kit-b)" }}>Kit B</strong> (the second partner). Four tubes each.
+            for <strong style={{ color: "var(--kit-b)" }}>Kit B</strong> (the second partner). Four tubes each. Tube {PRACTICE_TUBE} is the practice
+            tube of the by-hand stations: it always goes to Kit A.
           </>
         )}
       </p>
       <div className="tubes">
         {SAMPLES.map((s) => {
-          const kit = shown[s.tube];
+          const kit = s.tube === PRACTICE_TUBE ? "A" : shown[s.tube];
           const bVotes = Object.values(votes).filter((v) => v[s.tube] === "B").length;
           return (
-            <button key={s.tube} className={`tube ${kit ? `kit-${kit}` : ""}`} onClick={() => toggle(s.tube)} disabled={!!locked} data-testid={`tube-${s.tube}`} aria-label={`Tube ${s.tube}, cell line ${s.line}, ${s.condition}, ${kit ? `kit ${kit}` : "unassigned"}`}>
+            <button key={s.tube} className={`tube ${kit ? `kit-${kit}` : ""}`} onClick={() => toggle(s.tube)} disabled={!!locked || s.tube === PRACTICE_TUBE} data-testid={`tube-${s.tube}`} aria-label={`Tube ${s.tube}, cell line ${s.line}, ${s.condition}, culture ${s.replicate}, ${kit ? `kit ${kit}` : "unassigned"}`}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <strong>Tube {s.tube}</strong>
                 <span style={{ fontWeight: 800, color: kit === "A" ? "var(--kit-a)" : kit === "B" ? "var(--kit-b)" : "var(--muted)" }}>{kit ? who[kit] : "—"}</span>
               </div>
               <div className={`cond ${s.condition}`}>{s.condition}</div>
-              <div style={{ fontSize: 13, color: "var(--muted)" }}>cell line {s.line}</div>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                cell line {s.line} · culture {s.replicate}
+              </div>
+              {s.tube === PRACTICE_TUBE && <div style={{ fontSize: 12, color: "var(--muted)" }}>practice tube: always Kit A</div>}
               {nVotes > 0 && (
                 <div style={{ fontSize: 12, marginTop: 4 }} title="Trainee votes for Kit B">
                   votes B: {bVotes}/{nVotes}

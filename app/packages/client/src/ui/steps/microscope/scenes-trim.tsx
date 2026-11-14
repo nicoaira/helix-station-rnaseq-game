@@ -1,6 +1,6 @@
 /**
  * Trimming on the game's reads (instructor request): the first reads of
- * HM27_sensitive_1 plus reads from the same file that run into the adapter
+ * HM27_sensitive_rep1_1 plus reads from the same file that run into the adapter
  * (tools/qc-reports/build_qc_assets.py; the reads are simulated, ADR-0009).
  * Cuts follow Trim Galore 2.3.0's rules as configured in nf-core/rnaseq 3.27.0
  * (trimRead, F-TRIM-005). Reads are 100 bases long: only their last WINDOW
@@ -8,7 +8,7 @@
  */
 import type { ReactElement } from "react";
 import { ADAPTER_READS, FASTQ_HEADS } from "@ttt/content";
-import { trimRead, type TrimResult } from "@ttt/shared";
+import { PRACTICE_LIBRARY, trimRead, type TrimResult } from "@ttt/shared";
 import { BASE, Defs, FileIcon, Label, REGION, Tag } from "./kit";
 import type { SceneDef } from "./types";
 
@@ -19,7 +19,9 @@ interface Row {
   t: TrimResult;
 }
 
-const FILE = "HM27_sensitive_1";
+/** Read 1 of the practice tube (always made with Kit A). */
+const FILE = `${PRACTICE_LIBRARY.replace(".kitA", "")}_1`;
+const LIB = `${PRACTICE_LIBRARY}_1`;
 /** Bases drawn per read: the 3′ end, where Trim Galore cuts. */
 const WINDOW = 60;
 const CW = 6.55; // character width (monospace, 11 px)
@@ -29,7 +31,7 @@ const TOP = 76;
 const ROW = 34;
 
 function rows(): Row[] {
-  const head = (FASTQ_HEADS[FILE] ?? "").trim().split("\n");
+  const head = (FASTQ_HEADS[LIB] ?? "").trim().split("\n");
   const plain: Row[] = [];
   for (let i = 0; i + 3 < head.length && plain.length < 4; i += 4) {
     const seq = head[i + 1]!;
@@ -37,7 +39,7 @@ function rows(): Row[] {
     plain.push({ name: head[i]!.split(" ")[0]!, seq, qual, t: trimRead(seq, qual) });
   }
   // reads whose adapter starts inside the drawn window (the cut must be visible)
-  const ex = (ADAPTER_READS?.files[FILE]?.examples ?? []).filter((e) => e.adapter_at >= e.seq.length - WINDOW + 4);
+  const ex = (ADAPTER_READS?.files[LIB]?.examples ?? []).filter((e) => e.adapter_at >= e.seq.length - WINDOW + 4);
   const pick = [ex[ex.length - 1], ex[Math.floor(ex.length / 2)], ex[0]].filter((r): r is NonNullable<typeof r> => !!r);
   const adapter: Row[] = pick.map((r) => ({ name: r.header.split(" ")[0]!, seq: r.seq, qual: r.qual, t: trimRead(r.seq, r.qual) }));
   // interleave so that adapter reads are spread through the file
@@ -91,14 +93,14 @@ export const trimming: SceneDef = {
     { color: "#ff7a7a", label: L("qlow", "quality < 20") },
   ],
   render: (L) => {
-    const stats = ADAPTER_READS?.files[FILE];
+    const stats = ADAPTER_READS?.files[LIB];
     return (
       <>
         <Defs />
         <Tag x={LEFT + 200} y={28} text={`${FILE}.fastq.gz`} color="#9fd8ff" size={12} />
         <Tag x={RIGHT + 210} y={28} text={`${FILE}_val_1.fq.gz`} color={REGION.insert} size={12} className="out-tag" opacity={0} />
         <Label x={LEFT} y={54} anchor="start" size={10.5} color="#9aa6d6">
-          {L("real", "reads from HM27_sensitive_1: bases 41–100 of each read")}
+          {L("real", "reads from HM27_sensitive_rep1_1: bases 41–100 of each read")}
         </Label>
         {ROWS.map((r, i) => {
           const y = TOP + i * ROW;

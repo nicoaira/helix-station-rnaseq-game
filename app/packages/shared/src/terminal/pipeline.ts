@@ -7,7 +7,7 @@
  * timing of the replay is SIMULATED.
  */
 import { hashString } from "../rng";
-import { SAMPLES } from "../samples";
+import { ANALYSED_SAMPLES as SAMPLES } from "../samples";
 import { defaultOf, SCHEMA_PARAMS, type Params } from "./params";
 
 export type Layer = "ref" | "qc" | "trim" | "strand" | "align" | "report" | "off";

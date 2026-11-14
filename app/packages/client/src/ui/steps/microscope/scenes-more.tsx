@@ -2,18 +2,20 @@
  * Station explainers added at the instructor's request ("more slides and
  * animations for each step"): FASTQ anatomy (Launch Bay), spliced alignment
  * (Alignment Starfield), multiple testing (FDR Gate), building a volcano plot
- * (Volcano). Real data where it exists: the first record of HM27_sensitive_1 (simulated reads),
+ * (Volcano). Real data where it exists: the first record of HM27_sensitive_rep1_1 (simulated reads),
  * and the three example genes of the game's DESeq2 run (DATASET_INTRO: up, unchanged, down).
  */
 import type { ReactElement } from "react";
 import { DATASET_INTRO, FASTQ_HEADS } from "@ttt/content";
+import { PRACTICE_LIBRARY, formatPadj } from "@ttt/shared";
 import { BASE, Defs, GENE_ROLE, INK, Label, REGION, rng, shade, Tag } from "./kit";
 import type { SceneDef } from "./types";
 
 // ------------------------------------------------------------------ FASTQ anatomy
 
-const FASTQ_FILE = "HM27_sensitive_1";
-const REC = (FASTQ_HEADS[FASTQ_FILE] ?? "").trim().split("\n").slice(0, 4);
+/** Read 1 of the practice tube (always made with Kit A). */
+const FASTQ_FILE = `${PRACTICE_LIBRARY.replace(".kitA", "")}_1`;
+const REC = (FASTQ_HEADS[`${PRACTICE_LIBRARY}_1`] ?? "").trim().split("\n").slice(0, 4);
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
 const FX = 70;
 const FY = [96, 136, 176, 216];
@@ -308,7 +310,7 @@ export const volcano: SceneDef = {
           </text>
           {genes.map((g, i) => (
             <text key={g.symbol} className={`row row${i}`} x={34} y={122 + i * 26} fill={GENE_ROLE[i]} fontSize={12.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
-              {`${g.symbol.padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${g.padj < 0.001 ? g.padj.toExponential(1) : g.padj.toFixed(2)}`}
+              {`${g.symbol.padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${formatPadj(g.padj)}`}
             </text>
           ))}
         </g>

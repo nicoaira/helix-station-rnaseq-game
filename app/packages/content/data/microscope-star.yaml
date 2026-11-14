@@ -178,7 +178,7 @@
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      detail: In this game's practice run, STAR placed 98.67% of 199,996 read pairs in exactly one place and counted 115,804 splices, all annotated. Simulated reads come from annotated transcripts, so they map better than real ones (about 70–90%).
+      detail: In this game's practice run, STAR placed 98.60% of 199,993 read pairs in exactly one place and counted 115,727 splices, nearly all annotated. Simulated reads come from annotated transcripts, so they map better than real ones (about 70–90%).
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

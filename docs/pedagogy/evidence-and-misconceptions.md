@@ -1,6 +1,6 @@
 # Evidence base, design principles & misconceptions
 
-> Status: **v1.1** (2026-11-13: rows adapted to the simulated dataset,
+> Status: **v1.2** (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
 > ADR-0009 — cell lines as replicates, strandedness on the detailed route,
 > the qPCR side-quest example). v1.0 2026-11-08. Citations are keys in
 > `docs/science/references.bib` (DOIs verified via Crossref). Used by the
@@ -68,7 +68,7 @@ canonical wording rules are in
 | Transcription "converts" DNA into RNA, or RNA pre-exists (36% of undergraduates) | Wright_2014 | Act I opening; reads as "copies of fragments of copies" |
 | Read counts = absolute expression | Counts are compositional (Quinn_2018); normalisation can hide global shifts (Lov_n_2012) | Oracle (size factors) |
 | TPM/FPKM are "already normalised" for DE | Zhao_2020; DESeq2 needs counts (Love_2014) | Salmon Run; Oracle |
-| Technical replicates = biological replicates | Hansen_2011; the four cell lines are the replicates in the game's dataset (F-SIM-001, F-DE-014) | Briefing Room; Oracle |
+| Technical replicates = biological replicates | Hansen_2011; the two cultures of each line and condition are the biological replicates in the game's dataset, and the two lines block (F-SIM-001, F-DE-014) | Briefing Room; Oracle |
 | Depth beats replicates | 3 replicates find 20–40% of DE genes (Schurch_2016); > ~10 M reads, replicates win (Liu_2013) | Briefing Room |
 | Smallest p = most important | ASA statement (Wasserstein_2016); thresholds/shrinkage (McCarthy_2009; Zhu_2018) | Volcano |
 | No need to correct 20,000 tests | ~1,000 false hits at p < 0.05 (Noble_2009; Bennett_2009) | FDR Gate |

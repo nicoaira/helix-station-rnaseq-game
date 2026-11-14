@@ -75,7 +75,7 @@ export function CouncilStep() {
         <Side title={oursClass === "confounded" ? "A blocked design (for comparison)" : "The Haste Lab's design"} pack={other} design={bestOk(other)} />
       </div>
       <p style={{ color: "var(--muted)", fontSize: 13 }}>
-        * Compared with the analysis of the original counts without any kit artefact (DESeq2, {DESIGNS.find((d) => d.key === DEFAULT_DESIGN)?.formula}
+        * Compared with the reference analysis, every tube with its Kit A library, so no batch (DESeq2, {DESIGNS.find((d) => d.key === DEFAULT_DESIGN)?.formula}
         {manifest ? `: ${manifest.truth_n_sig.toLocaleString("en")} genes` : ""}). "Probably false" =
         genes with no evidence of change in that reference analysis (padj &gt; 0.5 or not tested) — no evidence of change is not proof of no change.
       </p>

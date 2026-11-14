@@ -3,9 +3,9 @@
  * rehearsal (simulated trainees) and — later — the Durable Object server
  * (ADR-0002). No DOM, no Phaser, no Node APIs here.
  */
-import { allocationMask, isBalancedSize, isComplete, type Allocation } from "./allocation";
+import { allocationMask, isComplete, isPlayable, type Allocation } from "./allocation";
 import { CHECKPOINTS, CHECKPOINT_IDS, checkpointIndex } from "./checkpoints";
-import { SAMPLES } from "./samples";
+import { PRACTICE_TUBE, SAMPLES } from "./samples";
 
 export type Mode = "solo" | "rehearsal";
 export type Squad = "alpha" | "beta";
@@ -236,7 +236,7 @@ export function reduce(prev: GameState, action: Action): GameState {
       return s;
     }
     case "lockAllocation": {
-      if (!isComplete(action.allocation) || !isBalancedSize(action.allocation)) return prev;
+      if (!isComplete(action.allocation) || !isPlayable(action.allocation)) return prev;
       s.allocation = { ...s.allocation, locked: action.allocation, lockedMask: allocationMask(action.allocation) };
       assignSquads(s, action.allocation);
       log(s, `Design locked (allocation ${allocationMask(action.allocation)})`);
@@ -340,6 +340,7 @@ export function majorityAllocation(votes: Record<string, Allocation>): Allocatio
     }
     out[smp.tube] = n > 0 && b > n / 2 ? "B" : "A";
   }
+  out[PRACTICE_TUBE] = "A"; // always made with Kit A (allocation.ts)
   return out;
 }
 

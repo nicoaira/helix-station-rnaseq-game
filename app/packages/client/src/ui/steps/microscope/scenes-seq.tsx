@@ -6,6 +6,7 @@
 import type { ReactElement } from "react";
 import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION, rng, SingleBar, shade, Tag, Thermo } from "./kit";
 import { ADAPTER_READS, FASTQ_HEADS } from "@ttt/content";
+import { PRACTICE_LIBRARY } from "@ttt/shared";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
 import type { SceneDef } from "./types";
 
@@ -16,8 +17,8 @@ const X0 = (960 - TOTAL) / 2;
 const shadeSegs = (segs: Seg[], k: number): Seg[] => segs.map((s) => ({ ...s, color: shade(s.color, k) }));
 
 /** The library files the scene ends with: the first record of each gives the letters read (simulated reads, ADR-0009). */
-const FILE = "HM27_sensitive";
-const firstRecord = (mate: 1 | 2) => (FASTQ_HEADS[`${FILE}_${mate}`] ?? "").split("\n");
+const FILE = PRACTICE_LIBRARY.replace(".kitA", "");
+const firstRecord = (mate: 1 | 2) => (FASTQ_HEADS[`${PRACTICE_LIBRARY}_${mate}`] ?? "").split("\n");
 /** First bases of read 1 and read 2 of that library, and read 1's quality characters. */
 const READ1 = firstRecord(1)[1]?.slice(0, 13) || "TGGGCTCAAGCAA";
 const QUAL1 = firstRecord(1)[3]?.slice(0, 13) || "FFFFFFFFFFFFF";
@@ -346,8 +347,8 @@ function flash(tl: gsap.core.Timeline, q: (s: string) => Element[], k: number, a
 
 // ------------------------------------------------------------------ adapter read-through
 
-/** The read of HM27_sensitive_1 with the shortest insert among the examples (content/data/fastq/adapter_reads.json): insert bases, then the adapter. */
-const RT_READ = ADAPTER_READS?.files[`${FILE}_1`]?.examples[0];
+/** The read of HM27_sensitive_rep1_1 with the shortest insert among the examples (content/data/fastq/adapter_reads.json): insert bases, then the adapter. */
+const RT_READ = ADAPTER_READS?.files[`${PRACTICE_LIBRARY}_1`]?.examples[0];
 const INSERT_BASES = RT_READ ? RT_READ.seq.slice(0, RT_READ.adapter_at) : "GGAGGTAAGCTCCGTGGGCCTCTCCGGACTGTCATACTCA";
 const ADAPTER = "AGATCGGAAGAGC"; // start of the TruSeq read-through sequence (F-LIB-015, F-TRIM-002)
 const LETTER = 8; // px per base in this scene

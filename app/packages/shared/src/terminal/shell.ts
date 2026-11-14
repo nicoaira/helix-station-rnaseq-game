@@ -292,5 +292,5 @@ const HELP = [
   "  fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station",
   "  Rscript <script.R>                     run an R script (Observatory Deck)",
   "  nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]",
-  "Pipes work too:  zcat fastq/HM27_sensitive_1.fastq.gz | head -n 8",
+  "Pipes work too:  zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 8",
 ];

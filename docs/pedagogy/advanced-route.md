@@ -1,6 +1,6 @@
 # The detailed route: what Advanced adds, challenge by challenge
 
-> Generated 2026-11-13 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-14 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
 
 In class the game runs on the **class route** ("Simple"). The **Simple / Advanced** switch (Lab Notebook, guides, Microscope and manual pages) turns on the **detailed route** for students who want more after class. Advanced adds:
 
@@ -21,7 +21,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 0 | 0 |
 | Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 3 | 0 |
 | Act II | Your reads have landed (`launch_bay`) | 0 | 0 | 0 | 0 |
-| Act II | FastQC, by hand (`qc_console`) | 3 | 0 | 0 | 1 |
+| Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 0 | 1 |
 | Act II | Phred's telescope (`qc_phred`) | 0 | 0 | 0 | 0 |
 | Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 0 | 1 |
 | Acts III–IV | STAR, by hand (`align_console`) | 0 | 3 | 5 | 4 |
@@ -43,9 +43,9 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 **Microscope detail lines — The question: which genes change, and by how much?**:
 
-- step 1: The experiment is invented (a simulated dataset) — four melanoma cell lines, each giving sensitive and resistant cells. The drawing shows the two dishes of one line.
+- step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
 - step 3: Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again in the …
-- step 7: In this dataset, 13,055 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
+- step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The experimental design
 
@@ -73,7 +73,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — One run, many samples: sorting reads by index**:
 
-- step 1: These are Illumina's unique dual indexes. Index 1 of HM27_sensitive is CCGCGGTT and index 2 AGCGCTAG (UDI0001); index 1 of HM27_resistant is TTATAACC (UDI0002). The drawing shows index 1 only.
+- step 1: These are Illumina's unique dual indexes. Index 1 of HM27_sensitive_rep1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001); index 1 of HM27_resistant_rep1 is GGACTTGG (UDI0003). The drawing shows index 1 …
 - step 3: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the …
 - step 4: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our …
 
@@ -92,8 +92,9 @@ No detailed-route material: Simple and Advanced are the same here.
 **Extra steps (Advanced only):**
 
 - Chart: fastqc
+- Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
 - Question — Phred: Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
-- Question — Phred: Not shown here: in most raw RNA-seq data, FastQC's "Per base sequence content" module flags the first ~12 bases in red, because their A/C/G/T are uneven. Is such data …
+- Question — Phred: In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are …
 
 **At the console:**
 
@@ -112,12 +113,12 @@ No detailed-route material: Simple and Advanced are the same here.
 **Extra steps (Advanced only):**
 
 - Magic Microscope scene **Trimming the reads** (4 steps)
-- Question — Cutter: Your report says "Reads with adapters: 76,825 (38.4%)". Yet only 8,303 of the 200,000 reads (4.2%) contain the full adapter start. Why does Trim Galore report so many?
+- Question — Cutter: Your report says "Reads with adapters: 74,214 (37.1%)". Yet only 5,659 of the 200,000 reads (2.8%) contain the full adapter start. Why does Trim Galore report so many?
 - Decision — Cutter: Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you …
 
 **Extra pages in the guides of this challenge:**
 
-- guide **Trim Galore: cut what is not biology**: extra page **Reading the real report** — Practice run: 200,000 read pairs in; 4 pairs removed as too short. Reads with adapters: 38.4% of read 1. That sounds alarming, but 46,313 …
+- guide **Trim Galore: cut what is not biology**: extra page **Reading the real report** — Practice run: 200,000 read pairs in; 7 pairs removed as too short. Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 …
 
 **At the console:**
 
@@ -144,7 +145,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - step 3: E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550.
 - step 4: Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2.
-- step 5: In this game's practice run, STAR placed 98.67% of 199,996 read pairs in exactly one place and counted 115,804 splices, all annotated. Simulated reads come from annotated transcripts, so they map …
+- step 5: In this game's practice run, STAR placed 98.60% of 199,993 read pairs in exactly one place and counted 115,727 splices, nearly all annotated. Simulated reads come from annotated transcripts, so they …
 
 **At the console:**
 
@@ -159,14 +160,14 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Extra steps (Advanced only):**
 
-- Question — Salma: The optional strand check (strandcheck/lib_format_counts.json) counted 8,530 fragments with read 1 on the sense strand (ISF) and 197,360 on the opposite strand (ISR). …
+- Question — Salma: The optional strand check (strandcheck/lib_format_counts.json) counted 9,567 fragments with read 1 on the sense strand (ISF) and 197,875 on the opposite strand (ISR). …
 
 **Extra pages in the guides of this challenge:**
 
 - guide **Salmon: from alignments to counts**: extra page: Microscope scene **Which strand? Let Salmon find out**
 - guide **Salmon: from alignments to counts**: extra page: Microscope scene **Sharing the reads that fit several transcripts**
 - guide **Salmon: from alignments to counts**: extra page: Microscope scene **Longer genes, more reads**
-- guide **Salmon: from alignments to counts**: extra page **Checking the library type yourself** — Salmon can map the reads with its own index and report the library type without counting. In the practice run 197,360 fragments had read 1 …
+- guide **Salmon: from alignments to counts**: extra page **Checking the library type yourself** — Salmon can map the reads with its own index and report the library type without counting. In the practice run 197,875 fragments had read 1 …
 - guide **Salmon: from alignments to counts**: extra page **Three details of the pipeline** — Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped. No …
 
 **Microscope detail lines — Which strand? Let Salmon find out** (the scene itself is Advanced only):
@@ -175,7 +176,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — Sharing the reads that fit several transcripts** (the scene itself is Advanced only):
 
-- step 6: In this game's real practice run, Salmon sorted 195,470 fragments into 72,396 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+- step 6: In this game's real practice run, Salmon sorted 195,760 fragments into 70,544 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
 
 **At the console:**
 

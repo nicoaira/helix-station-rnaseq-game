@@ -1,9 +1,12 @@
 /**
  * Allocation of the 8 tubes to the two library-prep kits (= squads = batches).
  * The class's allocation is the experimental design; it selects the
- * precomputed scenario pack (ADR-0003). Kit B carries the simulated artefact.
+ * precomputed scenario pack. Every tube was made into a library with each kit
+ * (ADR-0010): the allocation picks, tube by tube, which library the players
+ * get. Tube 1, the practice tube of the by-hand stations, is always made with
+ * Kit A.
  */
-import { CELL_LINES, CONTRAST, SAMPLES, type Condition } from "./samples";
+import { CELL_LINES, CONTRAST, PRACTICE_TUBE, SAMPLES, type Condition } from "./samples";
 
 export type Kit = "A" | "B";
 /** tube number (1..8) -> kit */
@@ -11,7 +14,7 @@ export type Allocation = Record<number, Kit>;
 
 export type DesignClass = "confounded" | "blocked" | "crossed" | "partial";
 
-/** Bit i (tube i+1) set = kit B. Only 4:4 splits are valid (70 masks). */
+/** Bit i (tube i+1) set = kit B. Valid: 4 tubes per kit, the practice tube with Kit A (35 masks). */
 export function allocationMask(a: Allocation): number {
   let mask = 0;
   for (const s of SAMPLES) if (a[s.tube] === "B") mask |= 1 << (s.tube - 1);
@@ -33,10 +36,15 @@ export function popcount(n: number): number {
   return c;
 }
 
-/** All 70 valid masks (4 tubes per kit), ascending. */
+/** Whether the practice tube is with Kit A (its recordings are those of the Kit A library). */
+export function practiceTubeInKitA(mask: number): boolean {
+  return (mask & (1 << (PRACTICE_TUBE - 1))) === 0;
+}
+
+/** All 35 valid masks (4 tubes per kit, the practice tube with Kit A), ascending. */
 export function allValidMasks(): number[] {
   const out: number[] = [];
-  for (let m = 0; m < 256; m++) if (popcount(m) === 4) out.push(m);
+  for (let m = 0; m < 256; m++) if (popcount(m) === 4 && practiceTubeInKitA(m)) out.push(m);
   return out;
 }
 
@@ -46,6 +54,11 @@ export function isComplete(a: Partial<Allocation>): a is Allocation {
 
 export function isBalancedSize(a: Allocation): boolean {
   return popcount(allocationMask(a)) === 4;
+}
+
+/** A complete allocation the game can play: 4 + 4 and the practice tube with Kit A. */
+export function isPlayable(a: Allocation): boolean {
+  return isBalancedSize(a) && a[PRACTICE_TUBE] === "A";
 }
 
 /** Does each kit (= each partner of a team) hold tubes of both conditions? */
@@ -75,11 +88,9 @@ export const HASTE_LAB_MASK = allocationMask(
   Object.fromEntries(SAMPLES.map((s) => [s.tube, s.condition === CONTRAST.target ? "B" : "A"])) as Allocation,
 );
 
-/** A blocked allocation: the first two cell lines with kit A. */
+/** A blocked allocation: the first cell line with kit A, the second with kit B. */
 export const BLOCKED_REFERENCE_MASK = allocationMask(
-  Object.fromEntries(
-    SAMPLES.map((s) => [s.tube, s.line === CELL_LINES[0] || s.line === CELL_LINES[1] ? "A" : "B"]),
-  ) as Allocation,
+  Object.fromEntries(SAMPLES.map((s) => [s.tube, s.line === CELL_LINES[0] ? "A" : "B"])) as Allocation,
 );
 
 /** The comparison shown at the Council: the opposite lesson. */

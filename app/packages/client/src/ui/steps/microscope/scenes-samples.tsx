@@ -19,7 +19,7 @@
 import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { DATASET_INTRO, FASTQ_HEADS } from "@ttt/content";
-import { LIBRARY_INDEXES, SAMPLES } from "@ttt/shared";
+import { CONTRAST, LIBRARY_INDEXES, SAMPLES } from "@ttt/shared";
 import { Arrow, BASE, Defs, DrugMol, FileIcon, GENE_ROLE, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Strand, Tag, Tube, wavePts } from "./kit";
 import type { SceneDef } from "./types";
 
@@ -628,18 +628,21 @@ export const samples: SceneDef = {
 // ------------------------------------------------------------------ demux
 
 const ADAPT = "#8f9bc4";
-/** The two samples of the first line, with index 1 of their libraries (see the file header). */
+/** A sensitive and a resistant sample of the first line (tubes 1 and 3), with index 1 of their libraries (see the file header). */
+const SENS = SAMPLES.find((s) => s.condition === CONTRAST.reference)!;
+const RES = SAMPLES.find((s) => s.condition === CONTRAST.target)!;
 const SMP = [
-  { key: "u", name: SAMPLES[0]!.name, color: UNT, index: LIBRARY_INDEXES[SAMPLES[0]!.name]!.i7 },
-  { key: "d", name: SAMPLES[1]!.name, color: DEX, index: LIBRARY_INDEXES[SAMPLES[1]!.name]!.i7 },
+  { key: "u", name: SENS.name, color: UNT, index: LIBRARY_INDEXES[SENS.name]!.i7 },
+  { key: "d", name: RES.name, color: DEX, index: LIBRARY_INDEXES[RES.name]!.i7 },
 ] as const;
 type Smp = (typeof SMP)[number];
 /** Letters of each index (8 for these libraries). */
 const IDX_LEN = SMP[0].index.length;
 /** First letters of the first read pair of the first sample; placeholder N until its FASTQ files are in the game. */
 const firstLetters = (file: string) => FASTQ_HEADS[file]?.split("\n")[1]?.slice(0, 12) ?? "NNNNNNNNNNNN";
-const R1 = firstLetters(`${SMP[0].name}_1`);
-const R2 = firstLetters(`${SMP[0].name}_2`);
+// the first sample is the practice tube, always made with Kit A
+const R1 = firstLetters(`${SMP[0].name}.kitA_1`);
+const R2 = firstLetters(`${SMP[0].name}.kitA_2`);
 
 /** Letters at a fixed pitch, coloured by base. */
 function Letters({ x, y, s, pitch, size = 13 }: { x: number; y: number; s: string; pitch: number; size?: number }): ReactElement {

@@ -1,6 +1,9 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.12** (2026-11-13: science review of the re-recording — F-TOOL-010, F-NF-007, F-QC-005 added; F-REF-004,
+> Status: **v0.13** (2026-11-14: version-3 data, ADR-0010 — F-SIM-001/004/005/006/009/010, F-FASTQ-003,
+> F-TRIM-007/008/009, F-TOOL-006, F-IDX-005/006 and F-QC-005 refreshed from the two kit runs and the new practice
+> recording; F-SIM-007/008 for the new tube names; F-TOOL-010 marked as checked on the second-version files).
+> v0.12 (2026-11-13: science review of the re-recording — F-TOOL-010, F-NF-007, F-QC-005 added; F-REF-004,
 > F-LIB-004, F-SIM-006, F-SIM-009 amended.
 > v0.11 2026-11-13: stations re-recorded on the simulated reads and GENCODE release 50 — F-FASTQ-003,
 > F-REF-002/004, F-IDX-004/005/006, F-TRIM-007/008/009, F-TOOL-006/009 rewritten, F-LIB-004 extended, F-TRIM-010 marked.
@@ -160,28 +163,31 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 ## SIM — the game's simulated dataset (ADR-0009)
 
 - **F-SIM-001 — The game's data are simulated.** The story is invented: a new
-  drug, HXS-6014, blocks BRAF V600E; in four melanoma cell lines (HM27, HM41,
-  HM58, HM73) it stopped the growth, and after some weeks the cells grew again.
-  Each line gives two samples, both grown with the drug: sensitive and
-  resistant cells (eight libraries). Also part of the story, not a
-  measurement: the drug still binds BRAF in the resistant cells, and their DNA
-  shows no new mutation. Expression: a common baseline from three published
-  melanoma lines grown without drug (GEO GSE65185); HM27, HM41 and HM58 each
-  keep one real line's pattern of differences, brought closer together; the
-  fourth line (HM73) gets random differences of the same size. On top: the
-  signature (F-SIM-003) and random changes without a common theme; the genes
-  of the GO terms the story's enrichment rests on are kept out of the random
-  changes (`protected_genes.tsv`). Reads (second version): simulated by
-  rnaseq-readsim (reverse-stranded, 2 × 100 bases, 24.1–26.6 million read
-  pairs per library) and processed by the real nf-core/rnaseq 3.27.0;
-  everything downstream is real tool output. *Simplify:* "The experiment and
-  the reads are invented; the tools, the genes and the pathway are real."
-  *Avoid:* "These are measurements from a real lab." *Source:*
-  `app/tools/dataset-sim/README.md`; ADR-0009. *Verified:* [run] 2026-11-13
-  (simulation; second-version reads through nf-core/rnaseq 3.27.0: trimming,
-  STAR, Salmon and the gene count table completed; the run stopped at the
-  last Qualimap job, killed for memory, so its MultiQC report was not made;
-  the game uses none of those).
+  drug, HXS-6014, blocks BRAF V600E; in melanoma cell lines it stopped the
+  growth, and after some weeks the cells grew again. The game's experiment
+  (ADR-0010) uses two lines, HM27 and HM41: two cultures of the sensitive
+  cells and two of the resistant cells per line, all grown with the drug
+  (eight tubes). Also part of the story, not a measurement: the drug still
+  binds BRAF in the resistant cells, and their DNA shows no new mutation.
+  Expression: a common baseline from three published melanoma lines grown
+  without drug (GEO GSE65185); HM27 and HM41 each keep one real line's
+  pattern of differences (M229, M238), brought closer together; the two
+  cultures of a line and condition differ by culture noise (log2 SD 0.15 per
+  gene). On top: the signature (F-SIM-003) and random changes without a
+  common theme; the genes of the GO terms the story's enrichment rests on are
+  kept out of the random changes (`protected_genes.tsv`). Reads: every tube
+  simulated as a Kit A and a Kit B library by rnaseq-readsim 0.2.0 with
+  library biases (random-hexamer bias, GC preference, a slight 3' bias
+  setting not visible in the 5'-3' bias metric, limited distinct molecules; Kit B also a gene-specific capture efficiency),
+  reverse-stranded, 2 × 100 bases, 23.0–27.9 million read pairs per healthy
+  library; tube 6 damaged (F-SIM-010). Each kit's eight libraries processed
+  by the real nf-core/rnaseq 3.27.0 (`use_rustqc: true`); everything
+  downstream is real tool output. *Simplify:* "The experiment and the reads
+  are invented; the tools, the genes and the pathway are real." *Avoid:*
+  "These are measurements from a real lab." *Source:*
+  `app/tools/dataset-sim/README.md`; ADR-0009; ADR-0010. *Verified:* [run]
+  2026-11-14 (simulation; both kit runs completed, 2026-11-13 23:45 to
+  2026-11-14 08:53).
 - **F-SIM-002 — HXS-6014 is an invented code.** The code had no record in
   PubChem (name lookup), ChEMBL (exact name), ClinicalTrials.gov (0 studies)
   or a web search on 2026-11-12. Rechecked 2026-11-13: PubChem name lookup
@@ -212,48 +218,59 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   values, the drug/DMSO comparison and the enrichment ranks from the science
   reviewer's recomputation, 2026-11-13.
 - **F-SIM-004 — What the reference analysis finds.** DESeq2 1.42.1 `~ line +
-  condition` on the pipeline's gene counts (counts rounded; sensitive as
-  reference): 13,055 of 78,733 genes pass the filter (≥ 10 counts in ≥ 4
-  samples); 2,623 have padj < 0.05 (1,343 up, 1,280 down), 532 of them also
-  |log2FC| > 1 (284 up, 248 down). log2 fold change (padj): EGFR +3.72
-  (1e-143), EREG +2.77 (7e-93), HBEGF +1.90 (1e-44), AXL +2.04 (6e-61), SOX10
-  −3.93 (9e-219), MITF −2.68 (3e-124), PMEL −4.89 (2e-257). The design
-  `~ condition`, which ignores the pairing by line, finds 536. All 53
-  signature genes are found; 31 of the 2,623 (1.2%) carry no simulated
-  change. Enrichment with the students' rules: top GO terms by fold are
-  "epidermal growth factor receptor signaling pathway" (up) and "developmental
-  pigmentation" (down). Replaces F-DE-007. *Source:*
-  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`);
-  `app/tools/dataset-sim/check_dataset.R`. *Verified:* [run] 2026-11-13.
+  condition` on the pipeline's gene counts of the seven tubes that passed QC,
+  every tube with its Kit A library (no batch; counts rounded; sensitive as
+  reference): 13,780 of 78,733 genes pass the filter (≥ 10 counts in ≥ 3 of
+  the 7 samples with either kit); 2,819 have padj < 0.05 (1,432 up, 1,387
+  down), 593 of them also |log2FC| > 1 (301 up, 292 down). log2 fold change
+  (padj): EGFR +3.86 (2e-161), EREG +2.64 (1e-67), HBEGF +2.41 (2e-67), AXL
+  +1.80 (2e-61), SOX10 −4.03 (4e-256), MITF −2.67 (4e-92), PMEL −5.07 (padj
+  reported as 0: below the smallest number R stores; the game shows
+  "<1e-300"). The design `~ condition`, which ignores the pairing by line,
+  finds 1,210. All 53 signature genes are found; 51 of the 2,819 (1.8%) carry
+  no simulated change. Enrichment with the students' rules: in 30 or more of
+  the 35 tube splits, with the designs that fit, the top GO terms by fold are
+  "epidermal growth factor receptor signaling pathway" (up) and
+  "developmental pigmentation" (down); in the splits where the kit almost
+  follows the condition (masks 108, 172, 204, 228, 232) `~ condition` and
+  `~ line + condition` show other terms ("sterol transport" up, "melanin
+  biosynthetic process" or "cellular response to lipopolysaccharide" down) or
+  none. Replaces F-DE-007. *Source:*
+  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`, `alloc_*.json`).
+  *Verified:* [run] 2026-11-14 (version-3 runs, ADR-0010).
 - **F-SIM-005 — Introduction examples.** Means of DESeq2-normalised counts
-  over the four lines, sensitive → resistant: EGFR 371 → 4,941 (log2FC +3.72),
-  PMEL 3,743 → 121 (−4.89), SDHB 3,267 → 3,189 (−0.04, padj 0.93: the
-  unchanged gene, chosen by rule among 13 common reference genes as the one
-  with the smallest change at a similar count level). Replaces F-DE-009.
-  *Source:* `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
-  *Verified:* [run] 2026-11-13.
+  (the seven analysed tubes, Kit A libraries, `~ line + condition`),
+  sensitive → resistant: EGFR 224 → 3,280 (log2FC +3.86), PMEL 5,844 → 143
+  (−5.07), SDHB 3,168 → 3,137 (+0.06, padj 0.87: the unchanged gene, chosen
+  by rule among 13 common reference genes as the one with the smallest change
+  at a similar count level). Replaces F-DE-009. *Source:*
+  `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
+  *Verified:* [run] 2026-11-14 (version-3 runs, ADR-0010).
 - **F-SIM-006 — Sequencing depth of the simulated libraries.** Read pairs
-  counted on the 13,055 kept genes: 23.9–26.4 million per library (HM73_resistant
-  23,933,956 to HM58_resistant 26,372,450); DESeq2 size factors 0.944–1.086.
-  The depth example uses the two libraries of one line with the largest
-  difference (HM73_sensitive 26,221,448, size factor 1.086; HM73_resistant
-  23,933,956, 0.944) and HMBS, picked as a clear example (of the reference
-  genes without evidence of change, the one whose normalised counts agree
-  best in these two samples): raw 798 and 698, normalised 735 and 740. With
-  depths this close, random noise is as large as the depth effect in many
-  genes; the scene says the gene was picked. HMBS carries no simulated change
-  (`genes_truth.tsv`: kind none, imposed log2FC 0; simulated abundance in HM73
-  20.99 vs 20.62). Among 5,854 genes with padj > 0.5 and baseMean > 100, the
-  SD of the raw log2 ratio HM73_sensitive / HM73_resistant is 0.24, against a
-  depth offset of 0.20 (science review). Replaces F-DE-010. *Source:*
-  `build_intro.R`. *Verified:* [run] 2026-11-13.
+  counted on the 13,780 kept genes, Kit A libraries of the seven analysed
+  tubes: 22.9–27.7 million (HM27_resistant_rep2 22,943,402 to
+  HM41_resistant_rep2 27,726,159); DESeq2 size factors 0.897–1.106. The depth
+  example uses the two cultures of the same line and condition with the
+  largest difference (HM27_resistant_rep1 26,555,756, size factor 1.035;
+  HM27_resistant_rep2 22,943,402, 0.897) and GUSB, picked as a clear example
+  (of the reference genes without evidence of change, the one whose
+  normalised counts agree best in these two samples): raw 1,429 and 1,207,
+  normalised 1,381 and 1,345. With depths this close, random noise is as
+  large as the depth effect in many genes; the scene says the gene was
+  picked. GUSB carries no simulated change between conditions
+  (`genes_truth.tsv`: kind none, imposed log2FC 0; simulated abundance 20.36
+  and 19.27 in the two cultures). Among 5,744 genes with padj > 0.5 and
+  baseMean > 100, the SD of the raw log2 ratio HM27_resistant_rep1 /
+  HM27_resistant_rep2 is 0.25, against a depth offset of 0.21. Replaces
+  F-DE-010. *Source:* `build_intro.R`. *Verified:* [run] 2026-11-14.
 
 - **F-SIM-007 — The simulated libraries' indexes.** Each library carries one
   pair of Illumina unique dual indexes (IDT for Illumina – TruSeq DNA and RNA
-  UD Indexes, UDI0001–UDI0008 in tube order): index 1 (i7) 8 bases, index 2
-  (i5) 8 bases. HM27_sensitive: UDI0001, i7 CCGCGGTT, i5 AGCGCTAG (in the
-  read header as its reverse complement, CTAGCGCT); HM27_resistant: UDI0002,
-  i7 TTATAACC, i5 GATATCGA (header TCGATATC). The reverse-complement form of
+  UD Indexes, UDI0001–UDI0008 in tube order; the Kit A and Kit B libraries of
+  a tube carry the same pair, ADR-0010): index 1 (i7) 8 bases, index 2
+  (i5) 8 bases. HM27_sensitive_rep1: UDI0001, i7 CCGCGGTT, i5 AGCGCTAG (in the
+  read header as its reverse complement, CTAGCGCT); HM27_sensitive_rep2:
+  UDI0002, i7 TTATAACC, i5 GATATCGA (header TCGATATC). The reverse-complement form of
   i5 appears in the header only on reverse-complement-workflow instruments
   (NovaSeq 6000 with v1.5 reagents, NovaSeq X, NextSeq, iSeq 100; F-SEQ-008).
   The simulated header imitates a NovaSeq 6000 (instrument A00001, flow cell
@@ -263,28 +280,60 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   and RNA UD Indexes" (read 2026-11-12);
   `app/tools/dataset-sim/indexes.tsv`; Illumina Indexed Sequencing Overview
   (F-SEQ-008). *Verified:* [vendor] 2026-11-12; header [run] 2026-11-13 (first
-  record of a simulated HM27_sensitive read-1 file).
+  record of the simulated HM27_sensitive_rep1 read-1 files, both kits).
 - **F-SIM-008 — The cell-line names are invented.** Cellosaurus
   (api.cellosaurus.org) has no cell line named HM27/HM-27, HM41/HM-41,
   HM58/HM-58 or HM73/HM-73 (0 results on 2026-11-13). A control search found
   A-375 and HM3KO (CVCL_5620): HM3KO is a real melanoma line with the same
-  prefix. *Simplify:* "The four lines are invented." *Avoid:* "HM27 is a real
+  prefix. Since ADR-0010 the game uses two of them, HM27 and HM41. *Simplify:*
+  "The cell lines are invented." *Avoid:* "HM27 is a real
   melanoma line." *Source:* Cellosaurus API, 2026-11-13. *Verified:* [web]
   2026-11-13 (science reviewer; name searches repeated by the author the same
   day).
-- **F-SIM-009 — FastQC on the simulated reads.** The pipeline's FastQC 0.12.1
-  reports on the 16 raw read files: every module passes except "Sequence
-  Duplication Levels" (warning in all 16; HM27_sensitive_1 keeps 59% of reads
-  after deduplication) and "Per sequence GC content" (warning in 8 of 16).
-  "Per base sequence content" passes: the simulator does not add the
-  random-hexamer bias of real libraries (F-QC-001). Per-base quality: mean
-  36.4 at base 1 falling to 35.6 at base 95 (HM27_sensitive_1, 25,253,437
-  reads, 46% GC). rnaseq-readsim models no PCR duplicates, so the
-  duplication comes from expression and depth; 59% is FastQC's "Total
-  Deduplicated Percentage" (59.04). The GC warning: F-QC-005. *Simplify:*
-  "FastQC only warns about duplicates, normal for RNA-seq." *Avoid:* "Real RNA-seq reads pass every FastQC check."
-  *Source:* `results/fastqc/raw/*_fastqc.zip` of the second-version run.
-  *Verified:* [run] 2026-11-13.
+- **F-SIM-009 — FastQC on the simulated reads (ADR-0010).** The pipeline's
+  FastQC 0.12.1 reports on the 32 raw read files (16 per kit). In every file
+  "Per base sequence content" flags the first bases (fail in read 1, warning
+  in read 2): rnaseq-readsim's random-hexamer bias, as in real libraries
+  (F-QC-001); base 1 of HM27_sensitive_rep1 Kit A read 1 is G 27.7%, A 38.4%,
+  T 15.0%, C 18.9%. "Sequence Duplication Levels" warns or fails in every
+  file: 46–52% duplicates in the healthy Kit A files, 49–55% in the healthy
+  Kit B files (100 − FastQC's "Total Deduplicated Percentage"); they come from
+  expression, depth and the libraries' limited number of distinct molecules
+  (`--library-molecules`). Kit B's files: GC 42–43% against 45–47% (Kit A);
+  adapter at the read end 6.5% ("Adapter Content" warning) against 2.9%
+  (pass). "Per sequence GC content" passes in all 32. Per-base quality: mean
+  36.4 at base 1 falling to 35.5 at base 100 (HM27_sensitive_rep1 Kit A read
+  1, 27,760,262 reads). Tube 6: F-SIM-010. *Simplify:* "Every file warns
+  about duplicates, normal for deep RNA-seq; Kit B's reads hold less GC and
+  more adapter." *Avoid:* "Real RNA-seq reads pass every FastQC check."
+  *Source:* `results/fastqc/raw/*_fastqc.zip` of the version-3 runs (one per
+  kit). *Verified:* [run] 2026-11-14.
+
+- **F-SIM-010 — Tube 6 fails QC (ADR-0010).** The libraries of tube 6
+  (`HM41_sensitive_rep2`), with either kit, were simulated from degraded RNA:
+  rnaseq-readsim `--degradation 350` (poly(A) selection keeps 3' pieces of
+  mean 350 bases), fragments of mean 125 bases (SD 40), library complexity
+  0.35 molecules per read pair, and 55% of the depth drawn for the other
+  libraries (13,815,307 read pairs with Kit A, 13,855,153 with Kit B, against
+  23.0–27.9 million). FastQC on its whole files: "Adapter Content" fails in
+  all four (18.0–18.4% of reads with adapter at the read end; no other file
+  fails it, the healthy Kit B files warn at 6.5%), "Sequence Duplication
+  Levels" fails in all four (73–77% duplicates, against 46–55%). MultiQC
+  general statistics (Kit A / Kit B): reads with adapter (Trim Galore) 52.9%
+  / 54.0% against 37.5–37.8% / 43.0–43.1%; duplicates (Picard MarkDuplicates)
+  68.0% / 68.1% against 9.7–10.2% / 16.9–17.5%; uniquely mapped (STAR) 96.1%
+  / 96.2% against 97.5–97.8%; 5'-3' bias 0.52 / 0.53 against 1.12–1.16 /
+  0.98–1.04 (below 1: coverage shifted to the 3' end; computed by RustQC,
+  `use_rustqc: true`, and read by MultiQC's Qualimap module). On a pilot
+  (4 million read pairs, Salmon), it was the outlier among the eight Kit A
+  libraries (mean distance 81 against 50 in variance-stabilised counts).
+  The cells waiting a night on a bench before they were frozen is part of
+  the story, not a measurement. *Simplify:* "Tube 6's RNA was damaged: its
+  library fails QC and stays out of the analysis." *Avoid:* "Any FastQC fail
+  means a sample must be dropped" (F-QC-001). *Source:*
+  `app/tools/dataset-sim/simulate_dataset.py` (`FAILED`), `design.json`;
+  `results/fastqc/raw/` and `results/multiqc/star_salmon/multiqc_report_data/multiqc_general_stats.txt`
+  of the version-3 runs. *Verified:* [run] pilot 2026-11-13; full runs 2026-11-14.
 
 ## CLIN — the real-world context of the story (final Reality Card)
 
@@ -630,14 +679,15 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   quality binning values: [UNVERIFIED].)
 
 - **F-FASTQ-003 — Size of the Launch Bay file.**
-  - The simulated library HM27_sensitive holds 25,253,437 read pairs
-    (`design.json` of the second-version dataset, ADR-0009).
-  - Each of its two FASTQ files therefore has 25,253,437 records, that is
-    101,013,748 lines (4 per record, F-FASTQ-001). File sizes: 1,264,231,066
-    and 1,302,820,347 bytes (gzip). FastQC's "Total Sequences" for
-    HM27_sensitive_1 is 25,253,437.
+  - The simulated library HM27_sensitive_rep1 (tube 1, always Kit A,
+    ADR-0010) holds 27,760,262 read pairs (`design.json` of the version-3
+    dataset).
+  - Each of its two FASTQ files therefore has 27,760,262 records, that is
+    111,041,048 lines (4 per record, F-FASTQ-001). File sizes: 1,391,855,221
+    and 1,434,655,351 bytes (gzip). FastQC's "Total Sequences" for
+    HM27_sensitive_rep1_raw_1 is 27,760,262.
 
-  *Simplify:* "about 25 million reads in this file". *Avoid:* "The number of
+  *Simplify:* "about 28 million reads in this file". *Avoid:* "The number of
   lines is the number of reads." *Source:*
   `app/packages/content/data/fastq/libraries.json`
   (`app/tools/qc-reports/build_qc_assets.py`); the pipeline's FastQC report.
@@ -654,18 +704,57 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   report. *Source:* Ewels_2016. *Verified:* [lit].
 - **F-QC-003 — Mapping rate.** Typical human RNA-seq maps ~70–90% of reads to
   the genome (including multi-mapping reads). *Source:* Conesa_2016. *Verified:* [lit].
+- **F-QC-006 — What degraded RNA does to a poly(A) library.** RNA
+  integrity is measured as a RIN (F-RNA-001). When degraded RNA is selected
+  with oligo-dT (poly-T capture), only the pieces still joined to the poly(A)
+  tail are kept: coverage shifts to the 3' end of the transcripts, long
+  transcripts are under-represented and duplicate reads increase as the RIN
+  falls (Sigurgeirsson_2014). Degradation changes the measured expression in
+  a way that differs between genes, and degraded samples separate from intact
+  ones along the first principal component (Gallego_Romero_2014, which finds
+  that these gene-specific effects are not explained by the distance from the
+  poly(A) tail alone). In the game's simulation the damage also gives short
+  inserts (adapter read-through) and few distinct molecules, as low-input
+  libraries do (F-SIM-010). *Simplify:* "Broken RNA gives a library of short,
+  repeated 3' ends." *Avoid:* "Low RIN only lowers the number of reads."
+  *Source:* Sigurgeirsson_2014 (doi:10.1371/journal.pone.0091851, PMID
+  24632678); Gallego_Romero_2014 (doi:10.1186/1741-7007-12-42); Illumina
+  TruSeq Stranded mRNA Reference Guide (doc 1000000040498). *Verified:* [lit]
+  DOIs checked on Crossref (2026-11-13, 2026-11-14); Sigurgeirsson_2014
+  abstract read 2026-11-14 (systematic effects of RIN on gene coverage,
+  false positives in DE and duplicate reads); the 3' bias and long-transcript
+  wording from its full text, per the science review of 2026-11-14.
+- **F-QC-007 — Qualimap's 5'-3' bias.** Over the 1,000 most-covered
+  transcripts, the median ratio of the mean coverage of the 5'-most 100
+  bases to that of the 3'-most 100 bases: 1 = even coverage, below 1 =
+  coverage shifted to the 3' end (as with degraded RNA in poly(A) libraries).
+  In the game's runs RustQC 0.2.1 computed it (`use_rustqc: true`) and
+  MultiQC read it with its Qualimap module: 1.12–1.16 (healthy Kit A),
+  0.98–1.04 (healthy Kit B), 0.52 / 0.53 (tube 6). *Simplify:* "Below 1:
+  reads pile up at the 3' end." *Avoid:* "Above 1 means degraded."
+  *Source:* Okonechnikov_2016 (doi:10.1093/bioinformatics/btv566); RustQC
+  `rnaseq_qc_results.txt` of the version-3 runs. *Verified:* [run]
+  2026-11-14 (science review); the Qualimap documentation's wording is not
+  yet quoted.
+- **F-QC-008 — FastQC's duplication and adapter thresholds.** Sequence
+  Duplication Levels warns above 20% non-unique reads and fails above 50%;
+  Adapter Content warns when any adapter is in more than 5% of reads at a
+  position and fails above 10%. The version-3 files match (49.4% duplicates
+  warns, 51.0% fails; 6.5% adapter warns, 18% fails). *Simplify:* "Half the
+  reads repeated: red." *Avoid:* "A duplication fail means a bad library."
+  *Source:* FastQC help pages (Andrews_FastQC); the version-3 reports.
+  *Verified:* [run] 2026-11-14 (science review); help-page wording not yet
+  quoted.
 - **F-QC-005 — FastQC's "Per sequence GC content" warning.** The module
   compares the reads' GC distribution with a normal distribution fitted to
   the observed data; it warns when the summed deviation exceeds 15% of reads
-  and fails above 30%. In the game's 16 whole files it warns in 8: read 1
-  only in HM27_sensitive, HM27_resistant, HM73_sensitive and HM73_resistant,
-  both reads in HM41_sensitive and HM41_resistant, neither in HM58. Each
-  curve has a single peak. *Simplify:* "FastQC expects a bell curve and warns
+  and fails above 30%. In the game's 32 whole files (ADR-0010) it passes in
+  all; in the second-version files it warned in 8 of 16. *Simplify:* "FastQC expects a bell curve and warns
   when more than 15% of reads lie off it." *Avoid:* "A GC warning means
   contamination." Why RNA-seq curves deviate is not stated in the game
   ([UNVERIFIED] for these reads). *Source:* FastQC help, "Per Sequence GC
   Content"; `packages/content/data/fastq/fastqc_summary.json`. *Verified:*
-  [doc][run] 2026-11-13 (science review).
+  [doc][run] 2026-11-13 (science review); version-3 files [run] 2026-11-14.
 - **F-QC-004 — Adapter dimers in the real airway FastQC reports.** *Describes
   the airway data (retired from the game, ADR-0009).*
   - FastQC 0.12.1 flags "Overrepresented sequences" when one sequence exceeds
@@ -740,52 +829,56 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Source:* captured 3.27.0 results tree; vendored `nextflow_schema.json`
   (`save_trimmed`). *Verified:* [run][pipeline] 2026-11-09.
 - **F-TRIM-007 — How often reads run into the adapter.**
-  - 8,303 of the first 200,000 reads of HM27_sensitive_1 (4.2%) contain the
-    full `AGATCGGAAGAGC`; in the 16 files of the dataset 4.1–4.2%.
+  - 5,659 of the first 200,000 reads of HM27_sensitive_rep1_1 (Kit A; 2.8%)
+    contain the full `AGATCGGAAGAGC`; in the healthy Kit A files 2.8–2.9%,
+    in the healthy Kit B files 6.3–6.5% (Kit B makes shorter inserts), in
+    tube 6's files about 18% (F-SIM-010).
   - Read-through needs an insert shorter than the 100 bases sequenced. The
-    simulated fragments of the practice run have a mean length of 191 bases
+    simulated fragments of the practice run have a mean length of 199 bases
     (SD 78; Salmon's estimate from the alignments, `meta_info.json`).
 
   *Simplify:* "Most inserts are longer than the read." *Avoid:* "Every read
   ends in adapter." *Source:* `packages/content/data/fastq/adapter_reads.json`;
-  `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-13. (The
+  `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-14. (The
   airway reads of the earlier recording: 0.18%, 75-base reads.)
 - **F-TRIM-008 — The practice run's trimming report (real).**
   - Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of
-    HM27_sensitive (`raw_reads/HM27_sensitive_{1,2}.fastq.gz`).
-  - "Reads with adapters": 76,825 of read 1 (38.4%) and 79,118 of read 2
-    (39.6%). In read 1, 46,313 of them lost 1 base, 13,411 lost 2 and 3,841
+    HM27_sensitive_rep1 (`raw_reads/HM27_sensitive_rep1_{1,2}.fastq.gz`).
+  - "Reads with adapters": 74,214 of read 1 (37.1%) and 76,010 of read 2
+    (38.0%). In read 1, 47,066 of them lost 1 base, 13,859 lost 2 and 3,843
     lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and
     about one read in four ends in A by chance (expected 50,000; 53,012 of
     the 200,000 raw reads end in A).
-  - 23,111 bp (0.1%) of read 1 were quality-trimmed.
-  - 4 pairs (0.002%) were removed because a read fell below 20 bases;
-    199,996 pairs remain.
+  - 22,632 bp (0.1%) of read 1 were quality-trimmed.
+  - 7 pairs (0.004%) were removed because a read fell below 20 bases;
+    199,993 pairs remain.
 
   *Avoid:* "A third of the reads contained adapter." *Source:*
   `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`,
-  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-13.
+  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14
+  (recording of 2026-11-13, version-3 practice files).
 - **F-TRIM-009 — Quality check of the trimmed practice reads (real).**
   - `trim_galore --fastqc` checks the trimmed files when the trimming is done.
     Trim Galore 2.3.0 does it with a built-in engine ("bundled fastqc-rust
     library; no external Java or FastQC binary needed") and writes "FastQC
     0.12.1-compatible" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed
-    file (`trimmed/HM27_sensitive_1_val_1_fastqc.html`).
-  - Read 1, before → after trimming: 200,000 → 199,996 sequences; length
-    100 → 22–100.
-  - Before trimming every module passes (the 200,000-read practice file; the
-    whole files warn about duplication, F-SIM-009).
+    file (`trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html`).
+  - Read 1, before → after trimming: 200,000 → 199,993 sequences; length
+    100 → 21–100.
+  - Before trimming every module passes except "Per base sequence content",
+    which fails for the first bases (random-hexamer bias, F-SIM-009; the
+    whole files also warn or fail on duplication).
   - "Sequence Length Distribution": PASS → WARN (the reads now differ in
     length).
-  - "Per base sequence content": PASS → FAIL. At position 100 A is 0.0% (G
-    23.8, T 40.0, C 36.3); at positions 98–99 A is 22.8%. Before trimming A
-    was 26.5% at position 100. Of the 118,918 trimmed read-1 reads still 100
-    bases long, none ends in A (T 47,509, C 43,133, G 28,276): every read
-    that ended in A lost that base (stringency 1, F-TRIM-005, F-TRIM-008).
-    Read 2 fails the same module and also warns about GC content.
+  - "Per base sequence content" still fails, now also at the last position:
+    at position 100 A is 0.0% (G 23.9, T 39.6, C 36.4); at positions 98–99 A
+    is 22.7%. Before trimming A was 26.5% at position 100. Of the 121,502
+    trimmed read-1 reads still 100 bases long, none ends in A (T 48,153, C
+    44,266, G 29,083): every read that ended in A lost that base (stringency
+    1, F-TRIM-005, F-TRIM-008). Read 2 shows the same.
 
   *Simplify:* "After trimming, the reads that are still full length never end
-  in A, so FastQC flags the base mix of the last position." *Avoid:* "The FAIL
+  in A, so the base mix of the last position is uneven too." *Avoid:* "The FAIL
   means the trimmed reads are bad"; "FastQC (the Java program) ran": the
   check is Trim Galore's own. *Source:* real run, 2026-11-13
   (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
@@ -949,7 +1042,7 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   primary assembly + GENCODE v50, STAR 2.7.11b: `Genome` 3.28 GB, `SA`
   25.5 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to
   align); nf-core/rnaseq built it in 33 min with 16 threads. Loading it for
-  the practice alignment took 38 s; aligning 199,996 read pairs then took 7 s.
+  the practice alignment took 38 s; aligning 199,993 read pairs then took 6 s.
   `--genomeFastaFiles` must be plain text ("they *cannot* be zipped").
   *Source:* index built by nf-core/rnaseq 3.27.0 (file sizes, `Log.out`);
   `manual_runs.json` (runs `star.index`, `star.align`). *Verified:* [run]
@@ -960,7 +1053,7 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   contain it and where. A read's words are looked up exactly; the candidate
   placements are then scored by alignment (selective alignment). The game's
   index of the GENCODE v50 transcripts (Salmon 2.7.0, no decoys) holds
-  654,828 sequences after 15,842 exact duplicates were removed, took 96 s
+  654,828 sequences after 15,842 exact duplicates were removed, took 93 s
   with 8 threads and is 2.1 GB on disk. *Simplify:* "A dictionary of
   31-letter words: one lookup says which transcripts contain the word."
   *Source:* Patro_2017; Salmon 2.7.0 `salmon index --help`;
@@ -1050,27 +1143,28 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `conf/modules/{strandedness,quantify_pseudo_alignment}.config` (3.27.0).
   *Verified:* [help][pipeline] 2026-11-11.
 - **F-TOOL-006 — Results of the practice run (real).** First 200,000 read
-  pairs of the simulated library HM27_sensitive, default commands of the game,
-  GRCh38 + GENCODE v50.
-  - STAR (`Log.final.out`): 199,996 input pairs; uniquely mapped 197,330
-    (98.67%); multiple loci 2,601 (1.30%); too many loci 12 (0.01%); unmapped
-    "too short" 38 (0.02%), "other" 15 (0.01%); 115,804 splices (splice
-    events in uniquely mapped reads), all of them annotated; `SJ.out.tab`
-    lists 46,970 different junctions; mismatch rate 0.24% per base. The
+  pairs of the simulated library HM27_sensitive_rep1 (Kit A), default
+  commands of the game, GRCh38 + GENCODE v50.
+  - STAR (`Log.final.out`): 199,993 input pairs; uniquely mapped 197,197
+    (98.60%); multiple loci 2,728 (1.36%); too many loci 14 (0.01%); unmapped
+    "too short" 33 (0.02%), "other" 21 (0.01%); 115,727 splices (splice
+    events in uniquely mapped reads), 115,725 of them annotated; `SJ.out.tab`
+    lists 42,752 different junctions; mismatch rate 0.24% per base. The
     simulated reads come from annotated transcripts only, which is why they
     map better than real reads (F-QC-003, F-SIM-001).
-  - Salmon strand check (`lib_format_counts.json`): ISF 8,530, ISR 197,360
-    (strand_mapping_bias 0.041), expected_format `ISR`: reverse-stranded, as
+  - Salmon strand check (`lib_format_counts.json`): ISF 9,567, ISR 197,875
+    (strand_mapping_bias 0.046), expected_format `ISR`: reverse-stranded, as
     simulated (F-LIB-004).
   - Salmon counting from STAR's BAM with `--libType A`: library type found
-    ISR; 195,470 of 195,503 fragments quantified (99.98%) in 72,396
+    ISR; 195,760 of 195,798 fragments quantified (99.98%) in 70,544
     equivalence classes. Salmon warns that no alignment carries an `AS` tag
     (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's
     (F-TOOL-009), and that `-l A` infers the type from the alignments the
     aligner reported.
 
   *Source:* `packages/content/data/manual/manual_runs.json`
-  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-13.
+  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14
+  (recording of 2026-11-13, version-3 practice files).
 - **F-TOOL-007 — STAR creates its output folders.** STAR 2.7.11b creates the
   folder(s) named in `--outFileNamePrefix` (nested ones too) and, with
   `--runMode genomeGenerate`, the `--genomeDir` folder, when they do not
@@ -1105,7 +1199,9 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   pipeline's Salmon container (`manual_runs.json`, run `salmon.quant`).
   *Verified:* [run] 2026-11-12, 2026-11-13.
 - **F-TOOL-010 — Salmon's warnings on the practice BAM leave the counts
-  unchanged (real).** Salmon 2.7.0 in alignment mode on
+  unchanged (real).** Checked on the second-version practice files (the
+  game's recording is now of HM27_sensitive_rep1, F-TOOL-006; the same
+  warnings appear). Salmon 2.7.0 in alignment mode on
   `aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam` (GENCODE v50) gives
   a byte-identical `quant.sf` with `--libType A` and with `--libType ISR`,
   and with the untouched `gencode.v50.transcripts.fa` and a copy whose names

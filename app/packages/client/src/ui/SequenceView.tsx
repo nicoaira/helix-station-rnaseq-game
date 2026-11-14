@@ -16,6 +16,10 @@ import { FastqcReportsStep } from "./steps/Reports";
 import { GuideView } from "./Guide";
 import { BenchStep } from "./steps/Bench";
 
+/** A step's `labels` (content texts) as plain strings. */
+const textLabels = (labels?: Record<string, Parameters<typeof t>[0]>): Record<string, string> | undefined =>
+  labels ? Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, t(v)])) : undefined;
+
 /** Steps that must be completed before "Next" is enabled. */
 const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "bench"]);
 
@@ -224,13 +228,13 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
     case "terminal":
       return <TerminalStep console={step.console} onDone={onDone} />;
     case "chart":
-      return <ChartStep chart={step.chart} />;
+      return <ChartStep chart={step.chart} labels={textLabels(step.labels)} />;
     case "controls":
       return <ControlsStep onDone={onDone} />;
     case "council":
       return <CouncilStep />;
     case "report":
-      return <FastqcReportsStep />;
+      return <FastqcReportsStep labels={textLabels(step.labels)} />;
     case "guide":
       return <GuideView id={step.guide} onDone={onDone} />;
     case "bench":

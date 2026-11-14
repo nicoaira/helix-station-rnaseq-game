@@ -1,62 +1,150 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
- "date": "2026-11-13",
+ "date": "2026-11-14",
  "generator": "tools/qc-reports/build_qc_assets.py",
  "libraries": {
-  "HM27_sensitive": {
-   "read_pairs": 25253437,
+  "HM27_sensitive_rep1.kitA": {
+   "sample": "HM27_sensitive_rep1",
+   "kit": "A",
+   "read_pairs": 27760262,
    "bytes": [
-    1264231066,
-    1302820347
+    1391855221,
+    1434655351
    ]
   },
-  "HM27_resistant": {
-   "read_pairs": 24690392,
+  "HM27_sensitive_rep1.kitB": {
+   "sample": "HM27_sensitive_rep1",
+   "kit": "B",
+   "read_pairs": 23027799,
    "bytes": [
-    1235838722,
-    1273642759
+    1147329756,
+    1183022139
    ]
   },
-  "HM41_sensitive": {
-   "read_pairs": 25123589,
+  "HM27_sensitive_rep2.kitA": {
+   "sample": "HM27_sensitive_rep2",
+   "kit": "A",
+   "read_pairs": 24697406,
    "bytes": [
-    1258619528,
-    1297083362
+    1237505004,
+    1275745430
    ]
   },
-  "HM41_resistant": {
-   "read_pairs": 26246348,
+  "HM27_sensitive_rep2.kitB": {
+   "sample": "HM27_sensitive_rep2",
+   "kit": "B",
+   "read_pairs": 25458251,
    "bytes": [
-    1315115576,
-    1355056355
+    1267874207,
+    1307473226
    ]
   },
-  "HM58_sensitive": {
-   "read_pairs": 24481298,
+  "HM27_resistant_rep1.kitA": {
+   "sample": "HM27_resistant_rep1",
+   "kit": "A",
+   "read_pairs": 26752495,
    "bytes": [
-    1226230741,
-    1263631254
+    1343099397,
+    1384396957
    ]
   },
-  "HM58_resistant": {
-   "read_pairs": 26571558,
+  "HM27_resistant_rep1.kitB": {
+   "sample": "HM27_resistant_rep1",
+   "kit": "B",
+   "read_pairs": 25200065,
    "bytes": [
-    1331915044,
-    1372363241
+    1256201944,
+    1295376240
    ]
   },
-  "HM73_sensitive": {
-   "read_pairs": 26413902,
+  "HM27_resistant_rep2.kitA": {
+   "sample": "HM27_resistant_rep2",
+   "kit": "A",
+   "read_pairs": 23111837,
    "bytes": [
-    1323583180,
-    1363990483
+    1159684449,
+    1195274592
    ]
   },
-  "HM73_resistant": {
-   "read_pairs": 24107546,
+  "HM27_resistant_rep2.kitB": {
+   "sample": "HM27_resistant_rep2",
+   "kit": "B",
+   "read_pairs": 25063177,
    "bytes": [
-    1207583970,
-    1244320209
+    1249165804,
+    1287935434
+   ]
+  },
+  "HM41_sensitive_rep1.kitA": {
+   "sample": "HM41_sensitive_rep1",
+   "kit": "A",
+   "read_pairs": 26375415,
+   "bytes": [
+    1322726339,
+    1363544326
+   ]
+  },
+  "HM41_sensitive_rep1.kitB": {
+   "sample": "HM41_sensitive_rep1",
+   "kit": "B",
+   "read_pairs": 27331386,
+   "bytes": [
+    1362608822,
+    1404874781
+   ]
+  },
+  "HM41_sensitive_rep2.kitA": {
+   "sample": "HM41_sensitive_rep2",
+   "kit": "A",
+   "read_pairs": 13815307,
+   "bytes": [
+    679866332,
+    701630607
+   ]
+  },
+  "HM41_sensitive_rep2.kitB": {
+   "sample": "HM41_sensitive_rep2",
+   "kit": "B",
+   "read_pairs": 13855153,
+   "bytes": [
+    680837380,
+    702848398
+   ]
+  },
+  "HM41_resistant_rep1.kitA": {
+   "sample": "HM41_resistant_rep1",
+   "kit": "A",
+   "read_pairs": 25066815,
+   "bytes": [
+    1255888294,
+    1294883036
+   ]
+  },
+  "HM41_resistant_rep1.kitB": {
+   "sample": "HM41_resistant_rep1",
+   "kit": "B",
+   "read_pairs": 24528212,
+   "bytes": [
+    1221539742,
+    1259832559
+   ]
+  },
+  "HM41_resistant_rep2.kitA": {
+   "sample": "HM41_resistant_rep2",
+   "kit": "A",
+   "read_pairs": 27931363,
+   "bytes": [
+    1400867405,
+    1443985189
+   ]
+  },
+  "HM41_resistant_rep2.kitB": {
+   "sample": "HM41_resistant_rep2",
+   "kit": "B",
+   "read_pairs": 23274793,
+   "bytes": [
+    1160459627,
+    1196524764
    ]
   }
  }

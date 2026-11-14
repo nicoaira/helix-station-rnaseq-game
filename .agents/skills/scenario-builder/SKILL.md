@@ -1,65 +1,63 @@
 ---
 name: scenario-builder
-description: Build, extend, validate, or debug the game's scientific data — "scenario packs" generated at build time from real RNA-seq data (Bioconductor airway) with documented, simulated batch artefacts, analysed with real DESeq2. Use when touching app/tools/scenario-builder, when the game needs counts, PCA coordinates, DE tables, volcano data, QC metrics, or positive-control genes, when changing the batch-artefact model or the classroom allocation logic, or when numbers shown to students look wrong.
+description: Build, extend, validate, or debug the game's scientific data — "scenario packs" generated at build time from the real nf-core/rnaseq runs on the game's simulated libraries (ADR-0009, ADR-0010; every tube made with Kit A and with Kit B, the kit effect in the reads), analysed with real DESeq2. Use when touching app/tools/scenario-builder or app/tools/dataset-sim, when the game needs counts, PCA coordinates, DE tables, volcano data, QC metrics, or the genes to find, when changing the kit (batch) model or the classroom allocation logic, or when numbers shown to students look wrong.
 metadata:
   project: rnaseq-game
-  version: "0.1"
+  version: "0.3"
 ---
 
 # Scenario builder
 
 **Principle:** the game never invents DE results. Every count, PCA point,
-p-value and fold change a student sees comes from a real DESeq2 run on real
-counts, with *documented* simulated artefacts layered on top. The simulation
+p-value and fold change a student sees comes from a real DESeq2 run on the
+counts the real nf-core/rnaseq made from the game's simulated reads. The
+simulation (the experiment, the reads, the kit differences, the failed tube)
 is disclosed on Reality Cards and to the instructor.
 
-## What exists
+## The data (ADR-0009, ADR-0010)
 
-- `app/tools/scenario-builder/batch_effect_spike.R` — validated prototype
-  (results and interpretation: `docs/research/batch-effect-spike.md`).
-  Run: `Rscript app/tools/scenario-builder/batch_effect_spike.R <out_dir>`
-  (~2 min; R 4.3.3, DESeq2 1.42.1, airway 1.22.0, sva 3.50.0).
+- `app/tools/dataset-sim/` makes the dataset: two cell lines × sensitive /
+  resistant × two cultures = 8 tubes; every tube simulated twice, once per
+  kit, with rnaseq-readsim's library biases (16 libraries); tube 6
+  (`HM41_sensitive_rep2`) has degraded RNA and fails QC. Names: the README's
+  "Names the game uses".
+- One real nf-core/rnaseq 3.27.0 run per kit (`run_pipeline.sh A|B`,
+  `use_rustqc: true`). Their gene count tables and `design.json` go to
+  `app/tools/dataset-sim/pipeline-output/kit<A|B>/` (generated; never edit).
+- Pilot checks before a full run: `make_reads.sh --scale`, `pilot_quant.sh`,
+  `check_pilot.R` (kit effect per split class, failed tube, signature).
 
-## Production pack (to implement — keep this spec in sync)
+## The packs (`build_scenarios.R`, `build_intro.R`)
 
-- **Inputs:** `airway` counts (8 samples: 4 donors × untrt/trt), gene
-  lengths from `rowRanges`, symbols via `org.Hs.eg.db`. Later: replace with
-  `salmon.merged.gene_counts.tsv` from a real nf-core/rnaseq run on the
-  study's SRA data so upstream files are genuine too.
-- **Scenario space:** every 4:4 allocation of the 8 tubes to Kit A/Kit B
-  (C(8,4) = 70) × artefact strength `m ∈ {0.5, 0.75, 1.0}` (GM setting;
-  default 0.75) × designs `~ dex`, `~ cell + dex`, `~ batch + dex`,
-  `~ cell + batch + dex`. Non-estimable designs store DESeq2's **verbatim**
-  error message (the terminal shows it).
-- **Artefact model (v1):** gene-specific log2 shift for Kit B samples,
-  `δ_g = m · (0.6·z(log length) + 0.8·N(0,1))`, Poisson resampling of all
-  samples, fixed seed per pack. Document any change in the research note and
-  bump the pack `model_version`.
-- **Outputs (per allocation, lazy-loaded by the client):** counts (int32),
-  PCA coordinates + % variance (VST, top-500 genes), per-design arrays of
-  `log2FoldChange, lfcSE, pvalue, padj` (float32, gene-index aligned),
-  summary stats, and the **upstream QC signature** per sample (duplication %,
-  adapter content, GC deviation, insert size) consistent with the kit and the
-  student's Act I choices.
-- **Index file:** one `manifest.json` with versions (R, Bioconductor,
-  DESeq2), seed(s), model description, git commit, gene index, and a summary
-  table for all 70 × m × design combinations (so the GM console can preview).
-- **Parallelism & reproducibility:** BiocParallel across allocations; pin R +
-  Bioconductor with `renv` or a `bioconductor/bioconductor_docker` image tag.
+- **Scenario space:** every split the game allows: 4 tubes per kit, tube 1
+  (the practice tube) with Kit A — 35 masks (bit i set = tube i+1 with Kit B)
+  × designs `~ condition`, `~ line + condition`, `~ batch + condition`,
+  `~ line + batch + condition`. For each split, each analysed tube takes the
+  counts of its kit's library; tube 6 is left out (7 samples). Non-estimable
+  designs store DESeq2's **verbatim** error message.
+- **Reference ("truth"):** every tube with Kit A (no batch), `~ line + condition`.
+- **Students' scripts:** every fit runs the students' own R scripts
+  (`packages/content/data/de/*.R`, blanks filled) and records what R prints.
+- **Outputs:** `genes.json`, `truth.json`, `alloc_<mask>.json` (samples,
+  batch, PCA, per-design summaries, volcano points, console recordings,
+  counts head), `manifest.json` (versions, model, summary table).
+- `TTT_PIPELINE_OUTPUT=<dir>` builds from another folder of the same layout
+  (development on pilot data); `TTT_SMOKE=1` builds two splits only.
+- QC assets (FastQC reports, read previews, file sizes, MultiQC numbers per
+  library key `<sample>.kit<A|B>`): `app/tools/qc-reports/build_qc_assets.py`.
 
 ## Validation gates (fail the build if violated)
 
-1. Truth fit (`~ cell + dex`, original counts) reports the 7 positive controls
-   (DUSP1, KLF15, PER1, TSC22D3, FKBP5, ZBTB16, CRISPLD2) at padj < 1e-10.
-2. Blocked allocations with `~ cell + dex` keep recall ≥ 80% at every m.
-3. Confounded allocations: `~ cell + batch + dex` errors; false positives from
-   the null set increase monotonically with m.
-4. No NaN in exported arrays except where DESeq2 itself returns NA (document why:
-   independent filtering, outliers).
-5. Re-running with the same seed reproduces identical files (hash check).
+1. The reference fit finds every gene to find (EGFR, EREG, HBEGF, AXL up;
+   SOX10, MITF, PMEL down) at padj < 0.05, in its direction.
+2. The blocked split cannot fit `~ line + batch + condition` (line and kit
+   coincide); a crossed split can, and the kit then raises the genes found.
+3. The confounded split cannot fit any design with `batch`.
+4. No NaN in exported arrays except where DESeq2 itself returns NA.
+5. The intro numbers' steady gene shows no change (|log2FC| < 0.1, padj > 0.5).
 
 ## Never
 
 - Never hand-edit generated packs; change the generator and rebuild.
-- Never present simulated artefacts as properties of the real study.
+- Never present simulated data as measurements of a real study.
 - Never ship a number to students that a validation gate did not cover.

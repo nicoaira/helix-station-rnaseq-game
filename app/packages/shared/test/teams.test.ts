@@ -63,9 +63,9 @@ describe("teams of two", () => {
 
 describe("splitting the tubes between two partners", () => {
   it("accepts splits where each partner has both conditions and refuses one colour per person", () => {
-    expect(eachHasBothConditions(allocationFromMask(0b11110000))).toBe(true); // donors kept together
-    expect(eachHasBothConditions(allocationFromMask(0b10101010))).toBe(false); // all treated tubes with one person
-    const three = Object.fromEntries(SAMPLES.map((s) => [s.tube, [1, 3, 5, 8].includes(s.tube) ? "A" : "B"])) as Record<number, "A" | "B">;
+    expect(eachHasBothConditions(allocationFromMask(0b11110000))).toBe(true); // each line with one person
+    expect(eachHasBothConditions(allocationFromMask(0b11001100))).toBe(false); // all resistant tubes with one person
+    const three = Object.fromEntries(SAMPLES.map((s) => [s.tube, [1, 2, 5, 8].includes(s.tube) ? "A" : "B"])) as Record<number, "A" | "B">;
     expect(eachHasBothConditions(three)).toBe(true); // 3 + 1 still has both
   });
 });

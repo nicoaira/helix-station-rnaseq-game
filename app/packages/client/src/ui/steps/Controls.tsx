@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { CONTRAST, GENES_TO_FIND } from "@ttt/shared";
+import { CONTRAST, GENES_TO_FIND, formatPadj } from "@ttt/shared";
 import { DEFAULT_DESIGN, type DesignKey } from "../../scenario";
 import { me, useStore } from "../../store";
 import { useGenes, usePack, VolcanoPlot } from "./Charts";
@@ -53,7 +53,7 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
               <td className="mono">{c.symbol}</td>
               <td>{found.has(c.symbol) ? c.lfc : "?"}</td>
               <td>{found.has(c.symbol) ? (c.lfc >= 0 ? `×${(2 ** c.lfc).toFixed(1)}` : `÷${(2 ** -c.lfc).toFixed(1)}`) : "?"}</td>
-              <td>{found.has(c.symbol) && c.padj !== null ? c.padj.toExponential(1) : "?"}</td>
+              <td>{found.has(c.symbol) && c.padj !== null ? formatPadj(c.padj) : "?"}</td>
               <td>{found.has(c.symbol) ? "✔" : ""}</td>
             </tr>
           ))}

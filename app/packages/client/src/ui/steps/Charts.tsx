@@ -3,12 +3,13 @@ import * as echarts from "echarts/core";
 import { BoxplotChart, LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import { FASTQ_QUALITY } from "@ttt/content";
-import { CELL_LINES, CONTRAST, GENES_TO_FIND, hashString, SAMPLES } from "@ttt/shared";
+import { LabelLayout } from "echarts/features";
+import { FASTQ_QUALITY, LIBRARY_FILES, QC_METRICS } from "@ttt/content";
+import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND } from "@ttt/shared";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 
-echarts.use([BoxplotChart, ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, CanvasRenderer]);
+echarts.use([BoxplotChart, ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
 
 const AXIS = { axisLine: { lineStyle: { color: "#5b6aa0" } }, axisLabel: { color: "#9aa6d6" }, splitLine: { lineStyle: { color: "#1f2a52" } }, nameTextStyle: { color: "#9aa6d6" } };
 const TOOLTIP = { backgroundColor: "#151e3b", borderColor: "#2c3a6e", textStyle: { color: "#e8ecff" } };
@@ -41,9 +42,9 @@ export function useEChart(option: echarts.EChartsCoreOption | null, onClick?: (p
   return ref;
 }
 
-export function ChartStep({ chart }: { chart: "fastqc" | "pca" | "volcano" | "multiqc" | "enrichment" }) {
+export function ChartStep({ chart, labels }: { chart: "fastqc" | "pca" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
   if (chart === "fastqc") return <FastqcChart />;
-  if (chart === "multiqc") return <MultiqcTable />;
+  if (chart === "multiqc") return <MultiqcTable labels={labels} />;
   if (chart === "pca") return <PcaChart />;
   if (chart === "enrichment") return <EnrichmentChart />;
   return <VolcanoChart />;
@@ -105,61 +106,53 @@ function FastqcChart() {
 
 // ---------------------------------------------------------------- MultiQC
 
-function MultiqcTable() {
+/** MultiQC general statistics columns shown in the QC table (keys as MultiQC writes them; labels from the content). */
+const MULTIQC_COLUMNS: Array<{ key: string; label: string; digits: number }> = [
+  { key: "fastqc_raw-percent_gc", label: "gc", digits: 1 },
+  { key: "picard_mark_duplicates-PERCENT_DUPLICATION", label: "dup", digits: 1 },
+  { key: "star-uniquely_mapped_percent", label: "mapped", digits: 1 },
+];
+
+function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
+  const L = (k: string) => labels[k] ?? k;
   const game = useStore((s) => s.game);
   const alloc = game?.allocation.locked;
-  const choices = me(game)?.choices ?? {};
   return (
     <div data-testid="chart-multiqc">
       <h3 style={{ marginTop: 0 }}>MultiQC — General Statistics</h3>
       <table className="data">
         <thead>
           <tr>
-            <th>Sample</th>
-            <th>Kit</th>
-            <th>
-              Read pairs <span className="badge real">real</span>
-            </th>
-            <th>
-              % GC <span className="badge real">real</span>
-            </th>
-            <th>
-              Mean Q (R1) <span className="badge real">real</span>
-            </th>
-            <th>
-              % uniquely mapped <span className="badge sim">simulated</span>
-            </th>
-            <th>
-              % duplication <span className="badge sim">simulated</span>
-            </th>
+            <th>{L("sample")}</th>
+            <th>{L("kit")}</th>
+            <th>{L("pairs")}</th>
+            {MULTIQC_COLUMNS.map((c) => (
+              <th key={c.key}>{L(c.label)}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {SAMPLES.map((s) => {
-            const q = FASTQ_QUALITY.files[`${s.name}_1`];
-            const meanQ = q ? (q.per_base_quality.reduce((a, b) => a + b.mean, 0) / q.per_base_quality.length).toFixed(1) : "—";
-            const kit = alloc?.[s.tube] ?? "?";
-            const jitter = (hashString(s.name) % 100) / 100;
-            const degraded = s.tube === 6 && choices.rin_choice === "proceed";
-            const mapped = 90.5 - (kit === "B" ? 2.6 : 0) - (degraded ? 3.1 : 0) - jitter * 1.4;
-            const dup = 18 + (kit === "B" ? 6 : 0) + jitter * 4 + (choices.pcr_cycles === 18 ? 2 : 0);
+          {ANALYSED_SAMPLES.map((s) => {
+            const kit = alloc?.[s.tube] ?? "A";
+            const key = `${s.name}.kit${kit}`;
+            const row = QC_METRICS?.libraries[key] ?? {};
+            const pairs = LIBRARY_FILES?.libraries[key]?.read_pairs;
             return (
-              <tr key={s.tube}>
+              <tr key={s.tube} data-sample={s.name}>
                 <td className="mono">{s.name}</td>
                 <td style={{ color: kit === "A" ? "var(--kit-a)" : "var(--kit-b)", fontWeight: 700 }}>{kit}</td>
-                <td>{q ? q.run_read_pairs.toLocaleString("en") : "—"}</td>
-                <td>{q?.mean_gc_percent ?? "—"}</td>
-                <td>{meanQ}</td>
-                <td style={{ color: mapped < 86 ? "var(--warn)" : undefined }}>{mapped.toFixed(1)}</td>
-                <td>{dup.toFixed(1)}</td>
+                <td>{pairs ? pairs.toLocaleString("en") : "—"}</td>
+                {MULTIQC_COLUMNS.map((c) => {
+                  const v = row[c.key];
+                  return <td key={c.key}>{typeof v === "number" ? v.toFixed(c.digits) : "—"}</td>;
+                })}
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>
-        Real columns are computed from each library's reads (which are themselves simulated, ADR-0009). Simulated columns are made up
-        by the game so that they react to the kit and to your RIN and PCR choices.
+      <p style={{ color: "var(--muted)", fontSize: 13 }} data-testid="multiqc-note">
+        {L("note")}
       </p>
     </div>
   );
@@ -212,7 +205,8 @@ const isTarget = (s: { condition: string }): boolean => s.condition === CONTRAST
 
 export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: AllocationPack; small?: boolean; colourBy?: ColourBy }) {
   const option = useMemo(() => {
-    const points = SAMPLES.map((s, k) => {
+    // the samples of the pack: the seven that passed QC, in tube order
+    const points = ANALYSED_SAMPLES.map((s, k) => {
       const kit = pack.batch[k]!;
       const color = colourBy === "none" ? "#c9d1f5" : colourBy === "kit" ? (kit === "A" ? "#6ec6ff" : "#b28dff") : colourBy === "condition" ? (isTarget(s) ? "#ff9f5a" : "#4fd1a5") : lineColor(s.line);
       return {
@@ -228,7 +222,16 @@ export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: Alloc
       grid: { left: 55, right: 20, top: 20, bottom: 45 },
       xAxis: { ...AXIS, type: "value", name: `PC1 (${pack.pca.pct[0]}% of variance)`, nameLocation: "middle", nameGap: 28, scale: true },
       yAxis: { ...AXIS, type: "value", name: `PC2 (${pack.pca.pct[1]}%)`, nameLocation: "middle", nameGap: 36, scale: true },
-      series: [{ type: "scatter", symbolSize: small ? 14 : 20, data: points, label: { show: !small, formatter: (p: { name: string }) => p.name.split(" · ")[0], position: "right", color: "#9aa6d6", fontSize: 11 } }],
+      series: [
+        {
+          type: "scatter",
+          symbolSize: small ? 14 : 20,
+          data: points,
+          label: { show: !small, formatter: (p: { name: string }) => p.name.split(" · ")[0], position: "right", color: "#9aa6d6", fontSize: 11 },
+          // two cultures of one group can sit almost on top of each other: keep their labels apart
+          labelLayout: { hideOverlap: true },
+        },
+      ],
     };
   }, [pack, small, colourBy]);
   const ref = useEChart(option);
@@ -244,7 +247,7 @@ function PcaChart() {
   return (
     <div data-testid="chart-pca">
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0 }}>DESeq2 QC — PCA of all eight samples</h3>
+        <h3 style={{ margin: 0 }}>DESeq2 QC — PCA of the seven samples</h3>
         <span className="badge real">real DESeq2</span>
         <label style={{ fontSize: 14 }}>
           Colour by{" "}
@@ -259,8 +262,8 @@ function PcaChart() {
       <PcaPlot pack={pack} colourBy={colourBy} />
       <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
         ● {CONTRAST.reference} · ◆ {CONTRAST.target}. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
-        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Counts: those the pipeline made from the simulated reads,
-        Poisson-resampled, plus the documented Kit B artefact for the tubes your class gave to Kit B.
+        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Counts: those the pipeline made from the simulated reads
+        of each tube's library with the kit your class gave it (ADR-0010); tube 6 left out.
       </p>
     </div>
   );
@@ -362,7 +365,7 @@ export function EnrichmentBars({ run, direction }: { run: EnrichmentRun; directi
                 <span className="enrich-fold">×{x.fold.toFixed(1)}</span>
               </td>
               <td>{x.count}</td>
-              <td>{x.padj < 0.001 ? x.padj.toExponential(1) : x.padj.toFixed(3)}</td>
+              <td>{formatPadj(x.padj, 3)}</td>
             </tr>
           ))}
         </tbody>

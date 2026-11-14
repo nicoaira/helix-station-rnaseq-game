@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
 """
-QC assets of the game, from the simulated libraries and the real pipeline run
-(app/tools/dataset-sim). No hand-made numbers: everything is read from the
-FASTQ files or from FastQC's own reports.
+QC assets of the game, from the simulated libraries and the real pipeline runs
+(app/tools/dataset-sim; ADR-0010: every tube has a Kit A and a Kit B library,
+each kit processed by its own run in RUN/kit<A|B>). No hand-made numbers:
+everything is read from the FASTQ files, from FastQC's own reports or from
+the pipeline's MultiQC data. Library keys are "<sample>.kit<A|B>"; the game
+picks, tube by tube, the library of the kit the players chose.
 
 1. FastQC reports: the HTML reports nf-core/rnaseq 3.27.0 wrote for the raw
    reads of each library (results/fastqc/raw/<sample>_raw_<mate>_fastqc.html,
    FastQC 0.12.1 on the whole file) are copied to
-   packages/client/public/data/fastqc/raw/, and FastQC's PASS/WARN/FAIL verdict
-   per module to packages/content/data/fastq/fastqc_summary.json.
+   packages/client/public/data/fastqc/raw/kit<A|B>/, and FastQC's PASS/WARN/FAIL
+   verdict per module to packages/content/data/fastq/fastqc_summary.json
+   (keys "kit<A|B>/<sample>_raw_<mate>").
 2. Adapter read-through: the first N reads of each file (default 200,000) are
    scanned for the adapter start AGATCGGAAGAGC; counts and example reads go to
    packages/content/data/fastq/adapter_reads.json.
 3. Read previews for the terminal (zcat | head): the first reads of each file,
-   <sample>_<mate>.head.fastq, and per-position quality quartiles of the first
-   reads in packages/content/data/fastq/quality.json.
+   <sample>.kit<A|B>_<mate>.head.fastq, and per-position quality quartiles of
+   the first reads in packages/content/data/fastq/quality.json.
 4. The files themselves, as the workstation lists them (ls -l, wc -l): size in
    bytes of each FASTQ file and read pairs per library, in
    packages/content/data/fastq/libraries.json.
+5. What the pipeline's MultiQC reports per library (general statistics: reads,
+   uniquely mapped %, duplication %, GC % ...), in
+   packages/content/data/fastq/qc_metrics.json.
 
 Usage (from app/):
     python3 -I tools/qc-reports/build_qc_assets.py [--env tools/dataset-sim/local.env] [--app DIR]
@@ -87,6 +94,29 @@ def fastqc_summary(zip_path: Path) -> dict:
     return {"modules": modules, "basic": basic, "version": data[0].split("\t")[1] if data and data[0].startswith("##FastQC") else ""}
 
 
+def multiqc_general_stats(results: Path, sample: str) -> dict[str, float | str]:
+    """The pipeline's MultiQC general statistics row of one sample (all columns, numbers as numbers)."""
+    hits = sorted(results.glob("multiqc/**/multiqc*_data/multiqc_general_stats.txt"))
+    if not hits:
+        sys.exit(f"no multiqc_general_stats.txt under {results}/multiqc")
+    rows = hits[0].read_text().splitlines()
+    head = rows[0].split("\t")
+    out: dict[str, float | str] = {}
+    for line in rows[1:]:
+        f = line.split("\t")
+        # MultiQC lists a sample once per read file too (FastQC: <sample>_raw_1 ...): keep the sample's own rows
+        if f[0] != sample:
+            continue
+        for k, v in zip(head[1:], f[1:]):
+            if v == "":
+                continue
+            try:
+                out[k] = round(float(v), 4)
+            except ValueError:
+                out[k] = v
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", type=Path, default=APP / "tools/dataset-sim/local.env")
@@ -96,34 +126,39 @@ def main() -> None:
     ap.add_argument("--stats", type=int, default=4000, help="reads used for the quality quartiles")
     a = ap.parse_args()
     env = read_env(a.env)
-    sim, run = Path(env["OUT"]), Path(env["RUN"])
+    sim, run_root = Path(env["OUT"]), Path(env["RUN"])
     design = json.loads((sim / "design.json").read_text())
     data_dir = a.app / "packages/content/data/fastq"
-    reports_dir = a.app / "packages/client/public/data/fastqc/raw"
+    reports_root = a.app / "packages/client/public/data/fastqc/raw"
     data_dir.mkdir(parents=True, exist_ok=True)
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    for old in list(data_dir.glob("*.head.fastq")) + list(reports_dir.glob("*_fastqc.html")):
+    for old in list(data_dir.glob("*.head.fastq")) + list(reports_root.rglob("*_fastqc.html")):
         old.unlink()
 
-    adapter, quality, summary, libraries, version = {}, {}, {}, {}, ""
-    for s in design["samples"]:
-        sample, pairs = s["sample"], s["read_pairs"]
-        libraries[sample] = {"read_pairs": pairs, "bytes": [(sim / "fastq" / f"{sample}_{m}.fastq.gz").stat().st_size for m in (1, 2)]}
+    adapter, quality, summary, libraries, metrics, version = {}, {}, {}, {}, {}, ""
+    for lib in design["libraries"]:
+        sample, kit, pairs = lib["sample"], lib["kit"], lib["read_pairs"]
+        fq_dir, run = sim / "fastq" / f"kit{kit}", run_root / f"kit{kit}"
+        reports_dir = reports_root / f"kit{kit}"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        libkey = f"{sample}.kit{kit}"
+        libraries[libkey] = {"sample": sample, "kit": kit, "read_pairs": pairs,
+                             "bytes": [(fq_dir / f"{sample}_{m}.fastq.gz").stat().st_size for m in (1, 2)]}
+        metrics[libkey] = multiqc_general_stats(run / "results", sample)
         for mate in (1, 2):
-            recs = first_records(sim / "fastq" / f"{sample}_{mate}.fastq.gz", a.reads)
+            recs = first_records(fq_dir / f"{sample}_{mate}.fastq.gz", a.reads)
             hits = [{"header": h, "seq": q, "qual": ql, "adapter_at": q.find(ADAPTER)} for h, q, _, ql in recs if ADAPTER in q]
             hits.sort(key=lambda h: h["adapter_at"])
             step = max(1, len(hits) // 8)  # a spread of positions: long inserts to very short ones
-            key = f"{sample}_{mate}"
+            key = f"{libkey}_{mate}"
             adapter[key] = {
-                "sample": sample, "mate": mate, "reads_scanned": len(recs), "with_adapter": len(hits),
+                "sample": sample, "kit": kit, "mate": mate, "reads_scanned": len(recs), "with_adapter": len(hits),
                 "percent": round(100 * len(hits) / len(recs), 3), "examples": hits[::step][:8], "run_read_pairs": pairs,
             }
             (data_dir / f"{key}.head.fastq").write_text("".join(f"{h}\n{q}\n{p}\n{ql}\n" for h, q, p, ql in recs[: a.head]))
             stat = recs[: a.stats]
             length = max(len(q) for _, q, _, _ in stat)
             quality[key] = {
-                "run": sample, "mate": mate, "reads_sampled": len(stat), "read_length": length, "run_read_pairs": pairs,
+                "run": sample, "kit": kit, "mate": mate, "reads_sampled": len(stat), "read_length": length, "run_read_pairs": pairs,
                 "per_base_quality": [quartiles([ord(ql[i]) - 33 for _, _, _, ql in stat if len(ql) > i]) for i in range(length)],
                 "mean_gc_percent": round(statistics.fmean(100 * sum(c in "GC" for c in q) / max(1, len(q)) for _, q, _, _ in stat), 1),
             }
@@ -131,7 +166,7 @@ def main() -> None:
             shutil.copyfile(run / "results/fastqc/raw" / f"{stem}_fastqc.html", reports_dir / f"{stem}_fastqc.html")
             fq = fastqc_summary(run / "results/fastqc/raw" / f"{stem}_fastqc.zip")
             version = fq.pop("version") or version
-            summary[stem] = fq
+            summary[f"kit{kit}/{stem}"] = fq
             print(f"{key}: {len(hits)} of {len(recs)} reads with {ADAPTER}; FastQC: " + ", ".join(f"{m['status']} {m['module']}" for m in fq["modules"] if m["status"] != "PASS"), file=sys.stderr)
 
     today = dt.date.today().isoformat()
@@ -146,8 +181,11 @@ def main() -> None:
     (data_dir / "libraries.json").write_text(json.dumps({
         "source": source + ": the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
         "date": today, "generator": "tools/qc-reports/build_qc_assets.py", "libraries": libraries}, indent=1) + "\n")
+    (data_dir / "qc_metrics.json").write_text(json.dumps({
+        "source": source + ": MultiQC general statistics of the nf-core/rnaseq 3.27.0 run of each kit (multiqc_general_stats.txt)",
+        "date": today, "generator": "tools/qc-reports/build_qc_assets.py", "libraries": metrics}, indent=1) + "\n")
     text = "".join(p.read_text() for p in data_dir.glob("*.json"))
-    if any(x in text for x in (str(sim), str(run), str(Path.home()))):
+    if any(x in text for x in (str(sim), str(run_root), str(Path.home()))):
         sys.exit("refusing: a local path leaked into the outputs")
     print(f"[qc-assets] {len(summary)} reports, {len(adapter)} files scanned -> {data_dir}")
 

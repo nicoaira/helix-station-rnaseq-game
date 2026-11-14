@@ -275,7 +275,7 @@ describe("line editing, as in bash", () => {
     expect(insertText(st("ad", 1), "bc")).toMatchObject({ line: "abcd", cursor: 3 });
   });
   it("Tab completes as far as the candidates agree", () => {
-    expect(commonPrefix(["raw_reads/HM27_sensitive_1.fastq.gz", "raw_reads/HM27_sensitive_2.fastq.gz"])).toBe("raw_reads/HM27_sensitive_");
+    expect(commonPrefix(["raw_reads/HM27_sensitive_rep1_1.fastq.gz", "raw_reads/HM27_sensitive_rep1_2.fastq.gz"])).toBe("raw_reads/HM27_sensitive_rep1_");
     expect(commonPrefix(["genome/"])).toBe("genome/");
     expect(commonPrefix(["abc", "xbc"])).toBe("");
     expect(commonPrefix([])).toBe("");

@@ -48,10 +48,11 @@ describe("game content", () => {
     for (const s of c.sequences) if (s.completes) expect(fromStations.has(s.id), s.id).toBe(true);
   });
 
-  it("ships the real first reads of all 16 FASTQ files", () => {
-    expect(Object.keys(FASTQ_HEADS)).toHaveLength(16);
-    expect(FASTQ_HEADS["HM27_sensitive_1"]!.startsWith("@A00001:1:H7SIMDSXX:")).toBe(true); // the simulated libraries (ADR-0009)
-    expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(16);
+  it("ships the first reads of all 32 FASTQ files: 8 tubes x 2 kits x 2 reads (ADR-0010)", () => {
+    expect(Object.keys(FASTQ_HEADS)).toHaveLength(32);
+    expect(FASTQ_HEADS["HM27_sensitive_rep1.kitA_1"]!.startsWith("@A00001:1:H7SIMDSXX:")).toBe(true); // the simulated libraries (ADR-0009)
+    expect(FASTQ_HEADS["HM41_resistant_rep2.kitB_2"]).toBeDefined();
+    expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(32);
   });
 
   it("keeps Microscope captions to one short idea (≤ 25 words per step)", () => {
@@ -138,10 +139,13 @@ describe("manual tool stations (ADR-0007)", () => {
     const trim = MANUAL_RUNS!.runs["trimgalore.run"]!;
     expect(trim.command).toContain("--fastqc");
     const status = (stem: string, module: string) => MANUAL_RUNS!.fastqc[stem]?.modules.find((m) => m.module === module)?.status;
-    for (const [raw, trimmed] of [["HM27_sensitive_1", "HM27_sensitive_1_val_1"], ["HM27_sensitive_2", "HM27_sensitive_2_val_2"]] as const) {
+    for (const [raw, trimmed] of [["HM27_sensitive_rep1_1", "HM27_sensitive_rep1_1_val_1"], ["HM27_sensitive_rep1_2", "HM27_sensitive_rep1_2_val_2"]] as const) {
       expect(trim.files.some((f) => f.path === `trimmed/${trimmed}_fastqc.html`), trimmed).toBe(true);
-      expect(status(raw, "Per base sequence content")).toBe("PASS");
+      // random-hexamer bias at the read start: the base-content module flags raw and trimmed reads (F-SIM-009)
       expect(status(trimmed, "Per base sequence content")).toBe("FAIL");
+      // trimming makes the reads differ in length
+      expect(status(raw, "Sequence Length Distribution")).toBe("PASS");
+      expect(status(trimmed, "Sequence Length Distribution")).toBe("WARN");
       expect(status(trimmed, "Adapter Content")).toBe("PASS");
     }
     // the raw recording is the command the class types: no --threads

@@ -1,14 +1,16 @@
 #!/usr/bin/env Rscript
 # -----------------------------------------------------------------------------
-# Scenario packs for the game (ADR-0003; skill `scenario-builder`).
-# Input: the gene count table the real nf-core/rnaseq 3.27.0 made from the game's
-# simulated reads (ADR-0009; tools/dataset-sim/pipeline-output/). Four melanoma
-# cell lines, sensitive and resistant cells of each: 8 libraries.
-# For every 4:4 allocation of the 8 tubes to Kit A / Kit B (70 masks), add the
-# documented Kit-B artefact to those counts and run REAL DESeq2 with four design
-# formulas. Output (JSON, generated: never edit, regenerate):
+# Scenario packs for the game (ADR-0003, ADR-0009, ADR-0010; skill `scenario-builder`).
+# Input: the gene count tables the real nf-core/rnaseq 3.27.0 made from the game's
+# simulated reads (tools/dataset-sim/pipeline-output/kit<A|B>/): two melanoma cell
+# lines, two cultures each of sensitive and resistant cells (8 tubes), every tube
+# made into a library with Kit A and with Kit B (16 libraries, read-level kit
+# differences). One tube failed QC and is left out: 7 samples are analysed.
+# For every allocation of the tubes to Kit A / Kit B the game allows (4 + 4, tube 1
+# with Kit A: 35 masks), take for each tube the counts of its kit's library and run
+# REAL DESeq2 with four design formulas. Output (JSON, generated: never edit, regenerate):
 #   <out>/genes.json          gene index (Ensembl id, symbol, baseMean)
-#   <out>/truth.json          the pipeline's counts, ~ line + condition (reference analysis)
+#   <out>/truth.json          every tube with Kit A, ~ line + condition (reference analysis, no batch)
 #   <out>/alloc_<mask>.json   per allocation: PCA, per-design summaries,
 #                             the genes to find, volcano points, counts head
 #   <out>/manifest.json       versions, seed, model, summary table
@@ -16,7 +18,7 @@
 # blanks filled in) and recording what R prints, so the game can replay it (ADR-0007 §7).
 # Tube i = sample i of SAMPLE_NAMES below (the order of packages/shared/src/samples.ts);
 # mask bit (i-1) set = tube i prepared with Kit B (same as app shared code).
-# Usage: Rscript build_scenarios.R <out_dir> [m=0.75] [workers=8]
+# Usage: Rscript build_scenarios.R <out_dir> [workers=8]
 # -----------------------------------------------------------------------------
 suppressPackageStartupMessages({
   library(DESeq2); library(jsonlite); library(parallel)
@@ -25,47 +27,55 @@ suppressPackageStartupMessages({
 })
 args <- commandArgs(trailingOnly = TRUE)
 out_dir <- if (length(args) >= 1) args[1] else "scenarios"
-m <- if (length(args) >= 2) as.numeric(args[2]) else 0.75
-workers <- if (length(args) >= 3) as.integer(args[3]) else 8L
+workers <- if (length(args) >= 2) as.integer(args[2]) else 8L
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 out_dir <- normalizePath(out_dir)
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 here <- normalizePath(dirname(this_file))
 script_dir <- normalizePath(file.path(here, "..", "..", "packages", "content", "data", "de"))
-pipeline_dir <- normalizePath(file.path(here, "..", "dataset-sim", "pipeline-output"))
+# TTT_PIPELINE_OUTPUT: another folder of the same layout (development runs on pilot data)
+pipeline_dir <- normalizePath(Sys.getenv("TTT_PIPELINE_OUTPUT", file.path(here, "..", "dataset-sim", "pipeline-output")))
 SCRIPTS <- c(deseq = "01_deseq2.R", volcano = "02_volcano.R", enrich = "03_enrichment.R")
 stopifnot(all(file.exists(file.path(script_dir, SCRIPTS))))
 SEED <- 20261108L
-MODEL_VERSION <- "kitB-v1"
+MODEL_VERSION <- "reads-v3"
 
-# ---- the data: the pipeline's own count table (tools/dataset-sim/README.md, "Names the game uses")
-SAMPLE_NAMES <- c("HM27_sensitive", "HM27_resistant", "HM41_sensitive", "HM41_resistant",
-                  "HM58_sensitive", "HM58_resistant", "HM73_sensitive", "HM73_resistant")   # tubes 1..8
-CONTRAST <- c("condition", "resistant", "sensitive")
-tab <- read.delim(gzfile(file.path(pipeline_dir, "salmon.merged.gene_counts.tsv.gz")), check.names = FALSE)
-stopifnot(identical(colnames(tab)[1:2], c("gene_id", "gene_name")), setequal(colnames(tab)[-(1:2)], SAMPLE_NAMES),
-          !anyDuplicated(tab$gene_id))
+# ---- the data: the pipelines' own count tables (tools/dataset-sim/README.md, "Names the game uses")
 design_json <- jsonlite::read_json(file.path(pipeline_dir, "design.json"))
-stopifnot(identical(vapply(design_json$samples, function(x) x$sample, ""), SAMPLE_NAMES))
+SAMPLE_NAMES <- vapply(design_json$samples, function(x) x$sample, "")   # tubes 1..8
+FAILED <- SAMPLE_NAMES[vapply(design_json$samples, function(x) isTRUE(x$failed_qc), TRUE)]
+stopifnot(length(SAMPLE_NAMES) == 8, length(FAILED) == 1)
+ANALYSED <- setdiff(SAMPLE_NAMES, FAILED)
+TUBE <- setNames(seq_along(SAMPLE_NAMES), SAMPLE_NAMES)
+CONTRAST <- c("condition", "resistant", "sensitive")
+read_kit <- function(kit) {
+  t <- read.delim(gzfile(file.path(pipeline_dir, paste0("kit", kit), "salmon.merged.gene_counts.tsv.gz")), check.names = FALSE)
+  stopifnot(identical(colnames(t)[1:2], c("gene_id", "gene_name")), setequal(colnames(t)[-(1:2)], SAMPLE_NAMES), !anyDuplicated(t$gene_id))
+  t
+}
+tab <- read_kit("A"); tab_b <- read_kit("B")
+stopifnot(identical(tab$gene_id, tab_b$gene_id))
 # Salmon's estimated counts have decimals: DESeq2 needs whole numbers (the students' script says so too)
-cts_all <- round(as.matrix(tab[, SAMPLE_NAMES]))
-rownames(cts_all) <- tab$gene_id
-keep <- rowSums(cts_all >= 10) >= 4
-cts_raw <- cts_all[keep, ]
-storage.mode(cts_raw) <- "integer"
-cd0 <- data.frame(row.names = SAMPLE_NAMES,
-                  line = factor(vapply(design_json$samples, function(x) x$line, "")),
-                  condition = factor(vapply(design_json$samples, function(x) x$condition, ""), levels = CONTRAST[3:2]))
-stopifnot(identical(paste(cd0$line, cd0$condition, sep = "_"), SAMPLE_NAMES), nlevels(cd0$line) == 4)
+counts_of <- function(t) { m <- round(as.matrix(t[, ANALYSED])); rownames(m) <- t$gene_id; storage.mode(m) <- "integer"; m }
+cts_a <- counts_of(tab); cts_b <- counts_of(tab_b)
+cts_all <- cts_a
+# genes with >= 10 counts in >= 3 of the 7 samples with either kit: one gene list for every allocation
+keep <- rowSums(cts_a >= 10) >= 3 | rowSums(cts_b >= 10) >= 3
+cts_a <- cts_a[keep, ]; cts_b <- cts_b[keep, ]
+cts_raw <- cts_a   # the reference: every tube with Kit A
+cd0 <- data.frame(row.names = ANALYSED,
+                  line = factor(vapply(design_json$samples, function(x) x$line, "")[TUBE[ANALYSED]]),
+                  condition = factor(vapply(design_json$samples, function(x) x$condition, "")[TUBE[ANALYSED]], levels = CONTRAST[3:2]))
+stopifnot(nlevels(cd0$line) == 2)
 
-# gene length = bases covered by the gene's exons in the pipeline's annotation (gene_lengths.py)
-len_tab <- read.delim(gzfile(file.path(here, "gene_lengths.tsv.gz")), comment.char = "#")
-gene_len <- len_tab$length[match(rownames(cts_raw), len_tab$gene_id)]
-stopifnot(!anyNA(gene_len), all(gene_len > 0))
-z_len <- as.numeric(scale(log(gene_len)))
-set.seed(SEED)
-base_noise <- rnorm(nrow(cts_raw))
-delta <- m * (0.6 * z_len + 0.8 * base_noise)   # Kit-B log2 shift per gene
+kit_of <- function(mask) ifelse(bitwAnd(mask, bitwShiftL(1L, TUBE[ANALYSED] - 1L)) > 0, "B", "A")
+# the counts the class gets: for every analysed tube, the library of its kit
+assemble <- function(mask) {
+  kit <- kit_of(mask)
+  cts <- cts_a
+  cts[, kit == "B"] <- cts_b[, kit == "B"]
+  cts
+}
 
 ids <- rownames(cts_raw)                        # as in the pipeline's table: Ensembl id with its version
 bare_ids <- sub("\\.[0-9]+$", "", ids)           # without it (what org.Hs.eg.db knows)
@@ -123,7 +133,7 @@ write_inputs <- function(cts, cd) {
   dir.create("de", showWarnings = FALSE)
   write.table(data.frame(gene_id = rownames(cts), cts, check.names = FALSE), "de/gene_counts.tsv",
               sep = "\t", quote = FALSE, row.names = FALSE)
-  write.csv(data.frame(sample = SAMPLE_NAMES, line = cd$line, condition = cd$condition, batch = cd$batch),
+  write.csv(data.frame(sample = ANALYSED, line = cd$line, condition = cd$condition, batch = cd$batch),
             "de/samples.csv", row.names = FALSE, quote = FALSE)
 }
 DESIGN_TEXT <- c(condition = "~ condition", line_condition = "~ line + condition", batch_condition = "~ batch + condition",
@@ -192,23 +202,21 @@ write_json(list(design = "~ line + condition", summary = summarise(tr), pca = pc
                 volcano = volcano(tr)),
            file.path(out_dir, "truth.json"), auto_unbox = TRUE, digits = NA)
 
-# ---- all 70 allocations ---------------------------------------------------------
-masks <- Filter(function(x) sum(as.integer(intToBits(x))[1:8]) == 4, 0:255)
-if (nzchar(Sys.getenv("TTT_SMOKE"))) masks <- c(15L, 105L)   # quick check of the builder itself: two allocations
+# ---- all 35 allocations (4 + 4, tube 1 with Kit A; packages/shared/src/allocation.ts) ---------------
+masks <- Filter(function(x) sum(as.integer(intToBits(x))[1:8]) == 4 && bitwAnd(x, 1L) == 0, 0:255)
+stopifnot(length(masks) == 35)
+if (nzchar(Sys.getenv("TTT_SMOKE"))) masks <- c(240L, 30L)   # quick check of the builder itself: blocked and crossed
+# packs of splits the game no longer allows must not stay behind (a full build owns the folder)
+if (!nzchar(Sys.getenv("TTT_SMOKE"))) unlink(setdiff(Sys.glob(file.path(out_dir, "alloc_*.json")), file.path(out_dir, sprintf("alloc_%d.json", masks))))
 designs <- list(condition = ~ condition, line_condition = ~ line + condition, batch_condition = ~ batch + condition,
                 line_batch_condition = ~ line + batch + condition)
 stopifnot(identical(names(designs), names(DESIGN_TEXT)))
 
 one <- function(mask) {
-  batch <- ifelse(bitwAnd(mask, bitwShiftL(1L, 0:7)) > 0, "B", "A")
-  set.seed(SEED + mask)
-  cts <- cts_raw
-  for (j in seq_len(ncol(cts))) {
-    shift <- if (batch[j] == "B") delta else 0
-    cts[, j] <- rpois(nrow(cts), cts_raw[, j] * 2^shift)
-  }
-  cd <- cd0; cd$batch <- factor(batch)
-  out <- list(mask = mask, batch = batch, designs = list())
+  batch <- kit_of(mask)
+  cts <- assemble(mask)
+  cd <- cd0; cd$batch <- factor(batch, levels = c("A", "B"))
+  out <- list(mask = mask, samples = ANALYSED, batch = batch, designs = list())
   wd <- file.path(tempdir(), sprintf("alloc_%d", mask)); dir.create(wd, showWarnings = FALSE); setwd(wd)
   write_inputs(cts, cd)
   pca_done <- FALSE
@@ -247,11 +255,8 @@ table <- do.call(rbind, rows)
 # (package start-up messages; the error text and "Execution halted" of a design that cannot be fitted)
 message("reference Rscript runs ...")
 real_rscript <- function(mask, dn, which) {
-  batch <- ifelse(bitwAnd(mask, bitwShiftL(1L, 0:7)) > 0, "B", "A")
-  set.seed(SEED + mask)
-  cts <- cts_raw
-  for (j in seq_len(ncol(cts))) cts[, j] <- rpois(nrow(cts), cts_raw[, j] * 2^(if (batch[j] == "B") delta else 0))
-  cd <- cd0; cd$batch <- factor(batch)
+  cts <- assemble(mask)
+  cd <- cd0; cd$batch <- factor(kit_of(mask), levels = c("A", "B"))
   wd <- file.path(tempdir(), sprintf("real_%d_%s", mask, dn)); dir.create(wd, showWarnings = FALSE); setwd(wd)
   write_inputs(cts, cd)
   fills <- list(deseq = c(DESIGN_TEXT[[dn]], CONTRAST[2:3]), volcano = c("0.05", "1", "log2FoldChange", "padj"), enrich = c("up", "tested", "BH"))
@@ -288,16 +293,19 @@ rscript <- list(mask = ok_mask, design = "~ line + condition", preamble = preamb
                              seconds = reference$error$deseq$seconds))
 setwd(out_dir)
 go_info <- org.Hs.eg_dbInfo()
-sw <- readLines(file.path(pipeline_dir, "software_versions.yml"))
+sw <- readLines(file.path(pipeline_dir, "kitA", "software_versions.yml"))
 pipeline_version <- trimws(sub("^.*nf-core/rnaseq:", "", grep("nf-core/rnaseq:", sw, value = TRUE)[1]))
 stopifnot(nzchar(pipeline_version), !is.na(pipeline_version))
-write_json(list(generated = format(Sys.time(), "%Y-%m-%d %H:%M %Z"), seed = SEED, m = m,
-                data = list(counts = "tools/dataset-sim/pipeline-output/salmon.merged.gene_counts.tsv.gz",
-                            note = "Simulated reads (ADR-0009) quantified by the real pipeline; counts rounded; genes with >= 10 counts in >= 4 samples",
-                            pipeline = paste("nf-core/rnaseq", pipeline_version), samples = SAMPLE_NAMES,
+write_json(list(generated = format(Sys.time(), "%Y-%m-%d %H:%M %Z"), seed = SEED,
+                data = list(counts = "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
+                            note = paste("Simulated reads (ADR-0009, ADR-0010) quantified by the real pipeline, one run per kit; counts rounded;",
+                                         "genes with >= 10 counts in >= 3 of the 7 analysed samples with either kit"),
+                            pipeline = paste("nf-core/rnaseq", pipeline_version), samples = ANALYSED, failed_qc = FAILED,
                             contrast = CONTRAST, genes_in_table = nrow(cts_all)),
                 model_version = MODEL_VERSION,
-                model = "Kit B samples: log2 shift delta_g = m*(0.6*z(log gene length)+0.8*N(0,1)); all samples Poisson-resampled",
+                model = paste("Every tube was made into a library with Kit A and with Kit B (rnaseq-readsim library biases: GC preference,",
+                              "fragment length, complexity; Kit B also a gene-specific capture efficiency); each allocation takes, per tube,",
+                              "the counts of its kit's library; the failed tube is left out"),
                 versions = list(R = R.version.string, DESeq2 = as.character(packageVersion("DESeq2")),
                                 ggplot2 = as.character(packageVersion("ggplot2")),
                                 clusterProfiler = as.character(packageVersion("clusterProfiler")),

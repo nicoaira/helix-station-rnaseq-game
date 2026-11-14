@@ -2,14 +2,19 @@
 # Run the real nf-core/rnaseq on the simulated libraries, with the same parameters the game teaches
 # (samplesheet with strandedness auto; params.yaml: input, outdir, fasta, gtf, trimmer, aligner),
 # plus use_rustqc: true (faster QC; the instructor's instruction of 2026-11-13).
-# Heavy: builds a STAR index (about 35 GB of memory) and aligns every library. Hours.
+# Heavy: aligns every library (and builds a STAR index, about 35 GB of memory, unless STAR_INDEX is set). Hours.
+# One run per kit (ADR-0010): the eight Kit A libraries, then the eight Kit B libraries, each in RUN/kit<A|B>
+# (separate runs keep the disk use of one run's work folder at a time).
 #
-#   ./run_pipeline.sh [rnaseq_tag]        (default 3.27.0; add nothing else: it resumes by itself)
-# Needs local.env with OUT, GENOME_FA, GTF, RUN (an empty folder on the same disk as OUT; large).
+#   ./run_pipeline.sh A|B [rnaseq_tag]        (default 3.27.0; add nothing else: it resumes by itself)
+# Needs local.env with OUT, GENOME_FA, GTF, RUN (a folder on the same disk as OUT; large) and optionally
+# STAR_INDEX (a STAR 2.7.11b index of the same genome and annotation, e.g. one the pipeline built before).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 set -a; . "$here/local.env"; set +a
-tag=${1:-3.27.0}
+kit=${1:?usage: run_pipeline.sh A|B [rnaseq_tag]}
+tag=${2:-3.27.0}
+RUN="$RUN/kit$kit"
 mkdir -p "$RUN/fastq" "$RUN/genome"
 cd "$RUN"
 # the folder looks like the game's workstation: fastq/, genome/, samplesheet.csv, params.yaml (hard links: no copies)
@@ -17,7 +22,7 @@ ln -f "$GENOME_FA" genome/ 2>/dev/null || cp -n "$GENOME_FA" genome/
 ln -f "$GTF" genome/ 2>/dev/null || cp -n "$GTF" genome/
 echo "sample,fastq_1,fastq_2,strandedness" > samplesheet.csv
 python3 -I -c 'import json,sys; [print(s["sample"]) for s in json.load(open(sys.argv[1]))["samples"]]' "$OUT/design.json" | while read -r s; do
-  for m in 1 2; do ln -f "$OUT/fastq/${s}_${m}.fastq.gz" fastq/; done
+  for m in 1 2; do ln -f "$OUT/fastq/kit$kit/${s}_${m}.fastq.gz" fastq/; done
   echo "$s,fastq/${s}_1.fastq.gz,fastq/${s}_2.fastq.gz,auto" >> samplesheet.csv
 done
 cat > params.yaml <<YAML
@@ -31,6 +36,7 @@ aligner: star_salmon
 # samtools stats (experimental in 3.27.0); the default QC made the second run take about 10 hours
 use_rustqc: true
 YAML
+[ -n "${STAR_INDEX:-}" ] && echo "star_index: $STAR_INDEX" >> params.yaml
 # this machine's limits (the pipeline asks for more memory than a desktop has)
 cat > machine.config <<'CFG'
 process { resourceLimits = [ cpus: 16, memory: 54.GB, time: 72.h ] }

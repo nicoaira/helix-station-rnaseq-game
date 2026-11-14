@@ -6,9 +6,10 @@
  * the module verdicts as text and a download link so students can open the
  * same file on their own computer.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ADAPTER_READS, FASTQC_SUMMARY, MANUAL_RUNS } from "@ttt/content";
-import { SAMPLES } from "@ttt/shared";
+import { SAMPLES, type Kit, type Sample } from "@ttt/shared";
+import { kitOf, libraryKey } from "../../libraries";
 
 const MARK = { PASS: "✔", WARN: "!", FAIL: "✖" } as const;
 
@@ -16,22 +17,32 @@ const stemOf = (file: string): string => file.replace(/_fastqc\.html$/, "");
 /** Reports of the manual FastQC run (qc/…) live beside those of the pipeline run (results/fastqc/raw/…). */
 const isManual = (file: string): boolean => !!MANUAL_RUNS?.fastqc[stemOf(file)];
 
+/** The sample a pipeline report belongs to, and the kit of this class's library of it (ADR-0010). */
+function pipelineReport(stem: string): { sample: Sample; kit: Kit } | null {
+  const sample = SAMPLES.find((s) => stem.startsWith(`${s.name}_raw_`));
+  return sample ? { sample, kit: kitOf(sample) } : null;
+}
+
 export function reportUrl(file: string): string {
-  return `data/fastqc/${isManual(file) ? "manual" : "raw"}/${file}`;
+  if (isManual(file)) return `data/fastqc/manual/${file}`;
+  const r = pipelineReport(stemOf(file));
+  return `data/fastqc/raw/kit${r?.kit ?? "A"}/${file}`;
 }
 
 /** Report files that exist in this build, keyed by file name. */
 export function knownReport(name: string): boolean {
-  return !!FASTQC_SUMMARY?.reports[stemOf(name)] || isManual(name);
+  const r = pipelineReport(stemOf(name));
+  return (!!r && !!FASTQC_SUMMARY?.reports[`kit${r.kit}/${stemOf(name)}`]) || isManual(name);
 }
 
 export function FastqcReport({ file }: { file: string }) {
   const stem = stemOf(file);
   const manual = isManual(file);
-  const summary = manual ? MANUAL_RUNS!.fastqc[stem] : FASTQC_SUMMARY?.reports[stem];
-  const sample = SAMPLES.find((s) => stem.startsWith(`${s.name}_raw_`));
+  const r = pipelineReport(stem);
+  const sample = r?.sample;
+  const summary = manual ? MANUAL_RUNS!.fastqc[stem] : r ? FASTQC_SUMMARY?.reports[`kit${r.kit}/${stem}`] : undefined;
   const mate = stem.endsWith("_2") ? 2 : 1;
-  const ar = sample ? ADAPTER_READS?.files[`${sample.name}_${mate}`] : undefined;
+  const ar = r ? ADAPTER_READS?.files[`${libraryKey(r.sample)}_${mate}`] : undefined;
   if (!summary) return <div className="feedback bad">This report is not part of this build yet (run tools/qc-reports/build_qc_assets.py).</div>;
   return (
     <div className="report">
@@ -45,9 +56,9 @@ export function FastqcReport({ file }: { file: string }) {
       <div className="report-note">
         Real <strong>{FASTQC_SUMMARY!.fastqc}</strong> report that nf-core/rnaseq 3.27.0 made of the whole file{" "}
         <span className="mono">{sample ? `fastq/${sample.name}_${mate}.fastq.gz` : stem}</span>
-        {ar ? ` (${ar.run_read_pairs.toLocaleString("en")} reads)` : ""}, named as the pipeline names it:{" "}
-        <span className="mono">results/fastqc/raw/{file}</span>. The reads are simulated (ADR-0009). The Kit A/B differences
-        elsewhere in the game are added to the counts later; these reports do not contain them.
+        {ar ? ` (${ar.run_read_pairs.toLocaleString("en")} reads)` : ""}
+        {r ? `, the library made with Kit ${r.kit}` : ""}, named as the pipeline names it: <span className="mono">results/fastqc/raw/{file}</span>. The
+        reads are simulated (ADR-0009); the two kits made libraries that differ, and these reports show it.
       </div>
       )}
       <div className="report-body">
@@ -75,24 +86,109 @@ export function FastqcReport({ file }: { file: string }) {
   );
 }
 
-export function FastqcReportsStep() {
-  const files = SAMPLES.flatMap((s) => [1, 2].map((m) => `${s.name}_raw_${m}_fastqc.html`)).filter(knownReport);
-  const [file, setFile] = useState(files[0] ?? "");
-  if (!files.length) return <div className="feedback bad">No FastQC reports in this build yet.</div>;
+/**
+ * The class's 16 whole-file reports at a glance: one row per file, one column per module that flags a file (as
+ * MultiQC's "FastQC: Status Checks" does), the read count; a row opens its report below.
+ */
+export function FastqcReportsStep({ labels = {} }: { labels?: Record<string, string> }) {
+  const L = (k: string) => labels[k] ?? k;
+  const rows = SAMPLES.flatMap((s) =>
+    [1, 2].map((mate) => {
+      const file = `${s.name}_raw_${mate}_fastqc.html`;
+      const kit = kitOf(s);
+      const summary = FASTQC_SUMMARY?.reports[`kit${kit}/${stemOf(file)}`];
+      return { s, mate, kit, file, summary };
+    }),
+  ).filter((r) => r.summary);
+  const [file, setFile] = useState(rows[0]?.file ?? "");
+  const gridRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
+  // the selected row stays in view inside the grid, whichever way it was chosen
+  useEffect(() => {
+    const row = gridRef.current?.querySelector<HTMLTableRowElement>("tr.sel");
+    if (row && gridRef.current) {
+      const g = gridRef.current;
+      if (row.offsetTop < g.scrollTop + 28 || row.offsetTop + row.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = row.offsetTop - 28;
+    }
+  }, [file]);
+  const open = (f: string) => {
+    setFile(f);
+    setTimeout(() => reportRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
+  };
+  if (!rows.length) return <div className="feedback bad">No FastQC reports in this build yet.</div>;
+  const status = (r: (typeof rows)[number], module: string) => r.summary!.modules.find((m) => m.module === module)?.status ?? "PASS";
+  // the modules that flag at least one of these files, in FastQC's order; the others pass everywhere
+  const allModules = rows[0]!.summary!.modules.map((m) => m.module);
+  const flagged = allModules.filter((m) => rows.some((r) => status(r, m) !== "PASS"));
+  const quiet = allModules.length - flagged.length;
+  const optionLabel = (r: (typeof rows)[number]) => `${L("tube")} ${r.s.tube} · ${r.s.name} · ${L("read")} ${r.mate} · Kit ${r.kit}`;
   return (
     <div data-testid="fastqc-reports">
-      <h3 style={{ margin: "0 0 8px" }}>📄 Real FastQC reports</h3>
+      <h3 style={{ margin: "0 0 8px" }}>📄 {L("title")}</h3>
+      <div className="status-grid-wrap" ref={gridRef}>
+        <table className="data status-grid" data-testid="fastqc-grid">
+          <thead>
+            <tr>
+              <th>{L("tube")}</th>
+              <th>{L("file")}</th>
+              <th>Kit</th>
+              <th>{L("pairs")}</th>
+              {flagged.map((m) => (
+                <th key={m}>{m}</th>
+              ))}
+              <th>{`${L("others")} (${quiet})`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.file}
+                className={r.file === file ? "sel" : undefined}
+                onClick={() => open(r.file)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    open(r.file);
+                  }
+                }}
+                tabIndex={0}
+                aria-label={optionLabel(r)}
+                data-testid={`grid-${r.s.tube}-${r.mate}`}
+              >
+                <td>{r.s.tube}</td>
+                <td className="mono">{`${r.s.name}_${r.mate}`}</td>
+                <td style={{ color: r.kit === "A" ? "var(--kit-a)" : "var(--kit-b)", fontWeight: 700 }}>{r.kit}</td>
+                <td>{Number(r.summary!.basic["Total Sequences"] ?? 0).toLocaleString("en")}</td>
+                {flagged.map((m) => {
+                  const st = status(r, m);
+                  return (
+                    <td key={m} className={`st-${st.toLowerCase()}`}>
+                      <span aria-hidden>{MARK[st]}</span> {st}
+                    </td>
+                  );
+                })}
+                <td className="st-pass">
+                  <span aria-hidden>✔</span> PASS
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0" }}>{L("hint")}</p>
       <label style={{ fontSize: 14 }}>
-        Report:{" "}
+        {L("report")}:{" "}
         <select value={file} onChange={(e) => setFile(e.target.value)} data-testid="report-select" className="report-select">
-          {files.map((f) => (
-            <option key={f} value={f}>
-              {f}
+          {rows.map((r) => (
+            <option key={r.file} value={r.file}>
+              {optionLabel(r)}
             </option>
           ))}
         </select>
       </label>
-      <FastqcReport file={file} />
+      <div ref={reportRef}>
+        <FastqcReport file={file} />
+      </div>
     </div>
   );
 }

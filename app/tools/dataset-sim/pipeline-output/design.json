@@ -1,6 +1,7 @@
 {
- "seed": 20261113,
- "note": "Simulated. Line patterns from GEO GSE65185 (three published melanoma lines, scaled); the fourth line is random. The resistant/sensitive difference is the signature (signature.tsv) plus a background response without a common theme.",
+ "seed": 20261114,
+ "version": 3,
+ "note": "Simulated. Line patterns from GEO GSE65185 (two of three published melanoma lines, scaled); two cultures per line and condition. The resistant/sensitive difference is the signature (signature.tsv) plus a background response without a common theme. Every tube is made into a library with Kit A and with Kit B; one tube has degraded RNA.",
  "parameters": {
   "LINE_SCALE": 0.8,
   "LINE_CAP": 1.0,
@@ -19,64 +20,327 @@
   "DEPTH_MEAN": 25000000,
   "DEPTH_SD": 1800000,
   "DEPTH_MIN": 21500000,
-  "DEPTH_MAX": 28500000
+  "DEPTH_MAX": 28500000,
+  "KIT_CAPTURE_SD": 0.35
+ },
+ "kits": {
+  "A": {
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000,
+   "molecules_per_read": 6.0
+  },
+  "B": {
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000,
+   "molecules_per_read": 3.0
+  }
+ },
+ "failed": {
+  "sample": "HM41_sensitive_rep2",
+  "fragment_mean": 125,
+  "fragment_sd": 40,
+  "degradation": 350,
+  "molecules_per_read": 0.35,
+  "depth_factor": 0.55
  },
  "samples": [
   {
-   "sample": "HM27_sensitive",
+   "tube": 1,
+   "sample": "HM27_sensitive_rep1",
    "line": "HM27",
    "condition": "sensitive",
-   "read_pairs": 25253437,
-   "read_seed": 20261123
+   "replicate": 1,
+   "failed_qc": false
   },
   {
-   "sample": "HM27_resistant",
+   "tube": 2,
+   "sample": "HM27_sensitive_rep2",
+   "line": "HM27",
+   "condition": "sensitive",
+   "replicate": 2,
+   "failed_qc": false
+  },
+  {
+   "tube": 3,
+   "sample": "HM27_resistant_rep1",
    "line": "HM27",
    "condition": "resistant",
-   "read_pairs": 24690392,
-   "read_seed": 20261124
+   "replicate": 1,
+   "failed_qc": false
   },
   {
-   "sample": "HM41_sensitive",
+   "tube": 4,
+   "sample": "HM27_resistant_rep2",
+   "line": "HM27",
+   "condition": "resistant",
+   "replicate": 2,
+   "failed_qc": false
+  },
+  {
+   "tube": 5,
+   "sample": "HM41_sensitive_rep1",
    "line": "HM41",
    "condition": "sensitive",
-   "read_pairs": 25123589,
-   "read_seed": 20261125
+   "replicate": 1,
+   "failed_qc": false
   },
   {
-   "sample": "HM41_resistant",
+   "tube": 6,
+   "sample": "HM41_sensitive_rep2",
+   "line": "HM41",
+   "condition": "sensitive",
+   "replicate": 2,
+   "failed_qc": true
+  },
+  {
+   "tube": 7,
+   "sample": "HM41_resistant_rep1",
    "line": "HM41",
    "condition": "resistant",
-   "read_pairs": 26246348,
-   "read_seed": 20261126
+   "replicate": 1,
+   "failed_qc": false
   },
   {
-   "sample": "HM58_sensitive",
-   "line": "HM58",
-   "condition": "sensitive",
-   "read_pairs": 24481298,
-   "read_seed": 20261127
-  },
-  {
-   "sample": "HM58_resistant",
-   "line": "HM58",
+   "tube": 8,
+   "sample": "HM41_resistant_rep2",
+   "line": "HM41",
    "condition": "resistant",
-   "read_pairs": 26571558,
-   "read_seed": 20261128
+   "replicate": 2,
+   "failed_qc": false
+  }
+ ],
+ "libraries": [
+  {
+   "sample": "HM27_sensitive_rep1",
+   "kit": "A",
+   "tube": 1,
+   "read_pairs": 27760262,
+   "read_seed": 20261214,
+   "library_molecules": 166561572,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
   },
   {
-   "sample": "HM73_sensitive",
-   "line": "HM73",
-   "condition": "sensitive",
-   "read_pairs": 26413902,
-   "read_seed": 20261129
+   "sample": "HM27_sensitive_rep1",
+   "kit": "B",
+   "tube": 1,
+   "read_pairs": 23027799,
+   "read_seed": 20261215,
+   "library_molecules": 69083397,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
   },
   {
-   "sample": "HM73_resistant",
-   "line": "HM73",
-   "condition": "resistant",
-   "read_pairs": 24107546,
-   "read_seed": 20261130
+   "sample": "HM27_sensitive_rep2",
+   "kit": "A",
+   "tube": 2,
+   "read_pairs": 24697406,
+   "read_seed": 20261216,
+   "library_molecules": 148184436,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM27_sensitive_rep2",
+   "kit": "B",
+   "tube": 2,
+   "read_pairs": 25458251,
+   "read_seed": 20261217,
+   "library_molecules": 76374753,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM27_resistant_rep1",
+   "kit": "A",
+   "tube": 3,
+   "read_pairs": 26752495,
+   "read_seed": 20261218,
+   "library_molecules": 160514970,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM27_resistant_rep1",
+   "kit": "B",
+   "tube": 3,
+   "read_pairs": 25200065,
+   "read_seed": 20261219,
+   "library_molecules": 75600195,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM27_resistant_rep2",
+   "kit": "A",
+   "tube": 4,
+   "read_pairs": 23111837,
+   "read_seed": 20261220,
+   "library_molecules": 138671022,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM27_resistant_rep2",
+   "kit": "B",
+   "tube": 4,
+   "read_pairs": 25063177,
+   "read_seed": 20261221,
+   "library_molecules": 75189531,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_sensitive_rep1",
+   "kit": "A",
+   "tube": 5,
+   "read_pairs": 26375415,
+   "read_seed": 20261222,
+   "library_molecules": 158252490,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_sensitive_rep1",
+   "kit": "B",
+   "tube": 5,
+   "read_pairs": 27331386,
+   "read_seed": 20261223,
+   "library_molecules": 81994158,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_sensitive_rep2",
+   "kit": "A",
+   "tube": 6,
+   "read_pairs": 13815307,
+   "read_seed": 20261224,
+   "library_molecules": 4835357,
+   "fragment_mean": 125,
+   "fragment_sd": 40,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 350
+  },
+  {
+   "sample": "HM41_sensitive_rep2",
+   "kit": "B",
+   "tube": 6,
+   "read_pairs": 13855153,
+   "read_seed": 20261225,
+   "library_molecules": 4849303,
+   "fragment_mean": 125,
+   "fragment_sd": 40,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 350
+  },
+  {
+   "sample": "HM41_resistant_rep1",
+   "kit": "A",
+   "tube": 7,
+   "read_pairs": 25066815,
+   "read_seed": 20261226,
+   "library_molecules": 150400890,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_resistant_rep1",
+   "kit": "B",
+   "tube": 7,
+   "read_pairs": 24528212,
+   "read_seed": 20261227,
+   "library_molecules": 73584636,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_resistant_rep2",
+   "kit": "A",
+   "tube": 8,
+   "read_pairs": 27931363,
+   "read_seed": 20261228,
+   "library_molecules": 167588178,
+   "fragment_mean": 190,
+   "fragment_sd": 55,
+   "gc_bias_center": 0.5,
+   "gc_bias_width": 0.22,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
+  },
+  {
+   "sample": "HM41_resistant_rep2",
+   "kit": "B",
+   "tube": 8,
+   "read_pairs": 23274793,
+   "read_seed": 20261229,
+   "library_molecules": 69824379,
+   "fragment_mean": 160,
+   "fragment_sd": 50,
+   "gc_bias_center": 0.4,
+   "gc_bias_width": 0.12,
+   "hexamer_bias": 1.0,
+   "degradation": 5000
   }
  ]
 }

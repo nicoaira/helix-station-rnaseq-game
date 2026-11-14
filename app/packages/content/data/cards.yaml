@@ -2,16 +2,17 @@
 - id: the-study
   title: The experiment behind the game
   real_tool: A simulated RNA-seq experiment, made by this game's own code
-  real_output: "8 libraries: HM27, HM41, HM58, HM73 × sensitive, resistant · 2 × 100-base reads · about 25 million read pairs each"
-  look_for: Four cell lines, each giving sensitive and resistant cells, both grown with the drug.
+  real_output: "8 tubes: HM27, HM41 × sensitive, resistant × 2 cultures; each tube made into a library with Kit A and with Kit B · 2 × 100-base reads · about 25 million read pairs each"
+  look_for: Two cell lines, two cultures each of sensitive and resistant cells, all grown with the drug.
   body: >-
-    The drug HXS-6014, the four cell lines and the reads are invented. The
+    The drug HXS-6014, the two cell lines and the reads are invented. The
     genes, the pathways and every tool you will run are real, and so is
     every number the tools report about these reads. The starting expression
     of the lines comes from published melanoma lines; the changes in the
     resistant cells follow published resistant melanoma lines; we chose
-    which genes change, and by how much, so the story is clear. The last
-    card of the game tells how the real story ends.
+    which genes change, and by how much, so the story is clear, and how the
+    two kits and one damaged tube change the reads. The last card of the
+    game tells how the real story ends.
   provenance: simulated
   facts: [F-SIM-001, F-SIM-002, F-SIM-003]
   lo: [LO5]
@@ -46,8 +47,8 @@
 - id: fastq
   title: FASTQ files
   real_tool: Illumina demultiplexing → FASTQ
-  real_command: "zcat fastq/HM27_sensitive_1.fastq.gz | head -n 4"
-  real_output: "HM27_sensitive_1.fastq.gz, HM27_sensitive_2.fastq.gz (one pair per sample)"
+  real_command: "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4"
+  real_output: "HM27_sensitive_rep1_1.fastq.gz, HM27_sensitive_rep1_2.fastq.gz (one pair per sample)"
   look_for: Four lines per read; quality characters decode as ASCII − 33 (Phred+33).
   body: >-
     Each read has a header, the bases, a '+' line and one quality character
@@ -75,16 +76,14 @@
   real_output: "results/fastqc/raw/*_fastqc.html"
   look_for: Per-base quality (high, slight drop at the 3' end); expected 'fails' for RNA-seq.
   body: >-
-    The mountains are FastQC's per-base quality plot, drawn from the first
-    reads of each file. Some red flags are normal for RNA-seq: random-hexamer
-    priming biases the base composition of the first ~12 bases. Our reads are
-    simulated without that bias, so that check passes. FastQC warns about two
-    modules: Sequence Duplication Levels in all 16 files (highly expressed
-    genes repeat in any RNA-seq library) and Per sequence GC content in half
-    of them: FastQC compares the GC curve with a bell curve fitted to the
-    reads and warns when more than 15% of reads lie off it.
+    Read FastQC flags across files, not one by one. Flags every file shares
+    are normal for RNA-seq: uneven bases at the start of the reads (random
+    primers; our simulated reads carry that bias too) and duplicates in deep
+    files. Flags one kit shares show a batch: Kit B's reads hold less GC (42%
+    against 46%). A fail in one tube only is a problem: tube 6 fails Adapter
+    Content, so it is left out.
   provenance: real
-  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-SIM-001, F-SIM-009, F-LIB-010, F-QC-005]
+  facts: [F-QC-001, F-QC-002, F-FASTQ-002, F-SIM-001, F-SIM-009, F-SIM-010, F-LIB-010]
   lo: [LO8]
 - id: trimgalore
   title: Trim Galore
@@ -236,7 +235,7 @@
   real_output: "FDA approval 2020: previously treated metastatic BRAF V600E colorectal cancer (BEACON CRC trial)"
   look_for: What your data suggested, and what real experiments showed.
   body: >-
-    Invented: HXS-6014, the four lines, the experiment and the reads; we
+    Invented: HXS-6014, the two lines, the experiment and the reads; we
     also chose which genes change, so the story is clear. Real: the genes,
     the pathway and the bypass. Some real resistant melanomas switch on
     EGFR, but in one key study adding an EGFR blocker was not enough: other

@@ -36,7 +36,7 @@ instructor's approval), then the content.
   parameters, appends to `params.yaml`, relaunches with `-resume`; earlier
   stages show as cached; the Master Launch Key is earned only at the end.
 - **Geography**: rooms and decks match the map in world-bible §4.
-- **Sample identity**: tubes use real SRA run IDs and donor IDs; never invent sample names.
+- **Sample identity**: tubes use the dataset's names `<line>_<condition>_rep<culture>` (HM27, HM41; ADR-0009, ADR-0010; world bible §8); never invent other sample names.
 - **Tone**: warm, curious, lightly funny sci-fi for adults; explanations stay precise.
 
 ## Output format

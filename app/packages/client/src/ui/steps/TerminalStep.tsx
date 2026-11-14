@@ -29,7 +29,10 @@ import {
   parseParamsYaml,
   playbackDelay,
   runShell,
-  SAMPLES,
+  ANALYSED_SAMPLES,
+  SAMPLE_CHECK_HEADER,
+  SAMPLE_CHECK_NOTE,
+  samplesheetSampleProblems,
   CONTRAST,
   scriptBlanks,
   stepDone,
@@ -249,7 +252,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         if (res.reached) {
           term.write(
             consoleId === "auto"
-              ? `\r\n\u001b[1;32m◆ ${res.plan.submitted} tasks ran on their own, for all ${SAMPLES.length} samples. The Conduit is fully lit: the courier cart now carries the data between stations.\u001b[0m`
+              ? `\r\n\u001b[1;32m◆ ${res.plan.submitted} tasks ran on their own, for all ${ANALYSED_SAMPLES.length} samples. The Conduit is fully lit: the courier cart now carries the data between stations.\u001b[0m`
               : `\r\n\u001b[1;32m◆ ${res.plan.submitted} task(s) run, ${res.plan.cachedTotal} reused from the Cache Vault.\u001b[0m`,
           );
           setSuccess(true);
@@ -651,15 +654,19 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         errs.splice(1); // keep nf-schema's first line: every row error comes from the semicolons
         errs.push("\t-> ◆ This file uses semicolons (;). Spreadsheet programs set to Spanish or Catalan save CSV that way, but nf-core/rnaseq needs commas.");
       }
-      const names = new Set(parseCsv(text).rows.map((r) => r.sample));
-      const missing = SAMPLES.filter((smp) => !names.has(smp.name)).map((smp) => smp.name);
-      if (!errs.length && missing.length) errs.push(`\t-> ◆ The Lumen sequenced 8 samples; no row yet for: ${missing.join(", ")}`);
+      const names = new Set(parseCsv(text).rows.map((r) => r.sample ?? ""));
+      const sampleProblems = errs.length ? [] : samplesheetSampleProblems(names);
       if (term) {
-        if (errs.length) {
+        if (sampleProblems.length) {
+          // the file is valid for nf-core/rnaseq: the rule that follows is the station's own (ADR-0010)
+          term.write(`\r\n\u001b[33m◆ ${SAMPLE_CHECK_HEADER}\u001b[0m`);
+          sampleProblems.forEach((e) => term.write(`\r\n${e.replace(/\t/g, "    ")}`));
+          term.write(`\r\n\u001b[2m◆ ${SAMPLE_CHECK_NOTE}\u001b[0m`);
+        } else if (errs.length) {
           term.write(`\r\n\u001b[33m◆ The samplesheet check (same rules as nf-core/rnaseq) found problems:\u001b[0m`);
           errs.forEach((e) => term.write(`\r\n${e.replace(/\t/g, "    ")}`));
           if (errs.some((e) => e.includes("Entry "))) term.write("\r\n\u001b[2m◆ Entry 1 = the first sample row (line 2 of the file, under the header).\u001b[0m");
-        } else term.write("\r\n\u001b[32m◆ Samplesheet valid: 8 samples, paired-end, strandedness set.\u001b[0m");
+        } else term.write(`\r\n\u001b[32m◆ Samplesheet valid: ${ANALYSED_SAMPLES.length} samples that passed QC, paired-end, strandedness set.\u001b[0m`);
       }
     } else if (base === "params.yaml" && how === "computer" && term) {
       const { params, errors } = parseParamsYaml(text);

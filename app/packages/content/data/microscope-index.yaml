@@ -76,7 +76,7 @@
         - flag: --kmerLen 31
           note: Sets the word length k to 31 letters.
     - caption: Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3.
-      detail: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 96 seconds. Letter numbers start at 0.
+      detail: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 93 seconds. Letter numbers start at 0.
       params:
         - flag: --index
           note: The folder where Salmon writes the finished dictionary (the index).
@@ -132,18 +132,18 @@
           note: Maps the reads only and skips the counting step.
     - caption: "nf-core/rnaseq's rule: 20% or less is reverse-stranded (ISR), 45–55% unstranded (IU), 80% or more forward-stranded (ISF); anything else is undetermined, treated as unstranded."
       detail: "nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type."
-    - caption: "Practice sample HM27_sensitive: 4.1% of fragments have read 1 on the sense strand. The library is reverse-stranded, so the real run uses ISR."
+    - caption: "Practice sample HM27_sensitive_rep1: 4.6% of fragments have read 1 on the sense strand. The library is reverse-stranded, so the real run uses ISR."
       params:
         - flag: --libType ISR
           note: "ISR = inward, stranded, read 1 on the opposite strand."
   simplifies: The drawing shows one transcript; the real check uses every read pair of the sample that maps. Pairs whose two reads did not map together are left out of the share.
   labels:
-    # Real counts of the practice sample HM27_sensitive (strandcheck/lib_format_counts.json:
+    # Real counts of the practice sample HM27_sensitive_rep1 (strandcheck/lib_format_counts.json:
     # ISF and ISR). The drawing computes the share, the marker position and the verdict
     # from these two numbers; the caption of the last step repeats the share.
-    n_sense: "8,530"
-    n_anti: "197,360"
-    sample: "practice sample HM27_sensitive"
+    n_sense: "9,567"
+    n_anti: "197,875"
+    sample: "practice sample HM27_sensitive_rep1"
     r1: "read 1"
     r2: "read 2"
     mrna: "an mRNA: a copy of the gene's sense strand"
@@ -184,7 +184,7 @@
     - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."
     - caption: "The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM algorithm."
     - caption: "Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf."
-      detail: In this game's real practice run, Salmon sorted 195,470 fragments into 72,396 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+      detail: In this game's real practice run, Salmon sorted 195,760 fragments into 70,544 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
       params:
         - flag: --alignments
           note: The BAM file of reads that STAR aligned to the transcripts.

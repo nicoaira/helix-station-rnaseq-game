@@ -32,8 +32,8 @@
       speaker: nav
       prompt: >-
         STAR's summary of your run (Log.final.out) says: "Uniquely mapped
-        reads % | 98.67%" and "% of reads mapped to multiple loci | 1.30%".
-        What happened to that 1.30%?
+        reads % | 98.60%" and "% of reads mapped to multiple loci | 1.36%".
+        What happened to that 1.36%?
       facts: [F-TOOL-006, F-QUANT-001]
       options:
         - text: They fit several places in the genome equally well, and STAR reported each place.
@@ -60,7 +60,7 @@
           feedback: >-
             Yes. STAR is splice-aware: it places both parts and records the
             jump as a splice junction. In your run, reads were split like this
-            115,804 times, at 46,970 different junctions (the file SJ.out.tab).
+            115,727 times, at 42,752 different junctions (the file SJ.out.tab).
         - text: It discards the read, because it does not match the genome in one piece.
           feedback: >-
             A plain DNA aligner might, but STAR was built for RNA: it splits
@@ -139,20 +139,20 @@
       speaker: salma
       prompt: >-
         The optional strand check (strandcheck/lib_format_counts.json) counted
-        8,530 fragments with read 1 on the sense strand (ISF) and 197,360 on the
+        9,567 fragments with read 1 on the sense strand (ISF) and 197,875 on the
         opposite strand (ISR). What kind of library is this?
       facts: [F-TOOL-006, F-NF-004, F-LIB-004]
       options:
         - text: Reverse-stranded — read 1 comes from the strand opposite to the gene.
           correct: true
           feedback: >-
-            Yes: only 4.1% of fragments have read 1 on the sense strand.
+            Yes: only 4.6% of fragments have read 1 on the sense strand.
             nf-core/rnaseq calls a library reverse-stranded at 20% or less, so
             Salmon's type is ISR. With --libType A, Salmon found this for you
             while counting.
         - text: Unstranded — reads come from both strands.
           feedback: >-
-            An unstranded library gives about half each way. Here 96% of
+            An unstranded library gives about half each way. Here 95% of
             fragments have read 1 on the opposite strand.
         - text: A failed library — a good one has read 1 on the gene's own strand.
           misconception: red-flag-bad
@@ -172,10 +172,10 @@
   steps:
     - type: info
       speaker: vega
-      title: One sample is done. Seven are left.
+      title: One practice file is done. Seven samples wait.
       body: >-
         Every segment of the Conduit is lit: you ran each tool by hand, on one
-        practice file. The experiment has eight full samples. Nobody types
+        practice file. Seven full samples passed QC. Nobody types
         that many commands without a mistake. Now write down what you did, once,
         and let the Flow Engine repeat it. The Flow Engine runs Nextflow.
     - type: guide
@@ -186,7 +186,7 @@
       speaker: vega
       prompt: >-
         By hand, Trim Galore used its default quality cutoff of 20. You want
-        30 for all eight samples in the automated run. What do you change?
+        30 for all seven samples in the automated run. What do you change?
       facts: [F-NF-006, F-TRIM-001]
       options:
         - text: "One line in params.yaml: extra_trimgalore_args: \"--quality 30\""
@@ -219,11 +219,23 @@
       speaker: vega
       title: The MultiQC wall
       body: >-
-        The automated run processed all eight samples. MultiQC gathered every
-        report of the run into one place. Scan it like a scientist: is any
-        sample unlike the others?
+        The automated run processed the seven samples that passed QC.
+        MultiQC gathered every report of the run into one place. No sample
+        fails now. Scan it like a scientist: do the rows fall into groups?
     - type: chart
       chart: multiqc
+      labels:
+        sample: Sample
+        kit: Kit
+        pairs: Read pairs
+        gc: "% GC"
+        dup: "% duplicate pairs (Picard)"
+        mapped: "% uniquely mapped (STAR)"
+        note: >-
+          Real nf-core/rnaseq 3.27.0 output on the game's simulated libraries,
+          for the kit each tube went to. Picard counts read pairs that start and
+          end at the same places; FastQC compares the sequences of single reads,
+          so its duplicate numbers are higher.
     - type: mcq
       advanced: true
       speaker: vega
@@ -243,7 +255,7 @@
           feedback: In RNA-seq many duplicates are real biology. Unique molecular identifiers (UMIs) are the tool for true PCR duplicates.
     - type: info
       speaker: vega
-      title: A map of all eight samples
+      title: A map of the seven samples
       body: >-
         The pipeline's DESeq2 QC step also computed a principal component
         analysis (PCA): a map where samples with similar expression profiles
@@ -279,8 +291,8 @@
       body: >-
         Past this door no step has been run by hand yet, so the rule holds
         again. Take back your drive. It holds one count table,
-        de/gene_counts.tsv: the 13,055 genes with enough reads, in
-        all eight samples.
+        de/gene_counts.tsv: the 13,780 genes with enough reads, in
+        the seven samples that passed QC.
     - type: mcq
       speaker: oracle
       prompt: Which pipeline output should go into DESeq2 for differential expression?
@@ -403,7 +415,7 @@
       speaker: vega
       title: Effect size meets evidence
       body: >-
-        A table of 13,055 rows is hard to read. Draw it: one dot
+        A table of 13,780 rows is hard to read. Draw it: one dot
         per gene. Dots on the right are higher in the resistant cells, dots
         on the left lower; dots near the top have stronger evidence. The
         script needs your two thresholds and the two columns to plot.

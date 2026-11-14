@@ -10,7 +10,7 @@
       body: >-
         An oncology team on Earth has sent us a puzzle. Their new drug,
         HXS-6014, blocks BRAF V600E: a growth switch stuck "on" in many
-        melanoma cells. In four melanoma cell lines the drug stopped the
+        melanoma cells. In two melanoma cell lines the drug stopped the
         growth. After some weeks the cells grew again, with the drug still
         there. Cells that stop growing are called sensitive; cells that grow
         again, resistant.
@@ -42,10 +42,10 @@
             They differ from melanoma cells in thousands of genes that have
             nothing to do with the drug. A good control differs in as few
             ways as possible.
-        - text: The sensitive cells of the same four lines, also grown with HXS-6014.
+        - text: The sensitive cells of the same two lines, also grown with HXS-6014.
           correct: true
           feedback: >-
-            Yes. Each line then gives two samples grown the same way, with the
+            Yes. Each line then gives samples grown the same way, with the
             drug, that differ mainly in one thing: whether the cells became
             resistant. Comparing each line with itself accounts for the many
             differences between the lines.
@@ -55,10 +55,12 @@
             Sensitive cells of the same line make the fairest comparison.
     - type: info
       speaker: vega
-      title: Two dishes per line
+      title: Two dishes of each
       body: >-
-        That is what the team sent: for each of the four lines, sensitive
-        and resistant cells, all grown with HXS-6014. Eight samples. Look at
+        That is what the team sent: for each of the two lines, two dishes of
+        sensitive cells and two of resistant cells, all grown with HXS-6014.
+        Eight samples. Two dishes of the same cells are biological
+        replicates: they show how much cultures differ by chance. Look at
         them through the Magic Microscope.
     - type: microscope
       scene: samples
@@ -91,10 +93,11 @@
       speaker: vega
       title: Eight tubes, two pairs of hands
       body: >-
-        Here are the eight sample tubes: four cell lines, each as sensitive
-        cells (teal) and resistant cells (orange). You work as a team of two.
-        Each of you prepares four tubes with your own kit box: Kit A for one,
-        Kit B for the other.
+        Here are the eight sample tubes: two cell lines, two cultures each of
+        sensitive cells (teal) and resistant cells (orange). You work as a
+        team of two. Each of you prepares four tubes with your own kit box:
+        Kit A for one, Kit B for the other. Tube 1 always goes to Kit A: its
+        first reads become the practice files of the later stations.
     - type: info
       speaker: vega
       title: Take some of each
@@ -130,10 +133,10 @@
       prompt: Before we move on — why did you split the tubes this way?
       options:
         - value: donor_pairs
-          text: Keep each line's sensitive and resistant tubes with the same person.
+          text: Keep each cell line's tubes with the same person.
           feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
         - value: one_condition_per_kit
-          text: Split each line's two tubes between us.
+          text: Split each line's tubes between us.
           feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
         - value: mixed
           text: No special plan — each of us simply took some of each.
@@ -157,20 +160,23 @@
       speaker: liga
       key: rin_choice
       prompt: >-
-        Tube 6 has an RNA integrity number (RIN; 10 = intact, 1 = degraded)
-        of 6.1. The other tubes are above 9. What do you do?
+        Nobody has measured the RNA integrity of our tubes yet. I would have.
+        Suppose one tube had an RNA integrity number (RIN; 10 = intact, 1 =
+        degraded) of 6.1 and the others were above 9. What would you do?
       options:
         - value: proceed
           text: Proceed anyway — we are short of time.
           feedback: >-
-            Recorded. Illumina recommends RIN 8 or higher for its stranded mRNA kit. With
-            degraded RNA, poly-A capture over-represents the 3' ends of
-            transcripts — look for tube 6 in the MultiQC table later.
+            Recorded. Illumina recommends RIN 8 or higher for its stranded
+            mRNA kit. With degraded RNA, poly-A capture over-represents the
+            3' ends of transcripts. Keep an eye on the QC reports later.
         - value: reextract
           text: Re-extract the RNA from the backup cells.
           feedback: >-
-            Good decision. Illumina recommends RIN 8 or higher for its stranded mRNA kit. Re-extraction
-            costs time, but the library will represent whole transcripts.
+            Good decision. Illumina recommends RIN 8 or higher for its
+            stranded mRNA kit. Re-extraction costs time, but the library will
+            represent whole transcripts. Our real tubes have no RIN, so only
+            the QC reports can tell us.
     - type: info
       speaker: liga
       title: Catching the messenger RNA
@@ -187,7 +193,7 @@
       actions:
         - say: Get the sample's RNA out of the cells (in the lab this happens before the RIN is measured).
           use: lysis_buffer
-          done: The cells burst and their RNA is now together in the liquid. It is the RNA whose RIN you just read, and most of it is ribosomal RNA.
+          done: The cells burst and their RNA is now together in the liquid; most of it is ribosomal RNA. A careful lab would measure its RIN now.
         - say: Catch the RNAs that end in a poly(A) tail.
           use: oligo_dt_beads
           done: The T-strands on the beads pair with the poly(A) tails. The messenger RNAs are now held on the beads.
