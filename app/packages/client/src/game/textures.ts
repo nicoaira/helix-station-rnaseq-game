@@ -7,12 +7,12 @@
  */
 import * as Phaser from "phaser";
 import type { Station } from "@ttt/shared";
-import { avatarLook, CARRY_ROW, COLS_WALKER, DIRECTOR_LOOK, DIRS, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, teamLook, TRAINEE_LOOKS, type CharSpec } from "./gfx/characters";
+import { avatarLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, DIRECTOR_LOOK, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, teamLook, TRAINEE_LOOKS, type CharSpec } from "./gfx/characters";
 import { CART_H, CART_W, cart, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
-import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, screenWall, sideDoor, starfield, volcanoScreen, wallDecor, wallFace } from "./gfx/environment";
+import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
 import { makeCanvas } from "./gfx/paint";
 import { PX, Pix, sheet } from "./gfx/pixel";
-import { CONSOLE_RISE, consoleDesk, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
+import { CONSOLE_RISE, consoleDeskFrame, drawPropFrame, PROP_ANIM, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
 import { DECALS, DOORS, EXTRAS, type FloorKind, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
 
 export const PLAYER_KEY = "ch-player";
@@ -58,18 +58,31 @@ export const CONSOLE_RISE_W = CONSOLE_RISE * PX;
  * `<key>-walk-<dir>`, plus the carry variants `<key>-cidle-<dir>` /
  * `<key>-cwalk-<dir>` (arms raised, holding a drive or a tube rack overhead).
  */
-function charAnims(scene: Phaser.Scene, key: string, walker: boolean): void {
-  const cols = walker ? COLS_WALKER : 2;
+function charAnims(scene: Phaser.Scene, key: string, walker: boolean, busy = false): void {
+  const cols = walker ? COLS_WALKER : COLS_NPC;
   for (const carry of walker ? [false, true] : [false])
     DIRS.forEach((dir, d) => {
       const base = (d + (carry ? CARRY_ROW : 0)) * cols;
       const idle = `${key}-${carry ? "cidle" : "idle"}-${dir}`;
+      // idle: slow breathing (the head dips a pixel), and a blink now and then
       if (!scene.anims.exists(idle))
         scene.anims.create({
           key: idle,
           frames: [
-            { key, frame: base, duration: 2600 + d * 330 },
-            { key, frame: base + 1, duration: 140 },
+            { key, frame: base, duration: 1100 + d * 90 },
+            { key, frame: base + 2, duration: 650 },
+            // NPCs holding something use it now and then (a drop from the pipette, a tablet tap…)
+            ...(busy
+              ? [
+                  { key, frame: base + 3, duration: 380 },
+                  { key, frame: base, duration: 260 },
+                  { key, frame: base + 3, duration: 380 },
+                ]
+              : []),
+            { key, frame: base, duration: 1100 },
+            { key, frame: base + 2, duration: 650 },
+            { key, frame: base, duration: 700 + d * 140 },
+            { key, frame: base + 1, duration: 130 },
           ],
           repeat: -1,
         });
@@ -77,7 +90,7 @@ function charAnims(scene: Phaser.Scene, key: string, walker: boolean): void {
       if (walker && !scene.anims.exists(walk))
         scene.anims.create({
           key: walk,
-          frames: Array.from({ length: COLS_WALKER - 2 }, (_, i) => ({ key, frame: base + 2 + i })),
+          frames: Array.from({ length: WALK_FRAMES }, (_, i) => ({ key, frame: base + COLS_IDLE + i })),
           frameRate: 8,
           repeat: -1,
         });
@@ -92,7 +105,7 @@ function specialAnims(scene: Phaser.Scene, key: string, rate: number): void {
 function addCharacter(scene: Phaser.Scene, key: string, spec: CharSpec): void {
   const s = paintSheet(spec);
   addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
-  if (spec.kind === "human") charAnims(scene, key, spec.walker);
+  if (spec.kind === "human") charAnims(scene, key, spec.walker, !spec.walker && !!spec.look.hold);
   else specialAnims(scene, key, spec.kind === "polly" ? 3 : spec.kind === "hologram" ? 6 : 4);
 }
 
@@ -152,6 +165,8 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   for (const f of Object.keys(FLOOR_PATTERN) as FloorKind[]) addPix(scene, `floor-${f}`, () => floor(f));
   for (const th of ["lab", "flow", "obs"] as Theme[]) addPix(scene, `wall-${th}`, () => wallFace(th));
   addPix(scene, "starfield", () => starfield(128));
+  addPix(scene, "starfield-near", () => starfieldNear(192));
+  addPix(scene, "wallcaps", wallCaps);
   for (const d of DOORS) {
     const theme = themeAt(d.kind === "side" ? d.x - 1 : d.x, d.kind === "side" ? d.y : d.y + 3);
     for (const open of [false, true])
@@ -160,9 +175,14 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
 
   // props
   for (const kind of new Set(PROPS.map((p) => p.kind))) {
-    const d = PROP_DRAWERS[kind];
-    const { W, D } = propSize(kind);
-    addPix(scene, propTexture(kind).key, () => d.draw(W, D));
+    const key = propTexture(kind).key;
+    const anim = PROP_ANIM[kind];
+    if (anim && !scene.textures.exists(key)) {
+      // a looping idle animation: one row of frames, played as `<key>-idle`
+      const frames = Array.from({ length: anim.frames }, (_, f) => drawPropFrame(kind, f));
+      addPixSheet(scene, key, sheet([frames], frames[0]!.w, frames[0]!.h), anim.frames, 1, frames[0]!.w, frames[0]!.h);
+      scene.anims.create({ key: `${key}-idle`, frames: frames.map((_, f) => ({ key, frame: f })), frameRate: anim.fps, repeat: -1 });
+    } else addPix(scene, key, () => drawPropFrame(kind, 0));
   }
 
   // wall decorations (painted over the wall face of their room) and floor decals
@@ -185,7 +205,11 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
       const frames = [0, 1, 2, 3].map((f) => sequencer(spot.w * 16, spot.d * 16, f));
       addPixSheet(scene, key, sheet([frames], frames[0]!.w, frames[0]!.h), 4, 1, frames[0]!.w, frames[0]!.h);
       specialAnims(scene, key, 2);
-    } else if (spot.look === "console") addPix(scene, key, () => consoleDesk(spot.w * 16, 16));
+    } else if (spot.look === "console") {
+      const frames = [0, 1].map((f) => consoleDeskFrame(spot.w * 16, 16, f));
+      addPixSheet(scene, key, sheet([frames], frames[0]!.w, frames[0]!.h), 2, 1, frames[0]!.w, frames[0]!.h);
+      if (!scene.anims.exists(`${key}-idle`)) scene.anims.create({ key: `${key}-idle`, frames: [{ key, frame: 0, duration: 900 }, { key, frame: 1, duration: 600 }], repeat: -1 });
+    }
   }
   void EXTRAS;
 

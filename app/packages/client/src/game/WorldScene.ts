@@ -12,8 +12,7 @@ import { simPositions, sim } from "../sim";
 import { me, useStore } from "../store";
 import { CARRY_TOP, FEET, FH, HEAD_TOP } from "./gfx/characters";
 import { getRes } from "./gfx/paint";
-import { PX } from "./gfx/pixel";
-import { wallColors } from "./gfx/environment";
+import { col, PX, Pix } from "./gfx/pixel";
 import {
   buildGrid,
   CONDUIT_NODES,
@@ -41,6 +40,7 @@ import {
   type Tile,
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
+import { PROP_ANIM } from "./gfx/props";
 import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
 
 const PLAYER_SPEED = 150;
@@ -133,6 +133,8 @@ export class WorldScene extends Phaser.Scene {
   private avatar = PLAYER_KEY;
   private layer!: Phaser.Tilemaps.TilemapLayer;
   private stars!: Phaser.GameObjects.TileSprite;
+  /** Brighter stars and a far planet, scrolled faster for depth; they twinkle slowly. */
+  private starsNear!: Phaser.GameObjects.TileSprite;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private stations: StationRuntime[] = [];
   private turners: Turner[] = [];
@@ -148,6 +150,13 @@ export class WorldScene extends Phaser.Scene {
   // the Conduit (ADR-0007)
   private conduit!: Phaser.GameObjects.Graphics;
   private conduitLit = "";
+  /** Nodes of the Conduit lit for everyone (sets how far the data packets travel). */
+  private litNodes: boolean[] = [];
+  /** Little glowing data packets running along the lit Conduit (none with reduced motion). */
+  private packets: Phaser.GameObjects.Image[] = [];
+  /** Ambient life: dust motes in window light, sparkles around the Oracle (none with reduced motion). */
+  private motes: Array<{ img: Phaser.GameObjects.Image; x0: number; y0: number; w: number; h: number; phase: number; speed: number }> = [];
+  private sparkles: Array<{ img: Phaser.GameObjects.Image; cx: number; cy: number; phase: number }> = [];
   private drive!: Phaser.GameObjects.Image;
   private driveKind: DriveContent | null = null;
   private cart!: Phaser.GameObjects.Sprite;
@@ -191,11 +200,14 @@ export class WorldScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, MAP_W * T, MAP_H * T);
 
     this.stars = this.add.tileSprite(-200, -200, MAP_W * T + 400, MAP_H * T + 400, "starfield").setOrigin(0).setTileScale(1 / R).setDepth(-1000);
+    this.starsNear = this.add.tileSprite(-200, -200, MAP_W * T + 400, MAP_H * T + 400, "starfield-near").setOrigin(0).setTileScale(1 / R).setDepth(-999);
+    if (!this.reduced) this.tweens.add({ targets: this.starsNear, alpha: { from: 1, to: 0.55 }, duration: 2300, yoyo: true, repeat: -1, ease: "Stepped", easeParams: [4] });
     this.buildRooms(R);
     this.buildProps(R);
     this.buildStations(R);
     this.buildTables(R);
     this.buildCollision();
+    this.buildAmbient();
 
     // player: a small physics body at the feet + the animated sprite
     const start = this.startTile();
@@ -215,6 +227,12 @@ export class WorldScene extends Phaser.Scene {
 
     // the Conduit: floor line + nodes, the carried data drive, the courier cart
     this.conduit = this.add.graphics().setDepth(-59);
+    if (!this.textures.exists("packet")) {
+      const pk = new Pix(4, 4);
+      pk.rect(0, 1, 4, 2, col("#5df2a4")).rect(1, 0, 2, 4, col("#5df2a4")).rect(1, 1, 2, 2, col("#e8fff4"));
+      this.textures.addCanvas("packet", pk.toCanvas());
+    }
+    if (!this.reduced) for (let k = 0; k < 5; k++) this.packets.push(this.add.image(0, 0, "packet").setScale(PX).setDepth(-57).setVisible(false));
     this.buildRoute();
     this.drive = this.add.image(px, py, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
     this.rack = this.add.image(px, py, rackTexture(this, 0)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
@@ -304,34 +322,26 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------ building
 
   private buildRooms(R: number): void {
-    const caps = this.add.graphics().setDepth(-65);
+    // the tops of every wall: one map-sized pixel-art layer (lit lips, trim, seams, studs, void shadow)
+    this.add.image(0, 0, "wallcaps").setOrigin(0).setScale(1 / R).setDepth(-65);
+    const sh = this.add.graphics().setDepth(-95);
     for (const room of ROOMS) {
       const { x0, y0, x1, y1 } = room.rect;
       const w = x1 - x0 + 1;
       const h = y1 - y0 + 1;
-      this.add.tileSprite(x0 * T, y0 * T, w * T, h * T, `floor-${room.floor}`).setOrigin(0).setTileScale(1 / R).setDepth(-100);
-      this.add.tileSprite(x0 * T, (y0 - 2) * T, w * T, 2 * T, `wall-${room.theme}`).setOrigin(0).setTileScale(1 / R).setDepth(-80);
-      // shadow cast by the wall onto the floor: two translucent art-pixel rows
-      const sh = this.add.graphics().setDepth(-95);
-      sh.fillStyle(0x2a1c26, 0.22);
+      // repeats are anchored to the world (tile position in texture pixels), so rooms show different parts of them
+      this.add.tileSprite(x0 * T, y0 * T, w * T, h * T, `floor-${room.floor}`).setOrigin(0).setTileScale(1 / R).setTilePosition(x0 * T * R, y0 * T * R).setDepth(-100);
+      this.add.tileSprite(x0 * T, (y0 - 2) * T, w * T, 2 * T, `wall-${room.theme}`).setOrigin(0).setTileScale(1 / R).setTilePosition(x0 * T * R, 0).setDepth(-80);
+      // shadow cast by the walls onto the floor: three fading art-pixel rows under the top wall,
+      // one column along the left wall (the light comes from the top left)
+      sh.fillStyle(0x2a1c26, 0.24);
       sh.fillRect(x0 * T, y0 * T, w * T, PX * 2);
-      sh.fillStyle(0x2a1c26, 0.1);
+      sh.fillStyle(0x2a1c26, 0.12);
       sh.fillRect(x0 * T, y0 * T + PX * 2, w * T, PX);
-      const c = wallColors(room.theme);
-      const cap = Phaser.Display.Color.HexStringToColor(c.cap).color;
-      const edge = Phaser.Display.Color.HexStringToColor(c.capEdge).color;
-      caps.fillStyle(cap, 1);
-      caps.fillRect((x0 - 1) * T, (y0 - 3) * T, (w + 2) * T, T);
-      caps.fillRect((x0 - 1) * T, (y0 - 3) * T, T, (h + 4) * T);
-      caps.fillRect((x1 + 1) * T, (y0 - 3) * T, T, (h + 4) * T);
-      caps.fillRect((x0 - 1) * T, (y1 + 1) * T, (w + 2) * T, T);
-      // a light inner lip where the wall top meets the room (one or two art pixels)
-      const e = PX * 2;
-      caps.fillStyle(edge, 1);
-      caps.fillRect(x0 * T - e, (y0 - 2) * T - e, w * T + 2 * e, e);
-      caps.fillRect(x0 * T - e, (y0 - 2) * T, e, (h + 2) * T + e);
-      caps.fillRect((x1 + 1) * T, (y0 - 2) * T, e, (h + 2) * T + e);
-      caps.fillRect(x0 * T - e, (y1 + 1) * T, w * T + 2 * e, PX);
+      sh.fillStyle(0x2a1c26, 0.06);
+      sh.fillRect(x0 * T, y0 * T + PX * 3, w * T, PX);
+      sh.fillStyle(0x2a1c26, 0.14);
+      sh.fillRect(x0 * T, y0 * T + PX * 3, PX, h * T - PX * 3);
     }
     for (const d of DOORS) {
       const theme = themeAt(d.kind === "side" ? d.x - 1 : d.x, d.kind === "side" ? d.y : d.y + 3);
@@ -347,8 +357,13 @@ export class WorldScene extends Phaser.Scene {
       const k = PROP_KINDS[p.kind];
       const tex = propTexture(p.kind);
       const bottom = (p.ty + k.d) * T;
-      this.add
-        .image(p.tx * T - tex.pad, p.ty * T - tex.rise, tex.key)
+      // animated props (blinking racks, the river, the volcano…) loop their idle frames; still with reduced motion
+      const animated = !this.reduced && this.anims.exists(`${tex.key}-idle`);
+      const obj = animated ? this.add.sprite(p.tx * T - tex.pad, p.ty * T - tex.rise, tex.key, 0) : this.add.image(p.tx * T - tex.pad, p.ty * T - tex.rise, tex.key, PROP_ANIM[p.kind] ? 0 : undefined);
+      if (animated) {
+        (obj as Phaser.GameObjects.Sprite).play({ key: `${tex.key}-idle`, startFrame: (p.tx + p.ty) % (PROP_ANIM[p.kind]?.frames ?? 1) });
+      }
+      obj
         .setOrigin(0)
         .setScale(1 / R)
         .setDepth(p.kind === "river" ? -88 : k.block ? bottom : bottom - 12);
@@ -373,10 +388,9 @@ export class WorldScene extends Phaser.Scene {
         topY = spot.ty * T - 26;
       } else if (spot.look === "sequencer" || spot.look === "console") {
         const rise = spot.look === "sequencer" ? SEQ_RISE_W : CONSOLE_RISE_W;
-        const obj =
-          spot.look === "sequencer"
-            ? this.add.sprite(spot.tx * T - PX, spot.ty * T - rise, stationTexture(st.id), 0).play(`${stationTexture(st.id)}-idle`)
-            : this.add.image(spot.tx * T - PX, spot.ty * T - rise, stationTexture(st.id));
+        const obj = this.reduced
+          ? this.add.image(spot.tx * T - PX, spot.ty * T - rise, stationTexture(st.id), 0)
+          : this.add.sprite(spot.tx * T - PX, spot.ty * T - rise, stationTexture(st.id), 0).play({ key: `${stationTexture(st.id)}-idle`, startFrame: spot.tx % 2 });
         obj.setOrigin(0).setScale(1 / R).setDepth((spot.ty + spot.d) * T);
         // tags sit just above the machine itself (the textures have head-room above it)
         topY = spot.ty * T - (spot.look === "sequencer" ? 54 : 30);
@@ -494,9 +508,43 @@ export class WorldScene extends Phaser.Scene {
       this.doorState.set(key, open);
       img.setTexture(doorKey(door.kind, door.len, open, theme)).setScale(1 / R);
       for (const c of doorCells(door)) this.layer.putTileAt(open ? 0 : 1, c.tx, c.ty);
-      if (open && door.cp && !initial && !this.reduced) this.cameras.main.flash(160, 90, 209, 200);
+      if (open && door.cp && !initial && !this.reduced) {
+        this.cameras.main.flash(160, 90, 209, 200);
+        this.animateDoorOpening(door, theme);
+      }
     }
     this.layer.setCollision([1]);
+  }
+
+  /**
+   * A blast door opening: the closed door is laid over the open one and
+   * retracts in whole art pixels — side doors part into the frame posts,
+   * bottom doors roll up like a shutter into the lintel.
+   */
+  private animateDoorOpening(door: DoorDef, theme: ReturnType<typeof themeAt>): void {
+    const key = doorKey(door.kind, door.len, false, theme);
+    const src = this.textures.get(key).getSourceImage() as { width: number; height: number };
+    const W = src.width;
+    const H = src.height;
+    const R = getRes();
+    const make = () => this.add.image(door.x * T, door.y * T, key).setOrigin(0).setScale(1 / R).setDepth(-59.5);
+    const leaves = door.kind === "side" ? [make(), make()] : [make()];
+    const LINTEL = 18; // art rows of a bottom door that stay (cap row and lintel)
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 620,
+      ease: "Quad.easeIn",
+      onUpdate: (tw) => {
+        const v = tw.getValue() ?? 0;
+        if (door.kind === "side") {
+          const k = Math.round((v * H) / 2);
+          leaves[0]!.setCrop(0, 0, W, Math.max(0, H / 2 - k));
+          leaves[1]!.setCrop(0, H / 2 + k, W, Math.max(0, H / 2 - k));
+        } else leaves[0]!.setCrop(0, 0, W, LINTEL + Math.round((1 - v) * (H - LINTEL)));
+      },
+      onComplete: () => leaves.forEach((l) => l.destroy()),
+    });
   }
 
   // ------------------------------------------------------------ the Conduit
@@ -543,6 +591,7 @@ export class WorldScene extends Phaser.Scene {
     // Solo: one green lane. A class: one lane per team, in the team's colour, lit as far as the whole team has got.
     const lanes = this.conduitLanes(g, reached);
     const lit = CONDUIT_NODES.map((n, i) => lanes.every((lane) => lane.lit[i]));
+    this.litNodes = lit;
     const closed = new Set<string>();
     for (const d of DOORS) if (!this.doorState.get(`${d.x},${d.y}`)) for (const c of doorCells(d)) closed.add(`${c.tx},${c.ty}`);
     const sig = lit.map((v) => (v ? 1 : 0)).join("") + "|" + lanes.map((l) => l.color.toString(16) + l.lit.map((v) => (v ? 1 : 0)).join("")).join(",") + "|" + [...closed].join(";");
@@ -556,7 +605,11 @@ export class WorldScene extends Phaser.Scene {
       const width = lanes.length > 1 ? PX : 2 * PX;
       CONDUIT_NODES.forEach((n, i) => {
         const pts = conduitSegment(i).map(([x, y]) => [x * T, y * T] as [number, number]);
-        this.strokeConduit(gfx, pts, 8 + gap * (lanes.length - 1), 0x0a1022, 0.5, closed);
+        // a channel sunk into the floor: dark groove, a lit lower lip, joints every tile
+        const w = 4 * PX + gap * (lanes.length - 1);
+        this.strokeConduit(gfx, pts, w, 0x161a26, 0.85, closed);
+        this.strokeConduit(gfx, pts.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.35, closed);
+        this.conduitJoints(gfx, pts, w, closed);
         lanes.forEach((lane, k) => {
           const o = (k - (lanes.length - 1) / 2) * gap;
           const shifted = pts.map(([x, y]) => [x + o, y + o] as [number, number]);
@@ -649,6 +702,99 @@ export class WorldScene extends Phaser.Scene {
     return teams.map((team) => {
       const done = teamCheckpoints(g, team.id);
       return { color: hex(team.color), lit: CONDUIT_NODES.map((n) => done.includes(n.cp)) };
+    });
+  }
+
+  /** Thin dark joints across the Conduit channel, one per tile (none under closed doors). */
+  private conduitJoints(g: Phaser.GameObjects.Graphics, pts: Array<[number, number]>, w: number, closed: Set<string>): void {
+    g.fillStyle(0x0b0e16, 0.9);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1]!;
+      const [x1, y1] = pts[i]!;
+      const len = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+      for (let d = T / 2; d < len; d += T) {
+        const x = x0 + (Math.sign(x1 - x0) * d);
+        const y = y0 + (Math.sign(y1 - y0) * d);
+        if (closed.has(`${Math.floor(x / T)},${Math.floor(y / T)}`)) continue;
+        if (y0 === y1) g.fillRect(Math.round(x / PX) * PX, y - w / 2, PX, w);
+        else g.fillRect(x - w / 2, Math.round(y / PX) * PX, w, PX);
+      }
+    }
+  }
+
+  /** Dust motes drifting up through the window light, and the Oracle's sparkles. */
+  private buildAmbient(): void {
+    if (this.reduced) return;
+    if (!this.textures.exists("mote")) {
+      const m = new Pix(1, 1);
+      m.px(0, 0, col("#fff3d6"));
+      this.textures.addCanvas("mote", m.toCanvas());
+      const sp = new Pix(5, 5);
+      sp.px(2, 0, col("#e9dcff")).px(2, 4, col("#e9dcff")).px(0, 2, col("#e9dcff")).px(4, 2, col("#e9dcff"));
+      sp.px(2, 1, col("#ffffff")).px(2, 3, col("#ffffff")).px(1, 2, col("#ffffff")).px(3, 2, col("#ffffff")).px(2, 2, col("#ffffff"));
+      this.textures.addCanvas("sparkle", sp.toCanvas());
+    }
+    let seed = 1;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const d of DECALS) {
+      if (d.kind !== "window_light") continue;
+      const n = 2 + d.w;
+      for (let k = 0; k < n; k++)
+        this.motes.push({
+          img: this.add.image(0, 0, "mote").setScale(PX).setDepth(-80).setAlpha(0.8),
+          x0: d.tx * T,
+          y0: d.ty * T - 2 * T,
+          w: d.w * T,
+          h: (d.d + 2) * T,
+          phase: rnd(),
+          speed: 0.25 + rnd() * 0.35,
+        });
+    }
+    const oracle = EXTRAS.find((e) => e.id === "oracle");
+    if (oracle)
+      for (let k = 0; k < 3; k++)
+        this.sparkles.push({ img: this.add.image(0, 0, "sparkle").setScale(PX).setDepth(9000).setVisible(false), cx: oracle.tx * T + T / 2, cy: oracle.ty * T - 4, phase: k / 3 });
+  }
+
+  private updateAmbient(time: number): void {
+    for (const m of this.motes) {
+      // rise slowly through the light, drifting sideways; positions snap to the art-pixel grid
+      const t = (time / 1000) * m.speed * 0.12 + m.phase;
+      const f = t - Math.floor(t);
+      const x = m.x0 + ((m.phase * 997) % 1) * m.w + Math.sin(t * 6.3 + m.phase * 9) * 6;
+      const y = m.y0 + m.h - f * m.h;
+      m.img.setPosition(Math.round(x / PX) * PX, Math.round(y / PX) * PX);
+      m.img.setAlpha(f < 0.15 || f > 0.85 ? 0.35 : 0.8);
+    }
+    for (const sp of this.sparkles) {
+      // each sparkle appears for a moment somewhere around the Oracle, then moves on
+      const cycle = 1700;
+      const t = time / cycle + sp.phase;
+      const i = Math.floor(t);
+      const f = t - i;
+      const ang = ((i * 2654435761) % 360) * (Math.PI / 180);
+      sp.img
+        .setPosition(Math.round((sp.cx + Math.cos(ang) * 18) / PX) * PX, Math.round((sp.cy - 20 + Math.sin(ang) * 14) / PX) * PX)
+        .setVisible(f < 0.35)
+        .setAlpha(f < 0.12 || f > 0.24 ? 0.55 : 1);
+    }
+  }
+
+  /** Data packets run from the Launch Bay to the furthest lit node, on a loop. */
+  private updatePackets(time: number): void {
+    if (!this.packets.length) return;
+    let last = -1;
+    for (let i = 0; i < this.litNodes.length && this.litNodes[i]; i++) last = i;
+    const span = last >= 0 ? this.route.stops[last]! : 0;
+    const n = this.packets.length;
+    this.packets.forEach((pk, k) => {
+      if (span <= 0) {
+        pk.setVisible(false);
+        return;
+      }
+      const d = ((time * 0.07 + (k * span) / n) % span + span) % span;
+      const at = this.routeAt(d);
+      pk.setPosition(Math.round(at.x / PX) * PX, Math.round(at.y / PX) * PX).setVisible(true);
     });
   }
 
@@ -770,7 +916,7 @@ export class WorldScene extends Phaser.Scene {
         r.x += (gx - r.x) * k;
         r.y += (gy - r.y) * k;
       }
-      const bob = this.reduced ? 0 : Math.sin(time / 330 + r.x * 0.01) * 1.6;
+      const bob = this.reduced ? 0 : Math.round((Math.sin(time / 330 + r.x * 0.01) * 1.6) / PX) * PX;
       r.sprite.setPosition(r.x, r.y + bob).setDepth(r.y + 1);
     }
   }
@@ -878,10 +1024,14 @@ export class WorldScene extends Phaser.Scene {
     this.player.setPosition(fx, fy).setDepth(fy);
 
     this.updateCourier(time, delta);
+    this.updatePackets(time);
+    this.updateAmbient(time);
     this.updateCamera(delta);
     const cam = this.cameras.main;
     this.stars.tilePositionX = cam.scrollX * 0.25 * getRes();
     this.stars.tilePositionY = cam.scrollY * 0.25 * getRes();
+    this.starsNear.tilePositionX = cam.scrollX * 0.45 * getRes();
+    this.starsNear.tilePositionY = cam.scrollY * 0.45 * getRes();
 
     const tx = Math.floor(fx / T);
     const ty = Math.floor((fy - 2) / T);
@@ -1017,7 +1167,8 @@ export class WorldScene extends Phaser.Scene {
     const hud = hudPx() / cam.zoom;
     const prompt = PROMPT_PX / cam.zoom;
     const safe = new Phaser.Geom.Rectangle(v.x + 14, v.y + hud + 8, v.width - 28, v.height - hud - prompt - 14);
-    const bob = this.reduced ? 0 : Math.sin(time / 210) * 2.5;
+    // bob in whole art pixels (sub-pixel motion shimmers in pixel art)
+    const bob = this.reduced ? 0 : Math.round((Math.sin(time / 210) * 2.5) / PX) * PX;
     if (safe.contains(st.use.x, st.use.y - 8)) {
       // above the station's tag (which may have slid down below the HUD)
       const tg = this.tags.find((x) => x.id === st.id);

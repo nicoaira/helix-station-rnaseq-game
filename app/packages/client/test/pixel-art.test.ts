@@ -46,12 +46,12 @@ describe("pixel toolkit", () => {
 });
 
 describe("characters", () => {
-  it("walk sheets have 8 rows (on foot, then carrying) of idle, blink and 4 walk frames", () => {
+  it("walk sheets have 8 rows (on foot, then carrying) of idle, blink, breathe and 4 walk frames", () => {
     const s = paintSheet({ kind: "human", look: PLAYER_LOOK, walker: true });
     expect(s.cols).toBe(COLS_WALKER);
-    expect(s.cols).toBe(6);
+    expect(s.cols).toBe(7);
     expect(s.rows).toBe(CARRY_ROW * 2);
-    expect(s.pix.w).toBe(AW * 6);
+    expect(s.pix.w).toBe(AW * 7);
     expect(s.pix.h).toBe(AH * 8);
   });
 
@@ -80,6 +80,10 @@ describe("characters", () => {
     const idle = human(PLAYER_LOOK, "down", null);
     expect(differs(idle, human(PLAYER_LOOK, "down", 0), 4, 18, 11, 23)).toBe(true);
     expect(differs(idle, human(PLAYER_LOOK, "down", null, false, true), 4, 8, 11, 11)).toBe(true);
+    // breathing moves the head but not the raised hands (a carried item stays put)
+    const breath = human(PLAYER_LOOK, "down", null, true, false, true);
+    expect(differs(human(PLAYER_LOOK, "down", null, true), breath, 3, 4, 12, 12)).toBe(true);
+    for (const x of [4, 11]) expect(differs(human(PLAYER_LOOK, "down", null, true), breath, x, 2, x, 3)).toBe(false);
   });
 
   it("every editor look paints", () => {

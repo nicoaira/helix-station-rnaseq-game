@@ -233,9 +233,21 @@ function paintHair(p: Pix, m: Mask, R: Ramp, opts: { shine?: boolean; strands?: 
       }
       p.px(x, y, c);
     }
-  if (opts.strands)
+  if (opts.strands) {
     for (let x = 18; x < 47; x += 5)
       for (let y = 0; y < H; y++) if (m.has(x, y) && !m.has(x, y + 1)) for (let k = 1; k <= 4; k++) if (m.has(x, y - k)) p.px(x + (k > 2 ? -1 : 0), y - k, R.s);
+    // strands sweeping from the crown over the head, fanning out (skipping the shine band)
+    for (const o of [-11, -5, 3, 9]) {
+      for (let t = 0; t <= 1; t += 0.08) {
+        const x = Math.round(CX + o * (0.35 + 0.65 * t) + (o < 0 ? -1 : 1) * t * 2);
+        const y = Math.round(cy - 10 + t * 12);
+        if (!m.has(x, y) || !m.has(x, y + 2)) continue;
+        const d = Math.hypot((x - CX + 4) / 1.15, y - cy);
+        if (d > 8.5 && d < 12.5 && x < CX) continue;
+        p.px(x, y, x > CX + 6 ? R.d : R.s);
+      }
+    }
+  }
 }
 
 function eye(p: Pix, x0: number, y0: number, flip: boolean, iris: Ramp, lashes: boolean, blink: boolean, skin: Ramp): void {
@@ -248,28 +260,37 @@ function eye(p: Pix, x0: number, y0: number, flip: boolean, iris: Ramp, lashes: 
     p.px(X(2), y0 + 6, skin.s).px(X(3), y0 + 6, skin.s);
     return;
   }
-  // sclera
-  for (let j = 1; j <= 6; j++) for (let i = 0; i <= 6; i++) if (!((j === 1 || j === 6) && (i === 0 || i === 6))) p.px(X(i), y0 + j, K("#fbfaf6"));
-  // iris (4 wide), darker at the top
+  // sclera: an almond, its corners rounded off and shaded under the lid
+  const white = K("#fbfaf6");
+  const whiteS = K("#dfe0ea");
+  for (let j = 1; j <= 6; j++)
+    for (let i = 0; i <= 6; i++) if (!((j === 1 || j === 6) && (i === 0 || i === 6))) p.px(X(i), y0 + j, j === 1 ? whiteS : white);
+  // iris: 4 wide and 6 tall, dark under the lash, lighter towards the bottom, with a dark rim
+  const rim = mixC(iris.d, K("#1a1018"), 0.45);
   for (let j = 1; j <= 6; j++)
     for (let i = 2; i <= 5; i++) {
       if (j === 6 && (i === 2 || i === 5)) continue;
-      p.px(X(i), y0 + j, j <= 2 ? iris.d : j >= 5 ? iris.l : iris.b);
+      const edge = i === 2 || i === 5;
+      p.px(X(i), y0 + j, j <= 2 ? iris.d : edge ? iris.s : j >= 5 ? iris.l : iris.b);
     }
-  p.rect(Math.min(X(3), X(4)), y0 + 3, 2, 2, mixC(iris.d, K("#1a1018"), 0.6));
-  // catch-lights
+  p.px(X(3), y0 + 6, iris.h).px(X(4), y0 + 6, iris.l);
+  p.rect(Math.min(X(3), X(4)), y0 + 3, 2, 2, mixC(iris.d, K("#1a1018"), 0.65));
+  p.px(X(2), y0 + 5, rim).px(X(5), y0 + 5, rim);
+  // catch-lights: a big one top-left, a small one bottom-right
   p.px(X(2), y0 + 2, K("#ffffff")).px(X(3), y0 + 2, K("#ffffff")).px(X(2), y0 + 3, K("#ffffff"));
   p.px(X(5), y0 + 5, K("#ffffff"));
-  // upper lash line, with a wing at the outer corner
+  // upper lash line: thick, curving down at the outer corner
   for (let i = 0; i <= 6; i++) p.px(X(i), y0, lash);
   p.px(X(-1), y0 + 1, lash);
   p.px(X(0), y0 + 1, lash);
+  p.px(X(6), y0 + 1, mixC(lash, white, 0.45));
   if (lashes) {
     p.px(X(-1), y0, lash).px(X(-2), y0 - 1, lash).px(X(0), y0 - 1, lash);
-    p.px(X(6), y0 - 1, lash);
+    p.px(X(-2), y0 + 1, lash);
   }
-  // lower lid
-  for (let i = 2; i <= 5; i++) p.px(X(i), y0 + 7, skin.s);
+  // lower lid: a soft line, darker at the outer corner
+  p.px(X(0), y0 + 6, mixC(skin.s, lash, 0.25));
+  for (let i = 1; i <= 5; i++) p.px(X(i), y0 + 7, skin.s);
 }
 
 function mouth(p: Pix, state: Mouth, skin: Ramp, cy = 42): void {
@@ -310,8 +331,7 @@ function body(p: Pix, look: Look, skin: Ramp): void {
   p.vl(CX + 4, 42, 53, skin.s);
   // shoulders and chest
   const sh = new Mask();
-  sh.poly([[CX - 13, 50], [CX + 13, 50], [CX + 25, 56], [CX + 28, 64], [CX - 28, 64], [CX - 25, 56]]);
-  sh.ell(CX - 21, 57, 7, 6).ell(CX + 21, 57, 7, 6);
+  sh.poly([[CX - 9, 49], [CX + 9, 49], [CX + 20, 52], [CX + 25, 55], [CX + 28, 59], [CX + 29, 64], [CX - 29, 64], [CX - 28, 59], [CX - 25, 55], [CX - 20, 52]]);
   const base = k === "overalls" || k === "vest" ? I : T;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -322,9 +342,11 @@ function body(p: Pix, look: Look, skin: Ramp): void {
       if (x > CX + 23) c = base.d;
       p.px(x, y, c);
     }
-  // arm creases
-  p.line(CX - 20, 57, CX - 22, 63, base.s);
-  p.line(CX + 20, 57, CX + 22, 63, base.d);
+  // arm creases and a couple of folds pulling from the shoulders
+  p.line(CX - 19, 56, CX - 21, 63, base.s);
+  p.line(CX + 19, 56, CX + 21, 63, base.d);
+  // the head casts a soft shadow on the collar
+  for (let x = CX - 8; x <= CX + 8; x++) if (sh.has(x, 50)) p.px(x, 50, base.s);
   switch (k) {
     case "labcoat":
     case "jacket":
@@ -425,7 +447,11 @@ function humanPortrait(look: Look, id: string, state: Mouth, blink: boolean): Pi
     for (let x = 0; x < W; x++) {
       if (!face.has(x, y)) continue;
       let c = skin.b;
-      if (x >= CX + hw(y) - 3) c = skin.s;
+      const fromRight = CX + hw(y) - x;
+      const fromLeft = x - (CX - hw(y));
+      if (fromRight <= 2) c = skin.s;
+      else if (fromRight <= 4 && (x + y) % 2 === 0 && y > 26) c = skin.s;
+      if (fromLeft <= 1.5 && y > 24 && y < 42) c = skin.l;
       if (y >= CHIN - 2 && Math.abs(x - CX) < hw(y) - 1) c = x > CX ? skin.s : skin.b;
       p.px(x, y, c);
     }
@@ -440,10 +466,10 @@ function humanPortrait(look: Look, id: string, state: Mouth, blink: boolean): Pi
   const eyeY = 29;
   eye(p, CX - 11, eyeY, false, iris, look.face === "lashes", blink, skin);
   eye(p, CX + 4, eyeY, true, iris, look.face === "lashes", blink, skin);
-  const brow = shift(look.hair, -0.18);
+  const brow = mixC(shift(look.hair, -0.2), skin.d, look.face === "brows" ? 0.1 : 0.35);
   const browW = look.face === "brows" ? 2 : 1;
   for (let i = 0; i < 6; i++) {
-    const yy = eyeY - 3 - (i === 2 || i === 3 ? 1 : 0);
+    const yy = eyeY - 4 - (i >= 1 && i <= 3 ? 1 : 0);
     for (let t = 0; t < browW; t++) {
       p.px(CX - 11 + i, yy + t, brow);
       p.px(CX + 10 - i, yy + t, brow);
@@ -503,7 +529,22 @@ function humanPortrait(look: Look, id: string, state: Mouth, blink: boolean): Pi
       p.hl(gx, gx + 5, 19, K("#5fb6dc"));
     }
   }
-  if (look.helmet) {
+  if (look.helmet && look.kind === "armor") {
+    // the Wardens' crested guard helm (as on their sprite): dome, ridge, cheek guards, red crest
+    const hm = ramp(look.helmet);
+    const crest = ramp("#c8423a");
+    const dome = new Mask().ell(CX, 22, 17.5, 13).keep((_x, y) => y < 24);
+    paintHair(p, dome, hm, { shine: true, cy: 22 });
+    const cheeks = new Mask().poly([[CX - 18, 22], [CX - 12, 22], [CX - 12, 32], [CX - 16, 36], [CX - 18, 34]]).poly([[CX + 11, 22], [CX + 17, 22], [CX + 17, 34], [CX + 15, 36], [CX + 11, 32]]);
+    paintHair(p, cheeks, hm, {});
+    p.hl(CX - 18, CX + 17, 23, hm.d);
+    p.hl(CX - 18, CX + 17, 22, hm.s);
+    p.vl(CX - 1, 10, 21, hm.l);
+    p.vl(CX, 10, 21, hm.s);
+    const plume = new Mask().ell(CX, 9, 4, 7).ell(CX + 3, 5, 3, 4);
+    paintHair(p, plume, crest, { shine: false });
+    for (const y of [5, 8, 11]) p.px(CX - 1, y, crest.h);
+  } else if (look.helmet) {
     const hm = ramp(look.helmet);
     const m = new Mask().ell(CX, 20, 18, 12).keep((_x, y) => y < 21);
     paintHair(p, m, hm, { shine: true, cy: 20 });

@@ -110,6 +110,7 @@ pnpm -C app helper-docs      # rebuild the helper bot's documentation index
 | producing numbers/plots shown to students | `scenario-builder` |
 | building the simulated terminal or pipeline replay | `terminal-simulation` |
 | building a Magic Microscope animation | `microscope-storyboard` |
+| drawing or reviewing any sprite, portrait, prop or world art | `pixel-art` |
 | verifying any client change | `visual-qa` |
 | deploying, networking, preparing or running a class | `classroom-rehearsal` |
 

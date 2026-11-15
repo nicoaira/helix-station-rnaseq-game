@@ -196,8 +196,6 @@ export const PROPS: PropPlace[] = [
   { kind: "plant", tx: 9, ty: 17 },
   { kind: "plant_tall", tx: 16, ty: 17 },
   { kind: "bench_prep", tx: 18, ty: 7 },
-  { kind: "stool", tx: 20, ty: 6 },
-  { kind: "stool", tx: 23, ty: 6 },
   { kind: "bench_scope", tx: 18, ty: 13 },
   { kind: "stool", tx: 20, ty: 15 },
   { kind: "stool", tx: 23, ty: 15 },
@@ -237,7 +235,9 @@ export const PROPS: PropPlace[] = [
 /** Things painted on a wall face (no collision). x/y are tiles; y is the first face row. */
 export type WallDecorKind =
   | "airlock" | "window" | "window_earth" | "poster_dogma" | "poster_pcr" | "poster_safety" | "clock" | "eyewash"
-  | "pipes" | "vault" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board";
+  | "pipes" | "vault" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board"
+  // small fittings that bring the walls to life
+  | "sconce" | "lamp_brass" | "beacon" | "vent" | "outlet" | "extinguisher" | "intercom" | "frame_pic";
 export interface WallDecor {
   kind: WallDecorKind;
   tx: number;
@@ -267,10 +267,42 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "window", tx: 34, ty: 40, w: 2 },
   { kind: "window_earth", tx: 9, ty: 50, w: 6 },
   { kind: "window", tx: 18, ty: 50, w: 2 },
+  // ---- small fittings (wall lights, vents, safety kit, pictures); kept clear of props that rise over the wall
+  { kind: "sconce", tx: 8, ty: 1, w: 1 },
+  { kind: "intercom", tx: 31, ty: 1, w: 1 },
+  { kind: "outlet", tx: 31, ty: 1, w: 1 },
+  { kind: "extinguisher", tx: 12, ty: 20, w: 1 },
+  { kind: "frame_pic", tx: 21, ty: 20, w: 2 },
+  { kind: "intercom", tx: 25, ty: 20, w: 1 },
+  { kind: "beacon", tx: 34, ty: 20, w: 1 },
+  { kind: "beacon", tx: 5, ty: 30, w: 1 },
+  { kind: "beacon", tx: 8, ty: 30, w: 1 },
+  { kind: "vent", tx: 12, ty: 30, w: 1 },
+  { kind: "intercom", tx: 21, ty: 30, w: 1 },
+  { kind: "extinguisher", tx: 25, ty: 30, w: 1 },
+  { kind: "lamp_brass", tx: 30, ty: 30, w: 1 },
+  { kind: "lamp_brass", tx: 5, ty: 40, w: 1 },
+  { kind: "frame_pic", tx: 7, ty: 40, w: 2 },
+  { kind: "lamp_brass", tx: 10, ty: 40, w: 1 },
+  { kind: "frame_pic", tx: 14, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 17, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 22, ty: 40, w: 1 },
+  { kind: "frame_pic", tx: 25, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 31, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 36, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 5, ty: 50, w: 1 },
+  { kind: "lamp_brass", tx: 8, ty: 50, w: 1 },
+  { kind: "lamp_brass", tx: 15, ty: 50, w: 1 },
+  { kind: "frame_pic", tx: 16, ty: 50, w: 2 },
+  { kind: "lamp_brass", tx: 20, ty: 50, w: 1 },
+  { kind: "frame_pic", tx: 24, ty: 50, w: 2 },
 ];
 
 /** Floor decals (drawn on the floor, no collision). */
-export type DecalKind = "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad";
+export type DecalKind =
+  | "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad"
+  // wear and fittings that make the floors feel used
+  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden";
 export interface Decal {
   kind: DecalKind;
   tx: number;
@@ -286,6 +318,38 @@ export const DECALS: Decal[] = [
   { kind: "rug_round", tx: 18, ty: 23, w: 5, d: 4 },
   { kind: "dais", tx: 34, ty: 43, w: 3, d: 3 },
   { kind: "holo_pad", tx: 12, ty: 53, w: 3, d: 2 },
+  // ---- lived-in floors (never over doors, the Conduit route or the objective ring's tiles' readability)
+  // Bench Deck lab
+  { kind: "mat", tx: 3, ty: 3, w: 2, d: 1 },
+  { kind: "drain", tx: 2, ty: 10, w: 1, d: 1 },
+  { kind: "mat", tx: 17, ty: 4, w: 3, d: 1 },
+  { kind: "drain", tx: 25, ty: 4, w: 1, d: 1 },
+  { kind: "mat", tx: 19, ty: 9, w: 6, d: 1 },
+  { kind: "cable_run", tx: 25, ty: 9, w: 1, d: 4 },
+  { kind: "zone_tape", tx: 27, ty: 11, w: 6, d: 4 },
+  { kind: "vent_floor", tx: 37, ty: 4, w: 2, d: 1 },
+  { kind: "cable_run", tx: 38, ty: 5, w: 1, d: 4 },
+  { kind: "mat", tx: 36, ty: 10, w: 3, d: 1 },
+  { kind: "emblem", tx: 33, ty: 11, w: 4, d: 4 },
+  // Flow Deck chambers
+  { kind: "mat_flow", tx: 2, ty: 23, w: 3, d: 1 },
+  { kind: "mat_flow", tx: 28, ty: 23, w: 3, d: 1 },
+  { kind: "mat_flow", tx: 18, ty: 33, w: 3, d: 1 },
+  { kind: "puddle", tx: 16, ty: 36, w: 2, d: 1 },
+  { kind: "puddle", tx: 23, ty: 36, w: 1, d: 1 },
+  // Observatory
+  { kind: "runner", tx: 31, ty: 33, w: 6, d: 1 },
+  { kind: "runner", tx: 2, ty: 43, w: 3, d: 1 },
+  { kind: "window_light", tx: 1, ty: 42, w: 1, d: 2 },
+  { kind: "runner", tx: 19, ty: 44, w: 2, d: 5 },
+  { kind: "window_light", tx: 29, ty: 42, w: 2, d: 2 },
+  { kind: "window_light", tx: 34, ty: 42, w: 2, d: 1 },
+  { kind: "runner", tx: 29, ty: 45, w: 3, d: 1 },
+  { kind: "window_light", tx: 9, ty: 52, w: 6, d: 1 },
+  { kind: "window_light", tx: 18, ty: 52, w: 2, d: 2 },
+  { kind: "rug_rect", tx: 9, ty: 55, w: 9, d: 5 },
+  { kind: "runner", tx: 21, ty: 53, w: 3, d: 1 },
+  { kind: "garden", tx: 1, ty: 54, w: 5, d: 6 },
 ];
 
 export type StationLook = "npc" | "robot" | "sequencer" | "board" | "console" | "screen_wall" | "screen" | "oracle" | "wardens" | "hologram" | "tube_table";

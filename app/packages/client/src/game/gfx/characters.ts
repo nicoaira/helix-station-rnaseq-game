@@ -354,7 +354,7 @@ const HAIR: Record<HairStyle, Record<View, string[]>> = {
   },
   bun: {
     down: [
-      ".....hh.....",
+      "............",
       "....hjhh....",
       "....hhhH....",
       "..hhhHHhhh..",
@@ -377,7 +377,7 @@ const HAIR: Record<HairStyle, Record<View, string[]>> = {
       "........HH..",
     ],
     up: [
-      ".....hh.....",
+      "............",
       "....hjhh....",
       "....hhhH....",
       "..hhhHHhhh..",
@@ -763,30 +763,52 @@ function torso(p: Pix, look: Look, P: Pal, view: View, f: number | null, oy: num
       p.hl(5, 10, y, R.b);
       p.hl(5, 10, y + 5, R.s);
     }
+    // shading: a lit front edge, the back in shadow, a darker hem
+    p.vl(5, y + 3, long ? hem : y + 5, T.l);
+    p.hl(5, 10, long ? hem : y + 5, T.s);
     if (!carry) {
+      // the near arm: a sleeve with its own contour, swinging with the stride, the hand below
       const sx = 7 - g.swing;
-      p.rect(sx, y + 1, 2, 3, sleeve.b);
-      p.vl(sx + 1, y + 1, y + 3, sleeve.s);
+      const hand = look.gloves ? col(look.gloves) : P.skin.b;
+      p.px(sx - 1, y + 3, sleeve.s);
+      p.vl(sx, y + 1, y + 3, sleeve.l);
+      p.vl(sx + 1, y + 1, y + 3, sleeve.b);
       p.vl(sx + 2, y + 1, y + 3, sleeve.d);
-      p.rect(sx, y + 4, 2, 1, look.gloves ? col(look.gloves) : P.skin.b);
+      p.px(sx, y, sleeve.b);
+      p.px(sx + 1, y, sleeve.s);
+      p.rect(sx, y + 4, 2, 1, hand);
+      p.px(sx + 1, y + 4, shift(hand, -0.1));
     }
     return;
   }
 
-  // down / up: a 6-wide torso, sleeves at x 4 and 11
+  // down / up: a 6-wide torso, sleeves at x 4 and 11; light from the top left
   p.rect(5, y, 6, 6, T.b);
+  p.hl(5, 6, y, T.l);
   p.vl(10, y + 1, y + 5, T.s);
+  p.px(10, y, T.b);
   if (long) {
     p.rect(5, y + 6, 2, hem - (y + 6) + 1, T.b);
     p.rect(9, y + 6, 2, hem - (y + 6) + 1, T.b);
-    p.px(10, hem, T.s);
-    p.px(5, hem, T.s);
+    p.hl(5, 6, hem, T.s);
+    p.hl(9, 10, hem, T.s);
+    p.vl(10, y + 6, hem, T.s);
   }
   if (!carry) {
+    // arm creases under the shoulders keep the arms apart from the body
+    p.vl(5, y + 1, y + 3, T.s);
+    p.vl(10, y + 1, y + 3, T.d);
     for (const [i, x] of [4, 11].entries()) {
       const up = g.swing === 0 ? 0 : (i === 0) === g.swing > 0 ? -1 : 0;
-      p.rect(x, y + 1, 1, 3 + up, i === 0 ? sleeve.b : sleeve.s);
-      p.px(x, y + 4 + up, look.gloves ? col(look.gloves) : P.skin.b);
+      const hand = look.gloves ? col(look.gloves) : P.skin.b;
+      if (i === 0) {
+        p.vl(x, y + 1, y + 2 + up, sleeve.l);
+        p.px(x, y + 3 + up, sleeve.b);
+      } else {
+        p.vl(x, y + 1, y + 2 + up, sleeve.s);
+        p.px(x, y + 3 + up, sleeve.d);
+      }
+      p.px(x, y + 4 + up, i === 0 ? hand : shift(hand, -0.1));
     }
   } else {
     p.px(4, y + 1, sleeve.s);
@@ -875,6 +897,7 @@ function face(p: Pix, look: Look, P: Pal, view: View, oy: number, blink: boolean
   if (view === "down") {
     p.px(4, y + 2, P.blush);
     p.px(11, y + 2, P.blush);
+    p.hl(7, 8, y + 2, mixC(P.skin.b, P.skin.d, 0.5));
   } else p.px(5, y + 2, P.blush);
   if (look.beard) {
     const H = P.hair;
@@ -890,6 +913,22 @@ function face(p: Pix, look: Look, P: Pal, view: View, oy: number, blink: boolean
       p.px(3, y + 2, P.skin.b);
     }
   }
+}
+
+/** Ears peek out of short hair styles. */
+function ears(p: Pix, look: Look, P: Pal, view: View, oy: number): void {
+  if (!["short", "buzz", "spiky", "bald"].includes(look.style) || look.helmet) return;
+  const y = 9 + oy;
+  const inner = mixC(P.skin.b, P.skin.s, 0.6);
+  if (view === "left") {
+    p.px(9, y, inner);
+    p.px(9, y + 1, inner);
+    return;
+  }
+  p.px(2, y, P.skin.b);
+  p.px(2, y + 1, inner);
+  p.px(13, y, inner);
+  p.px(13, y + 1, inner);
 }
 
 function accessories(p: Pix, look: Look, view: View, oy: number): void {
@@ -928,6 +967,30 @@ function accessories(p: Pix, look: Look, view: View, oy: number): void {
   if (look.helmet) {
     const Hm = ramp(look.helmet);
     const t = HEAD_Y0 + oy;
+    if (look.kind === "armor") {
+      // a guard's helm: rounded crown, cheek guards and a red crest
+      const crest = ramp("#c8423a");
+      if (view === "left") {
+        p.rect(4, t + 2, 8, 4, Hm.b);
+        p.hl(5, 10, t + 2, Hm.l);
+        p.vl(11, t + 3, t + 7, Hm.s);
+        p.px(10, t + 7, Hm.s);
+        p.hl(3, 11, t + 6, Hm.d);
+        p.hl(6, 10, t + 1, crest.b);
+        p.hl(6, 8, t + 1, crest.l);
+        p.px(11, t + 2, crest.s);
+      } else {
+        p.rect(4, t + 2, 8, 4, Hm.b);
+        p.hl(5, 10, t + 2, Hm.l);
+        p.vl(view === "up" ? 7 : 6, t + 2, t + 5, Hm.h);
+        p.hl(3, 12, t + 6, Hm.d);
+        p.vl(3, t + 6, t + 9, Hm.s);
+        p.vl(12, t + 6, t + 9, Hm.s);
+        p.rect(7, t + 1, 2, 2, crest.b);
+        p.px(7, t + 1, crest.l);
+      }
+      return;
+    }
     if (view === "left") {
       p.rect(4, t + 2, 8, 1, Hm.b);
       p.rect(3, t + 3, 10, 3, Hm.b);
@@ -990,63 +1053,92 @@ function raisedArms(p: Pix, look: Look, P: Pal, view: View, oy: number): void {
   }
 }
 
-/** Small held items for NPCs who stand still (Liga's pipette, the Archivist's book, …). */
-function heldItem(p: Pix, look: Look, view: View, oy: number): void {
+/**
+ * Small held items for NPCs who stand still (Liga's pipette, the Archivist's
+ * book, Phred's tablet, the Wardens' staffs). `busy` is their idle action
+ * frame: the plunger goes down and a drop falls, the tablet screen changes, a
+ * page turns, the staff's tip glints.
+ */
+function heldItem(p: Pix, look: Look, view: View, oy: number, busy = false): void {
   if (!look.hold || view === "up") return;
   const y = 16 + oy;
   const x = view === "down" ? 11 : 6;
   switch (look.hold) {
-    case "pipette":
-      p.vl(x + 1, y - 4, y, col("#e8ecf2"));
-      p.px(x + 1, y - 5, col("#9b87d6"));
-      p.px(x + 1, y + 1, col("#f2c14e"));
+    case "pipette": {
+      const px = x + 1;
+      const top = busy ? y - 4 : y - 5;
+      p.vl(px, y - 4, y, col("#eef1f6"));
+      p.px(px, y - 2, col("#c9cfdb"));
+      p.px(px, top, col("#9b87d6"));
+      p.px(px, top - 1, busy ? col("#9b87d6") : 0);
+      p.px(px, y + 1, col("#f2c14e"));
+      if (busy) p.px(px, y + 3, col("#7fd0ff"));
       break;
+    }
     case "book":
       p.rect(x, y - 1, 3, 3, col("#8a3b3b"));
       p.vl(x + 1, y - 1, y + 1, col("#f4e9d0"));
+      p.px(x + 2, y - 1, col("#b04a4a"));
+      if (busy) {
+        p.px(x + 2, y - 2, col("#fbf6e8"));
+        p.px(x + 3, y - 2, col("#e6dcc4"));
+      }
       break;
-    case "tablet":
-      p.rect(x, y - 2, 3, 4, col("#3a3a46"));
-      p.rect(x + 1, y - 1, 1, 2, col("#6ec6ff"));
+    case "tablet": {
+      const ty = busy ? y - 3 : y - 2;
+      p.rect(x, ty, 3, 4, col("#3a3a46"));
+      p.rect(x + 1, ty + 1, 1, 2, busy ? col("#7bd389") : col("#6ec6ff"));
+      if (busy) p.px(x + 1, ty + 1, col("#d9ffe4"));
       break;
-    case "staff":
-      p.vl(x + 1, 5 + oy, 22, col("#8a5a2b"));
-      p.rect(x, 3 + oy, 3, 2, col("#f2c14e"));
-      p.px(x + 1, 3 + oy, col("#fff3b0"));
+    }
+    case "staff": {
+      // held upright beside the body (in front of it in side view, never across the face)
+      const sx = view === "down" ? x + 1 : 2;
+      p.vl(sx, 5 + oy, 22, col("#8a5a2b"));
+      p.vl(sx, 6 + oy, 21, col("#a8743c"));
+      p.rect(sx - 1, 3 + oy, 3, 2, col("#f2c14e"));
+      p.px(sx, 3 + oy, col("#fff3b0"));
+      p.px(sx, 2 + oy, busy ? col("#ffffff") : col("#f2c14e"));
+      if (busy) p.px(sx + 1, 2 + oy, col("#fff3b0"));
       break;
+    }
   }
 }
 
 /**
  * One frame of a human: `f` = walk frame 0–3 (null = standing), `carry` =
- * arms raised holding something overhead, `blink` = eyes closed.
+ * arms raised holding something overhead, `blink` = eyes closed, `breath` =
+ * the idle "breathing" frame (the head dips one pixel; arms and hands stay).
  */
-export function human(look: Look, dir: Dir, f: number | null, carry = false, blink = false): Pix {
+export function human(look: Look, dir: Dir, f: number | null, carry = false, blink = false, breath = false, busy = false): Pix {
   const p = new Pix(AW, AH);
   const view: View = dir === "right" ? "left" : dir;
   const P = palette(look);
-  const oy = gait(f).bob;
+  const body = gait(f).bob;
+  const oy = body + (breath ? 1 : 0);
   const hair = HAIR[look.style][view];
   const skinPal = { s: P.skin.b, S: P.skin.s };
 
   if (view === "up") {
-    legs(p, look, P, view, f, oy);
-    torso(p, look, P, view, f, oy, carry);
+    legs(p, look, P, view, f, body);
+    torso(p, look, P, view, f, body, carry);
     headLayer(p, FACE.up, skinPal, oy);
     headLayer(p, hair, hairPal(P.hair, "back"), oy);
     headLayer(p, hair, hairPal(P.hair, "front"), oy);
+    ears(p, look, P, view, oy);
     accessories(p, look, view, oy);
-    if (carry) raisedArms(p, look, P, view, oy);
+    if (carry) raisedArms(p, look, P, view, body);
   } else {
     headLayer(p, hair, hairPal(P.hair, "back"), oy);
-    legs(p, look, P, view, f, oy);
-    torso(p, look, P, view, f, oy, carry);
+    legs(p, look, P, view, f, body);
+    torso(p, look, P, view, f, body, carry);
     headLayer(p, FACE[view], skinPal, oy);
     face(p, look, P, view, oy, blink);
     headLayer(p, hair, hairPal(P.hair, "front"), oy);
+    ears(p, look, P, view, oy);
     accessories(p, look, view, oy);
-    if (carry) raisedArms(p, look, P, view, oy);
-    else if (f === null) heldItem(p, look, view, oy);
+    if (carry) raisedArms(p, look, P, view, body);
+    else if (f === null) heldItem(p, look, view, body, busy);
   }
   p.outline();
   const out = new Pix(AW, AH);
@@ -1137,8 +1229,8 @@ export function oracle(frame: number): Pix {
 /** The Twin Wardens: two guards facing each other across the gate (one 32 × 26 frame). */
 export function wardens(look: Look, frame: number): Pix {
   const p = new Pix(AW * 2, AH);
-  p.blit(human(look, "right", null, false, frame === 3), 1, 0);
-  p.blit(human(look, "left", null, false, frame === 1), AW - 1, 0);
+  p.blit(human(look, "right", null, false, frame === 3, false, frame === 2), 1, 0);
+  p.blit(human(look, "left", null, false, frame === 1, false, frame === 0), AW - 1, 0);
   return p;
 }
 
@@ -1163,8 +1255,11 @@ export function hologram(look: Look, frame: number): Pix {
 
 export const DIRS: Dir[] = ["down", "left", "right", "up"];
 export const WALK_FRAMES = 4;
-/** Columns per direction row: 0 idle, 1 blink, 2.. walk frames. */
-export const COLS_WALKER = 2 + WALK_FRAMES;
+/** Columns per direction row: 0 idle, 1 blink, 2 breathe, 3.. walk frames (NPC sheets stop after breathe). */
+export const COLS_IDLE = 3;
+export const COLS_WALKER = COLS_IDLE + WALK_FRAMES;
+/** NPC sheets: idle, blink, breathe, and an action frame with whatever they hold. */
+export const COLS_NPC = COLS_IDLE + 1;
 /** Walkers have 8 rows: DIRS on foot, then DIRS carrying something overhead. */
 export const CARRY_ROW = DIRS.length;
 
@@ -1181,12 +1276,13 @@ export type CharSpec =
  */
 export function paintSheet(spec: CharSpec): { pix: Pix; cols: number; rows: number; fw: number; fh: number } {
   if (spec.kind === "human") {
-    const cols = spec.walker ? COLS_WALKER : 2;
+    const cols = spec.walker ? COLS_WALKER : COLS_NPC;
     const rows: Pix[][] = [];
     for (const carry of spec.walker ? [false, true] : [false])
       for (const dir of DIRS) {
         const row: Pix[] = [];
-        for (let c = 0; c < cols; c++) row.push(human(spec.look, dir, c >= 2 ? c - 2 : null, carry, c === 1));
+        for (let c = 0; c < cols; c++)
+          row.push(spec.walker ? human(spec.look, dir, c >= COLS_IDLE ? c - COLS_IDLE : null, carry, c === 1, c === 2) : human(spec.look, dir, null, false, c === 1, c === 2, c === 3));
         rows.push(row);
       }
     return { pix: sheet(rows, AW, AH), cols, rows: rows.length, fw: AW, fh: AH };

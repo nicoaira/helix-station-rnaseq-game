@@ -59,7 +59,7 @@ function onFloor(pix: Pix, bg = "#d8cfbd", foot?: { x: number; y: number; w: num
 }
 
 // ---- characters
-const walk = section("walk", "Walk sheets (rows: down, left, right, up, then the same carrying; cols: idle, blink, 4 walk frames)");
+const walk = section("walk", "Walk sheets (rows: down, left, right, up, then the same carrying; cols: idle, blink, breathe, 4 walk frames)");
 show(walk, "player", () => chars.paintSheet({ kind: "human", look: chars.PLAYER_LOOK, walker: true }).pix);
 chars.TRAINEE_LOOKS.forEach((look, i) => show(walk, `trainee ${i}`, () => chars.paintSheet({ kind: "human", look, walker: true }).pix));
 const npcs = section("npcs", "NPCs (idle + blink per direction)");
@@ -104,6 +104,16 @@ for (const kind of Object.keys(PROP_KINDS) as PropKind[]) {
 show(pr, "sequencer", () => onFloor(props.sequencer(64, 32, 0)));
 show(pr, "console", () => onFloor(props.consoleDesk(48, 16)));
 
+// ---- animated props: every frame side by side
+const an = section("anim", "Animated props (frames left to right)");
+for (const [kind, a] of Object.entries(props.PROP_ANIM) as Array<[PropKind, { frames: number }]>)
+  show(an, `${kind} ×${a.frames}`, () => {
+    const frames = Array.from({ length: a.frames }, (_, f) => props.drawPropFrame(kind, f));
+    const out = new Pix(frames[0]!.w * frames.length + (frames.length - 1) * 2, frames[0]!.h);
+    frames.forEach((f, i) => out.blit(f, i * (f.w + 2), 0));
+    return onFloor(out);
+  });
+
 // ---- the Conduit
 const cd = section("conduit", "Conduit: drives, cart, tube racks, tube tables, K-mer");
 for (const k of conduit.DRIVE_KINDS) show(cd, `drive ${k}`, () => onFloor(conduit.drive(k)), zoom + 2);
@@ -116,28 +126,32 @@ show(cd, "kmer", () => onFloor(conduit.kmer("#b28dff", 0)), zoom + 2);
 // ---- environment
 const fl = section("floors", "Floors (one repeat)");
 for (const f of ["lab", "flow", "obs", "stars", "council"] as const) show(fl, `floor ${f}`, () => env.floor(f), 2);
-const wl = section("walls", "Wall faces (3 tiles), doors");
-for (const th of ["lab", "flow", "obs"] as const)
-  show(wl, `wall ${th}`, () => {
-    const p = new Pix(48, 32);
-    for (let i = 0; i < 3; i++) p.blit(env.wallFace(th), i * 16, 0);
-    return p;
-  });
+/** A wall face of `w` art pixels (the repeat tiled from x = 0). */
+function wallStrip(th: "lab" | "flow" | "obs", w: number): Pix {
+  const p = new Pix(w, 32);
+  const f = env.wallFace(th);
+  for (let x = 0; x < w; x += f.w) p.blit(f, x, 0);
+  return p.crop(0, 0, w, 32);
+}
+const wl = section("walls", "Wall faces (two repeats), wall caps (whole map), doors");
+for (const th of ["lab", "flow", "obs"] as const) show(wl, `wall ${th}`, () => wallStrip(th, 2 * env.WALL_REPEAT));
 for (const th of ["lab", "flow", "obs"] as const) {
   show(wl, `side ${th} closed`, () => env.sideDoor(2, false, th));
   show(wl, `side ${th} open`, () => env.sideDoor(2, true, th));
   show(wl, `bottom ${th} closed`, () => env.bottomDoor(2, false, th));
   show(wl, `bottom ${th} open`, () => env.bottomDoor(2, true, th));
 }
+show(wl, "wall caps (whole map, zoom 1)", () => env.wallCaps(), 1);
 const dc = section("decor", "Wall decor (on a lab wall) and wall stations");
-const decor: Array<[Parameters<typeof env.wallDecor>[0], number]> = [
-  ["airlock", 3], ["window", 2], ["window", 1], ["window_earth", 6], ["poster_dogma", 1], ["poster_pcr", 1], ["poster_safety", 1], ["clock", 1], ["eyewash", 1],
-  ["pipes", 5], ["vault", 2], ["dome_window", 3], ["star_chart", 3], ["fish_ladder", 4], ["gate_arch", 4], ["board", 4],
+const decor: Array<[Parameters<typeof env.wallDecor>[0], number, "lab" | "flow" | "obs"]> = [
+  ["airlock", 3, "lab"], ["window", 2, "lab"], ["window", 1, "obs"], ["window_earth", 6, "obs"], ["poster_dogma", 1, "lab"], ["poster_pcr", 1, "lab"], ["poster_safety", 1, "lab"], ["clock", 1, "lab"], ["eyewash", 1, "lab"],
+  ["pipes", 5, "flow"], ["vault", 2, "flow"], ["dome_window", 3, "flow"], ["star_chart", 3, "flow"], ["fish_ladder", 4, "flow"], ["gate_arch", 4, "obs"], ["board", 4, "lab"],
+  ["sconce", 1, "lab"], ["intercom", 1, "lab"], ["outlet", 1, "lab"], ["extinguisher", 1, "flow"], ["vent", 1, "flow"], ["frame_pic", 2, "flow"], ["beacon", 1, "flow"],
+  ["lamp_brass", 1, "obs"], ["frame_pic", 1, "obs"], ["frame_pic", 2, "obs"],
 ];
-for (const [k, w] of decor)
+for (const [k, w, th] of decor)
   show(dc, `${k} ${w}`, () => {
-    const p = new Pix(w * 16, 32);
-    for (let i = 0; i < w; i++) p.blit(env.wallFace(k === "pipes" || k === "vault" ? "flow" : k === "gate_arch" || k === "star_chart" ? "obs" : "lab"), i * 16, 0);
+    const p = wallStrip(th, w * 16);
     p.blit(env.wallDecor(k, w * 16), 0, 0);
     return p;
   });
@@ -145,8 +159,21 @@ show(dc, "station board", () => env.board(64));
 show(dc, "multiqc wall", () => env.screenWall(128, 0));
 show(dc, "volcano screen", () => env.volcanoScreen(64));
 const dl = section("decals", "Decals");
-for (const [k, w, d] of [["pad", 3, 3], ["hazard_box", 2, 3], ["rug_round", 5, 4], ["dais", 3, 3], ["holo_pad", 3, 2]] as const)
-  show(dl, k, () => onFloor(env.decal(k, w * 16, d * 16), "#e6dfd0"));
+const decalList: Array<[Parameters<typeof env.decal>[0], number, number, "lab" | "flow" | "obs" | "council"]> = [
+  ["pad", 3, 3, "lab"], ["hazard_box", 2, 3, "lab"], ["rug_round", 5, 4, "lab"], ["dais", 3, 3, "obs"], ["holo_pad", 3, 2, "council"],
+  ["mat", 3, 1, "lab"], ["mat_flow", 3, 1, "flow"], ["runner", 3, 1, "obs"], ["runner", 2, 5, "obs"], ["rug_rect", 9, 5, "council"], ["vent_floor", 2, 1, "lab"],
+  ["drain", 1, 1, "lab"], ["cable_run", 1, 4, "lab"], ["zone_tape", 6, 4, "lab"], ["window_light", 2, 2, "lab"], ["window_light", 2, 2, "obs"], ["puddle", 2, 1, "flow"],
+  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"],
+];
+for (const [k, w, d, fk] of decalList)
+  show(dl, `${k} ${w}x${d}`, () => {
+    // drawn over its own floor so translucent decals read as they do in the game
+    const f = env.floor(fk);
+    const p = new Pix(w * 16, d * 16);
+    for (let y = 0; y < p.h; y += f.h) for (let x = 0; x < p.w; x += f.w) p.blit(f, x, y);
+    p.blit(env.decal(k, w * 16, d * 16), 0, 0);
+    return p;
+  });
 const mk = section("markers", "Markers, starfield", true);
 show(mk, "marker", () => env.marker(), zoom + 2);
 show(mk, "arrow", () => env.arrow(), zoom + 2);

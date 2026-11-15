@@ -33,6 +33,8 @@ Applies to everything under `app/`. The root `AGENTS.md` rules still apply.
   (ADR-0011): `pixel.ts` is the toolkit (`Pix` buffers, hue-shifted `ramp`s,
   `outline()`); 1 art pixel = 2 world units (16 px per tile); Phaser runs with
   `pixelArt: true`. Never draw with canvas paths or gradients in the world.
+  Follow the art bible, skill `pixel-art` (sizes, palette, light, outlines);
+  `packages/client/test/pixel-rules.test.ts` enforces its measurable rules.
   - New props need a footprint in `PROP_KINDS` and a drawer in
     `PROP_DRAWERS`.
   - Check them in the dev-only gallery: `/gallery.html` on the dev server
