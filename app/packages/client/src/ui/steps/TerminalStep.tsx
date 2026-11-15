@@ -155,7 +155,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       cursorBlink: true,
       convertEol: true,
       scrollback: 5000,
-      theme: { background: "#05070f", foreground: "#e8ecff", cursor: "#5ad1c8", selectionBackground: "#2c3a6e" },
+      theme: { background: "#1f1a26", foreground: "#f3e9d2", cursor: "#7fd1c2", cursorAccent: "#1f1a26", selectionBackground: "#5c4a63" },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -168,6 +168,18 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       const key = e.key.toLowerCase();
       if (mod && key === "v") return false; // leave it to the browser: its paste event reaches the terminal
       if (mod && key === "c" && term.hasSelection()) return false;
+      // Esc leaves the terminal (Tab stays in it: it completes names): focus moves to the panel's
+      // Next / Finish button, or Close when the step is not done yet; a second Esc closes the panel.
+      if (e.key === "Escape") {
+        if (e.type === "keydown") {
+          const panel = host.current?.closest("[data-testid=sequence-panel]");
+          const target = panel?.querySelector<HTMLButtonElement>(
+            "[data-testid=seq-next]:not(:disabled), [data-testid=seq-finish]:not(:disabled), [data-testid=seq-close]",
+          );
+          target?.focus();
+        }
+        return false;
+      }
       return true;
     });
     const ro = new ResizeObserver(() => {
@@ -323,7 +335,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           print([`\u001b[31mFatal error: cannot open file '${pr.file}': No such file or directory\u001b[0m`]);
           station(`That is R's real message. The scripts are in the folder ${DE_SCRIPTS.dir}: ls ${DE_SCRIPTS.dir}`);
         } else if (pr.reason === "changed") {
-          station(`Not run: line ${pr.line} of ${pr.file} is no longer as it was. Only the ____ blanks may change: the station's recordings are of this exact script. Put the script back with ↺ in the file box, then fill in the blanks again.`);
+          station(`Not run: line ${pr.line} of ${pr.file} is no longer as it was. Only the ____ blanks may change: the station's recordings are of this exact script. Put the script back with "Put back the file" in the file box, then fill in the blanks again.`);
         } else station(`Not run: ${pr.left} blank${pr.left === 1 ? "" : "s"} (____) still in ${pr.file}. Open it with: edit ${DE_SCRIPTS.dir}/${pr.file}`);
         return;
       }
@@ -633,7 +645,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       const b = scriptBlanks(template, text);
       if (b.ok) term.write(`\r\n\u001b[32m◆ ${base}: every blank is filled in. Run it: Rscript ${path}\u001b[0m`);
       else if (b.reason === "blanks") term.write(`\r\n\u001b[33m◆ ${base}: ${b.left} blank${b.left === 1 ? "" : "s"} (____) left.\u001b[0m`);
-      else term.write(`\r\n\u001b[33m◆ ${base}: line ${b.line} is no longer as it was. Only the ____ blanks may change (↺ in the file box puts the script back).\u001b[0m`);
+      else term.write(`\r\n\u001b[33m◆ ${base}: line ${b.line} is no longer as it was. Only the ____ blanks may change ("Put back the file" in the file box restores the script).\u001b[0m`);
     } else if (base === DE_PIPELINE.contrasts && term) {
       const c = checkContrasts(text);
       if (c.problems.length) {
@@ -775,7 +787,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         <div className="term-side">
           {g && g.steps.length > 0 && (
             <div className={`task ${success ? "done" : ""}`} data-testid="terminal-task">
-              <strong>{success ? "✔ Station requirements met" : "What this station needs"}</strong>
+              <strong>
+                {success && <span className="mk-ok" aria-hidden />}
+                {success ? "Station requirements met" : "What this station needs"}
+              </strong>
               <ol className="req-steps">
                 {mainSteps.map((st) => {
                   const code = toolSteps.find((x) => x.id === st.id);
@@ -784,7 +799,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                   return (
                     <li key={st.id} className={done ? "done" : current ? "current" : "later"} data-testid={`req-step-${st.id}`}>
                       <div className="goal">
-                        {done ? "✔ " : ""}
+                        {done && <span className="mk-ok" aria-hidden />}
                         {tr(st.goal)}
                       </div>
                       {(current || (attempt?.step === st.id && !done)) && (
@@ -794,7 +809,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                             const met = attempt?.step === st.id && !failed;
                             return (
                               <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
-                                <span aria-hidden>{failed ? "✗" : met ? "✓" : "•"}</span> {tr(r.text)}
+                                <span className={failed ? "mk-bad" : met ? "mk-ok" : "mk-dot"} aria-hidden />
+                                {tr(r.text)}
                               </li>
                             );
                           })}
@@ -816,7 +832,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                 return (
                   <div key={st.id} className={`extra-step ${done ? "done" : ""}`} data-testid={`req-step-${st.id}`}>
                     <div className="goal">
-                      {done ? "✔ " : ""}
+                      {done && <span className="mk-ok" aria-hidden />}
                       {tr(st.goal)}{" "}
                       {!done && (
                         <button className="linklike" onClick={() => setExtra(extra === st.id ? null : st.id)} data-testid={`extra-toggle-${st.id}`}>
@@ -831,7 +847,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                           const met = attempt?.step === st.id && !failed;
                           return (
                             <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
-                              <span aria-hidden>{failed ? "✗" : met ? "✓" : "•"}</span> {tr(r.text)}
+                              <span className={failed ? "mk-bad" : met ? "mk-ok" : "mk-dot"} aria-hidden />
+                              {tr(r.text)}
                             </li>
                           );
                         })}
@@ -849,14 +866,17 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               if (list.length === 0) return null;
               // a console without command steps has one list that is the task itself (the Flow Engine: plain suggestions; the Launch Bay: things to look at)
               const main = !g.steps.length && (ticked || !g.tasks.some((x) => typeof x === "object" && "match" in x));
-              const title = main ? (success ? "✔ Done" : "Your task") : ticked ? "Also do" : "Also try";
+              const title = main ? (success ? "Done" : "Your task") : ticked ? "Also do" : "Also try";
               return (
                 <div key={String(ticked)} className={`task ${(main || ticked) && success ? "done" : ""}`} data-testid={main ? "terminal-task" : ticked ? "terminal-looks" : "terminal-tasks"}>
-                  <strong>{title}</strong>
+                  <strong>
+                    {main && success && <span className="mk-ok" aria-hidden />}
+                    {title}
+                  </strong>
                   <ol style={{ paddingLeft: 18, margin: "6px 0 0" }}>
                     {list.map((x) => (
                       <li key={x.k} className="mono" style={{ fontSize: 12, marginBottom: 4, opacity: tasksDone.current.has(x.k) ? 0.6 : 1 }} data-testid={`task-${x.k}`}>
-                        {tasksDone.current.has(x.k) ? "✔ " : ""}
+                        {tasksDone.current.has(x.k) && <span className="mk-ok" aria-hidden />}
                         {x.text}
                       </li>
                     ))}
@@ -866,11 +886,11 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             })}
           {g && g.links.length > 0 && (
             <div className="task help-box" data-testid="links-box">
-              <strong>🌐 On the real web</strong>
+              <strong>On the real web</strong>
               <div className="file-row">
                 {g.links.map((l) => (
                   <a key={l.url} className="btn" href={l.url} target="_blank" rel="noopener noreferrer" data-testid="console-link">
-                    {tr(l.label)} ↗
+                    {tr(l.label)}
                   </a>
                 ))}
               </div>
@@ -883,29 +903,30 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               <div className="file-row">
                 {g.manuals.map((m) => (
                   <button key={m} className="btn" onClick={() => setManual(m)} data-testid={`manual-${m}`}>
-                    📖 {MANUALS.get(m)?.name ?? m} manual
+                    {MANUALS.get(m)?.name ?? m} manual
                   </button>
                 ))}
                 {g.guide && (
                   <button className="btn" onClick={() => setGuideOpen(true)} data-testid="guide-open">
-                    🎓 Illustrated guide
+                    Illustrated guide
                   </button>
                 )}
                 {g.deeper.map((id) => (
                   <button key={id} className="btn" onClick={() => setDeeper(id)} data-testid={`deeper-${id}`}>
-                    🔭 {tr(GUIDES.get(id)?.title)}
+                    <span className="lib-kind deeper">Deeper</span>
+                    {tr(GUIDES.get(id)?.title)}
                   </button>
                 ))}
               </div>
               <div className="file-note">
                 The manual says how to run the tool; the guide explains what it does.{firstTool && firstTool !== "Rscript" ? ` In the terminal: man ${firstTool}` : ""}
-                {g.deeper.length > 0 ? " 🔭 = more detail, for after class." : ""}
+                {g.deeper.length > 0 ? " \"Deeper\" = more detail, for after class." : ""}
               </div>
             </div>
           )}
           {files.length > 0 && (
             <div className="task file-box" data-testid="file-box">
-              <strong>{target.endsWith(".R") ? "📄 Fill in the script" : "📄 Edit on your computer"}</strong>
+              <strong>{target.endsWith(".R") ? "Fill in the script" : "Edit on your computer"}</strong>
               {target.endsWith(".R") && (
                 <div className="file-row">
                   <button
@@ -916,7 +937,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                     }}
                     data-testid="file-edit-here"
                   >
-                    ✏️ Open {baseName(target)} in the editor
+                    Open {baseName(target)} in the editor
                   </button>
                 </div>
               )}
@@ -953,10 +974,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               )}
               <div className="file-row">
                 <button className="btn" onClick={downloadFile} data-testid="file-download">
-                  ⬇ Download
+                  Download
                 </button>
                 <label className="btn primary" data-testid="file-load">
-                  ⬆ Load edited file
+                  Load edited file
                   <input
                     type="file"
                     accept=".csv,.yaml,.yml,.txt,.R,.r,text/plain,text/csv"
@@ -989,7 +1010,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                 .
                 <div style={{ marginTop: 4 }}>
                   <button className="linklike" onClick={restoreFile} data-testid="file-restore">
-                    ↺ Put back the file as it was when you opened this console
+                    Put back the file as it was when you opened this console
                   </button>
                 </div>
               </div>
@@ -998,8 +1019,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           {ladder.length > 0 && (
             <div className="task" data-testid="terminal-hints" key={ladderKey}>
               {ladder.slice(0, hints).map((h) => (
-                <div key={tr(h)} style={{ fontSize: 13, marginBottom: 6 }}>
-                  💡 {tr(h)}
+                <div key={tr(h)} style={{ fontSize: 14, marginBottom: 6 }}>
+                  <strong>Hint:</strong> {tr(h)}
                 </div>
               ))}
               {hints < ladder.length && (
@@ -1042,7 +1063,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             )}
           </div>
           <div className="task" style={{ fontSize: 12 }}>
-            <strong>Keys</strong>: ↑/↓ history · Tab completes names · Ctrl-V pastes · Ctrl-A / Ctrl-E start / end of line · Ctrl-← / Ctrl-→ jump a word ·
+            <strong>Keys</strong>: ↑/↓ history · Tab completes names · Esc leaves the terminal (for the Next and Close buttons) · Ctrl-V pastes · Ctrl-A / Ctrl-E start / end of line · Ctrl-← / Ctrl-→ jump a word ·
             Alt-Backspace deletes a word · Ctrl-U deletes to the start · Ctrl-K to the end · Ctrl-C cancels
           </div>
         </div>

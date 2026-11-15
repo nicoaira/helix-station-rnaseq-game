@@ -18,6 +18,8 @@ type BenchStepDef = Extract<Step, { type: "bench" }>;
 
 /** Sample tube colours, shared with the world art: sensitive cells teal, resistant cells orange. */
 export const TUBE_COLORS: Record<Condition, string> = { sensitive: "#4fd1a5", resistant: "#ff9f5a" };
+/** The same colours, dark enough for labels on the light bench. */
+const TUBE_INK: Record<Condition, string> = { sensitive: "#0f6e5a", resistant: "#9a4316" };
 
 function ItemIcon({ kind, color, size = 44 }: { kind: string; color: string; size?: number }) {
   // small schematic icons: bottle, tube, bead vial, tool, machine
@@ -25,37 +27,37 @@ function ItemIcon({ kind, color, size = 44 }: { kind: string; color: string; siz
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
       {kind === "bottle" && (
         <>
-          <rect x={15} y={4} width={10} height={6} rx={1.5} fill="#2a3353" stroke="#0b1020" />
-          <path d="M12 12 h16 v20 a4 4 0 0 1 -4 4 h-8 a4 4 0 0 1 -4 -4 z" fill="#e8ecff" stroke="#0b1020" />
+          <rect x={15} y={4} width={10} height={6} rx={1.5} fill="#2a3353" stroke="#3b2620" />
+          <path d="M12 12 h16 v20 a4 4 0 0 1 -4 4 h-8 a4 4 0 0 1 -4 -4 z" fill="#e8ecff" stroke="#3b2620" />
           <path d="M12 20 h16 v12 a4 4 0 0 1 -4 4 h-8 a4 4 0 0 1 -4 -4 z" fill={color} />
         </>
       )}
       {kind === "tube" && (
         <>
-          <rect x={12} y={5} width={16} height={5} rx={2} fill="#dfe8ff" stroke="#0b1020" />
-          <path d="M14 10 h12 v14 l-6 12 l-6 -12 z" fill="#f4f7ff" stroke="#0b1020" />
+          <rect x={12} y={5} width={16} height={5} rx={2} fill="#dfe8ff" stroke="#3b2620" />
+          <path d="M14 10 h12 v14 l-6 12 l-6 -12 z" fill="#f4f7ff" stroke="#3b2620" />
           <path d="M14 18 h12 v6 l-6 12 l-6 -12 z" fill={color} />
         </>
       )}
       {kind === "beads" && (
         <>
-          <rect x={12} y={5} width={16} height={5} rx={2} fill="#dfe8ff" stroke="#0b1020" />
-          <path d="M14 10 h12 v14 l-6 12 l-6 -12 z" fill="#f4f7ff" stroke="#0b1020" />
+          <rect x={12} y={5} width={16} height={5} rx={2} fill="#dfe8ff" stroke="#3b2620" />
+          <path d="M14 10 h12 v14 l-6 12 l-6 -12 z" fill="#f4f7ff" stroke="#3b2620" />
           {[[18, 20], [23, 22], [19, 26], [22, 16], [20, 31]].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={2.3} fill={color} stroke="#0b1020" strokeWidth={0.6} />
+            <circle key={i} cx={x} cy={y} r={2.3} fill={color} stroke="#3b2620" strokeWidth={0.6} />
           ))}
         </>
       )}
       {kind === "tool" && (
         <>
-          <rect x={6} y={16} width={28} height={14} rx={3} fill="#2a3353" stroke="#0b1020" />
+          <rect x={6} y={16} width={28} height={14} rx={3} fill="#2a3353" stroke="#3b2620" />
           <rect x={9} y={19} width={22} height={8} rx={2} fill={color} />
-          <rect x={17} y={8} width={6} height={8} rx={1.5} fill="#8a94ab" stroke="#0b1020" />
+          <rect x={17} y={8} width={6} height={8} rx={1.5} fill="#8a94ab" stroke="#3b2620" />
         </>
       )}
       {kind === "machine" && (
         <>
-          <rect x={5} y={10} width={30} height={24} rx={3} fill="#3c4c7a" stroke="#0b1020" />
+          <rect x={5} y={10} width={30} height={24} rx={3} fill="#3c4c7a" stroke="#3b2620" />
           <rect x={9} y={14} width={22} height={9} rx={2} fill="#0e1630" />
           <rect x={11} y={16} width={12} height={5} rx={1} fill={color} />
           <circle cx={29} cy={29} r={2.2} fill="#5df2a4" />
@@ -103,8 +105,8 @@ function Rack({
         return (
           <g key={s.tube}>
             {/* cap in the condition's colour: this never changes, it says which sample this is */}
-            <rect x={x - 26} y={top - 20} width={52} height={18} rx={6} fill={TUBE_COLORS[s.condition]} stroke="#0b1020" strokeWidth={1.5} />
-            <path d={`M${x - 22} ${top} H${x + 22} V${bodyBottom} L${x} ${bottom} L${x - 22} ${bodyBottom} Z`} fill="rgba(244,247,255,0.92)" stroke="#0b1020" strokeWidth={1.5} />
+            <rect x={x - 26} y={top - 20} width={52} height={18} rx={6} fill={TUBE_COLORS[s.condition]} stroke="#3b2620" strokeWidth={1.5} />
+            <path d={`M${x - 22} ${top} H${x + 22} V${bodyBottom} L${x} ${bottom} L${x - 22} ${bodyBottom} Z`} fill="rgba(244,247,255,0.92)" stroke="#3b2620" strokeWidth={1.5} />
             <clipPath id={`fp-clip-${s.tube}`}>
               <path d={`M${x - 20.5} ${top + 1} H${x + 20.5} V${bodyBottom - 0.5} L${x} ${bottom - 2.5} L${x - 20.5} ${bodyBottom - 0.5} Z`} />
             </clipPath>
@@ -134,19 +136,19 @@ function Rack({
                     cy={magnet ? bodyBottom - 4 - Math.floor(k / 2) * 7 : bottom - 22 - ((k * 13) % 44)}
                     r={3.6}
                     fill={BENCH.get("oligo_dt_beads")?.color ?? "#c9a26b"}
-                    stroke="#0b1020"
+                    stroke="#3b2620"
                     strokeWidth={0.7}
                   />
                 ))}
             </g>
-            <text x={x} y={top - 6.5} textAnchor="middle" fontSize={12} fontWeight={800} fill="#0b1020">
+            <text x={x} y={top - 6.5} textAnchor="middle" fontSize={12} fontWeight={800} fill="#3b2620">
               {s.tube}
             </text>
-            <text x={x} y={242} textAnchor="middle" fontSize={11.5} fill={TUBE_COLORS[s.condition]} fontWeight={700}>
+            <text x={x} y={242} textAnchor="middle" fontSize={11.5} fill={TUBE_INK[s.condition]} fontWeight={700}>
               {s.condition}
             </text>
             {magnet !== null && (
-              <rect className="fp-magnet" x={x + 23} y={top + 30} width={9} height={74} rx={2} fill={magnet ? "#ff6b6b" : "#59627c"} stroke="#0b1020" strokeWidth={1.2} opacity={magnet ? 1 : 0.55} />
+              <rect className="fp-magnet" x={x + 23} y={top + 30} width={9} height={74} rx={2} fill={magnet ? "#ff6b6b" : "#59627c"} stroke="#3b2620" strokeWidth={1.2} opacity={magnet ? 1 : 0.55} />
             )}
             {pour && (
               <g className="fp-pour">
@@ -158,7 +160,7 @@ function Rack({
         );
       })}
       {/* the rack bar */}
-      <rect x={8} y={120} width={tubes.length * W + 24} height={16} rx={6} fill="rgba(40,52,84,0.9)" stroke="#0b1020" strokeWidth={1.2} />
+      <rect x={8} y={120} width={tubes.length * W + 24} height={16} rx={6} fill="rgba(92,55,38,0.92)" stroke="#3b2620" strokeWidth={1.2} />
     </svg>
   );
 }
@@ -274,15 +276,18 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
   return (
     <div className="fp" data-testid="bench">
       <div className="fp-head">
-        <h3>🧪 {t(step.title)}</h3>
+        <h3>{t(step.title)}</h3>
         <button className="btn" onClick={() => setMicro(true)} disabled={gate <= 0} data-testid="bench-micro-open">
-          🔬 Look inside the tube
+          Look inside the tube
         </button>
       </div>
       <div className={`fp-task ${allDone ? "done" : ""}`} aria-live="polite" data-testid="bench-task">
         {allDone ? (
           <>
-            <strong>✔ Bench work done.</strong> Look inside the tube to step through the rest, then go on.
+            <strong>
+              <span className="mk-ok" aria-hidden />
+              Bench work done.
+            </strong> Look inside the tube to step through the rest, then go on.
           </>
         ) : (
           <>
@@ -351,7 +356,7 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
             >
               <span className="fp-switch-knob" aria-hidden />
               <span>
-                🧲 {t(switchItem.name)}: <strong>{switchOn ? "ON" : "OFF"}</strong>
+                {t(switchItem.name)}: <strong>{switchOn ? "ON" : "OFF"}</strong>
               </span>
             </button>
             <span className="fp-switch-what">{t(switchItem.what)}</span>
@@ -381,7 +386,7 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
       {micro && (
         <div className="fp-micro" role="dialog" aria-label="Inside the tube" data-testid="bench-micro">
           <div className="fp-micro-head">
-            <strong>🔬 Inside the tube</strong>
+            <strong>Inside the tube</strong>
             {last && <span className="fp-micro-done">{t(last.done)}</span>}
             <button className="btn primary" onClick={() => setMicro(false)} autoFocus data-testid="bench-micro-close">
               {allDone ? "Close" : "Back to the bench"}

@@ -126,3 +126,27 @@ test("teams: a name and a colour chosen on the title screen; the partner follows
   await page.goto("/");
   await expect(page.getByTestId("team-name")).toHaveValue("Los bRibosomas");
 });
+
+test("pixel art: the trainee holds the data drive overhead with both arms, walking and standing (ADR-0011)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  expect(await text(page)).toContain("pose=free");
+  await page.evaluate(() => {
+    for (const c of ["alloc", "ligation", "pcr", "fastq", "reads"]) (window as any).__TTT__.grant(c);
+    (window as any).__TTT__.goto("launch");
+  });
+  await page.waitForTimeout(400);
+  expect(await text(page)).toMatch(/pose=carry .*drive=raw/);
+  await page.keyboard.down("a");
+  await page.waitForTimeout(400);
+  const walking = await text(page);
+  await page.keyboard.up("a");
+  expect(walking).toContain("anim=walk pose=carry");
+  await page.screenshot({ path: "e2e/artifacts/19-carry-drive.png" });
+  // a dialogue hides the drive: the arms come down too
+  await page.evaluate(() => (window as any).__TTT__.open("launch_console"));
+  await expect(page.getByTestId("sequence-panel")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await text(page)).toMatch(/pose=free .*drive=none/);
+});

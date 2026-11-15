@@ -77,7 +77,29 @@ university server). Everything runs client-side; students only need a browser.
 | Count matrix, PCA, DE results, volcano, genes to find | **real DESeq2** on the pipeline's counts of the simulated reads **plus a documented simulated Kit B artefact** |
 | MultiQC mapping % and duplication % | simulated (labelled): they react to the kit and the bench choices |
 | Class rehearsal trainees | simulated (in-browser bots) |
-| Art | procedural canvas illustration in 3/4 view; no image files or third-party assets (ADR-0006) |
+| Art | pixel art drawn by code in 3/4 view (16-px tiles, talking portraits); no image files; one bundled OFL pixel font (ADR-0011) |
+
+## Pixel-art update (2026-11-15, at the instructor's request)
+
+The instructor asked for the look of Fields of Mistria / Stardew Valley,
+smaller and simpler characters, items carried overhead with both hands,
+large talking portraits, and no emojis or "vibecoded" UI. Decided in
+ADR-0011; the 2026-11-09 graphics update below is superseded where they differ.
+
+- **World:** pixel art painted by code (`game/gfx/pixel.ts`): 16-px tiles,
+  hue-shifted shading, dark tinted outlines; Phaser renders it with
+  nearest-neighbour sampling at a whole number of screen pixels per art pixel.
+  The camera shows about 15 tiles of height (11 before).
+- **Characters:** 16 × 26-px sprites, about 1.3 tiles tall, with 4 walk frames.
+  The trainee holds the data drive (and, in the wet lab, the tube rack)
+  overhead with both arms; the lab partner does the same with their rack.
+- **Dialogue:** a 64 × 64-px bust of the speaker, shown large at the left of
+  the text box; the mouth moves while the text crawls and the eyes blink.
+- **Interface:** parchment panels with pixel borders, the Pixelify Sans pixel
+  font (bundled, SIL OFL; a title-screen setting switches to a plain font),
+  no emoji icons.
+- **Review:** `/gallery.html` on the dev server shows every sprite, portrait
+  frame, prop and decor at art resolution.
 
 ## Graphics update (2026-11-09, at the instructor's request)
 
@@ -110,7 +132,7 @@ university server). Everything runs client-side; students only need a browser.
     the question is complete.
   - *Dialogue text speed* (slow / normal / fast / instant) is on the title
     screen. Reduced-motion users get instant text.
-- How it is built: ADR-0006. Dev-only art gallery: `/gallery.html` on
+- How it is built: ADR-0006, and the pixel-art pass of ADR-0011. Dev-only art gallery: `/gallery.html` on
   `pnpm dev`.
 
 ## Theory, real files and real QC (2026-11-09, second round)

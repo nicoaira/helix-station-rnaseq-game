@@ -86,13 +86,23 @@ export function useCrawl(text: string): { shown: number; done: boolean; finish: 
   return { shown, done, finish };
 }
 
-export function CrawlText({ text, onDone, className = "" }: { text: string; onDone?: () => void; className?: string }) {
+/**
+ * `onBusy(true)` while letters are still appearing, `onBusy(false)` once the
+ * text is complete (or the crawl unmounts) — the speaker's mouth moves meanwhile.
+ */
+export function CrawlText({ text, onDone, onBusy, className = "" }: { text: string; onDone?: () => void; onBusy?: (busy: boolean) => void; className?: string }) {
   const { shown, done, finish } = useCrawl(text);
   const cb = useRef(onDone);
   cb.current = onDone;
+  const busyCb = useRef(onBusy);
+  busyCb.current = onBusy;
   useEffect(() => {
     if (done) cb.current?.();
   }, [done]);
+  useEffect(() => {
+    busyCb.current?.(!done);
+  }, [done]);
+  useEffect(() => () => busyCb.current?.(false), []);
   return (
     <p className={`crawl ${done ? "done" : ""} ${className}`} onClick={finish} data-testid="crawl" data-done={done}>
       <span className="sr-only">{text}</span>

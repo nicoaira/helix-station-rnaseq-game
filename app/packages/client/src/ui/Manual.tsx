@@ -18,7 +18,7 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
     <div className="manual" data-testid={`manual-page-${id}`}>
       <header className="doc-head">
         <h3>
-          📖 {m.name} <span className="badge">{m.version}</span>
+          {m.name} manual <span className="badge">{m.version}</span>
         </h3>
         {m.options.some((o) => o.advanced) && <LevelToggle />}
         {onClose && (
@@ -61,7 +61,7 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
         )}
         <p className="manual-link">
           <a href={m.docs_url} target="_blank" rel="noopener noreferrer" data-testid="manual-docs-link">
-            ↗ {m.docs_label}
+            {m.docs_label}
           </a>{" "}
           <span className="file-note">(official documentation; opens in a new browser tab and needs an internet connection)</span>
         </p>

@@ -108,10 +108,10 @@ export function HelperBot() {
       {open && (
         <div className="helper-panel" role="dialog" aria-label={`${status.name}, the helper bot`} data-testid="helper-panel">
           <header>
-            <strong>🤖 {status.name}</strong>
+            <strong>{status.name}</strong>
             <span className="badge">AI helper</span>
             <button className="btn" onClick={() => setOpen(false)} aria-label="Close the helper" data-testid="helper-close">
-              ✕
+              <span className="icon-x" aria-hidden />
             </button>
           </header>
           {team && game?.mode === "solo" && (
@@ -170,7 +170,7 @@ export function HelperBot() {
         </div>
       )}
       <button className="helper-fab" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="helper-toggle">
-        🤖 {open ? "Hide" : "Ask"} {status.name}
+        {open ? "Hide" : "Ask"} {status.name}
       </button>
     </div>
   );

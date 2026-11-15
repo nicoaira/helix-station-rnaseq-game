@@ -1,6 +1,8 @@
 # ADR-0006 — World art: procedural 3/4 illustration, one open-plan Act I lab
 
-- Status: **PROPOSED** (2026-11-09). The instructor asked for the outcome on
+- Status: **PROPOSED** (2026-11-09). Decisions 1 and 2 (illustrated vector
+  art, chibi characters with 8 walk frames) are **superseded by ADR-0011**
+  (pixel art, 2026-11-15); decisions 3–6 stand. The instructor asked for the outcome on
   2026-11-09: less boxy art and characters, a real-looking lab with benches
   and equipment in one space, walking animation with moving legs, and
   letter-by-letter dialogue. This ADR records how it was done.

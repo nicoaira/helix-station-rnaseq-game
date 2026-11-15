@@ -2,8 +2,10 @@ import { useState } from "react";
 import { allocationFromMask, CHECKPOINTS, type ClassProfile, DEFAULT_TEAM_NAME, MAX_TEAM_NAME, PARTNER_NAME, TEAM_COLORS } from "@ttt/shared";
 import { sim } from "../sim";
 import { clearSave, hasSave, useStore } from "../store";
-import { AVATAR_IDS, loadCustomAvatar, type AvatarId, type TextSpeed } from "./prefs";
-import { DEFAULT_CUSTOM, isCustomAvatar, portrait } from "../game/gfx/characters";
+import { AVATAR_IDS, loadCustomAvatar, loadFont, saveFont, type AvatarId, type TextSpeed, type UiFont } from "./prefs";
+import { TitleBackdrop } from "./TitleBackdrop";
+import { DEFAULT_CUSTOM, isCustomAvatar } from "../game/gfx/characters";
+import { portrait } from "../game/gfx/portraits";
 import { CharacterEditor } from "./CharacterEditor";
 import { prepareUpTo, resetTerminal } from "../terminalState";
 
@@ -24,6 +26,7 @@ export function Title() {
   // the look made in the character editor: kept while a ready-made look is selected
   const [custom, setCustom] = useState<string>(() => (isCustomAvatar(avatar) ? avatar : loadCustomAvatar() ?? DEFAULT_CUSTOM));
   const [editing, setEditing] = useState(false);
+  const [font, setFont] = useState<UiFont>(loadFont);
   const picks: AvatarId[] = [...AVATAR_IDS, custom as AvatarId];
 
   const solo = () => {
@@ -57,13 +60,14 @@ export function Title() {
 
   return (
     <div className="title-screen" data-testid="title">
+      <TitleBackdrop />
       <div className="title-card">
         <h1>
           TUBE <span>TO</span> TRUTH
         </h1>
         <div className="sub">An RNA-seq expedition aboard Helix Station · prototype v0</div>
         <div className="modes">
-          <div className="mode">
+          <div className="mode solo">
             <h3>Play solo</h3>
             <p>
               You are a trainee. Dr. Vega guides you from sample tubes to differential expression: library prep, sequencing, an
@@ -93,7 +97,7 @@ export function Title() {
                   onClick={() => setAvatar(id)}
                   data-testid={`avatar-${id}`}
                 >
-                  <img src={portrait(id, "#5ad1c8")} alt="" width={44} height={44} />
+                  <img src={portrait(id)} alt="" width={64} height={64} />
                 </button>
               ))}
               <button
@@ -105,7 +109,7 @@ export function Title() {
                 onClick={() => setAvatar(custom as AvatarId)}
                 data-testid="avatar-custom"
               >
-                <img src={portrait(custom, "#f2c14e")} alt="" width={44} height={44} />
+                <img src={portrait(custom)} alt="" width={64} height={64} />
               </button>
             </div>
             <button
@@ -116,7 +120,7 @@ export function Title() {
               }}
               data-testid="btn-char-editor"
             >
-              ✎ Make your own trainee
+              Make your own trainee
             </button>
             <div className="team-pick">
               <label>
@@ -145,18 +149,20 @@ export function Title() {
                   />
                 ))}
               </div>
-              <div className="fineprint" style={{ margin: 0 }}>
-                You work as a team of two. Playing alone, {PARTNER_NAME} is your lab partner: they follow you and prepare the other four tubes.
-              </div>
             </div>
-            <button className="btn primary" onClick={solo} data-testid="btn-solo">
-              New expedition
-            </button>
-            {hasSave() && (
-              <button className="btn" onClick={() => loadSaved()} data-testid="btn-continue">
-                Continue saved game
+            <div className="solo-go">
+              <button className="btn primary" onClick={solo} data-testid="btn-solo">
+                New expedition
               </button>
-            )}
+              {hasSave() && (
+                <button className="btn" onClick={() => loadSaved()} data-testid="btn-continue">
+                  Continue saved game
+                </button>
+              )}
+            </div>
+            <div className="fineprint" style={{ margin: 0 }}>
+              You work as a team of two. Playing alone, {PARTNER_NAME} is your lab partner: they follow you and prepare the other four tubes.
+            </div>
           </div>
           <div className="mode">
             <h3>Rehearse a class</h3>
@@ -208,6 +214,21 @@ export function Title() {
               <option value="normal">Normal</option>
               <option value="fast">Fast</option>
               <option value="instant">Instant (no letter-by-letter)</option>
+            </select>
+          </label>
+          <label>
+            Font{" "}
+            <select
+              value={font}
+              onChange={(e) => {
+                const v = e.target.value as UiFont;
+                setFont(v);
+                saveFont(v);
+              }}
+              data-testid="ui-font"
+            >
+              <option value="pixel">Pixel</option>
+              <option value="plain">Plain (easier to read)</option>
             </select>
           </label>
         </div>

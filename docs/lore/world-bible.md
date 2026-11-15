@@ -269,14 +269,15 @@ Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
 
 ## 7. Visual language
 
-- Top-down **3/4 illustrated art**, drawn procedurally as canvas vector
-  shapes:
-  - rounded forms, dark outlines and soft shading;
-  - 32-unit tiles, with walls that show their front face;
-  - chibi characters with walk cycles, and NPCs who blink and turn toward
-    you.
-  Decided in ADR-0006 (2026-11-09), which replaces the earlier "pixel art"
-  plan: the instructor asked for less boxy art and characters.
+- Top-down **3/4 pixel art** in the spirit of Fields of Mistria and Stardew
+  Valley, drawn by code one art pixel at a time:
+  - 16-pixel tiles, chunky outlines and hue-shifted shading, with walls that
+    show their front face;
+  - small chibi characters with walk cycles, who hold carried things (the data
+    drive, the tube rack) overhead with both arms; NPCs blink and turn toward you;
+  - large talking portraits in dialogue, with moving mouths.
+  Decided in ADR-0011 (2026-11-15), which replaces the vector illustration of
+  ADR-0006 at the instructor's request.
 - Bench Deck: warm white/cyan lab palette; Flow Deck: industrial, darker,
   pipes carrying glowing "data"; Observatory Deck: night sky, plots as
   constellations and terrain.

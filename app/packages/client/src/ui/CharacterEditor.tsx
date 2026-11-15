@@ -30,7 +30,7 @@ export function CharacterEditor({ code, teamColor, onChange, onClose }: { code: 
         <div className="char-preview">
           <div className="char-figures" data-testid="char-preview" data-code={code}>
             {(["down", "right", "up"] as const).map((dir) => (
-              <img key={dir} src={figure(look, dir)} alt="" width={96} height={144} />
+              <img key={dir} src={figure(look, dir)} alt="" width={96} height={156} />
             ))}
           </div>
           <div className="fineprint" style={{ margin: 0 }}>

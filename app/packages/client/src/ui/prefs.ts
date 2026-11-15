@@ -104,3 +104,31 @@ export function saveTeam(v: { name: string; color: string }): void {
     /* storage unavailable */
   }
 }
+
+/** Interface font: the pixel font of the game, or a plain system font (easier for some readers). */
+export type UiFont = "pixel" | "plain";
+export const FONT_KEY = "ttt.font";
+
+export function loadFont(): UiFont {
+  try {
+    if (localStorage.getItem(FONT_KEY) === "plain") return "plain";
+  } catch {
+    /* storage unavailable */
+  }
+  return "pixel";
+}
+
+/** Apply the font choice to the page (a class on <html>, read by styles.css). */
+export function applyFont(v: UiFont): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("font-plain", v === "plain");
+}
+
+export function saveFont(v: UiFont): void {
+  try {
+    localStorage.setItem(FONT_KEY, v);
+  } catch {
+    /* storage unavailable */
+  }
+  applyFont(v);
+}

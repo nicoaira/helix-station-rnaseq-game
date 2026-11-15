@@ -11,7 +11,8 @@ import { ADAPTER_READS, FASTQC_SUMMARY, MANUAL_RUNS } from "@ttt/content";
 import { SAMPLES, type Kit, type Sample } from "@ttt/shared";
 import { kitOf, libraryKey } from "../../libraries";
 
-const MARK = { PASS: "✔", WARN: "!", FAIL: "✖" } as const;
+/** FastQC's own verdict marks (tick, "!", cross), drawn as small pixel icons. */
+const Mark = ({ st }: { st: "PASS" | "WARN" | "FAIL" }) => <span className={`smk smk-${st.toLowerCase()}`} aria-hidden />;
 
 const stemOf = (file: string): string => file.replace(/_fastqc\.html$/, "");
 /** Reports of the manual FastQC run (qc/…) live beside those of the pipeline run (results/fastqc/raw/…). */
@@ -66,7 +67,7 @@ export function FastqcReport({ file }: { file: string }) {
           {summary.modules.map((m) => (
             <li key={m.module} className={m.status.toLowerCase()}>
               <span className="mk" aria-hidden>
-                {MARK[m.status]}
+                <Mark st={m.status} />
               </span>
               {m.module} <span className="st">{m.status}</span>
             </li>
@@ -76,10 +77,10 @@ export function FastqcReport({ file }: { file: string }) {
       </div>
       <div className="report-actions">
         <a className="btn" href={reportUrl(file)} download={file} data-testid="report-download">
-          ⬇ Download this report
+          Download this report
         </a>
         <a className="btn" href={reportUrl(file)} target="_blank" rel="noopener noreferrer">
-          ↗ Open full screen
+          Open full screen
         </a>
       </div>
     </div>
@@ -124,7 +125,7 @@ export function FastqcReportsStep({ labels = {} }: { labels?: Record<string, str
   const optionLabel = (r: (typeof rows)[number]) => `${L("tube")} ${r.s.tube} · ${r.s.name} · ${L("read")} ${r.mate} · Kit ${r.kit}`;
   return (
     <div data-testid="fastqc-reports">
-      <h3 style={{ margin: "0 0 8px" }}>📄 {L("title")}</h3>
+      <h3 style={{ margin: "0 0 8px" }}>{L("title")}</h3>
       <div className="status-grid-wrap" ref={gridRef}>
         <table className="data status-grid" data-testid="fastqc-grid">
           <thead>
@@ -163,12 +164,12 @@ export function FastqcReportsStep({ labels = {} }: { labels?: Record<string, str
                   const st = status(r, m);
                   return (
                     <td key={m} className={`st-${st.toLowerCase()}`}>
-                      <span aria-hidden>{MARK[st]}</span> {st}
+                      <Mark st={st} /> {st}
                     </td>
                   );
                 })}
                 <td className="st-pass">
-                  <span aria-hidden>✔</span> PASS
+                  <Mark st="PASS" /> PASS
                 </td>
               </tr>
             ))}

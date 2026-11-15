@@ -26,7 +26,7 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
   return (
     <div className="guide" data-testid={`guide-${id}`}>
       <header className="doc-head">
-        <h3>🎓 {t(guide.title)}</h3>
+        <h3>{t(guide.title)}</h3>
         <LevelToggle />
         {onClose && (
           <button className="btn" onClick={onClose} data-testid="guide-close">
@@ -39,7 +39,8 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
       </div>
       <footer className="guide-nav">
         <button className="btn" disabled={idx === 0} onClick={() => setI(idx - 1)} data-testid="guide-prev">
-          ◀ Previous page
+          <span className="arr-l" aria-hidden />
+          Previous page
         </button>
         <span className="guide-dots" aria-label={`Page ${idx + 1} of ${pages.length}`}>
           {pages.map((_, k) => (
@@ -50,7 +51,8 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
           </span>
         </span>
         <button className="btn primary" disabled={last} onClick={() => setI(idx + 1)} data-testid="guide-next">
-          Next page ▶
+          Next page
+          <span className="arr-r" aria-hidden />
         </button>
       </footer>
       {level === "simple" && nAdvanced > 0 && (

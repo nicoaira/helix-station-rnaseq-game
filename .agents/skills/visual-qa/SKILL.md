@@ -57,8 +57,11 @@ screenshots (vision mode) — never conclude from one alone.
      scene with its captions; add `&rm=0` for full animation instead of
      reduced-motion stills. Click `microscope-next` to step through.
    - Art review without playing: open `/gallery.html` on the dev server. It
-     shows every character sheet, prop, wall decoration and decal. Add
-     `?sections=props` or `?only=player&zoom=5` to narrow it.
+     shows every pixel-art texture at art resolution (ADR-0011): walk sheets
+     (on foot and carrying), NPCs, talking portraits (closed / half / open /
+     blink), props, Conduit items, floors, walls, doors, decor, decals and
+     markers. Narrow it with `?sections=walk,portraits,props,conduit,floors,walls,decor,decals,markers`
+     or `?only=player&zoom=6`.
 3. Jump straight to the feature (title-screen jump, then `goto`/`open`) and interact.
 4. Screenshot at 1280×720 and 1920×1080; repeat once with
    `prefers-reduced-motion` emulated and once keyboard-only.

@@ -124,9 +124,13 @@ export const trimming: SceneDef = {
               {r.t.keep < r.seq.length && (
                 <g className={`sc sc${i}`} opacity={0} transform={`translate(${cutX} ${y - 4})`}>
                   <line x1={0} y1={-12} x2={0} y2={10} stroke="#ff5f5f" strokeWidth={1.6} strokeDasharray="3 2" />
-                  <text x={0} y={-14} fontSize={13} textAnchor="middle">
-                    ✂️
-                  </text>
+                  {/* a small drawn pair of scissors (open blades over the cut) */}
+                  <g transform="translate(0 -19)" fill="none" stroke="#ff5f5f" strokeWidth={1.4}>
+                    <circle cx={-3} cy={-3} r={2.2} />
+                    <circle cx={3} cy={-3} r={2.2} />
+                    <line x1={-1.6} y1={-1.4} x2={3.5} y2={6} />
+                    <line x1={1.6} y1={-1.4} x2={-3.5} y2={6} />
+                  </g>
                 </g>
               )}
               {r.t.tooShort && (

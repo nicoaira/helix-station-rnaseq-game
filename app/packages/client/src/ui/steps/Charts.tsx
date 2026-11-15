@@ -11,8 +11,11 @@ import { me, useStore } from "../../store";
 
 echarts.use([BoxplotChart, ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
 
-const AXIS = { axisLine: { lineStyle: { color: "#5b6aa0" } }, axisLabel: { color: "#9aa6d6" }, splitLine: { lineStyle: { color: "#1f2a52" } }, nameTextStyle: { color: "#9aa6d6" } };
-const TOOLTIP = { backgroundColor: "#151e3b", borderColor: "#2c3a6e", textStyle: { color: "#e8ecff" } };
+/** Chart colours for the parchment panels (ADR-0011): dark warm ink on a light plot area. */
+const INK = "#3b2620";
+const LABEL = "#5c4337";
+const AXIS = { axisLine: { lineStyle: { color: "#8a5536" } }, axisLabel: { color: LABEL }, splitLine: { lineStyle: { color: "#ecdcbf" } }, nameTextStyle: { color: LABEL } };
+const TOOLTIP = { backgroundColor: "#fff4dc", borderColor: INK, borderWidth: 2, textStyle: { color: "#3d2a24" } };
 
 export function useEChart(option: echarts.EChartsCoreOption | null, onClick?: (p: { dataIndex: number; seriesIndex: number; data: unknown }) => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -67,13 +70,13 @@ function FastqcChart() {
         {
           type: "boxplot",
           data: f.per_base_quality.map((q) => [q.p10, q.q1, q.median, q.q3, q.p90]),
-          itemStyle: { color: "#f2c14e", borderColor: "#e8ecff" },
+          itemStyle: { color: "#f2c14e", borderColor: INK },
           markArea: {
             silent: true,
             data: [
-              [{ yAxis: 28, itemStyle: { color: "rgba(123,211,137,0.12)" } }, { yAxis: 42 }],
-              [{ yAxis: 20, itemStyle: { color: "rgba(255,180,84,0.12)" } }, { yAxis: 28 }],
-              [{ yAxis: 0, itemStyle: { color: "rgba(255,122,122,0.12)" } }, { yAxis: 20 }],
+              [{ yAxis: 28, itemStyle: { color: "rgba(63,154,79,0.14)" } }, { yAxis: 42 }],
+              [{ yAxis: 20, itemStyle: { color: "rgba(217,138,28,0.16)" } }, { yAxis: 28 }],
+              [{ yAxis: 0, itemStyle: { color: "rgba(212,72,60,0.14)" } }, { yAxis: 20 }],
             ],
           },
         },
@@ -199,8 +202,8 @@ export function useGenes() {
 }
 
 type ColourBy = "none" | "kit" | "condition" | "line";
-const LINE_COLORS = ["#f2c14e", "#7bd389", "#ff7a7a", "#6ec6ff"];
-const lineColor = (line: string): string => LINE_COLORS[(CELL_LINES as readonly string[]).indexOf(line)] ?? "#c9d1f5";
+const LINE_COLORS = ["#e0a526", "#3f9a4f", "#d4483c", "#2f7fc1"];
+const lineColor = (line: string): string => LINE_COLORS[(CELL_LINES as readonly string[]).indexOf(line)] ?? "#a8988a";
 const isTarget = (s: { condition: string }): boolean => s.condition === CONTRAST.target;
 
 export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: AllocationPack; small?: boolean; colourBy?: ColourBy }) {
@@ -208,12 +211,12 @@ export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: Alloc
     // the samples of the pack: the seven that passed QC, in tube order
     const points = ANALYSED_SAMPLES.map((s, k) => {
       const kit = pack.batch[k]!;
-      const color = colourBy === "none" ? "#c9d1f5" : colourBy === "kit" ? (kit === "A" ? "#6ec6ff" : "#b28dff") : colourBy === "condition" ? (isTarget(s) ? "#ff9f5a" : "#4fd1a5") : lineColor(s.line);
+      const color = colourBy === "none" ? "#a8988a" : colourBy === "kit" ? (kit === "A" ? "#2f7fc1" : "#8a5cd6") : colourBy === "condition" ? (isTarget(s) ? "#ff9f5a" : "#4fd1a5") : lineColor(s.line);
       return {
         value: [pack.pca.pc1[k], pack.pca.pc2[k]],
         name: `${s.line} · ${s.condition} · kit ${kit}`,
         symbol: isTarget(s) ? "diamond" : "circle",
-        itemStyle: { color, borderColor: "#e8ecff", borderWidth: 1 },
+        itemStyle: { color, borderColor: INK, borderWidth: 1.5 },
       };
     });
     return {
@@ -227,7 +230,7 @@ export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: Alloc
           type: "scatter",
           symbolSize: small ? 14 : 20,
           data: points,
-          label: { show: !small, formatter: (p: { name: string }) => p.name.split(" · ")[0], position: "right", color: "#9aa6d6", fontSize: 11 },
+          label: { show: !small, formatter: (p: { name: string }) => p.name.split(" · ")[0], position: "right", color: LABEL, fontSize: 11 },
           // two cultures of one group can sit almost on top of each other: keep their labels apart
           labelLayout: { hideOverlap: true },
         },
@@ -284,7 +287,7 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
     i.forEach((gi, k) => {
       const sym = genes.symbols[gi] ?? genes.ids[gi]!;
       const point = { value: [lfc[k], nlp[k]], name: sym };
-      if (controls.has(sym)) ctrl.push({ ...point, label: { show: true, formatter: sym, color: "#f2c14e", fontWeight: 700, position: "top" }, itemStyle: { color: highlight?.has(sym) ? "#7bd389" : "#f2c14e", borderColor: "#fff", borderWidth: 1 } });
+      if (controls.has(sym)) ctrl.push({ ...point, label: { show: true, formatter: sym, color: INK, fontWeight: 700, position: "top", backgroundColor: "rgba(255,244,220,.85)", padding: [1, 3] }, itemStyle: { color: highlight?.has(sym) ? "#3f9a4f" : "#f2c14e", borderColor: INK, borderWidth: 1.5 } });
       else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) > 0) up.push(point);
       else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) < 0) down.push(point);
       else ns.push(point);
@@ -294,15 +297,15 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
       backgroundColor: "transparent",
       animation: false,
       tooltip: { ...TOOLTIP, formatter: fmt },
-      legend: { textStyle: { color: "#9aa6d6" }, top: 0 },
+      legend: { textStyle: { color: LABEL }, top: 0 },
       grid: { left: 55, right: 20, top: 34, bottom: 45 },
       xAxis: { ...AXIS, type: "value", name: `log2 fold change (${CONTRAST.target} vs ${CONTRAST.reference})`, nameLocation: "middle", nameGap: 28 },
       yAxis: { ...AXIS, type: "value", name: "−log10(padj)", nameLocation: "middle", nameGap: 36 },
       series: [
-        { name: "not significant", type: "scatter", symbolSize: 3, data: ns, itemStyle: { color: "#4c5672" } },
-        { name: "up (padj < 0.05)", type: "scatter", symbolSize: 4, data: up, itemStyle: { color: "#ff7a7a" } },
-        { name: "down (padj < 0.05)", type: "scatter", symbolSize: 4, data: down, itemStyle: { color: "#6ec6ff" } },
-        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e" }, labelLayout: { moveOverlap: "shiftY" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#9aa6d6", type: "dashed" }, label: { formatter: "padj = 0.05", color: "#9aa6d6" }, data: [{ yAxis: 1.301 }] } },
+        { name: "not significant", type: "scatter", symbolSize: 3, data: ns, itemStyle: { color: "#bfae98" } },
+        { name: "up (padj < 0.05)", type: "scatter", symbolSize: 4, data: up, itemStyle: { color: "#d4483c" } },
+        { name: "down (padj < 0.05)", type: "scatter", symbolSize: 4, data: down, itemStyle: { color: "#2f7fc1" } },
+        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e", borderColor: INK }, labelLayout: { moveOverlap: "shiftY" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a5536", type: "dashed" }, label: { formatter: "padj = 0.05", color: LABEL }, data: [{ yAxis: 1.301 }] } },
       ],
     };
   }, [res, genes, controls, highlight]);
@@ -337,7 +340,7 @@ function VolcanoChart() {
 /** Bars of fold enrichment for the most enriched GO terms of one gene list (real clusterProfiler output). */
 export function EnrichmentBars({ run, direction }: { run: EnrichmentRun; direction: "up" | "down" }) {
   const max = Math.max(1, ...run.top.map((x) => x.fold));
-  const colour = direction === "up" ? "var(--kit-b, #b28dff)" : "var(--kit-a, #6ec6ff)";
+  const colour = direction === "up" ? "var(--kit-b, #7a4cc4)" : "var(--kit-a, #2a6fb3)";
   if (run.failed || run.top.length === 0) return <p style={{ color: "var(--muted)" }}>No GO term passed the thresholds for the {direction}-regulated genes.</p>;
   return (
     <div className="enrich" data-testid={`enrich-${direction}`}>

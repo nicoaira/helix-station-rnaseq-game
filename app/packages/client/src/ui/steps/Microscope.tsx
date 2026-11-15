@@ -107,7 +107,7 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle }: { 
   return (
     <div data-testid={`microscope-${scene}`}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-        <h3 style={{ margin: "0 0 8px" }}>🔬 Magic Microscope — {t(meta.title)}</h3>
+        <h3 style={{ margin: "0 0 8px" }}>Magic Microscope — {t(meta.title)}</h3>
         <span className="badge">schematic</span>
         {hasDetail && !embedded && (
           <span style={{ marginLeft: "auto" }}>
@@ -150,10 +150,11 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle }: { 
       {!waiting && <ParamChips params={meta.steps[step]!.params} />}
       <div className="scope-controls">
         <button className="btn" onClick={() => goTo(step - 1)} disabled={step === 0 || waiting}>
-          ◀ Back
+          <span className="arr-l" aria-hidden />
+          Back
         </button>
         <button className="btn" onClick={() => goTo(step)} title="Replay this step" disabled={waiting}>
-          ↻ Replay
+          Replay
         </button>
         <input
           type="range"
@@ -169,7 +170,8 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle }: { 
           }}
         />
         <button className="btn primary" onClick={() => goTo(step + 1)} disabled={step >= maxStep} data-testid="microscope-next">
-          Step ▶
+          Step
+          <span className="arr-r" aria-hidden />
         </button>
       </div>
       {step === nSteps - 1 && !waiting && (

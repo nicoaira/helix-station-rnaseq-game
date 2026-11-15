@@ -40,7 +40,7 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
           <>
             Click a tube to take it yourself (<strong style={{ color: "var(--kit-a)" }}>You · Kit A</strong>); click again to give it to your
             partner (<strong style={{ color: "var(--kit-b)" }}>{PARTNER_NAME} · Kit B</strong>). Four tubes each, and each of you takes{" "}
-            <span style={{ color: "var(--untrt)" }}>{CONTRAST.reference}</span> and <span style={{ color: "var(--trt)" }}>{CONTRAST.target}</span> tubes.
+            <span style={{ color: "var(--untrt-ink)", fontWeight: 700 }}>{CONTRAST.reference}</span> and <span style={{ color: "var(--trt-ink)", fontWeight: 700 }}>{CONTRAST.target}</span> tubes.
             Tube {PRACTICE_TUBE} is yours already: it is the practice tube of the by-hand stations.
           </>
         ) : (
@@ -82,7 +82,12 @@ export function AllocationStep({ onDone }: { onDone: () => void }) {
         <span className="b">
           {who.B}: {nB}/4
         </span>
-        {locked && <span style={{ color: "var(--good)" }}>✔ Design locked</span>}
+        {locked && (
+          <span style={{ color: "var(--good)" }}>
+            <span className="mk-ok" aria-hidden />
+            Design locked
+          </span>
+        )}
       </div>
       {!locked && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

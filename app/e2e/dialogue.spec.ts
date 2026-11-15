@@ -14,9 +14,17 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   await expect(crawl).toHaveAttribute("data-done", "false");
   await page.waitForTimeout(500);
   await page.screenshot({ path: "e2e/artifacts/07-dialogue-crawl.png" });
-  await expect(page.locator(".portrait img")).toBeVisible();
+  // the speaker stands beside the box as a large portrait whose mouth moves while the text crawls
+  const portrait = page.getByTestId("stage-portrait").getByTestId("portrait");
+  await expect(portrait).toBeVisible();
+  await expect(portrait).toHaveAttribute("data-talking", "yes");
+  // the pixel font's "fi"/"fl" ligatures are wrong glyphs: they must be off everywhere
+  for (const el of [crawl, page.getByTestId("seq-next")]) {
+    expect(await el.evaluate((n) => getComputedStyle(n).fontVariantLigatures)).toBe("none");
+  }
   await page.getByTestId("seq-next").click();
   await expect(crawl).toHaveAttribute("data-done", "true");
+  await expect(portrait).toHaveAttribute("data-talking", "no");
   await expect(page.locator(".panel header .badge")).toHaveText("1 / 8");
   await page.getByTestId("seq-next").click();
   await expect(page.locator(".panel header .badge")).toHaveText("2 / 8");

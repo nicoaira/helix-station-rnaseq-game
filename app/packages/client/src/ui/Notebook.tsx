@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { classifyAllocation, SAMPLES, t, type Card } from "@ttt/shared";
 import { CARDS, GUIDES, MANUALS } from "../content";
 import { me, useStore } from "../store";
@@ -45,6 +45,17 @@ export function Notebook({ onClose }: { onClose: () => void }) {
   const alloc = game?.allocation.locked;
   /** A guide or manual opened from the Library (for study after class). */
   const [doc, setDoc] = useState<{ kind: "guide" | "manual"; id: string } | null>(null);
+  // Esc in a guide or manual closes only that page and goes back to the Notebook (the game's own Esc would close the Notebook too)
+  useEffect(() => {
+    if (!doc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setDoc(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [doc]);
   if (doc) {
     return (
       <div className="panel wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-testid="notebook-doc">
@@ -58,7 +69,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
       <header>
         <h2>Lab Notebook</h2>
         <button className="btn" onClick={onClose} aria-label="Close" autoFocus data-testid="notebook-close">
-          ✕
+          <span className="icon-x" aria-hidden />
         </button>
       </header>
       <div className="body">
@@ -100,18 +111,20 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         )}
         <h3>Library</h3>
         <p style={{ color: "var(--muted)", marginTop: 0 }}>
-          Every guide and manual of the station, to read again at your own pace. 🔭 = more detail than the class needs. In a guide, switch to
+          Every guide and manual of the station, to read again at your own pace. "Deeper" = more detail than the class needs. In a guide, switch to
           Advanced to see every page.
         </p>
         <div className="library" data-testid="library">
           {guides.map((g) => (
             <button key={g.id} className="btn" onClick={() => setDoc({ kind: "guide", id: g.id })} data-testid={`library-${g.id}`}>
-              {g.deeper ? "🔭" : "🎓"} {t(g.title)}
+              <span className={`lib-kind ${g.deeper ? "deeper" : ""}`}>{g.deeper ? "Deeper" : "Guide"}</span>
+              {t(g.title)}
             </button>
           ))}
           {[...MANUALS.values()].map((m) => (
             <button key={m.id} className="btn" onClick={() => setDoc({ kind: "manual", id: m.id })} data-testid={`library-manual-${m.id}`}>
-              📖 {m.name} manual
+              <span className="lib-kind manual">Manual</span>
+              {m.name}
             </button>
           ))}
         </div>
@@ -121,7 +134,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
             p?.cards.includes(c.id) ? (
               <RealityCard key={c.id} card={c} />
             ) : (
-              <div key={c.id} className="card" style={{ opacity: 0.35, borderStyle: "dashed" }}>
+              <div key={c.id} className="card locked">
                 <span className="tag">locked</span>
                 <h3 style={{ margin: "8px 0 0" }}>{t(c.title)}</h3>
               </div>

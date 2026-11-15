@@ -26,13 +26,13 @@ export function GmConsole() {
           <h2>Director console</h2>
           <span className="badge">{trainees.length} trainees</span>
           <button className="btn" onClick={() => setUi({ gmOpen: false })} aria-label="Close director console">
-            ✕
+            <span className="icon-x" aria-hidden />
           </button>
         </header>
         <div className="body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className={`btn ${game.paused ? "primary" : "warn"}`} onClick={() => dispatch({ type: "gmPause", paused: !game.paused })} data-testid="gm-pause">
-              {game.paused ? "▶ Resume all" : "⏸ Pause all"}
+              {game.paused ? "Resume all" : "Pause all"}
             </button>
             <button className="btn" disabled={game.releasedSession >= 3} onClick={() => dispatch({ type: "gmReleaseSession", session: Math.min(3, game.releasedSession + 1) as 1 | 2 | 3 })} data-testid="gm-release">
               Open session {Math.min(3, game.releasedSession + 1)}
@@ -108,7 +108,7 @@ export function GmConsole() {
                 {quiz.options.map((o, k) => (
                   <div className="row" key={k}>
                     <span>
-                      {o.correct ? "✓ " : ""}
+                      {o.correct ? <span className="mk-ok" role="img" aria-label="correct" /> : null}
                       {t(o.text)}
                     </span>
                     <div className="bar">

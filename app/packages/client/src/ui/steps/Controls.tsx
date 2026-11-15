@@ -54,7 +54,7 @@ export function ControlsStep({ onDone }: { onDone: () => void }) {
               <td>{found.has(c.symbol) ? c.lfc : "?"}</td>
               <td>{found.has(c.symbol) ? (c.lfc >= 0 ? `×${(2 ** c.lfc).toFixed(1)}` : `÷${(2 ** -c.lfc).toFixed(1)}`) : "?"}</td>
               <td>{found.has(c.symbol) && c.padj !== null ? formatPadj(c.padj) : "?"}</td>
-              <td>{found.has(c.symbol) ? "✔" : ""}</td>
+              <td>{found.has(c.symbol) ? <span className="mk-ok" role="img" aria-label="found" /> : ""}</td>
             </tr>
           ))}
         </tbody>

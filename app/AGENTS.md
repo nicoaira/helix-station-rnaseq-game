@@ -29,8 +29,10 @@ Applies to everything under `app/`. The root `AGENTS.md` rules still apply.
   - It is validated by `packages/client/test/layout.test.ts`:
     reachability, no overlaps, and each blast door seals its chamber.
   - Do not hand-place collision; it is derived from the spec (ADR-0006).
-- Art is procedural canvas drawing in `packages/client/src/game/gfx/` (3/4
-  view, outlines, drawn at 2–3 px per world unit).
+- Art is pixel art painted by code in `packages/client/src/game/gfx/`
+  (ADR-0011): `pixel.ts` is the toolkit (`Pix` buffers, hue-shifted `ramp`s,
+  `outline()`); 1 art pixel = 2 world units (16 px per tile); Phaser runs with
+  `pixelArt: true`. Never draw with canvas paths or gradients in the world.
   - New props need a footprint in `PROP_KINDS` and a drawer in
     `PROP_DRAWERS`.
   - Check them in the dev-only gallery: `/gallery.html` on the dev server

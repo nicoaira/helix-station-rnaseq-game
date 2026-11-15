@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { CHECKPOINTS, t, type Step } from "@ttt/shared";
 import { CARDS, ROOMS, SEQUENCES, SPEAKERS } from "../content";
 import { me, useStore } from "../store";
 import { RealityCard } from "./Notebook";
 import { CrawlContext, CrawlText } from "./crawl";
-import { portrait } from "../game/gfx/characters";
+import { Portrait } from "./Portrait";
 import { zone } from "../game/map";
 import { AllocationStep } from "./steps/Allocation";
 import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
@@ -25,6 +25,13 @@ const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", 
 
 /** Steps shown as a dialogue box at the bottom of the screen (the world stays visible). */
 const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
+
+/**
+ * Set by the dialogue box: the speaker stands beside it as a large portrait
+ * (Fields of Mistria style), so a Speech inside does not draw its own small
+ * one; it reports when its text is crawling (the portrait's mouth moves).
+ */
+const StageContext = createContext<{ onTalking: (talking: boolean) => void } | null>(null);
 
 export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onClose: () => void }) {
   const seq = SEQUENCES.get(sequenceId)!;
@@ -75,7 +82,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
         const sameRoom = zone(nextCp!.room).room === zone(cp.room).room;
         where = sameRoom ? ` Next: ${t(nextRoom.name)} — follow the gold marker.` : ` Next: ${t(nextRoom.name)}, through the open blast door.`;
       }
-      s.toast(`✔ ${cp?.label ?? seq.completes}.${where}`);
+      s.toast(`Checkpoint reached: ${cp?.label ?? seq.completes}.${where}`);
     }
     onClose();
   };
@@ -140,64 +147,84 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
 
   const dialogue = DIALOGUE.has(step.type);
   const wide = ["terminal", "chart", "controls", "council", "allocation", "microscope", "report", "guide", "bench"].includes(step.type);
+  // the speaker of a dialogue step stands at the left edge of the box
+  const speaker = dialogue && "speaker" in step && step.speaker ? SPEAKERS.get(step.speaker) : undefined;
+  const [talking, setTalking] = useState(false);
+  const stage = useMemo(() => ({ onTalking: setTalking }), []);
+  const panel = (
+    <div
+      className={`panel ${wide ? "wide" : ""} ${dialogue ? "dialogue" : ""} ${speaker ? "has-portrait" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="seq-title"
+      data-testid="sequence-panel"
+      ref={panelRef}
+      tabIndex={-1}
+    >
+      <header>
+        <h2 id="seq-title">{t(seq.title)}</h2>
+        <span className="badge" data-testid="seq-count">
+          {pos + 1} / {shown.length}
+        </span>
+        {nAdvanced > 0 && <LevelToggle />}
+        <button className="btn" onClick={onClose} aria-label="Close" data-testid="seq-close">
+          <span className="icon-x" aria-hidden />
+        </button>
+      </header>
+      <div className="body" onClick={onBodyClick}>
+        <StepView step={step} onDone={markDone} key={i} />
+      </div>
+      <div className="sr-only" aria-live="polite">
+        {announce(step)}
+      </div>
+      <footer>
+        <span className="left">
+          {busy
+            ? "Click the text or press Space to show it all."
+            : already
+              ? "Checkpoint already reached — feel free to revisit."
+              : step.type === "bench" && !canNext
+                ? "Do the bench actions (drag the right item onto your tubes) to continue."
+                : step.type === "guide" && !canNext
+                ? "Turn the guide's pages (Next page) to continue."
+                : GATED.has(step.type) && !canNext
+                  ? "Complete this step to continue."
+                : nHidden > 0
+                  ? `Advanced adds ${nHidden} more step${nHidden > 1 ? "s" : ""} here, for after class.`
+                : ""}
+        </span>
+        <button className="btn" disabled={pos <= 0} onClick={() => setI(shown[pos - 1]!)}>
+          Back
+        </button>
+        {last ? (
+          <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-finish" ref={nextRef}>
+            Finish
+          </button>
+        ) : (
+          <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-next" ref={nextRef}>
+            Next
+          </button>
+        )}
+      </footer>
+    </div>
+  );
   return (
     <div className={`overlay ${dialogue ? "dialogue-mode" : ""}`}>
       <CrawlContext.Provider value={crawl}>
-        <div
-          className={`panel ${wide ? "wide" : ""} ${dialogue ? "dialogue" : ""}`}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="seq-title"
-          data-testid="sequence-panel"
-          ref={panelRef}
-          tabIndex={-1}
-        >
-          <header>
-            <h2 id="seq-title">{t(seq.title)}</h2>
-            <span className="badge" data-testid="seq-count">
-              {pos + 1} / {shown.length}
-            </span>
-            {nAdvanced > 0 && <LevelToggle />}
-            <button className="btn" onClick={onClose} aria-label="Close" data-testid="seq-close">
-              ✕
-            </button>
-          </header>
-          <div className="body" onClick={onBodyClick}>
-            <StepView step={step} onDone={markDone} key={i} />
-          </div>
-          <div className="sr-only" aria-live="polite">
-            {announce(step)}
-          </div>
-          <footer>
-            <span className="left">
-              {busy
-                ? "Click the text or press Space to show it all."
-                : already
-                  ? "Checkpoint already reached — feel free to revisit."
-                  : step.type === "bench" && !canNext
-                    ? "Do the bench actions (drag the right item onto your tubes) to continue."
-                    : step.type === "guide" && !canNext
-                    ? "Turn the guide's pages (Next page ▶) to continue."
-                    : GATED.has(step.type) && !canNext
-                      ? "Complete this step to continue."
-                    : nHidden > 0
-                      ? `Advanced adds ${nHidden} more step${nHidden > 1 ? "s" : ""} here, for after class.`
-                    : ""}
-            </span>
-            <button className="btn" disabled={pos <= 0} onClick={() => setI(shown[pos - 1]!)}>
-              Back
-            </button>
-            {last ? (
-              <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-finish" ref={nextRef}>
-                Finish
-              </button>
-            ) : (
-              <button className="btn primary" disabled={!canNext && !busy} onClick={onNext} data-testid="seq-next" ref={nextRef}>
-                {busy ? "Next ▸" : "Next"}
-              </button>
-            )}
-          </footer>
-        </div>
+        {dialogue ? (
+          <StageContext.Provider value={stage}>
+            <div className="dialogue-stage">
+              {speaker && (
+                <div className="stage-portrait" aria-hidden data-testid="stage-portrait">
+                  <Portrait id={speaker.id} talking={talking} size={256} />
+                </div>
+              )}
+              {panel}
+            </div>
+          </StageContext.Provider>
+        ) : (
+          panel
+        )}
       </CrawlContext.Provider>
     </div>
   );
@@ -244,24 +271,33 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
 
 export function Speech({ speaker, title, body, onDone, cue = true }: { speaker?: string; title?: string; body: string; onDone?: () => void; cue?: boolean }) {
   const sp = speaker ? SPEAKERS.get(speaker) : undefined;
+  const stage = useContext(StageContext);
+  const [talking, setTalking] = useState(false);
+  const onBusy = useCallback(
+    (b: boolean) => {
+      setTalking(b);
+      stage?.onTalking(b);
+    },
+    [stage],
+  );
   return (
-    <div className="speaker">
-      {sp && (
-        <div className="portrait" style={{ borderColor: sp.color }} aria-hidden>
-          <img src={portrait(sp.id, sp.color)} alt="" width={84} height={84} />
+    <div className={`speaker ${stage ? "staged" : ""}`}>
+      {sp && !stage && (
+        <div className="portrait" aria-hidden>
+          <Portrait id={sp.id} talking={talking} size={128} />
         </div>
       )}
       <div className="bubble">
         {sp && (
           <div className="who">
-            <span className="name" style={{ background: sp.color }}>
+            <span className="name" style={{ "--c": sp.color } as CSSProperties}>
               {sp.name}
             </span>
             <span className="role">{sp.role}</span>
           </div>
         )}
         {title && <h3>{title}</h3>}
-        <CrawlText text={body} onDone={onDone} className={cue ? "cue" : ""} />
+        <CrawlText text={body} onDone={onDone} onBusy={sp ? onBusy : undefined} className={cue ? "cue" : ""} />
       </div>
     </div>
   );
@@ -297,7 +333,7 @@ function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: (
             }}
             data-testid={`option-${k}`}
           >
-            {picked === k ? (o.correct ? "✓ " : "✗ ") : ""}
+            {picked === k ? <span className={o.correct ? "mk-ok" : "mk-bad"} aria-hidden /> : null}
             {t(o.text)}
           </button>
         ))}

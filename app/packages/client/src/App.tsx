@@ -60,6 +60,7 @@ function GameScreen() {
       const s = useStore.getState();
       if (e.key === "Escape" && s.ui.panel) s.setUi({ panel: null });
       else if (e.key === "Escape" && s.ui.projector) s.setUi({ projector: false });
+      else if (e.key === "Escape" && s.ui.gmOpen) s.setUi({ gmOpen: false });
       if ((e.key === "n" || e.key === "N") && !s.ui.panel) s.setUi({ panel: { kind: "notebook" } });
       if ((e.key === "g" || e.key === "G") && s.game?.mode === "rehearsal") s.setUi({ gmOpen: !s.ui.gmOpen });
       if ((e.key === "p" || e.key === "P") && s.game?.mode === "rehearsal") s.setUi({ projector: !s.ui.projector });
@@ -84,7 +85,8 @@ function GameScreen() {
         <div className={`prompt ${lockedBy ? "locked" : ""}`} data-testid="interact-prompt">
           {lockedBy ? (
             <>
-              🔒 {t(near.name)} — not yet. First: {lockedBy.label}
+              <span className="lock" aria-hidden />
+              {t(near.name)} — not yet. First: {lockedBy.label}
               {lockStation ? ` (${t(lockStation.name)})` : ""}.
             </>
           ) : (
@@ -95,7 +97,7 @@ function GameScreen() {
         </div>
       )}
       {room && !ui.panel && near === null && (
-        <div className="prompt" style={{ borderColor: "var(--line)", boxShadow: "none", fontWeight: 400 }}>
+        <div className="prompt ambient">
           {t(room.name)} — {t(room.blurb)}
         </div>
       )}
@@ -107,7 +109,7 @@ function GameScreen() {
           <Notebook onClose={() => setUi({ panel: null })} />
         </div>
       )}
-      {game?.paused && game.mode === "rehearsal" && !ui.gmOpen && <div className="paused-banner">⏸ The Director paused the class</div>}
+      {game?.paused && game.mode === "rehearsal" && !ui.gmOpen && <div className="paused-banner"><span>The Director paused the class</span></div>}
       <HelperBot />
       <div className="toast-stack" aria-live="polite">
         {ui.toasts.map((tt) => (
