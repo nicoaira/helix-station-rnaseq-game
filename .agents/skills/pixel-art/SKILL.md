@@ -3,7 +3,7 @@ name: pixel-art
 description: The art bible of Tube to Truth (ADR-0011) — cosy Stardew Valley / Fields of Mistria pixel art painted by code with the Pix toolkit. Fixed sizes (16-px tiles, 16×26 characters, 64×64 portraits), master palette per deck, top-left light, hue-shifted ramps, tinted outlines, shadow and dithering rules, readability rules, where every painter lives, and how to check art (rules test, gallery, in-game screenshots). Use before drawing or changing any sprite, portrait, prop, floor, wall, decor, decal, marker or Conduit item, and when reviewing art.
 metadata:
   project: rnaseq-game
-  version: "0.1"
+  version: "0.2"
 ---
 
 # Pixel art (art bible)
@@ -92,6 +92,22 @@ update this table when you change them.
 - Portraits: eyes 7 × 8 with a 4-wide iris and two catch-lights, brows soft and
   high, face shaded on the right with a lit left edge, hair with a shine band;
   the mouth frames must differ visibly (the talking animation depends on it).
+
+## Animation and moods
+
+- Props animate through `PROP_ANIM` in `props.ts` (frames, fps) and
+  `drawPropFrame(kind, f)`: the drawers read the module's `FRAME`. **Frame 0 must
+  be the still picture** (reduced motion shows it), every frame keeps the same
+  size and the same rules (tested). Animate small things — LEDs, cursors, water,
+  lava, leaves, glints — never the whole silhouette.
+- Characters: walk 4 frames at 8 fps; idle = idle / breathe (head dips 1 px) /
+  blink; NPCs who hold something get an action frame (`busy`).
+- Anything that bobs or drifts in the scene (marker, K-mer, packets, motes,
+  dust) moves in whole art pixels (`Math.round(v / PX) * PX`): sub-pixel motion
+  shimmers. Reduced motion: no ambient motion at all.
+- Portraits: frames closed / half / open / blink, plus `happy` / `happyOpen`
+  (^‿^ eyes, a smile) shown after a right answer. Never a sad or angry face for
+  a wrong answer (novice-first, no shaming).
 
 ## Readability (gameplay first)
 

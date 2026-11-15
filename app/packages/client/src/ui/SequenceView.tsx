@@ -5,6 +5,7 @@ import { me, useStore } from "../store";
 import { RealityCard } from "./Notebook";
 import { CrawlContext, CrawlText } from "./crawl";
 import { Portrait } from "./Portrait";
+import type { Mood } from "../game/gfx/portraits";
 import { zone } from "../game/map";
 import { AllocationStep } from "./steps/Allocation";
 import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
@@ -31,7 +32,7 @@ const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
  * (Fields of Mistria style), so a Speech inside does not draw its own small
  * one; it reports when its text is crawling (the portrait's mouth moves).
  */
-const StageContext = createContext<{ onTalking: (talking: boolean) => void } | null>(null);
+const StageContext = createContext<{ onTalking: (talking: boolean) => void; onMood: (mood: Mood) => void } | null>(null);
 
 export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onClose: () => void }) {
   const seq = SEQUENCES.get(sequenceId)!;
@@ -150,7 +151,10 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
   // the speaker of a dialogue step stands at the left edge of the box
   const speaker = dialogue && "speaker" in step && step.speaker ? SPEAKERS.get(step.speaker) : undefined;
   const [talking, setTalking] = useState(false);
-  const stage = useMemo(() => ({ onTalking: setTalking }), []);
+  // the speaker smiles after a right answer; every new page starts neutral
+  const [mood, setMood] = useState<Mood>("neutral");
+  useEffect(() => setMood("neutral"), [i]);
+  const stage = useMemo(() => ({ onTalking: setTalking, onMood: setMood }), []);
   const panel = (
     <div
       className={`panel ${wide ? "wide" : ""} ${dialogue ? "dialogue" : ""} ${speaker ? "has-portrait" : ""}`}
@@ -216,7 +220,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
             <div className="dialogue-stage">
               {speaker && (
                 <div className="stage-portrait" aria-hidden data-testid="stage-portrait">
-                  <Portrait id={speaker.id} talking={talking} size={256} />
+                  <Portrait id={speaker.id} talking={talking} size={256} mood={mood} />
                 </div>
               )}
               {panel}
@@ -304,6 +308,7 @@ export function Speech({ speaker, title, body, onDone, cue = true }: { speaker?:
 }
 
 function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: () => void }) {
+  const stage = useContext(StageContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const firstOpt = useRef<HTMLButtonElement>(null);
@@ -329,6 +334,8 @@ function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: (
             ref={k === 0 ? firstOpt : undefined}
             onClick={() => {
               setPicked(k);
+              // a right answer makes the speaker smile; a wrong one keeps a neutral face
+              stage?.onMood(o.correct ? "happy" : "neutral");
               onDone();
             }}
             data-testid={`option-${k}`}

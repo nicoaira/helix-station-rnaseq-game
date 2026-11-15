@@ -722,6 +722,39 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Little dust puffs behind the walking trainee (none with reduced motion). */
+  private dust: Phaser.GameObjects.Image[] = [];
+  private dustAt = 0;
+  private dustSide = 1;
+  private kickDust(time: number, x: number, y: number): void {
+    if (this.reduced || time - this.dustAt < 240) return;
+    this.dustAt = time;
+    if (!this.textures.exists("dust")) {
+      const d = new Pix(3, 2);
+      d.px(1, 0, col("#b4a796", 150)).px(0, 1, col("#b4a796", 150)).px(1, 1, col("#cfc3b2", 150)).px(2, 1, col("#b4a796", 150));
+      this.textures.addCanvas("dust", d.toCanvas());
+    }
+    let puff = this.dust.find((d) => !d.visible);
+    if (!puff) {
+      if (this.dust.length >= 6) return;
+      puff = this.add.image(0, 0, "dust").setScale(PX);
+      this.dust.push(puff);
+    }
+    this.dustSide = -this.dustSide;
+    const px = Math.round((x + this.dustSide * 3) / PX) * PX;
+    const py = Math.round((y - 1) / PX) * PX;
+    puff.setPosition(px, py).setDepth(y - 1).setAlpha(1).setVisible(true);
+    this.tweens.add({
+      targets: puff,
+      y: py - 2 * PX,
+      alpha: 0,
+      duration: 360,
+      ease: "Stepped",
+      easeParams: [3],
+      onComplete: () => puff!.setVisible(false),
+    });
+  }
+
   /** Dust motes drifting up through the window light, and the Oracle's sparkles. */
   private buildAmbient(): void {
     if (this.reduced) return;
@@ -1022,6 +1055,7 @@ export class WorldScene extends Phaser.Scene {
     const fx = this.feet.x;
     const fy = this.feet.y + 3;
     this.player.setPosition(fx, fy).setDepth(fy);
+    if (moving && body.speed > 10) this.kickDust(time, fx, fy);
 
     this.updateCourier(time, delta);
     this.updatePackets(time);

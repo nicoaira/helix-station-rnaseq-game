@@ -50,3 +50,23 @@ test("the text speed setting persists and 'instant' shows text at once", async (
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   await expect(page.getByTestId("crawl")).toHaveAttribute("data-done", "true");
 });
+
+test("the speaker smiles after a right answer, keeps a neutral face after a wrong one, and is neutral again on the next page", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ttt.textSpeed", "instant"));
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.open("vega"));
+  const portrait = page.getByTestId("stage-portrait").getByTestId("portrait");
+  for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
+  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8");
+  await expect(portrait).toHaveAttribute("data-mood", "neutral");
+  await page.getByTestId("option-0").click(); // a wrong answer
+  await expect(portrait).toHaveAttribute("data-mood", "neutral");
+  await page.getByTestId("option-2").click(); // the right one
+  await expect(portrait).toHaveAttribute("data-mood", "happy");
+  await page.screenshot({ path: "e2e/artifacts/07b-happy-portrait.png" });
+  await page.getByTestId("seq-next").click();
+  await expect(page.locator(".panel header .badge")).toHaveText("4 / 8");
+  await expect(portrait).toHaveAttribute("data-mood", "neutral");
+});

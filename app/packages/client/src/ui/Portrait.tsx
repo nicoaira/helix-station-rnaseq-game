@@ -2,15 +2,16 @@
  * A speaking character's portrait (ADR-0011): blinks now and then, and moves
  * its mouth while `talking` (the dialogue text is still crawling). With
  * reduced motion the mouth stays closed and the eyes do not blink.
+ * `mood="happy"` (after a right answer) shows ^‿^ eyes and a smile.
  */
 import { useEffect, useMemo, useState } from "react";
-import { portraitFrames } from "../game/gfx/portraits";
+import { portraitFrames, type Mood } from "../game/gfx/portraits";
 import { useStore } from "../store";
 
 /** Mouth shapes cycled while talking: closed → half → open → half … */
 const TALK = ["half", "open", "half", "closed"] as const;
 
-export function Portrait({ id, talking, size = 240, className = "" }: { id: string; talking: boolean; size?: number; className?: string }) {
+export function Portrait({ id, talking, size = 240, className = "", mood = "neutral" }: { id: string; talking: boolean; size?: number; className?: string; mood?: Mood }) {
   const reduced = useStore((s) => s.ui.reducedMotion);
   const frames = useMemo(() => portraitFrames(id), [id]);
   const [mouth, setMouth] = useState(0);
@@ -50,7 +51,8 @@ export function Portrait({ id, talking, size = 240, className = "" }: { id: stri
   }, [id, reduced]);
 
   const state = mouth >= 0 ? TALK[mouth]! : "closed";
-  const src = blink && state === "closed" ? frames.blink : frames[state];
+  const src =
+    mood === "happy" ? (state === "closed" ? frames.happy : frames.happyOpen) : blink && state === "closed" ? frames.blink : frames[state];
   return (
     <img
       className={`portrait-img ${className}`}
@@ -61,6 +63,7 @@ export function Portrait({ id, talking, size = 240, className = "" }: { id: stri
       draggable={false}
       data-testid="portrait"
       data-talking={talking && !reduced ? "yes" : "no"}
+      data-mood={mood}
       style={{ imageRendering: "pixelated" }}
     />
   );

@@ -100,6 +100,14 @@ ADR-0011; the 2026-11-09 graphics update below is superseded where they differ.
   no emoji icons.
 - **Review:** `/gallery.html` on the dev server shows every sprite, portrait
   frame, prop and decor at art resolution.
+- **Detail pass (same day, second request):** livelier sprites (breathing idle,
+  NPCs using what they hold, ears, mouth, shading), portraits that smile after
+  a right answer, wall tops and floors with real texture, many new wall and
+  floor details, contact shadows under every prop, animated machines, river,
+  volcano and plants, blast doors that open, data packets along the lit
+  Conduit, a parallax star layer, dust motes and footstep dust (none with
+  reduced motion). The art rules are the `pixel-art` skill, enforced by
+  `test/pixel-rules.test.ts`.
 
 ## Graphics update (2026-11-09, at the instructor's request)
 

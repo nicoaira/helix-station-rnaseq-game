@@ -24,9 +24,17 @@ export interface PortraitFrames {
   open: string;
   /** Mouth closed, eyes shut. */
   blink: string;
+  /** Happy: ^‿^ eyes and a smile (shown after a right answer). */
+  happy: string;
+  /** Happy and talking. */
+  happyOpen: string;
 }
 
 type Mouth = "closed" | "half" | "open";
+export type Mood = "neutral" | "happy";
+
+/** Mood of the portrait being painted (set only by `paintMood`): happy = ^‿^ eyes and a smile. */
+let MOOD: Mood = "neutral";
 
 const K = col;
 const W = PORTRAIT_W;
@@ -253,6 +261,14 @@ function paintHair(p: Pix, m: Mask, R: Ramp, opts: { shine?: boolean; strands?: 
 function eye(p: Pix, x0: number, y0: number, flip: boolean, iris: Ramp, lashes: boolean, blink: boolean, skin: Ramp): void {
   const X = (i: number) => (flip ? x0 + 6 - i : x0 + i);
   const lash = K("#2a1c26");
+  if (MOOD === "happy") {
+    // a smiling eye: a closed arc bowed upwards, with a soft cheek below
+    for (const [i, dy] of [[0, 5], [1, 4], [2, 3], [3, 3], [4, 3], [5, 4], [6, 5]] as const) p.px(X(i), y0 + dy, lash);
+    p.px(X(-1), y0 + 5, lash);
+    if (lashes) p.px(X(-1), y0 + 4, lash).px(X(-2), y0 + 3, lash);
+    for (let i = 1; i <= 5; i++) p.px(X(i), y0 + 6, skin.l);
+    return;
+  }
   if (blink) {
     for (let i = 0; i < 7; i++) p.px(X(i), y0 + 5 + (i === 0 || i === 6 ? -1 : 0), lash);
     p.px(X(-1), y0 + 3, lash);
@@ -297,6 +313,20 @@ function mouth(p: Pix, state: Mouth, skin: Ramp, cy = 42): void {
   const line = mixC(K("#7a3440"), skin.d, 0.3);
   const inside = K("#5a1f2c");
   const tongue = K("#e07884");
+  if (MOOD === "happy") {
+    // a wide smile; talking opens it into a laugh
+    const open = state !== "closed";
+    p.px(CX - 4, cy - 2, line).px(CX + 3, cy - 2, line);
+    p.px(CX - 3, cy - 1, line).px(CX + 2, cy - 1, line);
+    if (open) {
+      p.hl(CX - 2, CX + 1, cy - 1, K("#fbfaf6"));
+      p.hl(CX - 2, CX + 1, cy, inside);
+      if (state === "open") p.hl(CX - 1, CX, cy + 1, tongue);
+      p.hl(CX - 1, CX, cy + (state === "open" ? 2 : 1), line);
+      p.px(CX - 2, cy + 1, line).px(CX + 1, cy + 1, line);
+    } else p.hl(CX - 2, CX + 1, cy, line);
+    return;
+  }
   if (state === "closed") {
     p.hl(CX - 2, CX + 1, cy, line);
     p.px(CX - 3, cy - 1, line).px(CX + 2, cy - 1, line);
@@ -591,7 +621,10 @@ function pollyPortrait(state: Mouth, blink: boolean): Pix {
   p.rrect(17, 19, 30, 21, K("#2e3446"), 2);
   // eyes
   for (const ex of [22, 36]) {
-    if (blink) p.hl(ex, ex + 5, 27, led);
+    if (MOOD === "happy") {
+      p.hl(ex + 1, ex + 4, 24, led);
+      p.px(ex, 25, led).px(ex + 5, 25, led).px(ex, 26, led).px(ex + 5, 26, led);
+    } else if (blink) p.hl(ex, ex + 5, 27, led);
     else {
       p.rrect(ex, 23, 6, 6, led, 1);
       p.rect(ex + 1, 24, 2, 2, ledHi);
@@ -711,6 +744,16 @@ function paint(id: string, state: Mouth, blink: boolean): Pix {
   return humanPortrait(look, id, state, blink);
 }
 
+/** Paint in a mood (the neutral frames are the default). */
+function paintMood(id: string, state: Mouth, mood: Mood): Pix {
+  MOOD = mood;
+  try {
+    return paint(id, state, false);
+  } finally {
+    MOOD = "neutral";
+  }
+}
+
 export function portraitFrames(id: string): PortraitFrames {
   const hit = cache.get(id);
   if (hit) return hit;
@@ -719,6 +762,8 @@ export function portraitFrames(id: string): PortraitFrames {
     half: paint(id, "half", false).toDataURL(),
     open: paint(id, "open", false).toDataURL(),
     blink: paint(id, "closed", true).toDataURL(),
+    happy: paintMood(id, "closed", "happy").toDataURL(),
+    happyOpen: paintMood(id, "open", "happy").toDataURL(),
   };
   cache.set(id, frames);
   return frames;
@@ -730,6 +775,6 @@ export function portrait(id: string): string {
 }
 
 /** The portrait as a pixel buffer (tests, gallery). */
-export function portraitPix(id: string, state: Mouth = "closed", blink = false): Pix {
-  return paint(id, state, blink);
+export function portraitPix(id: string, state: Mouth = "closed", blink = false, mood: Mood = "neutral"): Pix {
+  return mood === "neutral" ? paint(id, state, blink) : paintMood(id, state, mood);
 }

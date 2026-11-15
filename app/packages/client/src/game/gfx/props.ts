@@ -1361,7 +1361,7 @@ function waterCooler(W: number, D: number): Pix {
 }
 
 function plant(W: number, D: number, tall: boolean): Pix {
-  const rise = tall ? 20 : 6;
+  const rise = tall ? 25 : 6;
   const pad = 3;
   const { p, x0, yb } = canvas(W, D, rise, pad);
   const cx = x0 + 8;
@@ -1390,8 +1390,10 @@ function plant(W: number, D: number, tall: boolean): Pix {
     const blades: Array<[number, number, number, number]> = [[-5, 18, -1, 0], [-3, 26, -1, 1], [3, 22, 1, 0], [-1, 31, 0, 1], [1, 28, 1, 1], [0, 20, 0, 2]];
     for (const [dx, h, lean, tone] of blades) {
       const main = tone === 0 ? lf.s : tone === 1 ? lf.b : lf.l;
+      // a gentle sway: the upper part of each blade bends a pixel on frames 1 and 3
+      const sway = FRAME === 1 ? 1 : FRAME === 3 ? -1 : 0;
       for (let k = 0; k < h; k++) {
-        const bx = cx + dx + Math.round((lean * k) / 14);
+        const bx = cx + dx + Math.round((lean * k) / 14) + (k > h - 6 ? sway : 0);
         const y = top - 1 - k;
         const wdt = k > h - 4 ? 1 : 2;
         const band = k % 6 === 3 || k % 6 === 4;
@@ -1407,7 +1409,8 @@ function plant(W: number, D: number, tall: boolean): Pix {
       [-5, -9, 3, 2.5, 0], [5, -9, 3, 2.5, 0], [-2, -12, 3, 2.5, 0], [2, -11, 3, 2.5, 0], [0, -8, 3, 2, 1],
     ];
     for (const [dx, dy, rx, ry, tone] of leaves) {
-      const lx = cx + dx;
+      // the top leaves sway a pixel on frames 1 and 3
+      const lx = cx + dx + (dy <= -12 ? (FRAME === 1 ? 1 : FRAME === 3 ? -1 : 0) : 0);
       const ly = yb + dy;
       p.ell(lx, ly, rx, ry, tone < 0 ? lf.d : tone > 0 ? lf.b : lf.s);
       p.ell(lx - 0.5, ly - 0.5, rx - 0.8, ry - 0.7, tone < 0 ? lf.s : tone > 0 ? lf.l : lf.b);
@@ -2324,7 +2327,7 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
   coat_rack: { rise: 24, pad: 2, draw: coatRack },
   water_cooler: { rise: 12, pad: 1, draw: waterCooler },
   plant: { rise: 6, pad: 3, draw: (W, D) => plant(W, D, false) },
-  plant_tall: { rise: 20, pad: 3, draw: (W, D) => plant(W, D, true) },
+  plant_tall: { rise: 25, pad: 3, draw: (W, D) => plant(W, D, true) },
   filing: { rise: 14, pad: 2, draw: filing },
   fume_hood: { rise: 30, pad: 2, draw: fumeHood },
   fridge: { rise: 26, pad: 2, draw: fridge },
@@ -2362,6 +2365,8 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
 /** Props with a looping idle animation: number of frames and frames per second. */
 export const PROP_ANIM: Partial<Record<PropKind, { frames: number; fps: number }>> = {
   server_rack: { frames: 4, fps: 3 },
+  plant: { frames: 4, fps: 1.5 },
+  plant_tall: { frames: 4, fps: 1.5 },
   desk_monitors: { frames: 2, fps: 2 },
   control_desk: { frames: 2, fps: 2 },
   genome_globe: { frames: 5, fps: 4 },
