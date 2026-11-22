@@ -258,171 +258,266 @@ export const polya: SceneDef = {
 
 // ------------------------------------------------------------------ cDNA synthesis
 
-const RNA_X0 = 120;
-const RNA_X1 = 840;
-const CUT = [360, 600];
-const BIG = { x0: 210, x1: 750, y: 140 };
-const GAP = 26; // distance between paired backbones (RNA above, cDNA below)
-const PEG = 13; // spacing of pegs on the zoomed fragment
-const fragBases = seq(Math.round((BIG.x1 - BIG.x0) / PEG) + 1, 77, true);
+/** RNA is drawn warm (amber backbone), DNA cool (blue): the two never share a colour, and each strand carries its name. */
+const RNA_COL = "#ffb866";
+const DNA_COL = "#6fa8ff";
+const DNA2_COL = "#a6ccff";
+const RNA_X0 = 110;
+const RNA_X1 = 850;
+const CUT = [356, 604];
+/** The magnified fragment: one letter box per base, RNA above, the DNA copy below. */
+const BIG = { x0: 136, y: 148 };
+const PEG = 24;
+const NB = 30;
+const BIG_X1 = BIG.x0 + (NB - 1) * PEG;
+const GAP = 66; // distance between the two backbones
+const yC = BIG.y + GAP;
+const fragBases = seq(NB, 77, true);
 const cdnaBases = fragBases
   .split("")
   .map((b) => complement(b))
   .join("");
 const secondBases = fragBases.replace(/U/g, "T");
-/** RNase H nicks; the 5′-most RNA piece stays paired and primes DNA polymerase I. */
-const RNA_PRIMER_END = 286;
+/**
+ * RNase H nicks; the 5′-most RNA piece (the first RNA_PRIMER_N bases) stays paired and primes DNA polymerase I.
+ * It is not replaced by DNA (F-LIB-021): it goes when the ends are made blunt, with the first-strand bases under it.
+ */
+const RNA_PRIMER_N = 5;
+/** Two random hexamers: the base positions they pair with. */
 const PRIMERS = [
-  { x0: 280, x1: 345 },
-  { x0: 540, x1: 605 },
+  { i0: 6, i1: 11 },
+  // the second one pairs with the fragment's last six bases: a primer is extended only at its 3′ end
+  { i0: NB - 6, i1: NB - 1 },
 ];
+/** Where RNase H nicks the RNA (before these bases). */
+const NICKS = [RNA_PRIMER_N, 11, 18, 24];
+const bx = (i: number): number => BIG.x0 + i * PEG;
+
+/** A straight strand of letter boxes on a backbone: `side` 1 = letters below the backbone, −1 = above. */
+function LetterStrand({ bases, from = 0, y, side, backbone, className }: { bases: string; from?: number; y: number; side: 1 | -1; backbone: string; className?: string }): ReactElement {
+  const x0 = bx(from) - PEG / 2 + 1;
+  const x1 = bx(from + bases.length - 1) + PEG / 2 - 1;
+  return (
+    <g className={className}>
+      <line x1={x0} y1={y} x2={x1} y2={y} stroke={INK} strokeWidth={10} strokeLinecap="round" />
+      {bases.split("").map((b, k) => {
+        const x = bx(from + k);
+        const top = side === 1 ? y + 4 : y - 28;
+        return (
+          <g key={k}>
+            <rect x={x - 10} y={top} width={20} height={24} rx={4} fill={shade(BASE[b] ?? "#888", -0.55)} stroke={BASE[b] ?? "#888"} strokeWidth={1.6} />
+            <text x={x} y={top + 18} fill={BASE[b] ?? "#eee"} fontSize={17} fontWeight={800} fontFamily="ui-monospace, Menlo, Consolas, monospace" textAnchor="middle">
+              {b}
+            </text>
+          </g>
+        );
+      })}
+      <line x1={x0} y1={y} x2={x1} y2={y} stroke={backbone} strokeWidth={7} strokeLinecap="round" />
+    </g>
+  );
+}
 
 export const cdna: SceneDef = {
-  legend: (L) => [
-    { color: "#e9f6ef", label: L("rna", "RNA (U instead of T)") },
-    { color: DNA_BACKBONE, label: L("dna", "DNA (cDNA)") },
-    { color: BASE.A!, label: "A" },
-    { color: BASE.C!, label: "C" },
-    { color: BASE.G!, label: "G" },
-    { color: BASE.T!, label: "T" },
-    { color: BASE.U!, label: "U" },
-  ],
   render: (L) => {
-    const longPts = (a: number, b: number) => wavePts(a, 92, b - a, 6, 80, (a / 80) * Math.PI * 2);
-    const sub = (a: number, b: number) => fragBases.slice(Math.round((a - BIG.x0) / PEG), Math.round((b - BIG.x0) / PEG) + 1);
-    const yC = BIG.y + GAP;
+    const longPts = (a: number, b: number) => wavePts(a, 150, b - a, 10, 104, (a / 104) * Math.PI * 2);
+    const xP = bx(RNA_PRIMER_N - 1) + PEG / 2;
     return (
       <>
         <Defs />
-        <rect className="heat" x={0} y={0} width={960} height={180} fill="url(#mk-heat)" transform="scale(1,-1) translate(0,-180)" opacity={0} />
-        <Thermo x={58} y={64} text="94 °C" className="thermo" opacity={0} />
-        <Label x={110} y={150} size={11.5} anchor="start" className="ions" opacity={0} color="#ffe08a">
+        {/* 1: the whole mRNA, heat and metal ions */}
+        <rect className="heat" x={0} y={0} width={960} height={230} fill="url(#mk-heat)" transform="scale(1,-1) translate(0,-230)" opacity={0} />
+        <Thermo x={56} y={52} text="94 °C" className="thermo" opacity={0} />
+        <Label x={130} y={56} size={13} anchor="start" className="ions" opacity={0} color="#ffe08a">
           {L("ions", "+ divalent metal ions")}
         </Label>
-        {[0, 1, 2].map((k) => {
-          const a = [RNA_X0, CUT[0]!, CUT[1]!][k]!;
-          const b = [CUT[0]!, CUT[1]!, RNA_X1][k]!;
-          return (
-            <g key={k} className={`piece p${k}`}>
-              <Strand pts={longPts(a + (k ? 4 : 0), b - (k < 2 ? 4 : 0))} bases={seq(30, 90 + k, true)} spacing={9} peg={7} cap={k === 0} tailFrom={k === 2 ? 22 : undefined} />
-            </g>
-          );
-        })}
+        <g className="whole">
+          {[0, 1, 2].map((k) => {
+            const a = [RNA_X0, CUT[0]!, CUT[1]!][k]!;
+            const b = [CUT[0]!, CUT[1]!, RNA_X1][k]!;
+            return (
+              <g key={k} className={`piece p${k}`}>
+                <Strand pts={longPts(a + (k ? 5 : 0), b - (k < 2 ? 5 : 0))} bases={seq(30, 90 + k, true)} backbone={RNA_COL} spacing={12} peg={13} width={6} cap={k === 0} tailFrom={k === 2 ? 13 : undefined} />
+              </g>
+            );
+          })}
+          <Tag x={RNA_X0 + 62} y={108} text={L("mrna_lab", "one mRNA")} color={RNA_COL} className="lab-whole" />
+          <Label x={RNA_X1 - 50} y={198} size={12} color={BASE.A} className="lab-whole">
+            {L("polya_tail", "poly(A) tail")}
+          </Label>
+        </g>
         {CUT.map((x) => (
-          <g key={x} className="spark" opacity={0} transform={`translate(${x} 92)`}>
-            <path d="M0,-16 L4,-4 L16,0 L4,4 L0,16 L-4,4 L-16,0 L-4,-4 Z" fill="#ffe08a" />
+          <g key={x} className="spark" opacity={0} transform={`translate(${x} 150)`}>
+            <path d="M0,-20 L5,-5 L20,0 L5,5 L0,20 L-5,5 L-20,0 L-5,-5 Z" fill="#ffe08a" />
           </g>
         ))}
-        <g className="big" opacity={0}>
-          <Label x={BIG.x0 - 12} y={BIG.y + 4} size={12} anchor="end" color="#bfe6cf" className="lab-rna">
-            {L("rna5", "RNA 5′")}
+        <g className="frag-note" opacity={0}>
+          {[0, 1, 2].map((k) => {
+            const a = [RNA_X0, CUT[0]!, CUT[1]!][k]! + (k - 1) * 28 + 8;
+            const b = [CUT[0]!, CUT[1]!, RNA_X1][k]! + (k - 1) * 28 - 8;
+            return <path key={k} d={`M${a},222 v9 h${b - a} v-9`} fill="none" stroke="#ffe08a" strokeWidth={2} />;
+          })}
+          <Label x={480} y={262} size={15} color="#ffe08a">
+            {L("fragments", "short fragments: the size the sequencer can read")}
           </Label>
-          <StraightStrand x0={BIG.x0} x1={BIG.x1} y={BIG.y} bases={fragBases} side={1} backbone="#e9f6ef" spacing={PEG} className="rna-strand" />
+        </g>
+
+        {/* 2–4: one fragment, magnified: RNA above, DNA below */}
+        <g className="big" opacity={0}>
+          <LetterStrand bases={fragBases} y={BIG.y} side={1} backbone={RNA_COL} className="rna-strand" />
           <g className="rna-nick" opacity={0}>
-            {[290, 410, 520, 650].map((x) => (
-              <path key={x} d={`M${x - 6},${BIG.y - 10} l12,20`} stroke="#ff9f43" strokeWidth={3.4} />
+            {NICKS.map((i) => (
+              <path key={i} d={`M${bx(i) - PEG / 2 - 6},${BIG.y - 13} l12,26`} stroke="#ff7a3d" strokeWidth={4} strokeLinecap="round" />
             ))}
+          </g>
+          <g className="lab-rna">
+            <Tag x={66} y={BIG.y + 5} text={L("rna_tag", "RNA")} color={RNA_COL} size={14} />
+            <Label x={BIG.x0 - 16} y={BIG.y - 14} size={12} color={RNA_COL}>
+              5′
+            </Label>
+            <Label x={BIG_X1 + 16} y={BIG.y - 14} size={12} color={RNA_COL}>
+              3′
+            </Label>
           </g>
         </g>
         {PRIMERS.map((p, i) => (
           <g key={i} className="hexamer" opacity={0}>
-            <StraightStrand x0={p.x1} x1={p.x0} y={yC} bases={sub(p.x0, p.x1).split("").map(complement).reverse().join("")} side={1} backbone="#ffd166" spacing={PEG} />
+            <LetterStrand bases={cdnaBases.slice(p.i0, p.i1 + 1)} from={p.i0} y={yC} side={-1} backbone="#ffd84d" />
           </g>
         ))}
-        <Label x={PRIMERS[1]!.x1 + 10} y={yC + 24} size={11} anchor="start" className="hexamer" opacity={0} color="#ffd166">
-          {L("hexamer", "random hexamer")}
-        </Label>
+        <g className="hexamer hex-lab" opacity={0}>
+          <Label x={(bx(PRIMERS[0]!.i0) + bx(PRIMERS[0]!.i1)) / 2} y={yC + 28} size={13} color="#ffd84d">
+            {L("hexamer", "random hexamer")}
+          </Label>
+          <Label x={(bx(PRIMERS[1]!.i0) + bx(PRIMERS[1]!.i1)) / 2} y={yC + 28} size={13} color="#ffd84d">
+            {L("hexamer", "random hexamer")}
+          </Label>
+        </g>
         <clipPath id="mk-c1">
-          <rect className="clip1" x={BIG.x1} y={yC - 14} width={0} height={34} />
+          <rect className="clip1" x={BIG_X1 + PEG} y={yC - 32} width={0} height={44} />
         </clipPath>
         <g clipPath="url(#mk-c1)" className="cdna1">
-          <StraightStrand x0={BIG.x0} x1={BIG.x1} y={yC} bases={cdnaBases} side={-1} backbone={DNA_BACKBONE} spacing={PEG} />
+          {/* the bases under the RNA primer piece are trimmed off when the ends are made blunt */}
+          <LetterStrand bases={cdnaBases.slice(0, RNA_PRIMER_N)} y={yC} side={-1} backbone={DNA_COL} className="cdna-end" />
+          <LetterStrand bases={cdnaBases.slice(RNA_PRIMER_N)} from={RNA_PRIMER_N} y={yC} side={-1} backbone={DNA_COL} />
         </g>
-        <Label x={BIG.x0 - 12} y={yC + 4} size={12} anchor="end" color="#dfe8ff" className="lab-cdna" opacity={0}>
-          {L("cdna_lab", "cDNA")}
-        </Label>
+        <g className="lab-cdna" opacity={0}>
+          <Tag x={66} y={yC + 5} text={L("dna_tag", "DNA")} color={DNA_COL} size={14} />
+          <Label x={BIG.x0 - 16} y={yC + 22} size={12} color={DNA_COL} className="lab-left">
+            3′
+          </Label>
+          <Label x={BIG_X1 + 16} y={yC + 22} size={12} color={DNA_COL}>
+            5′
+          </Label>
+        </g>
+        {/* the RNA pieces RNase H leaves: they drift away, except the one that primes the second strand */}
+        <g className="rna-bits" opacity={0}>
+          {NICKS.map((a, k) => [a, NICKS[k + 1] ?? NB] as const).map(([a, b], k) => (
+            <g key={k} className={`rna-bit rb${k}`}>
+              <LetterStrand bases={fragBases.slice(a, b)} from={a} y={BIG.y} side={1} backbone={RNA_COL} />
+            </g>
+          ))}
+        </g>
         <g className="rna-primer" opacity={0}>
-          <StraightStrand x0={BIG.x0} x1={RNA_PRIMER_END - 4} y={BIG.y} bases={fragBases} side={1} backbone="#e9f6ef" spacing={PEG} />
-          <Label x={(BIG.x0 + RNA_PRIMER_END) / 2 + 2} y={BIG.y - 30} size={10.5} color="#bfe6cf">
+          <LetterStrand bases={fragBases.slice(0, RNA_PRIMER_N)} y={BIG.y} side={1} backbone={RNA_COL} />
+          <Label x={BIG.x0 - 4} y={BIG.y - 34} size={12} anchor="start" color={RNA_COL} className="lab-primer">
             {L("rna_primer", "RNA piece = primer")}
           </Label>
         </g>
         <clipPath id="mk-c2">
-          <rect className="clip2" x={RNA_PRIMER_END} y={BIG.y - 18} width={0} height={30} />
+          <rect className="clip2" x={xP} y={BIG.y - 14} width={0} height={46} />
         </clipPath>
         <g clipPath="url(#mk-c2)" className="second">
-          <StraightStrand x0={BIG.x0} x1={BIG.x1} y={BIG.y} bases={secondBases} side={1} backbone="#f7d9ff" spacing={PEG} />
+          <LetterStrand bases={secondBases} y={BIG.y} side={1} backbone={DNA2_COL} />
         </g>
-        <Label x={BIG.x0 - 12} y={BIG.y - 14} size={12} anchor="end" color="#f7d9ff" className="lab-second" opacity={0}>
-          {L("second", "2nd strand")}
-        </Label>
-        <Enzyme x={BIG.x1 - 125} y={yC + 44} r={20} color="#b28dff" label={L("rt", "reverse transcriptase")} className="rt" opacity={0} seed={3} />
-        <Enzyme x={BIG.x0 + 70} y={BIG.y - 46} r={18} color="#ff9f43" label={L("rnaseh", "RNase H")} className="rnaseh" opacity={0} seed={5} />
-        <Enzyme x={RNA_PRIMER_END + 10} y={BIG.y - 58} r={20} color="#54b6ff" label={L("pol1", "DNA polymerase I")} className="pol" opacity={0} seed={7} />
-        <g className="ds" opacity={0}>
-          <Helix x={BIG.x0 + 10} y={BIG.y + GAP / 2} len={BIG.x1 - BIG.x0 - 20} amp={12} period={56} color={REGION.insert} seed={8} />
-          <Label x={(BIG.x0 + BIG.x1) / 2} y={BIG.y + GAP / 2 + 46} size={12.5}>
-            {L("dscdna", "double-stranded cDNA")}
+        <g className="lab-second" opacity={0}>
+          <Tag x={66} y={BIG.y + 5} text={L("dna_tag", "DNA")} color={DNA2_COL} size={14} />
+          <Label x={bx(RNA_PRIMER_N) - 4} y={BIG.y - 14} size={12} color={DNA2_COL}>
+            5′
+          </Label>
+          <Label x={BIG_X1 + 16} y={BIG.y - 14} size={12} color={DNA2_COL}>
+            3′
           </Label>
         </g>
+        {/* the enzymes stay on the picture, with their names, where their work ended */}
+        <Enzyme x={bx(PRIMERS[1]!.i0) - 4} y={yC + 46} r={27} color="#b28dff" label={L("rt", "reverse transcriptase")} className="rt" opacity={0} seed={3} />
+        <Enzyme x={bx(3)} y={BIG.y - 70} r={23} color="#ff9f43" label={L("rnaseh", "RNase H")} className="rnaseh" opacity={0} seed={5} />
+        <Enzyme x={xP + 60} y={BIG.y - 72} r={27} color="#54b6ff" label={L("pol1", "DNA polymerase I")} className="pol" opacity={0} seed={7} />
+        <Label x={560} y={yC + 96} size={16} className="note-1st" opacity={0} color="#cfe0ff">
+          {L("first_note", "a DNA copy of the RNA: the first cDNA strand")}
+        </Label>
+        <Label x={480} y={yC + 96} size={17} className="note-ds" opacity={0}>
+          {L("dscdna", "double-stranded cDNA")}
+        </Label>
+        {/* 5: a single A on each 3′ end */}
         <g className="ends" opacity={0}>
           {[
-            [BIG.x1 - 10 + 14, BIG.y + GAP / 2 - 12],
-            [BIG.x0 + 10 - 14, BIG.y + GAP / 2 + 12],
+            [BIG_X1 + PEG + 2, BIG.y + 16],
+            [bx(RNA_PRIMER_N) - PEG - 2, yC - 16],
           ].map(([x, y], i) => (
             <g key={i}>
-              <circle cx={x} cy={y} r={10} fill={BASE.A} stroke={INK} strokeWidth={1.6} />
-              <text x={x} y={y! + 4.5} fontSize={12.5} fontWeight={800} fill={INK} textAnchor="middle" fontFamily="system-ui">
+              <rect x={x! - 11} y={y! - 13} width={22} height={26} rx={4} fill={BASE.A} stroke={INK} strokeWidth={2} />
+              <text x={x} y={y! + 6.5} fontSize={19} fontWeight={800} fill={INK} textAnchor="middle" fontFamily="ui-monospace, Menlo, Consolas, monospace">
                 A
               </text>
             </g>
           ))}
-          <Label x={BIG.x1 + 30} y={BIG.y - 20} size={12} anchor="start">
+          <Label x={480} y={BIG.y - 44} size={15} color={BASE.A}>
             {L("atail", "single A on each 3′ end")}
           </Label>
+          <path d={`M${590},${BIG.y - 40} L${BIG_X1 + PEG - 6},${BIG.y + 2}`} stroke={BASE.A} strokeWidth={1.8} fill="none" />
+          <path d={`M${370},${BIG.y - 40} Q${bx(RNA_PRIMER_N) - 70},${BIG.y - 30} ${bx(RNA_PRIMER_N) - PEG - 2},${yC - 32}`} stroke={BASE.A} strokeWidth={1.8} fill="none" />
         </g>
       </>
     );
   },
   build: (tl, q) => {
+    const xP = bx(RNA_PRIMER_N - 1) + PEG / 2;
     // 1: fragmentation
     tl.addLabel("s0");
     tl.to(q(".heat, .thermo, .ions"), { opacity: 1, duration: 0.5 }, "s0");
     tl.to(q(".spark"), { opacity: 1, scale: 1.4, transformOrigin: "50% 50%", duration: 0.3, yoyo: true, repeat: 3 }, "s0+=0.5");
-    tl.to(q(".p0"), { x: -26, rotation: -4, transformOrigin: "100% 50%", duration: 0.7 }, "s0+=1.2");
-    tl.to(q(".p2"), { x: 26, rotation: 4, transformOrigin: "0% 50%", duration: 0.7 }, "s0+=1.2");
-    // 2: random hexamers bind the (zoomed) fragment
+    tl.to(q(".lab-whole"), { opacity: 0, duration: 0.3 }, "s0+=1.0");
+    tl.to(q(".p0"), { x: -28, rotation: -3, transformOrigin: "100% 50%", duration: 0.7 }, "s0+=1.2");
+    tl.to(q(".p2"), { x: 28, rotation: 3, transformOrigin: "0% 50%", duration: 0.7 }, "s0+=1.2");
+    tl.to(q(".frag-note"), { opacity: 1, duration: 0.5 }, "s0+=1.9");
+    // 2: random hexamers pair with the (magnified) fragment
     tl.addLabel("s1");
-    tl.to(q(".heat, .thermo, .ions"), { opacity: 0, duration: 0.4 }, "s1");
+    tl.to(q(".heat, .thermo, .ions, .frag-note"), { opacity: 0, duration: 0.4 }, "s1");
     tl.to(q(".p0, .p2"), { opacity: 0, y: -40, duration: 0.6 }, "s1");
-    tl.to(q(".p1"), { opacity: 0, y: 40, scale: 1.3, transformOrigin: "50% 50%", duration: 0.6 }, "s1");
+    tl.to(q(".p1"), { opacity: 0, scale: 1.4, transformOrigin: "50% 50%", duration: 0.6 }, "s1");
     tl.to(q(".big"), { opacity: 1, duration: 0.6 }, "s1+=0.4");
-    tl.fromTo(q(".hexamer"), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: "power2.out" }, "s1+=0.9");
-    // 3: reverse transcriptase builds the first cDNA strand (growing towards the RNA's 5′ end)
+    tl.fromTo(q(".hexamer"), { opacity: 0, y: 46 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.25, ease: "power2.out" }, "s1+=0.9");
+    // 3: reverse transcriptase builds the first DNA strand (towards the RNA's 5′ end) and stays where it ends
     tl.addLabel("s2");
     tl.to(q(".rt, .lab-cdna"), { opacity: 1, duration: 0.3 }, "s2");
-    tl.fromTo(q(".clip1"), { attr: { x: PRIMERS[1]!.x0, width: 0 } }, { attr: { x: BIG.x0 - 6, width: PRIMERS[1]!.x0 - BIG.x0 + 6 }, duration: 2.6, ease: "none" }, "s2+=0.2");
-    tl.fromTo(q(".rt"), { x: 0 }, { x: -(BIG.x1 - 125 - BIG.x0) + 10, duration: 2.6, ease: "none" }, "s2+=0.2");
-    tl.to(q(".clip1"), { attr: { width: BIG.x1 - BIG.x0 + 12 }, duration: 0.4 }, "s2+=2.8");
-    tl.to(q(".hexamer"), { opacity: 0, duration: 0.3 }, "s2+=2.8");
-    tl.to(q(".rt"), { opacity: 0, duration: 0.3 }, "s2+=2.9");
-    // 4: RNase H nicks the RNA; the leftover 5′ piece primes DNA polymerase I, which builds the second strand
+    tl.to(q(".hex-lab"), { opacity: 0, duration: 0.3 }, "s2");
+    const start = bx(PRIMERS[1]!.i0) - PEG / 2;
+    tl.fromTo(q(".clip1"), { attr: { x: start, width: 0 } }, { attr: { x: BIG.x0 - PEG, width: start - BIG.x0 + PEG }, duration: 2.6, ease: "none" }, "s2+=0.3");
+    tl.fromTo(q(".rt"), { x: 0 }, { x: BIG.x0 + 30 - (bx(PRIMERS[1]!.i0) - 4), duration: 2.6, ease: "none" }, "s2+=0.3");
+    tl.to(q(".clip1"), { attr: { width: BIG_X1 - BIG.x0 + 3 * PEG }, duration: 0.5 }, "s2+=2.9");
+    tl.to(q(".hexamer"), { opacity: 0, duration: 0.3 }, "s2+=3.0");
+    tl.to(q(".note-1st"), { opacity: 1, duration: 0.4 }, "s2+=3.1");
+    // 4: RNase H nicks the RNA, the pieces leave; one piece primes DNA polymerase I, which builds the second strand
     tl.addLabel("s3");
+    tl.to(q(".rt, .note-1st"), { opacity: 0, duration: 0.3 }, "s3");
     tl.to(q(".rnaseh"), { opacity: 1, duration: 0.3 }, "s3");
-    tl.to(q(".rna-nick"), { opacity: 1, duration: 0.3 }, "s3+=0.3");
-    tl.to(q(".rnaseh"), { x: 330, duration: 1.2, ease: "none" }, "s3+=0.3");
-    tl.set(q(".rna-primer"), { opacity: 1 }, "s3+=1.3"); // this piece stays paired
-    tl.to(q(".rna-strand, .lab-rna"), { opacity: 0, y: -16, duration: 0.8 }, "s3+=1.3");
-    tl.to(q(".rna-nick, .rnaseh"), { opacity: 0, duration: 0.3 }, "s3+=1.6");
-    tl.to(q(".pol, .lab-second"), { opacity: 1, duration: 0.3 }, "s3+=1.9");
-    tl.fromTo(q(".clip2"), { attr: { width: 0 } }, { attr: { width: BIG.x1 - RNA_PRIMER_END + 10 }, duration: 2.0, ease: "none" }, "s3+=2.2");
-    tl.to(q(".pol"), { x: BIG.x1 - RNA_PRIMER_END - 50, duration: 2.0, ease: "none" }, "s3+=2.2");
-    tl.to(q(".pol"), { opacity: 0, duration: 0.3 }, "s3+=4.2");
-    tl.to(q(".second, .cdna1, .lab-second, .lab-cdna, .big, .rna-primer"), { opacity: 0, duration: 0.6 }, "s3+=4.4");
-    tl.to(q(".ds"), { opacity: 1, duration: 0.6 }, "s3+=4.6");
-    // 5: end repair + A-tailing
+    tl.to(q(".rna-nick"), { opacity: 1, duration: 0.3 }, "s3+=0.4");
+    tl.to(q(".rnaseh"), { x: bx(26) - bx(3), duration: 1.2, ease: "none" }, "s3+=0.3");
+    tl.set(q(".rna-primer, .rna-bits"), { opacity: 1 }, "s3+=1.5");
+    tl.set(q(".rna-strand, .rna-nick"), { opacity: 0 }, "s3+=1.5");
+    tl.to(q(".rnaseh"), { opacity: 0, duration: 0.3 }, "s3+=1.6");
+    q(".rna-bit").forEach((el, k) => tl.to(el, { y: -70 - k * 6, x: (k - 1.5) * 22, rotation: (k - 1.5) * 5, transformOrigin: "50% 50%", opacity: 0, duration: 1.1, ease: "power1.in" }, `s3+=${(1.6 + k * 0.12).toFixed(2)}`));
+    tl.to(q(".lab-rna"), { opacity: 0, duration: 0.4 }, "s3+=1.6");
+    tl.to(q(".pol, .lab-second"), { opacity: 1, duration: 0.3 }, "s3+=2.5");
+    tl.fromTo(q(".clip2"), { attr: { width: 0 } }, { attr: { width: BIG_X1 + PEG - xP }, duration: 2.2, ease: "none" }, "s3+=2.8");
+    tl.to(q(".pol"), { x: BIG_X1 - xP - 100, duration: 2.2, ease: "none" }, "s3+=2.8");
+    // the RNA piece the polymerase started from is not replaced (F-LIB-021): it stays, with its name
+    tl.to(q(".note-ds"), { opacity: 1, duration: 0.4 }, "s3+=5.1");
+    // 5: the ends are made blunt (the RNA piece and the bases under it go), then a single A on each 3′ end
     tl.addLabel("s4");
-    tl.fromTo(q(".ends"), { opacity: 0, scale: 0.5, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2)" }, "s4+=0.3");
+    tl.to(q(".pol"), { opacity: 0, duration: 0.3 }, "s4");
+    tl.to(q(".rna-primer, .cdna-end, .lab-left"), { opacity: 0, y: -14, duration: 0.6 }, "s4+=0.2");
+    tl.fromTo(q(".ends"), { opacity: 0, scale: 0.6, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2)" }, "s4+=0.9");
   },
 };
 

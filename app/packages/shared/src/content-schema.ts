@@ -170,6 +170,8 @@ export const MicroscopeScene = z.object({
   steps: z
     .array(
       z.object({
+        /** Two to four words naming the step ("Pull the beads"): shown before the caption and on the step dots. */
+        title: Text.optional(),
         caption: Text,
         /** Extra explanation shown in the Advanced view. */
         detail: Text.optional(),

@@ -160,6 +160,13 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   full-text passages by the author ("this is why" softened to "one reason":
   the trial abstracts give the rationale, not the mechanism).
 
+
+- **F-BIO-009 — EREG and HBEGF are growth factors that switch EGFR on.**
+  Seven ligands bind and activate EGFR: EGF, TGFA, HBEGF, BTC, AREG, EREG and
+  EPGN. HBEGF is a high-affinity ligand, EREG a low-affinity one. *Simplify:*
+  "EREG and HBEGF are growth factors that switch EGFR on." *Avoid:* "More
+  ligand mRNA proves that EGFR is active." *Source:* Singh_2016 (abstract).
+  *Verified:* [lit] 2026-11-22 (science-reviewer, abstract read on Europe PMC).
 ## SIM — the game's simulated dataset (ADR-0009)
 
 - **F-SIM-001 — The game's data are simulated.** The story is invented: a new
@@ -605,6 +612,24 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   for Illumina–TruSeq DNA and RNA UD Indexes"
   (https://support-docs.illumina.com/SHARE/AdapterSequences/Content/UDIndexes.htm,
   read 2026-11-13); F-LIB-015 for the parts. *Verified:* [vendor] 2026-11-13.
+
+- **F-LIB-021 — The RNA piece that primes the second strand is not replaced.**
+  In second-strand synthesis with RNase H and DNA polymerase I, the RNA piece
+  from the mRNA fragment's 5′ end (8–21 nucleotides) primes the second strand
+  and is not replaced by DNA; its sequence is normally lost when the ends are
+  made blunt. *Simplify:* "The priming RNA piece is removed and the end
+  trimmed blunt." *Avoid:* "DNA polymerase I replaces every RNA piece,
+  including the one it started from." *Source:* DAlessio_1988 (abstract).
+  *Verified:* [lit] 2026-11-22 (science-reviewer, abstract read on Europe PMC).
+- **F-LIB-022 — One adapter: linear, not exponential.** A fragment with a
+  forked adapter on one end only has a PCR primer site on one strand, and the
+  copy of that strand has none. Each cycle adds at most one copy: at most 11
+  after ten cycles, against up to 2^10 = 1,024 for a fragment with both
+  adapters. *Simplify:* "A fragment with one adapter falls far behind."
+  *Avoid:* "Fragments with one adapter are not copied at all." *Source:*
+  derivation from the adapter and primer sequences of F-LIB-015 and F-LIB-020;
+  the vendor's text (Illumina_TruSeqRNAv2, "Enrich DNA Fragments") was not
+  re-read. *Verified:* [derivation] 2026-11-22 (science-reviewer).
 
 ## SEQ — sequencing
 

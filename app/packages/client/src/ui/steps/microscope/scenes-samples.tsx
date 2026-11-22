@@ -158,7 +158,7 @@ function MiniRna({ gene, seed, len = 32 }: { gene: string; seed: number; len?: n
   return <Strand pts={pts} bases="A" pegColor={geneColor(gene)} backbone={shade(geneColor(gene), 0.6)} spacing={6} peg={5} width={2.6} cap />;
 }
 
-const nucOf = (cx: number) => ({ x: cx - 108, y: CU.cy, r: 60 });
+const nucOf = (cx: number) => ({ x: cx - 106, y: CU.cy, r: 66 });
 
 /** Free spots in the cytoplasm: inside the cell, away from the nucleus and from `avoid`. */
 function slots(cx: number, n: number, seed: number, avoid: Pt[]): Pt[] {
@@ -205,28 +205,27 @@ function CloseUp({ side, nucleus, names }: { side: Side; nucleus: string; names:
     side.seed,
     avoid,
   );
-  const loci = [
-    { g: ORDER[0]!, x: nuc.x - 34, y: nuc.y - 23, lx: nuc.x - 27, ly: nuc.y - 30 },
-    { g: ORDER[1]!, x: nuc.x + 12, y: nuc.y - 23, lx: nuc.x + 19, ly: nuc.y - 30 },
-    { g: ORDER[2]!, x: nuc.x - 7, y: nuc.y + 9, lx: nuc.x, ly: nuc.y + 44 },
-  ];
+  // three stretches of DNA, one gene on each, its name beside it (no colour key needed)
+  const loci = ORDER.map((g, i) => {
+    const y = nuc.y - 32 + i * 32;
+    return { g, hx: nuc.x - 54, y, x: nuc.x - 34, lx: nuc.x + 5, ly: y + 5 };
+  });
   let k = 0;
   return (
     <g className={`sm-cu sm-cu-${key}`} opacity={0}>
       <path d={smooth(outline, true)} fill="url(#mk-cell)" stroke="#86c5ea" strokeWidth={3} />
       <path d={smooth(inner, true)} fill="none" stroke="#b9e3ff" strokeOpacity={0.35} strokeWidth={1.5} />
       <circle cx={nuc.x} cy={nuc.y} r={nuc.r} fill="url(#mk-nucleus)" stroke="#9d94ff" strokeWidth={2.4} strokeDasharray="14 3" />
-      <Helix x={nuc.x - 46} y={nuc.y - 14} len={92} amp={6} period={30} seed={11} />
-      <Helix x={nuc.x - 40} y={nuc.y + 18} len={80} amp={6} period={30} seed={12} />
-      {loci.map((l) => (
+      {loci.map((l, i) => (
         <g key={l.g}>
-          <rect className="sm-locus" x={l.x} y={l.y} width={14} height={18} rx={4} fill={geneColor(l.g)} fillOpacity={0.4} stroke={geneColor(l.g)} strokeWidth={2} />
-          <Label x={l.lx} y={l.ly} size={10.5} color={shade(geneColor(l.g), 0.35)}>
+          <Helix x={l.hx} y={l.y} len={54} amp={5.5} period={27} seed={11 + i} />
+          <rect className="sm-locus" x={l.x} y={l.y - 9} width={14} height={18} rx={4} fill={geneColor(l.g)} fillOpacity={0.4} stroke={geneColor(l.g)} strokeWidth={2} />
+          <Label x={l.lx} y={l.ly} size={11} anchor="start" color={shade(geneColor(l.g), 0.35)}>
             {names[l.g] ?? l.g}
           </Label>
         </g>
       ))}
-      <Label x={nuc.x} y={nuc.y + nuc.r + 16} size={11} color="#c9c4ff">
+      <Label x={nuc.x} y={nuc.y + nuc.r + 17} size={11} color="#c9c4ff">
         {nucleus}
       </Label>
       {dex.map(([x, y], i) => (
@@ -251,20 +250,27 @@ function CloseUp({ side, nucleus, names }: { side: Side; nucleus: string; names:
   );
 }
 
-/** The 8 tubes: 4 cell lines (columns) × 2 conditions (rows), numbered as in the game. */
-const GRID = { x0: 330, dx: 140, y0: 92, dy: 120, s: 1.3 };
-const TUBES = SAMPLES.map((s, i) => {
-  const d = Math.floor(i / 2);
-  const c = s.condition === "resistant" ? 1 : 0;
-  const gx = GRID.x0 + d * GRID.dx;
+/**
+ * The 8 tubes (ADR-0010): 2 cell lines × 2 conditions × 2 dishes. Rows are the conditions; each line takes two
+ * columns, one per dish; tubes are numbered as in the game (line, condition, dish).
+ */
+const GRID = { x0: 322, dx: 112, gap: 44, y0: 104, dy: 112, s: 1.25 };
+const LINES = [...new Set(SAMPLES.map((s) => s.line))];
+const TUBES = SAMPLES.map((s) => {
+  const line = LINES.indexOf(s.line);
+  const c = s.condition === CONTRAST.target ? 1 : 0;
+  const dish = s.replicate - 1;
+  const col = line * 2 + dish;
+  const gx = GRID.x0 + col * GRID.dx + line * GRID.gap;
   const gy = GRID.y0 + c * GRID.dy;
-  // the first line's two tubes are drawn large next to their dishes (step 5)
-  const big = d === 0;
+  // the two dishes of the opening (one of each condition, first line, first dish) are drawn large next to them (step 5)
+  const big = line === 0 && dish === 0;
   return {
     n: s.tube,
-    donor: s.line,
-    d,
+    line,
+    dish,
     c,
+    col,
     color: c ? DEX : UNT,
     gx,
     gy,
@@ -274,10 +280,12 @@ const TUBES = SAMPLES.map((s, i) => {
     hy: big ? BIG.y : gy,
     hs: big ? BIG.s : GRID.s,
     // step 7: all tubes packed on the left
-    px: 60 + d * 46,
+    px: 48 + col * 42 + line * 12,
     py: 84 + c * 112,
   };
 });
+/** Centre of a line's two columns in the grid of step 6. */
+const lineX = (line: number): number => GRID.x0 + (line * 2 + 0.5) * GRID.dx + line * GRID.gap;
 
 function TubeRna(): ReactElement {
   const sq: Array<[number, number, number]> = [
@@ -301,12 +309,6 @@ const PILL = { x0: 252, y0: 52, w: 56, h: 20, dx: 62, dy: 26, cols: 11, rows: 5 
 const NAMED: Record<number, number> = { [1 * 11 + 2]: 0, [2 * 11 + 6]: 1, [3 * 11 + 9]: 2 };
 
 export const samples: SceneDef = {
-  legend: (L) => [
-    { color: UNT, label: L("untreated", "sensitive") },
-    { color: DEX, label: L("dex", "resistant") },
-    ...ORDER.map((g) => ({ color: geneColor(g), label: `${shownNames(L)[g]} ${L("mrna", "mRNA")}` })),
-    { color: "#ffd166", label: L("dex_mol", "HXS-6014 molecule") },
-  ],
   render: (L) => {
     const cond = [L("untreated", "sensitive"), L("dex", "resistant")];
     const fly = SIDES.flatMap((s) => {
@@ -351,6 +353,21 @@ export const samples: SceneDef = {
           <Label x={480} y={342} size={13} color={MUTED}>
             {L("cells_title", "melanoma cells in two culture dishes, both with HXS-6014")}
           </Label>
+          <Label x={SIDES[0]!.cx} y={58} size={12.5} color={UNT}>
+            {L("grow_s", "stopped growing")}
+          </Label>
+          <Label x={SIDES[1]!.cx} y={58} size={12.5} color={DEX}>
+            {L("grow_r", "growing again")}
+          </Label>
+          {/* the drug is named on the picture (no colour key): a leader from one molecule of each dish */}
+          {SIDES.map((s) => (
+            <g key={s.key}>
+              <line x1={s.cx - 78} y1={DISH.cy + 30} x2={s.cx - 132} y2={DISH.cy + 74} stroke="#ffd166" strokeWidth={1.4} />
+              <Label x={s.cx - 136} y={DISH.cy + 90} size={12} color="#ffd166">
+                {L("dex_mol", "HXS-6014 molecule")}
+              </Label>
+            </g>
+          ))}
         </g>
 
         {/* one cell of each dish, magnified */}
@@ -385,7 +402,7 @@ export const samples: SceneDef = {
         <g className="sm-tally" opacity={0}>
           {SIDES.map((s, si) =>
             ORDER.map((g, gi) => {
-              const x = s.cx - 172 + gi * 122;
+              const x = s.cx - 196 + gi * 134;
               return (
                 <g key={`${s.key}${g}`}>
                   <g transform={`translate(${x + 14} 312)`}>
@@ -453,17 +470,26 @@ export const samples: SceneDef = {
 
         {/* the 8 samples of the study */}
         <g className="sm-g6 sm-rows" opacity={0}>
-          <Tag x={170} y={GRID.y0 + 44} text={cond[0]!} color={UNT} size={13} />
-          <Tag x={170} y={GRID.y0 + GRID.dy + 44} text={cond[1]!} color={DEX} size={13} />
+          <Tag x={176} y={GRID.y0 + 44} text={cond[0]!} color={UNT} size={13} />
+          <Tag x={176} y={GRID.y0 + GRID.dy + 44} text={cond[1]!} color={DEX} size={13} />
         </g>
+        {LINES.map((name, line) => (
+          <g key={name} className={`sm-g6 sm-line sm-line${line}`} opacity={0}>
+            <Label x={lineX(line)} y={50} size={13.5}>
+              {`${L("donor", "line")} ${name}`}
+            </Label>
+            {/* a bracket over the line's two dishes */}
+            <path d={`M${lineX(line) - GRID.dx / 2 - 30},70 v-8 h${GRID.dx + 60} v8`} fill="none" stroke={MUTED} strokeWidth={1.6} />
+            {[0, 1].map((dish) => (
+              <Label key={dish} x={lineX(line) + (dish - 0.5) * GRID.dx} y={88} size={12} color={MUTED}>
+                {`${L("dish", "dish")} ${dish + 1}`}
+              </Label>
+            ))}
+          </g>
+        ))}
         {TUBES.map((t) => (
           <g key={t.n} className={`sm-g6 sm-num sm-num${t.n}`} opacity={0}>
-            {t.c === 0 && (
-              <Label x={t.gx} y={62} size={12.5}>
-                {`${L("donor", "line")} ${t.donor}`}
-              </Label>
-            )}
-            <Label x={t.gx} y={t.gy + 93} size={11.5} color={MUTED}>
+            <Label x={t.gx + 34} y={t.gy + 50} size={12} color={MUTED} anchor="start">
               {`${L("tube", "tube")} ${t.n}`}
             </Label>
           </g>
@@ -584,7 +610,7 @@ export const samples: SceneDef = {
     tl.to(q(".sm-dcells"), { opacity: 0.1, duration: 0.7 }, "s4+=1.2");
     tl.to(q(".sm-lys"), { opacity: 1, duration: 0.7 }, "s4+=1.3");
     tl.to(q(".sm-lysis"), { opacity: 1, duration: 0.5 }, "s4+=1.3");
-    tl.to(q(".sm-tb1, .sm-tb2"), { opacity: 1, duration: 0.5 }, "s4+=1.8");
+    tl.to(q(TUBES.filter((t) => t.big).map((t) => `.sm-tb${t.n}`).join(", ")), { opacity: 1, duration: 0.5 }, "s4+=1.8");
     q(".sm-fly").forEach((el, i) => {
       const at = 2.2 + (i % 9) * 0.13;
       const f = fromData(el);
@@ -594,21 +620,23 @@ export const samples: SceneDef = {
     });
     tl.to(q(".sm-one"), { opacity: 1, duration: 0.5 }, "s4+=4.0");
 
-    // 6: 4 lines × 2 conditions = 8 tubes
+    // 6: 2 lines × 2 conditions × 2 dishes = 8 tubes
     tl.addLabel("s5");
     tl.to(q(".sm-tags, .sm-dish, .sm-lysis, .sm-one"), { opacity: 0, duration: 0.4 }, "s5");
-    TUBES.filter((t) => t.big).forEach((t) => {
+    const sel = (ts: typeof TUBES, cls: string) => q(ts.map((t) => `.${cls}${t.n}`).join(", "));
+    const bigs = TUBES.filter((t) => t.big);
+    bigs.forEach((t) => {
       tl.to(q(`.sm-tb${t.n}`), { scale: GRID.s / BIG.s, x: t.gx - t.hx, y: t.gy - t.hy, duration: 1, ease: EASE }, "s5+=0.3");
     });
-    tl.to(q(".sm-rows"), { opacity: 1, duration: 0.4 }, "s5+=1.2");
-    tl.to(q(".sm-num1, .sm-num2"), { opacity: 1, duration: 0.4 }, "s5+=1.2");
-    [1, 2, 3].forEach((d) => {
-      const at = `s5+=${(1.3 + d * 0.45).toFixed(2)}`;
-      const ns = TUBES.filter((t) => t.d === d).map((t) => t.n);
-      tl.to(q(ns.map((n) => `.sm-tb${n}`).join(", ")), { opacity: 1, duration: 0.4 }, at);
-      tl.to(q(ns.map((n) => `.sm-num${n}`).join(", ")), { opacity: 1, duration: 0.4 }, at);
-    });
-    tl.to(q(".sm-sum"), { opacity: 1, duration: 0.5 }, "s5+=3.2");
+    tl.to(q(".sm-rows, .sm-line0"), { opacity: 1, duration: 0.4 }, "s5+=1.2");
+    tl.to(sel(bigs, "sm-num"), { opacity: 1, duration: 0.4 }, "s5+=1.2");
+    // then the second dish of the same line, then the second line's four tubes
+    const second = TUBES.filter((t) => t.line === 0 && !t.big);
+    tl.to([...sel(second, "sm-tb"), ...sel(second, "sm-num")], { opacity: 1, duration: 0.4 }, "s5+=1.8");
+    const other = TUBES.filter((t) => t.line !== 0);
+    tl.to(q(".sm-line1"), { opacity: 1, duration: 0.4 }, "s5+=2.4");
+    tl.to([...sel(other, "sm-tb"), ...sel(other, "sm-num")], { opacity: 1, duration: 0.4, stagger: 0.08 }, "s5+=2.5");
+    tl.to(q(".sm-sum"), { opacity: 1, duration: 0.5 }, "s5+=3.4");
 
     // 7: the question
     tl.addLabel("s6");
@@ -865,8 +893,8 @@ export const demux: SceneDef = {
           <g className="dx-key" opacity={0}>
             {SMP.map((s, i) => (
               <g key={s.key}>
-                <circle cx={470 + i * 232} cy={298} r={7.5} fill={s.color} stroke={INK} strokeWidth={1.2} />
-                <Label x={484 + i * 232} y={302} anchor="start" size={12}>
+                <circle cx={430 + i * 262} cy={298} r={7.5} fill={s.color} stroke={INK} strokeWidth={1.2} />
+                <Label x={444 + i * 262} y={302} anchor="start" size={12}>
                   {fill(L("cluster_of", "cluster from {sample}"), { sample: s.name })}
                 </Label>
               </g>
@@ -989,7 +1017,7 @@ export const demux: SceneDef = {
               const y = BIN.y[i]! + 30;
               return (
                 <g key={`${s.key}${m}`}>
-                  <FileIcon x={x} y={y} name={`${s.name}_${m}.fastq.gz`} color={s.color} />
+                  <FileIcon x={x} y={y} name={`…_${m}.fastq.gz`} color={s.color} />
                   <Label x={x - 8} y={y + 30} anchor="end" size={11.5} color={MUTED}>
                     {m === 1 ? L("read1", "Read 1") : L("read2", "Read 2")}
                   </Label>

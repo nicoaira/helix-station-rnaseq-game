@@ -135,13 +135,13 @@
       options:
         - value: donor_pairs
           text: Keep each cell line's tubes with the same person.
-          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
         - value: one_condition_per_kit
           text: Split each line's tubes between us.
-          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
         - value: mixed
           text: No special plan — each of us simply took some of each.
-          feedback: Recorded in the Lab Notebook. We will come back to it in the Observatory.
+          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
 
 - id: library_liga
   title: Building the library

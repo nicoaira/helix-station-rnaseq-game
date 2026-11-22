@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, watch } from "./fixtures";
 
 /** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
 const BLOCKED = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8"));
@@ -74,6 +74,11 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await expect(page.getByTestId("microscope-samples")).toBeVisible();
   // gene names stay hidden in Act I: no answer before the Observatory
   await expect(page.getByTestId("microscope-samples")).not.toContainText(/EGFR|PMEL/);
+  // a scene is followed to its end: Next waits for the last step
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await expect(page.getByTestId("microscope-caption")).toContainText("Two dishes");
+  await watch(page);
+  await expect(page.getByTestId("microscope-caption")).toContainText("7/7.");
   await next(page); // the Haste Lab hint
   await expect(page.getByTestId("sequence-panel")).toContainText("Haste Lab");
   await next(page, 2);

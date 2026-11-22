@@ -21,4 +21,11 @@ export const test = base.extend<{ instantText: void }>({
   ],
 });
 
+/** Step a Magic Microscope scene to its last step: a station's Next waits for it (ADR-0012). */
+export async function watch(page: import("@playwright/test").Page): Promise<void> {
+  const step = page.getByTestId("microscope-next");
+  for (let i = 0; i < 12 && (await step.isEnabled()); i++) await step.click();
+  await expect(page.getByTestId("microscope-simplifies")).toBeVisible();
+}
+
 export { expect };

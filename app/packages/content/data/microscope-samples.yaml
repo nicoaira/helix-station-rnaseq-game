@@ -19,15 +19,22 @@
   lo:
   - LO1
   steps:
-  - caption: 'Melanoma cells of one line, in two dishes with HXS-6014. In one they stopped growing; in the other they grew again after weeks.'
+  - title: Two dishes
+    caption: 'Melanoma cells of one line, in two dishes with HXS-6014. In one they stopped growing; in the other they grew again after weeks.'
     detail: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
-  - caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
-  - caption: Each gene is copied into mRNA. The resistant cell makes far more of one gene's mRNA, far less of another's, the same of a third.
-    detail: 'Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again in the Observatory. The DNA sequence does not change.'
-  - caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
-  - caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
-  - caption: 'One tube is one sample. Two lines, two dishes each of sensitive and resistant cells, give eight tubes: these are our samples.'
-  - caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
+  - title: The same genes
+    caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
+  - title: Different amounts of mRNA
+    caption: Each gene is copied into mRNA. The resistant cell makes far more of one gene's mRNA, far less of another's, the same of a third.
+    detail: 'Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again at the Volcano. The DNA sequence does not change.'
+  - title: Very many cells
+    caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
+  - title: One dish, one tube
+    caption: So all the cells of a dish are broken open (lysis) and their RNA is collected together in one tube.
+  - title: Eight samples
+    caption: 'One tube is one sample. Two lines, two dishes each of sensitive and resistant cells, give eight tubes: these are our samples.'
+  - title: The question
+    caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
     detail: 'In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
   simplifies: Only three of thousands of genes are drawn, and their names are hidden until Act IV. Each drawn mRNA stands for a fixed number of normalised counts (mean of the sensitive or of the resistant samples, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
   labels:
@@ -52,7 +59,10 @@
     all_rna: all its RNA
     one_tube: one tube = one sample
     donor: line
+    dish: replicate
     tube: tube
+    grow_s: stopped growing
+    grow_r: growing again
     sum: '2 lines × 2 conditions × 2 dishes = 8 tubes: these are our samples'
     ours: our 8 samples
     alike: by eye, they all look alike
@@ -74,14 +84,19 @@
   lo:
   - LO4
   steps:
-  - caption: 'Each sample became one library. Every molecule of a library carries the same two 8-letter indexes, one in each adapter: the sample''s own pair.'
-    detail: These are Illumina's unique dual indexes. Index 1 of HM27_sensitive_rep1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001); index 1 of HM27_resistant_rep1 is GGACTTGG (UDI0003). The drawing shows index 1 only.
-  - caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
-  - caption: For every cluster the sequencer reads the insert (Read 1), then the indexes in short separate reads, then the insert's other end (Read 2).
+  - title: One library per sample
+    caption: 'Each sample became one library. Every molecule of a library carries the same two 8-letter indexes, one in each adapter: the sample''s own pair.'
+    detail: 'Unique dual indexes: for HM27_sensitive_rep1, index 1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001). The read names show index 2 as CTAGCGCT, its reverse complement: this type of sequencer reads it from the opposite strand. The drawing shows index 1 only.'
+  - title: One run for all
+    caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
+  - title: Reads and indexes
+    caption: For every cluster the sequencer reads the insert (Read 1), then the indexes in short separate reads, then the insert's other end (Read 2).
     detail: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the other end of the insert.
-  - caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
+  - title: Sorting by index
+    caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
     detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our libraries carry two.
-  - caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'
+  - title: Two files per sample
+    caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'
   simplifies: 'Only two samples and a few clusters are drawn; a real run reads millions of clusters. The sample colours are for you; the sequencer sees only letters. Only index 1 is drawn. The Read 1 and Read 2 letters are the first read pair of the HM27_sensitive_rep1 files (simulated reads).'
   labels:
     untreated: sensitive
@@ -92,7 +107,7 @@
     index: index
     lib_of: a library molecule of sample {sample}
     idx_u: index 1 (UDI0001)
-    idx_d: index 1 (UDI0002)
+    idx_d: index 1 (UDI0003)
     every: every molecule carries
     pool1: 'pool: all libraries'
     pool2: in one tube

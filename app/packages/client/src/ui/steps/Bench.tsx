@@ -172,6 +172,8 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: boolean; moved: boolean } | null>(null);
   const [pouring, setPouring] = useState<string | null>(null);
   const [micro, setMicro] = useState(false);
+  /** True once the view inside the tube has been stepped to its last step. */
+  const [sceneSeen, setSceneSeen] = useState(false);
   /** The switch on the rack (the magnet), if this bench has one. */
   const switchId = step.items.find((id) => BENCH.get(id)?.kind === "switch");
   const switchItem = switchId ? BENCH.get(switchId) : undefined;
@@ -189,9 +191,10 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
   const gate = allDone ? nSteps : advanced;
   const used = step.actions.slice(0, done).map((a) => a.use);
   const last = done > 0 ? step.actions[done - 1] : undefined;
+  // the bench is done when every action is done and the view inside the tube has been followed to its end
   useEffect(() => {
-    if (allDone) onDone();
-  }, [allDone, onDone]);
+    if (allDone && sceneSeen) onDone();
+  }, [allDone, sceneSeen, onDone]);
 
   // the player's own four tubes (Kit A = the player in solo play)
   const alloc = game?.allocation.locked;
@@ -287,7 +290,8 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
             <strong>
               <span className="mk-ok" aria-hidden />
               Bench work done.
-            </strong> Look inside the tube to step through the rest, then go on.
+            </strong>{" "}
+            {sceneSeen ? "You followed everything that happened inside the tube: go on." : "Now look inside the tube and step through to the end."}
           </>
         ) : (
           <>
@@ -385,14 +389,19 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
       )}
       {micro && (
         <div className="fp-micro" role="dialog" aria-label="Inside the tube" data-testid="bench-micro">
-          <div className="fp-micro-head">
-            <strong>Inside the tube</strong>
-            {last && <span className="fp-micro-done">{t(last.done)}</span>}
-            <button className="btn primary" onClick={() => setMicro(false)} autoFocus data-testid="bench-micro-close">
+          <MicroscopeStep scene={step.scene} gate={gate} play={advanced - 1} idle="Nothing has been added yet." onComplete={() => setSceneSeen(true)} />
+          <div className="fp-micro-foot">
+            <span className="fp-micro-done">
+              {allDone
+                ? sceneSeen
+                  ? "That is everything this bench step does inside the tube."
+                  : "The bench work is done: use Step to follow the rest."
+                : "The next step of this view waits for your next action at the bench."}
+            </span>
+            <button className={`btn ${allDone && !sceneSeen ? "" : "primary"}`} onClick={() => setMicro(false)} autoFocus={!allDone} data-testid="bench-micro-close">
               {allDone ? "Close" : "Back to the bench"}
             </button>
           </div>
-          <MicroscopeStep scene={step.scene} gate={gate} play={advanced - 1} idle="Nothing has been added yet." />
         </div>
       )}
     </div>

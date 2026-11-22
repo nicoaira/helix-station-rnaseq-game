@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, watch } from "./fixtures";
 
 const text = (page: import("@playwright/test").Page) => page.evaluate(() => (window as any).__TTT__.text() as string);
 
@@ -82,7 +82,9 @@ test("the gold marker never hides under the HUD (wall-mounted Allocation Board)"
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
   await page.getByTestId("option-2").click(); // the opening question must be answered before going on
-  for (let i = 0; i < 5; i++) await page.getByTestId("seq-next").click();
+  for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
+  await watch(page); // the Microscope scene of the opening
+  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click();
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   const t = await text(page);

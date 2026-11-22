@@ -33,11 +33,6 @@ const boxX = (k: number) => 480 + (k - (DECODE.length - 1) / 2) * 200;
 const phred = (c: string) => c.charCodeAt(0) - 33;
 
 export const fastq: SceneDef = {
-  legend: (L) => [
-    { color: "#9aa6d6", label: L("l1", "line 1: name") },
-    { color: BASE.A!, label: L("l2", "line 2: bases") },
-    { color: "#ffd166", label: L("l4", "line 4: quality") },
-  ],
   render: (L) => {
     const [h, seqL, plus, qual] = [REC[0] ?? "", REC[1] ?? "", REC[2] ?? "+", REC[3] ?? ""];
     return (
@@ -111,78 +106,101 @@ export const fastq: SceneDef = {
 
 // ------------------------------------------------------------------ spliced alignment
 
-const GY = 250; // genome line
+const GY = 262; // genome line
 const EXONS = [
-  { x0: 120, x1: 250 },
-  { x0: 420, x1: 540 },
-  { x0: 720, x1: 850 },
+  { x0: 116, x1: 262 },
+  { x0: 420, x1: 556 },
+  { x0: 710, x1: 856 },
 ];
 /** mRNA coordinates: exons joined, drawn above the genome. */
-const MRNA_X0 = 240;
-const MY = 92;
+const MRNA_X0 = 266;
+const MY = 84;
+/** Exon colours: the same exon has the same green in the mRNA and in the genome, and carries its name in both. */
+const EXON_COL = (k: number): string => shade(REGION.insert, -0.12 * k);
+const READ_COL = "#f2f5ff";
 
 export const align: SceneDef = {
-  legend: (L) => [
-    { color: REGION.insert, label: L("exon", "exon (in the mRNA)") },
-    { color: "#5a6780", label: L("intron", "intron (spliced out)") },
-    { color: "#e8ecff", label: L("read", "read") },
-  ],
   render: (L) => {
     const exLen = EXONS.map((e) => e.x1 - e.x0);
     const mx = (k: number) => MRNA_X0 + exLen.slice(0, k).reduce((a, b) => a + b, 0);
-    // reads drawn in mRNA coordinates; read 2 crosses the exon 1|2 junction
+    // reads drawn in mRNA coordinates; reads 2 and 4 cross an exon junction
     const reads = [
-      { m0: 20, len: 60, ex: [[0, 20, 80]] as Array<[number, number, number]> },
-      { m0: exLen[0]! - 30, len: 60, ex: [[0, exLen[0]! - 30, exLen[0]!], [1, 0, 30]] as Array<[number, number, number]> },
-      { m0: exLen[0]! + 50, len: 60, ex: [[1, 50, 110]] as Array<[number, number, number]> },
-      { m0: exLen[0]! + exLen[1]! - 20, len: 60, ex: [[1, exLen[1]! - 20, exLen[1]!], [2, 0, 40]] as Array<[number, number, number]> },
+      { m0: 24, len: 70, ex: [[0, 24, 94]] as Array<[number, number, number]> },
+      { m0: exLen[0]! - 36, len: 70, ex: [[0, exLen[0]! - 36, exLen[0]!], [1, 0, 34]] as Array<[number, number, number]> },
+      { m0: exLen[0]! + 54, len: 70, ex: [[1, 54, 124]] as Array<[number, number, number]> },
+      { m0: exLen[0]! + exLen[1]! - 26, len: 70, ex: [[1, exLen[1]! - 26, exLen[1]!], [2, 0, 44]] as Array<[number, number, number]> },
     ];
+    const lane = (i: number) => (i % 2) * 17;
     return (
       <>
         <Defs />
-        <Label x={MRNA_X0 - 12} y={MY + 4} anchor="end" size={12} color="#bfeacb">
-          {L("mrna", "mRNA / reads")}
+        {/* the mature mRNA: exons joined */}
+        <Label x={MRNA_X0 - 14} y={MY + 5} anchor="end" size={13.5} color="#bfeacb">
+          {L("mrna", "mRNA")}
         </Label>
         {EXONS.map((e, k) => (
-          <rect key={k} x={mx(k)} y={MY - 8} width={exLen[k]!} height={16} rx={3} fill={shade(REGION.insert, -0.1 * k)} stroke={INK} strokeWidth={1.2} />
+          <g key={k}>
+            <rect x={mx(k)} y={MY - 12} width={exLen[k]!} height={24} rx={4} fill={EXON_COL(k)} stroke={INK} strokeWidth={1.5} />
+            <text x={mx(k) + exLen[k]! / 2} y={MY + 5} fill={INK} fontSize={14} fontWeight={800} fontFamily="system-ui, sans-serif" textAnchor="middle">
+              {`${L("exon_short", "exon")} ${k + 1}`}
+            </text>
+          </g>
         ))}
+        <Label x={mx(3) + 14} y={MY + 5} anchor="start" size={12.5} color="#9aa6d6" className="reads-l" opacity={0}>
+          {L("reads_from", "← reads come from the mRNA")}
+        </Label>
         {reads.map((r, i) => (
-          <rect key={i} className={`rm rm${i}`} x={MRNA_X0 + r.m0} y={MY - 34 - (i % 2) * 14} width={r.len} height={8} rx={4} fill="#e8ecff" opacity={0} />
+          <rect key={i} className={`rm rm${i}`} x={MRNA_X0 + r.m0} y={MY - 42 - lane(i)} width={r.len} height={11} rx={5.5} fill={READ_COL} stroke={INK} strokeWidth={1} opacity={0} />
         ))}
-        <Label x={100} y={GY + 4} anchor="end" size={12} color="#9aa6d6">
+        {/* the genome: the same exons, far apart */}
+        <Label x={102} y={GY + 5} anchor="end" size={13.5} color="#9aa6d6">
           {L("genome", "genome")}
         </Label>
-        <line x1={110} y1={GY} x2={880} y2={GY} stroke="#5a6780" strokeWidth={3} />
+        <line x1={110} y1={GY} x2={880} y2={GY} stroke="#5a6780" strokeWidth={4} />
         {EXONS.map((e, k) => (
-          <rect key={k} x={e.x0} y={GY - 10} width={e.x1 - e.x0} height={20} rx={3} fill={shade(REGION.insert, -0.1 * k)} stroke={INK} strokeWidth={1.2} />
+          <g key={k}>
+            <rect x={e.x0} y={GY - 14} width={e.x1 - e.x0} height={28} rx={4} fill={EXON_COL(k)} stroke={INK} strokeWidth={1.5} />
+            <text x={(e.x0 + e.x1) / 2} y={GY + 5} fill={INK} fontSize={14} fontWeight={800} fontFamily="system-ui, sans-serif" textAnchor="middle">
+              {`${L("exon_short", "exon")} ${k + 1}`}
+            </text>
+          </g>
         ))}
-        <Label x={(EXONS[0]!.x1 + EXONS[1]!.x0) / 2} y={GY + 30} size={11} color="#9aa6d6">
-          {L("intron_l", "intron")}
-        </Label>
-        <Label x={(EXONS[1]!.x1 + EXONS[2]!.x0) / 2} y={GY + 30} size={11} color="#9aa6d6">
-          {L("intron_l", "intron")}
-        </Label>
+        {[0, 1].map((k) => (
+          <Label key={k} x={(EXONS[k]!.x1 + EXONS[k + 1]!.x0) / 2} y={GY + 24} size={12.5} color="#9aa6d6">
+            {L("intron_l", "intron")}
+          </Label>
+        ))}
         {reads.map((r, i) => (
           <g key={i} className={`rg rg${i}`} opacity={0}>
             {r.ex.map(([k, a, b], j) => (
-              <rect key={j} x={EXONS[k]!.x0 + a} y={GY - 34 - (i % 2) * 14} width={b - a} height={8} rx={4} fill="#e8ecff" />
+              <rect key={j} x={EXONS[k]!.x0 + a} y={GY - 44 - lane(i)} width={b - a} height={11} rx={5.5} fill={READ_COL} stroke={INK} strokeWidth={1} />
             ))}
             {r.ex.length > 1 && (
               <path
-                d={`M${EXONS[r.ex[0]![0]]!.x0 + r.ex[0]![2]},${GY - 30 - (i % 2) * 14} Q${(EXONS[r.ex[0]![0]]!.x1 + EXONS[r.ex[1]![0]]!.x0) / 2},${GY - 90 - (i % 2) * 14} ${EXONS[r.ex[1]![0]]!.x0},${GY - 30 - (i % 2) * 14}`}
+                d={`M${EXONS[r.ex[0]![0]]!.x0 + r.ex[0]![2]},${GY - 39 - lane(i)} Q${(EXONS[r.ex[0]![0]]!.x1 + EXONS[r.ex[1]![0]]!.x0) / 2},${GY - 112 - lane(i)} ${EXONS[r.ex[1]![0]]!.x0},${GY - 39 - lane(i)}`}
                 fill="none"
                 stroke="#ffd166"
-                strokeWidth={2}
-                strokeDasharray="5 4"
+                strokeWidth={2.4}
+                strokeDasharray="6 5"
               />
             )}
           </g>
         ))}
-        <Label x={(EXONS[0]!.x1 + EXONS[1]!.x0) / 2} y={GY - 100} size={11.5} color="#ffd166" className="split-l" opacity={0}>
+        <Label x={(EXONS[0]!.x1 + EXONS[1]!.x0) / 2} y={GY - 112} size={13} color="#ffd166" className="split-l" opacity={0}>
           {L("split", "split read: jumps the intron")}
         </Label>
+        <Label x={EXONS[0]!.x0 + 60} y={GY - 78} size={12.5} className="whole-l" opacity={0}>
+          {L("whole", "inside one exon: placed in one piece")}
+        </Label>
+        {/* counting: every read placed on the gene adds one */}
         <g className="counts" opacity={0}>
-          <Tag x={480} y={340} text={L("count", "reads on this gene: 4 → Salmon counts them per transcript and gene")} color="#5ad1c8" size={11.5} />
+          <rect x={300} y={312} width={360} height={36} rx={10} fill="#0d1a33" stroke="#5ad1c8" strokeWidth={2} />
+          <Label x={316} y={336} anchor="start" size={14.5}>
+            {L("count", "reads placed on this gene:")}
+          </Label>
+          <Label x={632} y={338} anchor="end" size={20} color="#5ad1c8" className="count-n">
+            0
+          </Label>
         </g>
       </>
     );
@@ -190,19 +208,28 @@ export const align: SceneDef = {
   build: (tl, q) => {
     tl.addLabel("s0");
     tl.to(q(".rm"), { opacity: 1, duration: 0.3, stagger: 0.15 }, "s0+=0.3");
+    tl.to(q(".reads-l"), { opacity: 1, duration: 0.4 }, "s0+=1.0");
     tl.addLabel("s1");
     [0, 2].forEach((i, k) => {
       tl.to(q(`.rg${i}`), { opacity: 1, duration: 0.5 }, `s1+=${k * 0.4}`);
-      tl.from(q(`.rg${i}`), { y: -150, duration: 0.8, ease: "power2.inOut" }, `s1+=${k * 0.4}`);
+      tl.from(q(`.rg${i}`), { y: -178, duration: 0.9, ease: "power2.inOut" }, `s1+=${k * 0.4}`);
+      tl.to(q(`.rm${i}`), { opacity: 0.25, duration: 0.4 }, `s1+=${k * 0.4}`);
     });
+    tl.to(q(".whole-l"), { opacity: 1, duration: 0.4 }, "s1+=1.2");
     tl.addLabel("s2");
+    tl.to(q(".whole-l"), { opacity: 0, duration: 0.3 }, "s2");
     [1, 3].forEach((i, k) => {
       tl.to(q(`.rg${i}`), { opacity: 1, duration: 0.5 }, `s2+=${k * 0.5}`);
-      tl.from(q(`.rg${i}`), { y: -150, duration: 0.9, ease: "power2.inOut" }, `s2+=${k * 0.5}`);
+      tl.from(q(`.rg${i}`), { y: -178, duration: 0.9, ease: "power2.inOut" }, `s2+=${k * 0.5}`);
+      tl.to(q(`.rm${i}`), { opacity: 0.25, duration: 0.4 }, `s2+=${k * 0.5}`);
     });
     tl.to(q(".split-l"), { opacity: 1, duration: 0.4 }, "s2+=1.2");
+    // counting: the counter ticks once per read
     tl.addLabel("s3");
-    tl.to(q(".counts"), { opacity: 1, duration: 0.5 }, "s3");
+    tl.to(q(".counts"), { opacity: 1, duration: 0.4 }, "s3");
+    const n = { v: 0 };
+    tl.to(n, { v: 4, duration: 1.6, ease: "steps(4)", onUpdate: () => q(".count-n").forEach((el) => (el.textContent = String(Math.round(n.v)))) }, "s3+=0.4");
+    [0, 1, 2, 3].forEach((i) => tl.to(q(`.rg${i} rect`), { attr: { fill: "#5ad1c8" }, duration: 0.2, yoyo: true, repeat: 1 }, `s3+=${(0.4 + i * 0.4).toFixed(2)}`));
   },
 };
 
@@ -212,15 +239,9 @@ const NX = 25;
 const NY = 16; // 400 dots; each stands for 50 genes = 20,000 genes
 
 export const fdr: SceneDef = {
-  legend: (L) => [
-    { color: "#5a6780", label: L("null", "50 genes with no real change") },
-    { color: "#ff7a7a", label: L("fp", "false discovery (passes by chance; dashed ring if reported)") },
-    { color: "#ffd166", label: L("true", "real change, reported (white ring)") },
-    { color: "#8a7432", label: L("missed", "real change, missed") },
-  ],
   render: (L) => {
     const r = rng(17);
-    const dots = Array.from({ length: NX * NY }, (_, k) => ({ x: 120 + (k % NX) * 22, y: 70 + Math.floor(k / NX) * 17, u: r() }));
+    const dots = Array.from({ length: NX * NY }, (_, k) => ({ x: 70 + (k % NX) * 22, y: 52 + Math.floor(k / NX) * 18, u: r() }));
     // 20 of 400 (5%) pass p < 0.05 by chance; with BH almost none survive. In the last step 40 real changes are
     // added: padj < 0.05 calls many of them but not all (power is limited, F-DE-006), and 1 false call among 25 (4%).
     const sorted = dots.map((d, k) => [d.u, k] as const).sort((a, b) => a[0] - b[0]);
@@ -229,69 +250,107 @@ export const fdr: SceneDef = {
     const realList = sorted.slice(380).map(([, k]) => k).concat(sorted.slice(340, 360).map(([, k]) => k));
     const real = new Set(realList);
     const called = new Set(realList.filter((_, i) => i % 5 < 3)); // 24 of 40
+    const TX = 646;
     return (
       <>
         <Defs />
         {dots.map((d, k) => (
-          <circle key={k} cx={d.x} cy={d.y} r={6} fill="#5a6780" stroke="#ffffff" strokeWidth={0} className={[fp.has(k) ? "fp" : "", fpKept.has(k) ? "fpk" : "", real.has(k) ? "real" : "", called.has(k) ? "called" : real.has(k) ? "missed" : ""].join(" ")} />
+          <circle key={k} cx={d.x} cy={d.y} r={6.5} fill="#5a6780" stroke="#ffffff" strokeWidth={0} className={[fp.has(k) ? "fp" : "", fpKept.has(k) ? "fpk" : "", real.has(k) ? "real" : "", called.has(k) ? "called" : real.has(k) ? "missed" : ""].join(" ")} />
         ))}
-        <Label x={690} y={110} anchor="start" size={13} className="t1" opacity={0}>
-          {L("t1", "20,000 tests")}
-        </Label>
-        <Label x={690} y={140} anchor="start" size={13} className="t2" opacity={0} color="#ff9f9f">
-          {L("t2", "p < 0.05: ~1,000 by chance")}
-        </Label>
-        <Label x={690} y={170} anchor="start" size={13} className="t3" opacity={0} color="#7bd389">
-          {L("t3", "padj < 0.05 (BH)")}
-        </Label>
-        <Label x={690} y={200} anchor="start" size={13} className="t4" opacity={0} color="#ffd166">
-          {L("t4", "real changes found (not all)")}
-        </Label>
-        <Label x={690} y={220} anchor="start" size={13} className="t4" opacity={0} color="#ffd166">
-          {L("t5", "≤ 5% of reported genes false")}
-        </Label>
-        <Label x={690} y={240} anchor="start" size={13} className="t4" opacity={0} color="#ffd166">
-          {L("t6", "(on average)")}
-        </Label>
+        {/* what each kind of dot means is written beside a sample of it (no colour key to match) */}
+        <g className="t1" opacity={0}>
+          <circle cx={TX} cy={62} r={6.5} fill="#5a6780" />
+          <Label x={TX + 16} y={67} anchor="start" size={14}>
+            {L("t1", "400 dots × 50 genes = 20,000 tests")}
+          </Label>
+          <Label x={TX + 16} y={87} anchor="start" size={12.5} color="#9aa6d6">
+            {L("t1b", "no gene truly changes")}
+          </Label>
+        </g>
+        <g className="t2" opacity={0}>
+          <circle cx={TX} cy={124} r={8} fill="#ff7a7a" />
+          <Label x={TX + 16} y={129} anchor="start" size={14} color="#ffb0b0">
+            {L("t2", "p < 0.05 by chance: 20 dots")}
+          </Label>
+          <Label x={TX + 16} y={149} anchor="start" size={12.5} color="#ffb0b0">
+            {L("t2b", "≈ 1,000 genes, all false discoveries")}
+          </Label>
+        </g>
+        <g className="t3" opacity={0}>
+          <circle cx={TX} cy={186} r={7} fill="none" stroke="#ff7a7a" strokeWidth={2} />
+          <Label x={TX + 16} y={191} anchor="start" size={14} color="#8be0a9">
+            {L("t3", "after adjustment: padj < 0.05")}
+          </Label>
+          <Label x={TX + 16} y={211} anchor="start" size={12.5} color="#8be0a9">
+            {L("t3b", "the chance hits no longer pass")}
+          </Label>
+        </g>
+        <g className="t4" opacity={0}>
+          <circle cx={TX} cy={62} r={6.5} fill="#ffd166" />
+          <Label x={TX + 16} y={67} anchor="start" size={14} color="#ffd166">
+            {L("t4", "now 40 dots truly change")}
+          </Label>
+          <circle cx={TX} cy={124} r={8} fill="#ffd166" stroke="#ffffff" strokeWidth={2.4} />
+          <Label x={TX + 16} y={129} anchor="start" size={14}>
+            {L("t5", "padj < 0.05 reports 25 dots")}
+          </Label>
+          <Label x={TX + 16} y={149} anchor="start" size={12.5} color="#9aa6d6">
+            {L("t5b", "24 real, 1 false (dashed ring)")}
+          </Label>
+          <circle cx={TX} cy={186} r={6.5} fill="#8a7432" />
+          <Label x={TX + 16} y={191} anchor="start" size={14} color="#d9c27a">
+            {L("t6", "16 real changes are missed")}
+          </Label>
+          <Label x={TX} y={250} anchor="start" size={14.5} color="#8be0a9">
+            {L("t7", "false among the reported: 1 in 25 (4%)")}
+          </Label>
+          <Label x={TX} y={272} anchor="start" size={12.5} color="#8be0a9">
+            {L("t7b", "padj < 0.05 keeps this at 5% or less, on average")}
+          </Label>
+        </g>
       </>
     );
   },
   build: (tl, q) => {
     tl.addLabel("s0");
-    tl.from(q("circle"), { scale: 0, transformOrigin: "50% 50%", duration: 0.25, stagger: { each: 0.002, from: "random" } }, "s0");
+    tl.from(q("circle:not(g circle)"), { scale: 0, transformOrigin: "50% 50%", duration: 0.25, stagger: { each: 0.002, from: "random" } }, "s0");
     tl.to(q(".t1"), { opacity: 1, duration: 0.4 }, "s0+=0.6");
     tl.addLabel("s1");
     tl.to(q(".fp"), { attr: { fill: "#ff7a7a" }, scale: 1.25, transformOrigin: "50% 50%", duration: 0.3, stagger: 0.05 }, "s1");
     tl.to(q(".t2"), { opacity: 1, duration: 0.4 }, "s1+=0.4");
+    // after the adjustment the chance hits no longer pass: they stay on the picture as empty rings
     tl.addLabel("s2");
-    tl.to(q(".fp"), { attr: { fill: "#5a6780" }, scale: 1, duration: 0.5 }, "s2");
-    tl.to(q(".t3"), { opacity: 1, duration: 0.4 }, "s2+=0.3");
+    tl.to(q(".fp"), { attr: { fill: "#232a44", stroke: "#ff7a7a", "stroke-width": 1.8 }, scale: 1, duration: 0.5, stagger: 0.03 }, "s2");
+    tl.to(q(".t3"), { opacity: 1, duration: 0.4 }, "s2+=0.5");
+    // a new situation: some genes truly change. The first three notes leave (their 5% is a different 5%).
     tl.addLabel("s3");
-    tl.to(q(".real"), { attr: { fill: "#ffd166" }, duration: 0.3, stagger: 0.03 }, "s3");
-    // padj < 0.05 calls (white ring) many real changes and one false one; the rest of the real changes are missed
-    tl.to(q(".called, .fpk"), { attr: { "stroke-width": 2.4 }, scale: 1.25, transformOrigin: "50% 50%", duration: 0.3, stagger: 0.03 }, "s3+=1.4");
-    tl.to(q(".fpk"), { attr: { fill: "#ff7a7a", "stroke-dasharray": "2.5 2" }, duration: 0.3 }, "s3+=1.4"); // dashed: not colour alone
-    tl.to(q(".missed"), { attr: { fill: "#8a7432" }, duration: 0.5 }, "s3+=2.4");
-    tl.to(q(".t4"), { opacity: 1, duration: 0.4 }, "s3+=2.6");
+    tl.to(q(".t1, .t2, .t3"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".fp"), { attr: { fill: "#5a6780", "stroke-width": 0 }, duration: 0.3 }, "s3");
+    tl.to(q(".real"), { attr: { fill: "#ffd166" }, duration: 0.3, stagger: 0.03 }, "s3+=0.4");
+    // padj < 0.05 reports (white ring) many real changes and one false one; the rest of the real changes are missed
+    tl.to(q(".called, .fpk"), { attr: { stroke: "#ffffff", "stroke-width": 2.4 }, scale: 1.25, transformOrigin: "50% 50%", duration: 0.3, stagger: 0.03 }, "s3+=1.8");
+    tl.to(q(".fpk"), { attr: { fill: "#ff7a7a", "stroke-dasharray": "2.5 2" }, duration: 0.3 }, "s3+=1.8"); // dashed: not colour alone
+    tl.to(q(".missed"), { attr: { fill: "#8a7432" }, duration: 0.5 }, "s3+=2.8");
+    tl.to(q(".t4"), { opacity: 1, duration: 0.4 }, "s3+=3.0");
   },
 };
 
 // ------------------------------------------------------------------ building a volcano plot
 
-const VX0 = 300;
-const VX1 = 900;
-const VY0 = 320;
-const VY1 = 60;
+const VX0 = 320;
+const VX1 = 920;
+const VY0 = 316;
+const VY1 = 40;
 const LFC_MAX = 6;
-const NLP_MAX = 90;
+const NLP_MAX = 320;
 const vx = (lfc: number) => VX0 + ((lfc + LFC_MAX) / (2 * LFC_MAX)) * (VX1 - VX0);
-const vy = (nlp: number) => VY0 - (Math.min(nlp, NLP_MAX) / NLP_MAX) * (VY0 - VY1);
+/**
+ * The vertical axis is compressed towards the top (a square-root scale), so that the strongest genes of the
+ * dataset (padj down to 1e-300) fit on the picture without flattening everything else; the scene says so.
+ */
+const vy = (nlp: number) => VY0 - Math.sqrt(Math.min(nlp, NLP_MAX) / NLP_MAX) * (VY0 - VY1);
 
 export const volcano: SceneDef = {
-  legend: (L) => [
-    ...DATASET_INTRO.genes.map((g, i) => ({ color: GENE_ROLE[i]!, label: g.symbol })),
-    { color: "#9aa6d6", label: L("others", "other genes (schematic)") },
-  ],
   render: (L) => {
     const genes = DATASET_INTRO.genes;
     const r = rng(23);
@@ -304,18 +363,18 @@ export const volcano: SceneDef = {
       <>
         <Defs />
         <g className="table">
-          <rect x={20} y={70} width={250} height={130} rx={8} fill="#0f1733" stroke="#2c3a6e" />
-          <text x={34} y={94} fill="#9aa6d6" fontSize={12} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
+          <rect x={14} y={60} width={284} height={146} rx={8} fill="#0f1733" stroke="#2c3a6e" />
+          <text x={28} y={88} fill="#9aa6d6" fontSize={13.5} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
             {"gene     log2FC   padj"}
           </text>
           {genes.map((g, i) => (
-            <text key={g.symbol} className={`row row${i}`} x={34} y={122 + i * 26} fill={GENE_ROLE[i]} fontSize={12.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
+            <text key={g.symbol} className={`row row${i}`} x={28} y={120 + i * 30} fill={GENE_ROLE[i]} fontSize={14.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
               {`${g.symbol.padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${formatPadj(g.padj)}`}
             </text>
           ))}
         </g>
         <g className="axes" opacity={0}>
-          <line x1={VX0} y1={VY0} x2={VX1} y2={VY0} stroke="#9aa6d6" />
+          <line x1={VX0} y1={VY0} x2={VX1} y2={VY0} stroke="#9aa6d6" strokeWidth={2} />
           <line x1={vx(0)} y1={VY0} x2={vx(0)} y2={VY1} stroke="#9aa6d6" strokeDasharray="2 4" />
           <Label x={(VX0 + VX1) / 2} y={VY0 + 26} size={12} color="#9aa6d6">
             {L("xax", "log2 fold change (← down · up →)")}
@@ -326,14 +385,14 @@ export const volcano: SceneDef = {
         </g>
         <g className="bg" opacity={0}>
           {bg.map((p, i) => (
-            <circle key={i} cx={vx(p.lfc)} cy={vy(p.nlp)} r={2.6} fill="#9aa6d6" fillOpacity={0.45} />
+            <circle key={i} cx={vx(p.lfc)} cy={vy(p.nlp)} r={3} fill="#9aa6d6" fillOpacity={0.5} />
           ))}
         </g>
         {genes.map((g, i) => {
           const nlp = -Math.log10(g.padj);
           return (
-            <g key={g.symbol} className={`pt pt${i}`} data-fx={34 + 60 - vx(g.log2fc)} data-fy={118 + i * 26 - vy(nlp)} opacity={0}>
-              <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={7} fill={GENE_ROLE[i]} stroke={INK} strokeWidth={1.5} />
+            <g key={g.symbol} className={`pt pt${i}`} data-fx={28 + 60 - vx(g.log2fc)} data-fy={116 + i * 30 - vy(nlp)} opacity={0}>
+              <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={8} fill={GENE_ROLE[i]} stroke={INK} strokeWidth={1.5} />
               <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - 10} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE_ROLE[i]}>
                 {g.symbol}
               </Label>
@@ -344,8 +403,14 @@ export const volcano: SceneDef = {
           <line x1={VX0} y1={vy(-Math.log10(0.05))} x2={VX1} y2={vy(-Math.log10(0.05))} stroke="#ffd166" strokeDasharray="6 4" />
           <line x1={vx(-1)} y1={VY0} x2={vx(-1)} y2={VY1} stroke="#ffd166" strokeDasharray="6 4" />
           <line x1={vx(1)} y1={VY0} x2={vx(1)} y2={VY1} stroke="#ffd166" strokeDasharray="6 4" />
-          <Label x={VX1} y={vy(-Math.log10(0.05)) - 6} anchor="end" size={11} color="#ffd166">
+          <Label x={VX1} y={vy(-Math.log10(0.05)) - 8} anchor="end" size={12} color="#ffd166">
             {L("thr", "padj < 0.05 and |log2FC| > 1")}
+          </Label>
+          <Label x={vx(-1) - 8} y={VY1 + 34} anchor="end" size={12} color="#ffd166">
+            {L("thr_l", "down: worth a look")}
+          </Label>
+          <Label x={vx(1) + 8} y={VY1 + 34} anchor="start" size={12} color="#ffd166">
+            {L("thr_r", "up: worth a look")}
           </Label>
         </g>
       </>

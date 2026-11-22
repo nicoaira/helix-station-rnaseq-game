@@ -379,14 +379,36 @@
   lo: [LO16]
   facts: [F-DE-004]
   steps:
+    - type: mcq
+      speaker: wardens
+      prompt: >-
+        Imagine a table that tests 20,000 genes at once (yours tested
+        13,780). Suppose no gene truly changed. About how many would still
+        have p < 0.05?
+      facts: [F-DE-004, F-SIM-004]
+      options:
+        - text: None. Without a real change, no test passes.
+          misconception: p-means-real
+          feedback: >-
+            A p-value below 0.05 happens by chance in 5% of the tests where
+            nothing changed. With 20,000 tests, that is many genes.
+        - text: About 1,000.
+          correct: true
+          feedback: >-
+            Yes: 5% of 20,000. Every one of them would look significant with
+            nothing behind it. The Microscope shows what DESeq2 does about it.
+        - text: It cannot be known without the data.
+          feedback: >-
+            Which genes cannot be known, but how many can: p < 0.05 lets
+            through about 5% of the tests where nothing changed.
     - type: info
       speaker: wardens
       title: Twenty thousand tests at once
       body: >-
-        Test 20,000 genes at p < 0.05 and about 1,000 will look significant by
-        chance alone, even if nothing changed. So DESeq2 reports an adjusted
-        p-value, padj, which controls the false discovery rate (FDR). It is
-        the last column of the table you just made.
+        So DESeq2 also reports an adjusted p-value, padj, which controls the
+        false discovery rate (FDR): the share of false discoveries to expect,
+        on average, among the genes you report. It is the last column of the
+        table you just made. Watch what the adjustment does.
     - type: microscope
       scene: fdr
     - type: mcq

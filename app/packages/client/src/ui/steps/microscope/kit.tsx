@@ -25,8 +25,12 @@ export const REGION = {
 export type Region = keyof typeof REGION;
 export const REGION_ORDER: Region[] = ["p5", "rd1", "insert", "rd2", "index", "p7"];
 
-/** Colours of the three example genes by role, in the order of DATASET_INTRO.genes: up, unchanged, down. */
-export const GENE_ROLE = ["#ff8a5c", "#5ad1c8", "#b28dff"] as const;
+/**
+ * Colours of the three example genes by role, in the order of DATASET_INTRO.genes: up, unchanged, down.
+ * Red, grey and blue, as on the volcano plot the students draw later (Charts.tsx); never the teal and
+ * orange that mean "sensitive" and "resistant" everywhere in the game.
+ */
+export const GENE_ROLE = ["#ff7b72", "#c2c9dc", "#62a8ff"] as const;
 
 export const INK = "#0b1020";
 export const RNA_BACKBONE = "#e9f6ef";
@@ -150,6 +154,15 @@ export function Defs(): ReactElement {
 
 // ------------------------------------------------------------------ text
 
+/**
+ * Text in a scene must be readable on a 1280 × 720 laptop and on the class
+ * projector: every label is drawn a little larger than the size its scene
+ * asks for, and never below 13 units (about 14 px on the laptop).
+ */
+export function textSize(size: number): number {
+  return Math.max(13, Math.round(size * 1.15 * 10) / 10);
+}
+
 export function Label({ x, y, children, size = 13, color = "#e8ecff", anchor = "middle", weight = 600, className, opacity }: {
   x: number;
   y: number;
@@ -166,12 +179,12 @@ export function Label({ x, y, children, size = 13, color = "#e8ecff", anchor = "
       x={x}
       y={y}
       fill={color}
-      fontSize={size}
+      fontSize={textSize(size)}
       fontWeight={weight}
       fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
       textAnchor={anchor}
       stroke={INK}
-      strokeWidth={3.2}
+      strokeWidth={3.4}
       paintOrder="stroke"
       strokeLinejoin="round"
       className={className}
@@ -183,7 +196,8 @@ export function Label({ x, y, children, size = 13, color = "#e8ecff", anchor = "
 }
 
 /** Rounded pill with text, e.g. a region name. */
-export function Tag({ x, y, text, color, className, opacity, size = 12 }: { x: number; y: number; text: string; color: string; className?: string; opacity?: number; size?: number }): ReactElement {
+export function Tag({ x, y, text, color, className, opacity, size: asked = 12 }: { x: number; y: number; text: string; color: string; className?: string; opacity?: number; size?: number }): ReactElement {
+  const size = textSize(asked);
   const w = Math.max(28, text.length * size * 0.56 + 14);
   return (
     <g className={className} opacity={opacity}>

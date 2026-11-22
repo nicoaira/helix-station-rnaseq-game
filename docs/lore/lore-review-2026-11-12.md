@@ -17,7 +17,7 @@ Legend: ✅ fixed today · 🟡 proposal, needs the instructor · ⬜ open.
 | B2 | The Conduit was described three ways (it carries data; "the Conduit used to run FastQC"; "charts lost with the Conduit"). | ✅ Phred: "The Flow Engine used to run FastQC for me." Nav's line now says the index is kept ready by the Archivist. ⬜ No Reality Card yet for the Conduit, drive, cart and Flow Engine (hard rule: every metaphor has one). |
 | S1 | "The kit used for these samples (TruSeq RNA v2)" beside the game's Kit A / Kit B. | ✅ "the kit used for the airway samples", as Polly already says. 🟡 The bible's fictional kit names (ClassicPrep, QuickPrep) appear nowhere: keep or drop? |
 | S2 | The Haste Lab mystery is never set up before Act IV; Vega explains confounding in Act I. | 🟡 Proposal P5 below. |
-| S3 | The Control Room is on the Observatory Deck in content, on the Flow Deck in the bible. | ⬜ Decide which; the Flow Engine console and the last Conduit node are in that room. |
+| S3 | The Control Room is on the Observatory Deck in content, on the Flow Deck in the bible. | ✅ 2026-11-22 (ADR-0012): the content and the map follow the bible. The Control Room is a Flow Deck chamber (Flow Deck walls, its own dim floor); the HUD reads "Flow Deck · Acts II–III" there. |
 | S4 | In class mode there are two Station Directors (Dr. Vega and the instructor). | 🟡 The bible says Vega takes the role only in solo play. |
 | S5 | "Every team's libraries go into one tube" against "all eight libraries are in one tube"; canon does not say why every team holds the same eight samples. | 🟡 |
 | S6 | Phred's archive of 16 reports existed before the pipeline had run. | ✅ "You ran FastQC by hand, so the rule lets me repeat it: here are the reports for all 16 files." |
@@ -50,7 +50,9 @@ Legend: ✅ fixed today · 🟡 proposal, needs the instructor · ⬜ open.
 
 - 🟡 **Dr. Vega / Trainee Vela**: one letter apart, both present in solo
   play. Rename the partner (the reviewer suggests Trainee Mira).
-- 🟡 "Observatory" means the QC Observatory and the Observatory Deck.
+- 🟡 "Observatory" means the QC Observatory and the Observatory Deck. (2026-11-22: no
+  player-facing text says "the Observatory" alone any more; the two names themselves wait
+  for the instructor, ADR-0012 open question 5.)
 - 🟡 "Station" means Helix Station, a room, and every console. The Flow Deck
   rooms are "chambers" in the bible; the dialogue now uses "chamber" where it
   was ambiguous.

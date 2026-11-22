@@ -94,14 +94,14 @@ img { image-rendering: pixelated; }
 .game-canvas canvas { display: block; image-rendering: pixelated; }
 
 /* ---------- reusable pixel surfaces ---------- */
-.px-panel, .panel, .mode, .char-editor, .helper-panel, .editor .box {
+.px-panel, .panel, .mode, .char-editor, .helper-panel, .editor .box, .fp-micro {
   border: calc(var(--px) * 4) solid var(--wood);
   border-image: var(--frame-panel) 4 fill / calc(var(--px) * 4) / 0 stretch;
   image-rendering: pixelated;
   background: transparent;
   border-radius: 0;
 }
-.px-card, .card, .slide, .fp-micro, .enrich, .stat, .term-side .task, .bench-tubes {
+.px-card, .card, .slide, .enrich, .stat, .term-side .task, .bench-tubes {
   border: calc(var(--px) * 3) solid var(--ink);
   border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
   image-rendering: pixelated;
@@ -233,6 +233,8 @@ img { image-rendering: pixelated; }
 .overlay { position: absolute; inset: 0; background: rgba(36, 22, 30, .58); display: grid; place-items: center; z-index: 20; padding: 16px; }
 .panel { width: min(780px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
 .panel.wide { width: min(1180px, 100%); }
+/* a Microscope scene uses the whole window on a big screen (class projector): the picture is the content */
+.panel.wide.scene-panel { width: min(100%, max(1180px, calc((100vh - 346px) * 2.667 + 56px))); }
 .panel header { display: flex; align-items: center; gap: 10px; padding: 4px 10px 8px; border-bottom: var(--px) solid var(--line); }
 .panel header h2 { margin: 0; font-size: 22px; flex: 1; }
 .panel .body { padding: 14px 12px; overflow: auto; }
@@ -412,9 +414,43 @@ table.data .mono { font-size: 14px; }
 @media (max-width: 900px) { .report-body { grid-template-columns: 1fr; } }
 
 /* ---------- Microscope: a dark eyepiece in a wooden bezel ---------- */
+/*
+ * The picture and its caption share one dark frame, and the frame is as tall
+ * as the window allows: `--scope-chrome` is everything else on screen around
+ * the picture (panel header and footer, the title row, the caption, the
+ * controls). The drawing is 960 × 360 units, so the frame never needs to be
+ * taller than 3/8 of its width.
+ */
+.microscope { --scope-chrome: 346px; container-type: inline-size; }
+.microscope.embedded { --scope-chrome: 380px; }
+.guide-page-of { color: var(--muted); font-size: 14px; font-family: var(--font-read); }
+.guide-page-of .count { margin-left: 2px; }
+.scope-head-extra { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.guide.on-scene .guide-body { min-height: 0; }
+.fp-micro .microscope { --scope-chrome: 336px; }
+.scope-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+.scope-head h3 { margin: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.scope-head .badge-btn, .scope-head-extra { flex: none; }
+.badge-btn { cursor: pointer; font: inherit; font-size: 13px; }
+.badge-btn:hover { background: var(--paper-3); }
+.badge-btn::after { content: " ?"; color: var(--accent); font-weight: 700; }
 .scope { padding: 6px;
+
   border: calc(var(--px) * 4) solid var(--ink); border-image: var(--frame-screen) 4 fill / calc(var(--px) * 4) / 0 stretch; image-rendering: pixelated; }
-.scope svg { width: 100%; height: clamp(240px, 46vh, 400px); display: block; image-rendering: auto; background: radial-gradient(circle at 50% 45%, #1b2648 0%, #120f1c 78%); }
+.scope svg { width: 100%; height: clamp(210px, calc(100vh - var(--scope-chrome)), 37.5cqw); display: block; image-rendering: auto; background: radial-gradient(circle at 50% 45%, #1b2648 0%, #120f1c 78%); }
+.scope-caption {
+  min-height: 3.1em; padding: 7px 14px 8px; background: #120f1c; color: #f3e9d2; font-family: var(--font-read); font-size: clamp(17px, 1.9cqw, 30px); line-height: 1.3;
+  border-top: 2px solid #2d2a44;
+}
+.scope-caption .step-no { color: #f2c14e; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scope-caption .step-title { color: #9fe3c8; }
+.scope-caption .caption-idle { color: #b9b3c9; }
+.scope-dots { display: inline-flex; gap: 5px; align-items: center; margin: 0 4px; }
+.scope-dots .dot { width: calc(var(--px) * 5); height: calc(var(--px) * 5); padding: 0; border: 0; border-radius: 0; background: var(--paper-3); box-shadow: 0 0 0 var(--px) var(--wood-d); cursor: pointer; }
+.scope-dots .dot.seen { background: var(--accent-l); }
+.scope-dots .dot.on { background: var(--accent-2); box-shadow: 0 0 0 var(--px) var(--ink); }
+.scope-dots .dot:disabled { opacity: .45; cursor: default; }
+.scope-note { font-size: 14px; margin-top: 8px; }
 .scope-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 2px 0; padding: 0; font-size: 15px; color: var(--muted); }
 .scope-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .scope-legend .sw { width: 14px; height: 14px; display: inline-block; box-shadow: 0 0 0 var(--px) var(--ink); }
@@ -647,8 +683,14 @@ table.data .mono { font-size: 14px; }
 .fp-pour { animation: fp-pour .65s ease-in; }
 @keyframes fp-pour { from { transform: translateY(-34px); opacity: 0; } 35% { opacity: 1; } to { transform: translateY(0); opacity: .9; } }
 .fp-ghost { position: fixed; z-index: 80; pointer-events: none; transform: translate(-50%, -60%) rotate(-18deg); filter: drop-shadow(0 6px 0 rgba(59,38,32,.35)); }
-.fp-micro { position: absolute; inset: -4px; z-index: 5; padding: 10px 12px; overflow: auto; }
+/* the view inside the tube takes the whole window, like putting an eye to the microscope */
+.fp-micro {
+  position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(calc(100% - 32px), max(1180px, calc((100vh - 336px) * 2.667 + 56px))); max-height: calc(100vh - 32px);
+  padding: 10px 14px; overflow: auto;
+}
 .fp-micro-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fp-micro-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .fp-micro-done { flex: 1; font-size: 15px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .fp-liquid, .fp-bead { transition: none; } .fp-pour { animation: none; } }
 @media (max-width: 900px) { .fp-scene { grid-template-columns: 1fr; } }

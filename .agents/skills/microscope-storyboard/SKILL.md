@@ -3,7 +3,7 @@ name: microscope-storyboard
 description: Design, author, implement, or review "Magic Microscope" molecular animations — storyboard YAML, inline SVG molecules, GSAP timelines with labelled, scrubbable steps, DOM captions, reduced-motion stills — with a scene-specific scientific accuracy checklist (poly-A capture, random priming, second strand/dUTP, A-tailing and adapter ligation, PCR cycles, bridge amplification and sequencing by synthesis). Use for any Microscope scene or molecular diagram.
 metadata:
   project: rnaseq-game
-  version: "0.1"
+  version: "0.2"
 ---
 
 # Magic Microscope storyboards
@@ -40,6 +40,40 @@ simplifies_key: microscope.ligation.simplifies   # shown at the end
 reduced_motion: stills                            # one still per step
 review: draft
 ```
+
+## The viewer and the conventions of every scene (ADR-0012, 2026-11-22)
+
+The viewer is `app/packages/client/src/ui/steps/Microscope.tsx`; the drawing
+kit is `microscope/kit.tsx`. Content: `microscope*.yaml` (`steps[].title`,
+`caption`, `detail`, `params`; `simplifies`; `labels`).
+
+- **Picture and caption share one dark frame.** The caption strip sits right
+  under the picture; nothing a student needs is below the fold at 1280 × 720,
+  in a station step, at the bench (full-window view) or in a guide page.
+- **A step has a title** of two to four words ("Pull the beads") and a caption
+  of at most 25 words that says what changed and why it matters. One new term
+  per caption; names of mechanisms and enzymes that the class does not need go
+  to `detail` (the Advanced view).
+- **A scene is followed to its end**: a station's Next waits for the last step
+  (`onComplete`), unless the station's checkpoint is already reached.
+- **Names on the objects.** No colour key unless a name cannot be drawn on the
+  thing; colour is never the only way to tell two things apart.
+- **Sizes.** Text is never below 13 units (`textSize()` in the kit does this for
+  `Label` and `Tag`); raw `<text>` needs 13 or more too. The main object should
+  fill at least 60% of the 960 × 360 stage: check the contact sheet, not the code.
+- **Fixed colours.** Sensitive teal and resistant orange (canon) are not used for
+  anything else in the same picture. Gene roles: red up, grey unchanged, blue
+  down (`GENE_ROLE`, the volcano plot's colours). RNA warm (amber backbone), DNA
+  cool (blue), each strand with its name. Library regions: `REGION`.
+- **The end frame of a step is the still.** It is what reduced-motion users and
+  the projector see: the actor (an enzyme, a primer) stays on it, with its name.
+- **One change per step.** Consecutive stills must differ at thumbnail size.
+- **Honest numbers.** A number on the stage is either from the data
+  (`DATASET_INTRO`, the recordings) or declared an example in `simplifies`.
+
+Checking a scene: `/scenes.html?scene=<id>&rm=0` on the dev server for the
+motion; for the stills of every step side by side, capture the `.scope` element
+at each step and tile them (the contact sheets used in the 2026-11-22 review).
 
 ## Implementation pattern
 

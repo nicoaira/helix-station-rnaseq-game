@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, watch } from "./fixtures";
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
 const api = (page: Page, expr: string) => page.evaluate(expr);
@@ -54,7 +54,9 @@ test("Launch Bay: look at the reads, then pick up the data drive", async ({ page
   await jumpTo(page, "reads");
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=none/);
   await api(page, "window.__TTT__.open('launch_console')");
-  await next(page, 3);
+  await next(page, 2);
+  await watch(page); // inside a FASTQ file
+  await next(page);
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
   await expect(page.locator(".xterm-rows")).toContainText("111041048");
@@ -439,8 +441,11 @@ test("Bench: set up the PCR, load the sequencer, then sort the reads by index", 
     await page.getByTestId("microscope-next").click();
     await page.waitForTimeout(900);
   }
+  await expect(page.getByTestId("microscope-caption")).toContainText("4/5.");
+  await expect(page.getByTestId("microscope-caption")).toContainText("Doubling");
   await page.waitForTimeout(800);
   await shot(page, "34-bench-pcr");
+  await watch(page); // the plateau
   await page.getByTestId("bench-micro-close").click();
   await page.getByTestId("seq-close").click();
   await api(page, "window.__TTT__.grant('pcr')");
@@ -455,6 +460,11 @@ test("Bench: set up the PCR, load the sequencer, then sort the reads by index", 
     await page.waitForTimeout(900);
   }
   await shot(page, "35-bench-sbs");
+  // the bench work is done, but the step waits until the view inside has been followed to its end
+  await page.getByTestId("bench-micro-close").click();
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await page.getByTestId("bench-micro-open").click();
+  await watch(page);
   await page.getByTestId("bench-micro-close").click();
   await next(page, 2);
   await expect(page.getByTestId("microscope-demux")).toBeVisible();

@@ -37,7 +37,7 @@
     loc3: Library Bench · PCR
     loc4: Sequencing Core
     loc5: Flow Deck
-    loc6: Observatory
+    loc6: Observatory Deck
     adapter_ends: adapters (P5 · P7)
     insert: your cDNA
 - id: polya
@@ -52,11 +52,16 @@
   - LO1
   - LO2
   steps:
-  - caption: "Lysis buffer breaks the cells open and their RNA spills out: mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail."
-  - caption: Magnetic beads are added. They carry oligo-dT strands (T T T), which pair with the poly(A) tails and hold the mRNAs.
-  - caption: "The magnet is on: it pulls the bead to the wall of the tube, with its mRNAs. RNA without a tail stays in the liquid."
-  - caption: The liquid is taken away, and with it everything without a tail — most of the ribosomal RNA. The magnet keeps the bead.
-  - caption: Warming melts the A–T pairs and releases the mRNA, ready for fragmentation.
+  - title: Cells burst
+    caption: "Lysis buffer breaks the cells open and their RNA spills out: mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail."
+  - title: Beads catch the tails
+    caption: Magnetic beads are added. They carry oligo-dT strands (T T T), which pair with the poly(A) tails and hold the mRNAs.
+  - title: The magnet pulls
+    caption: "The magnet is on: it pulls the bead to the wall of the tube, with its mRNAs. RNA without a tail stays in the liquid."
+  - title: Wash
+    caption: The liquid is taken away, and with it everything without a tail — most of the ribosomal RNA. The magnet keeps the bead.
+  - title: Release
+    caption: Warming melts the A–T pairs and releases the mRNA, ready for fragmentation.
   simplifies: Three cells stand for millions, and one bead for very many, each with very many oligo-dT strands. The real kit starts from RNA that was already purified from the lysed cells. A few RNAs without a poly(A) tail (for example histone mRNAs) are lost.
   labels:
     tail: poly(A) tail (A)
@@ -79,21 +84,32 @@
   - F-LIB-006
   - F-LIB-014
   - F-LIB-017
+  - F-LIB-021
   lo:
   - LO1
   - LO2
   steps:
-  - caption: Heat (94 °C) and metal ions cut each mRNA into short fragments.
-  - caption: Random hexamers — six-base DNA primers — pair with the RNA at many places.
-  - caption: Reverse transcriptase extends each primer, building a DNA copy complementary to the RNA — the first cDNA strand.
-  - caption: RNase H nicks the RNA; the leftover RNA pieces prime DNA polymerase I, which builds the second strand. The cDNA is now double-stranded.
-  - caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
-  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. DNA polymerase I also replaces the RNA pieces as it goes. The drawing builds the second strand with T; our kits build it with U (dUTP) instead, and the detailed route explains why. Real kits combine some of these steps in one tube.
+  - title: Cut the mRNA
+    caption: Heat (94 °C) and metal ions cut each mRNA into short fragments.
+  - title: Primers land
+    caption: Random hexamers — six-base DNA primers — pair with the RNA at many places.
+  - title: First DNA strand
+    caption: 'Reverse transcriptase starts at each primer and builds a DNA copy of the RNA: the first cDNA strand.'
+    detail: The copy is complementary to the RNA, where the RNA has A the DNA has T, and it runs the other way (its 3′ end lies at the RNA's 5′ end).
+  - title: Second DNA strand
+    caption: 'The RNA is cut into pieces, and a second DNA strand takes its place: double-stranded cDNA.'
+    detail: The enzyme RNase H nicks the RNA. A leftover RNA piece primes DNA polymerase I, which builds the second strand and replaces the other RNA pieces as it goes. The piece it started from stays until the ends are made blunt.
+  - title: Ready for adapters
+    caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
+  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. The RNA piece that primes the second strand is not replaced by DNA, it is removed when the ends are made blunt, so the real cDNA is a few bases shorter than its RNA fragment. The drawing builds the second strand with T; our kits build it with U (dUTP) instead, and the detailed route explains why. Real kits combine some of these steps in one tube.
   labels:
-    rna: RNA (U instead of T)
-    dna: DNA (cDNA)
+    rna_tag: RNA
+    dna_tag: DNA
+    mrna_lab: one mRNA
+    polya_tail: poly(A) tail
+    fragments: 'short fragments: a size the sequencer can handle'
+    first_note: 'a DNA copy of the RNA: the first cDNA strand'
     ions: + divalent metal ions
-    rna5: RNA 5′
     rt: reverse transcriptase
     rnaseh: RNase H
     pol1: DNA polymerase I
@@ -114,12 +130,17 @@
   lo:
   - LO2
   steps:
-  - caption: Each cDNA fragment (green) has a single A overhang; each Y-shaped adapter has a single T overhang.
-  - caption: A pairs with T, so adapters mostly join fragments rather than each other. DNA ligase seals both ends.
-  - caption: Each adapter part has a job. P5 and P7 bind the flow cell (the sequencer's glass slide); the primer sites start the sequencing reads.
-  - caption: The index is a short barcode that differs per sample, so many samples can share one sequencing run.
-  - caption: 'In this kit, after PCR every library molecule reads, in order: P5 · Read 1 site · insert · Read 2 site · index · P7.'
-  simplifies: Adapters are drawn short; real ones are about 60 bases per strand. Only the adapter ends next to the insert pair (the "Y"); PCR later completes both strands.
+  - title: A meets T
+    caption: Each cDNA fragment (green) has a single A overhang; each Y-shaped adapter has a single T overhang.
+  - title: Ligase seals
+    caption: A pairs with T, so adapters mostly join fragments rather than each other. DNA ligase seals both ends.
+  - title: What each part does
+    caption: Each adapter part has a job. P5 and P7 bind the flow cell (the sequencer's glass slide); the primer sites start the sequencing reads.
+  - title: The index
+    caption: The index is a short barcode that differs per sample, so many samples can share one sequencing run.
+  - title: The finished molecule
+    caption: 'In this kit, after PCR every library molecule reads, in order: P5 · Read 1 site · insert · Read 2 site · index · P7.'
+  simplifies: Adapters are drawn short; real ones are about 65 to 70 bases per strand. Only the adapter ends next to the insert pair (the "Y"); PCR later completes both strands. One index is drawn; our kits carry a second one, next to P5 (unique dual indexes).
   labels:
     p5: P5
     rd1: Read 1 primer site
@@ -138,25 +159,38 @@
   - F-LIB-014
   - F-LIB-015
   - F-LIB-016
+  - F-LIB-022
   lo:
   - LO2
   steps:
-  - caption: '98 °C: the two strands of each library molecule separate.'
-  - caption: '60 °C: primers bind the adapter ends — one matches P5 (orange), the other P7 (blue).'
-  - caption: '72 °C: the polymerase extends each primer, copying every part of the strand. One molecule becomes two.'
-  - caption: Copies roughly double each cycle until reagents run low (the plateau). Only molecules with adapters on both ends grow exponentially.
-  simplifies: Real PCR copies millions of molecules at once and the copies are not perfectly uniform; too many cycles add bias.
+  - title: Strands separate
+    caption: '98 °C: the two strands of each library molecule separate.'
+  - title: Primers bind
+    caption: '60 °C: primers bind the adapter ends — one matches P5 (orange), the other P7 (blue).'
+  - title: Copy
+    caption: '72 °C: the polymerase extends each primer, copying every part of the strand. One molecule becomes two.'
+  - title: Doubling
+    caption: Each cycle doubles the molecules that have adapters on both ends. A fragment with one adapter falls far behind.
+    detail: 'With an adapter on one end only, one of the two strands has a primer site, and its copy has none. So each cycle adds at most one copy: at most 11 after ten cycles, against up to 1,024.'
+  - title: The plateau
+    caption: When reagents run low, the doubling stops (the plateau). Kits stop earlier, as soon as there is enough library to load the sequencer.
+  simplifies: Real PCR copies millions of molecules at once and the copies are not perfectly uniform; too many cycles add bias. The doubling is drawn as exact; real cycles copy a little less than every molecule.
   labels:
     pol: DNA polymerase
     primer5: P5 primer
     primer7: P7 primer
     x2: 1 molecule → 2 molecules
     one_end: 'adapter on one end only: not copied exponentially'
+    both_ends: adapters on both ends
+    start: start
     cycle: cycle
     up_to: up to
     copies: copies
     axis_cycles: PCR cycle
     plateau: plateau
+    kits_stop: kits stop here
+    too_few: 'too few cycles: not enough library'
+    too_many: 'too many: reagents run low, bias grows'
     rd1_short: Read 1 site
     rd2_short: Read 2 site
 - id: sbs
@@ -172,17 +206,25 @@
   lo:
   - LO4
   steps:
-  - caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos); each strand's end pairs with a matching one.
-  - caption: Bridge amplification copies each strand many times, making a cluster. Copies of both strands form; one kind is cut away, leaving identical strands.
-  - caption: The Read 1 primer binds the Read 1 site (yellow). Each cycle adds one fluorescent, blocked base, and a camera records its colour.
-  - caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
-  - caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
-  - caption: 'Read 2: each strand bridges again to rebuild its partner; the original is cut away. The purple Read 2 primer reads the insert''s other end.'
+  - title: Strands land
+    caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos); each strand's end pairs with a matching one.
+  - title: Clusters grow
+    caption: Each strand is copied many times on the spot where it landed. The copies form a cluster of identical strands.
+    detail: This copying is called bridge amplification. Copies of both strands form; one kind is cut away, leaving identical strands.
+  - title: One base per cycle
+    caption: The Read 1 primer binds the Read 1 site (yellow). Each cycle adds one fluorescent, blocked base, and a camera records its colour.
+  - title: Cycle after cycle
+    caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
+  - title: The index read
+    caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
+  - title: Read 2
+    caption: 'Read 2: the strands are rebuilt in the other direction, and a new primer reads the insert from its other end.'
+    detail: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
   simplifies: 'Drawn with four dyes and bridge amplification, as on older instruments; newer instruments use two colours. Our libraries carry a second index, read in its own short read; it is not drawn. The letters are the first bases of HM27_sensitive_rep1_1.fastq.gz and HM27_sensitive_rep1_2.fastq.gz (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
-    nucs: fluorescent bases, each with a removable block
+    nucs: fluorescent, blocked bases
     read1: Read 1
     indexread: 'Index read: which sample?'
     read2: Read 2 (other end)
@@ -196,15 +238,24 @@
   lo:
   - LO9
   steps:
-  - caption: When an insert is shorter than the read, the sequencer reads past the insert into the adapter.
-  - caption: The end of such a read is adapter sequence, starting AGATCGGAAGAGC — the Read 2 site (purple).
-  - caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
+  - title: The usual case
+    caption: The sequencer reads 100 bases from every fragment. Most inserts are longer, so the read ends inside the insert.
+  - title: A short insert
+    caption: 'This insert has only 40 bases. After base 40 the sequencer reads on, into the adapter: AGATCGGAAGAGC…'
+    detail: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
+  - title: The cut
+    caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
   simplifies: The read shown comes from HM27_sensitive_rep1_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 2.8% of the first 200,000 reads of HM27_sensitive_rep1_1 contain the full adapter start.
   labels:
     insert: short insert (cDNA)
     read1: Read 1 →
     adapter_seq: adapter sequence (Read 2 site)
     trimmed: trimmed read
+    usual: 'most fragments: the insert is longer than the read'
+    hundred: the 100 bases read
+    ends_inside: the read ends inside the insert
+    special: 'this fragment: an insert of only {n} bases'
+    to_100: … and on, to base 100
 - id: trimming
   title: Trimming the reads
   facts:
@@ -282,10 +333,14 @@
   lo:
   - LO6
   steps:
-  - caption: This is the first read of HM27_sensitive_rep1_1 (simulated reads). A FASTQ file stores every read as four lines.
-  - caption: Line 2 holds the bases, 100 per read here.
-  - caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
-  - caption: "'F' is Q37: about 1 wrong base in 5,000. The comma (,) is Q11: about 1 in 13, so the machine was less sure there."
+  - title: Four lines per read
+    caption: This is the first read of HM27_sensitive_rep1_1 (simulated reads). A FASTQ file stores every read as four lines.
+  - title: The bases
+    caption: Line 2 holds the bases, 100 per read here.
+  - title: The quality line
+    caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
+  - title: Reading a quality
+    caption: "'F' is Q37: about 1 wrong base in 5,000. The comma (,) is Q11: about 1 in 13, so the machine was less sure there."
   simplifies: Only one record is shown; the file holds millions of them, plus a matching Read 2 file.
   labels:
     l1: 'line 1: name'
@@ -306,20 +361,25 @@
   - LO10
   - LO11
   steps:
-  - caption: A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.
-  - caption: STAR finds where each read matches the genome. Many reads lie within a single exon.
-  - caption: 'A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.'
-  - caption: In the star_salmon route, Salmon uses STAR's alignments to estimate reads per transcript; the pipeline then sums transcripts into genes.
-  simplifies: One gene with three exons and four reads; real reads come from thousands of genes at once, and some fit more than one place.
+  - title: Exons and introns
+    caption: A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.
+  - title: Whole reads
+    caption: STAR finds where each read matches the genome. Many reads lie within a single exon.
+  - title: Split reads
+    caption: 'A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.'
+  - title: Counting
+    caption: 'Then the reads placed on each gene are counted: here, 4. Salmon does this counting at the next station.'
+    detail: In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.
+  simplifies: One gene with three exons and four reads; real reads come from thousands of genes at once. Not every read finds one place, a few fit several places and a few fit none.
   labels:
-    exon: exon (in the mRNA)
-    intron: intron (spliced out)
-    read: read
-    mrna: mRNA / reads
+    mrna: mRNA
     genome: genome
+    exon_short: exon
     intron_l: intron
+    reads_from: ← reads come from the mRNA
+    whole: 'inside one exon: placed in one piece'
     split: 'split read: jumps the intron'
-    count: 'reads on this gene: 4 → estimated per transcript, summed per gene'
+    count: 'reads placed on this gene:'
 - id: fdr
   title: Twenty thousand tests
   facts:
@@ -328,22 +388,28 @@
   lo:
   - LO16
   steps:
-  - caption: 'Imagine 20,000 genes with no real change: each dot here stands for 50 of them.'
-  - caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
-  - caption: Benjamini–Hochberg adjusts the p-values. With no real changes, almost nothing passes padj < 0.05.
-  - caption: With real changes (gold), padj < 0.05 finds many, not all; on average at most 5% of the genes it reports are false.
-  simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment.
+  - title: 20,000 tests
+    caption: 'Imagine 20,000 genes with no real change: each dot here stands for 50 of them.'
+  - title: Chance hits
+    caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
+  - title: The adjustment
+    caption: Benjamini–Hochberg adjusts each p-value for the number of tests. Almost none of the 1,000 chance hits pass padj < 0.05.
+  - title: With real changes
+    caption: Now some genes truly change (gold). padj < 0.05 reports many of them; on average at most 5% of the reported genes are false.
+  simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment. The numbers of the last step (40 dots that change, 25 reported, 1 false) are an example, not a result.
   labels:
-    'null': 50 genes with no real change
-    fp: false discovery (passes by chance; dashed ring if reported)
-    'true': real change, reported (white ring)
-    missed: real change, missed
-    t1: 20,000 tests
-    t2: 'p < 0.05: ~1,000 by chance'
-    t3: padj < 0.05 (BH)
-    t4: real changes found (not all)
-    t5: ≤ 5% of reported genes false
-    t6: (on average)
+    t1: 400 dots × 50 genes = 20,000 tests
+    t1b: no gene truly changes
+    t2: 'p < 0.05 by chance: 20 dots'
+    t2b: ≈ 1,000 genes, all false discoveries
+    t3: 'after adjustment: padj < 0.05'
+    t3b: the chance hits no longer pass
+    t4: now 40 dots truly change
+    t5: padj < 0.05 reports 25 dots
+    t5b: 24 real, 1 false (dashed ring)
+    t6: 16 real changes are missed
+    t7: 'false among the reported: 1 in 25 (4%)'
+    t7b: padj < 0.05 keeps this at 5% or less, on average
 - id: volcano
   title: Building a volcano plot
   facts:
@@ -356,12 +422,13 @@
   - caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), SDHB stays at the bottom in the middle.'
   - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
   - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
-  simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next.
+  simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next. The vertical axis is compressed towards the top so that the strongest genes fit on the picture. Your own plot uses the plain scale, so its cloud looks flatter.
   labels:
-    others: other genes (schematic)
     xax: log2 fold change (← down · up →)
-    yax: −log10 padj ↑
+    yax: −log10 padj ↑ (compressed)
     thr: padj < 0.05 and |log2FC| > 1
+    thr_l: 'down: worth a look'
+    thr_r: 'up: worth a look'
 - id: bypass
   title: 'The bypass: a side road around the blocked BRAF'
   facts:
@@ -369,15 +436,21 @@
   - F-BIO-004
   - F-BIO-007
   - F-BIO-008
+  - F-BIO-009
   lo:
   - LO17
   steps:
-  - caption: 'The normal road in these melanoma cells: BRAF V600E, stuck on, signals to MEK, MEK to ERK, and ERK tells the cell to divide.'
-  - caption: HXS-6014 blocks BRAF V600E. The signal stops, and the sensitive cells stop growing.
-  - caption: 'In the resistant cells, much more EGFR: growth factors switch it on, EGFR switches on RAS, and RAS switches on CRAF.'
+  - title: The normal road
+    caption: 'The normal road in these melanoma cells: BRAF V600E, stuck on, signals to MEK, MEK to ERK, and ERK tells the cell to divide.'
+  - title: The drug blocks it
+    caption: HXS-6014 blocks BRAF V600E. The signal stops, and the sensitive cells stop growing.
+  - title: A side road
+    caption: 'In the resistant cells, much more EGFR: growth factors switch it on, EGFR switches on RAS, and RAS switches on CRAF.'
     detail: Between EGFR and RAS sit adapter proteins, and RAF proteins work in pairs; the drawing leaves them out.
-  - caption: CRAF passes the signal to MEK, where the two roads meet. ERK is on again, and the cells grow with BRAF still blocked.
-  - caption: 'A second drug could block the side road where it starts, or both roads where they meet. Which one do your data point to?'
+  - title: The roads meet
+    caption: CRAF passes the signal to MEK, where the two roads meet. ERK is on again, and the cells grow with BRAF still blocked.
+  - title: A second drug?
+    caption: 'A second drug could block the side road where it starts, or both roads where they meet. Which one do your data point to?'
   simplifies: 'Proteins are boxes and arrows are signals. Other receptors that rose (PDGFRB, AXL) are not drawn. RNA-seq measured mRNA, not whether EGFR is active: this is the hypothesis your results point to.'
   labels:
     normal: the normal road in these melanoma cells
@@ -389,6 +462,10 @@
     divide: the cell divides
     gf: EREG, HBEGF
     many: much more of it
+    gf_what: growth factors
+    measured: 'more mRNA in your data: EGFR, EREG, HBEGF'
+    known: 'known pathway: RNA-seq does not measure'
+    known2: whether these proteins are active
     meet: the two roads meet at MEK
     t_start: where the side road starts
     t_meet: where the roads meet

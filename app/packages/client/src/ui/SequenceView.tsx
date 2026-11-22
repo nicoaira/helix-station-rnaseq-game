@@ -22,7 +22,7 @@ const textLabels = (labels?: Record<string, Parameters<typeof t>[0]>): Record<st
   labels ? Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, t(v)])) : undefined;
 
 /** Steps that must be completed before "Next" is enabled. */
-const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "bench"]);
+const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "bench", "microscope"]);
 
 /** Steps shown as a dialogue box at the bottom of the screen (the world stays visible). */
 const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
@@ -157,7 +157,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
   const stage = useMemo(() => ({ onTalking: setTalking, onMood: setMood }), []);
   const panel = (
     <div
-      className={`panel ${wide ? "wide" : ""} ${dialogue ? "dialogue" : ""} ${speaker ? "has-portrait" : ""}`}
+      className={`panel ${wide ? "wide" : ""} ${step.type === "microscope" ? "scene-panel" : ""} ${dialogue ? "dialogue" : ""} ${speaker ? "has-portrait" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="seq-title"
@@ -188,7 +188,9 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
             : already
               ? "Checkpoint already reached — feel free to revisit."
               : step.type === "bench" && !canNext
-                ? "Do the bench actions (drag the right item onto your tubes) to continue."
+                ? "Do the bench actions, then step through the view inside the tube, to continue."
+                : step.type === "microscope" && !canNext
+                ? "Step through the animation to its last step to continue."
                 : step.type === "guide" && !canNext
                 ? "Turn the guide's pages (Next page) to continue."
                 : GATED.has(step.type) && !canNext
@@ -253,7 +255,7 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
     case "card":
       return <CardStep id={step.card} />;
     case "microscope":
-      return <MicroscopeStep scene={step.scene} />;
+      return <MicroscopeStep scene={step.scene} onComplete={onDone} />;
     case "allocation":
       return <AllocationStep onDone={onDone} />;
     case "terminal":
