@@ -63,7 +63,7 @@
     tube: tube
     grow_s: stopped growing
     grow_r: growing again
-    sum: '2 lines × 2 conditions × 2 dishes = 8 tubes: these are our samples'
+    sum: '2 lines × 2 conditions × 2 replicates = 8 tubes: these are our samples'
     ours: our 8 samples
     alike: by eye, they all look alike
     each_box: each box is one gene

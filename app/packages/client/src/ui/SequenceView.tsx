@@ -124,7 +124,10 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
       if (target?.closest("button, input, textarea, select, a, .xterm, [contenteditable='true']")) return;
       if (target && target !== document.body && !panel.contains(target)) return;
       e.preventDefault();
-      live.current.onNext();
+      // on a scene page the main action is the scene's own Step button, until its last step
+      const stepBtn = panel.querySelector<HTMLButtonElement>(".microscope [data-testid='microscope-next'].primary:not(:disabled)");
+      if (stepBtn) stepBtn.click();
+      else live.current.onNext();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -137,7 +140,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
     const lost = !a || a === document.body || (a as HTMLButtonElement).disabled || !panelRef.current?.contains(a);
     if (!lost) return;
     if ((canNext || busy) && nextRef.current && !nextRef.current.disabled) nextRef.current.focus();
-    else panelRef.current?.focus();
+    else (panelRef.current?.querySelector<HTMLElement>(".microscope [data-testid='microscope-next'].primary:not(:disabled)") ?? panelRef.current)?.focus();
   }, [canNext, busy, i]);
 
   const onBodyClick = (e: ReactMouseEvent<HTMLDivElement>) => {

@@ -282,7 +282,7 @@ export const fdr: SceneDef = {
             {L("t3", "after adjustment: padj < 0.05")}
           </Label>
           <Label x={TX + 16} y={211} anchor="start" size={12.5} color="#8be0a9">
-            {L("t3b", "the chance hits no longer pass")}
+            {L("t3b", "almost none of them pass now")}
           </Label>
         </g>
         <g className="t4" opacity={0}>
@@ -292,19 +292,23 @@ export const fdr: SceneDef = {
           </Label>
           <circle cx={TX} cy={124} r={8} fill="#ffd166" stroke="#ffffff" strokeWidth={2.4} />
           <Label x={TX + 16} y={129} anchor="start" size={14}>
-            {L("t5", "padj < 0.05 reports 25 dots")}
-          </Label>
-          <Label x={TX + 16} y={149} anchor="start" size={12.5} color="#9aa6d6">
-            {L("t5b", "24 real, 1 false (dashed ring)")}
+            {L("t5", "padj < 0.05 reports 24 of them")}
           </Label>
           <circle cx={TX} cy={186} r={6.5} fill="#8a7432" />
           <Label x={TX + 16} y={191} anchor="start" size={14} color="#d9c27a">
             {L("t6", "16 real changes are missed")}
           </Label>
-          <Label x={TX} y={250} anchor="start" size={14.5} color="#8be0a9">
+        </g>
+        {/* the last step: the false one among the reported, and the share that padj controls */}
+        <g className="t5g" opacity={0}>
+          <circle cx={TX} cy={236} r={8} fill="#ff7a7a" stroke="#ffffff" strokeWidth={2.4} strokeDasharray="2.5 2" />
+          <Label x={TX + 16} y={241} anchor="start" size={14} color="#ffb0b0">
+            {L("t5b", "1 false dot is reported too (dashed ring)")}
+          </Label>
+          <Label x={TX} y={284} anchor="start" size={14.5} color="#8be0a9">
             {L("t7", "false among the reported: 1 in 25 (4%)")}
           </Label>
-          <Label x={TX} y={272} anchor="start" size={12.5} color="#8be0a9">
+          <Label x={TX} y={306} anchor="start" size={12.5} color="#8be0a9">
             {L("t7b", "padj < 0.05 keeps this at 5% or less, on average")}
           </Label>
         </g>
@@ -327,11 +331,15 @@ export const fdr: SceneDef = {
     tl.to(q(".t1, .t2, .t3"), { opacity: 0, duration: 0.3 }, "s3");
     tl.to(q(".fp"), { attr: { fill: "#5a6780", "stroke-width": 0 }, duration: 0.3 }, "s3");
     tl.to(q(".real"), { attr: { fill: "#ffd166" }, duration: 0.3, stagger: 0.03 }, "s3+=0.4");
-    // padj < 0.05 reports (white ring) many real changes and one false one; the rest of the real changes are missed
-    tl.to(q(".called, .fpk"), { attr: { stroke: "#ffffff", "stroke-width": 2.4 }, scale: 1.25, transformOrigin: "50% 50%", duration: 0.3, stagger: 0.03 }, "s3+=1.8");
-    tl.to(q(".fpk"), { attr: { fill: "#ff7a7a", "stroke-dasharray": "2.5 2" }, duration: 0.3 }, "s3+=1.8"); // dashed: not colour alone
+    // padj < 0.05 reports (white ring) many of the real changes; the rest of the real changes are missed
+    tl.to(q(".called"), { attr: { stroke: "#ffffff", "stroke-width": 2.4 }, scale: 1.25, transformOrigin: "50% 50%", duration: 0.3, stagger: 0.03 }, "s3+=1.8");
     tl.to(q(".missed"), { attr: { fill: "#8a7432" }, duration: 0.5 }, "s3+=2.8");
     tl.to(q(".t4"), { opacity: 1, duration: 0.4 }, "s3+=3.0");
+    // one step of its own for the false one among the reported (dashed: not colour alone) and for the share
+    tl.addLabel("s4");
+    tl.to(q(".fpk"), { attr: { fill: "#ff7a7a", stroke: "#ffffff", "stroke-width": 2.4, "stroke-dasharray": "2.5 2" }, scale: 1.6, transformOrigin: "50% 50%", duration: 0.4 }, "s4+=0.2");
+    tl.to(q(".fpk"), { scale: 1.25, duration: 0.4 }, "s4+=0.9");
+    tl.to(q(".t5g"), { opacity: 1, duration: 0.4 }, "s4+=0.6");
   },
 };
 
@@ -393,7 +401,8 @@ export const volcano: SceneDef = {
           return (
             <g key={g.symbol} className={`pt pt${i}`} data-fx={28 + 60 - vx(g.log2fc)} data-fy={116 + i * 30 - vy(nlp)} opacity={0}>
               <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={8} fill={GENE_ROLE[i]} stroke={INK} strokeWidth={1.5} />
-              <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - 10} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE_ROLE[i]}>
+              {/* a gene at the bottom of the plot: its name sits above the padj threshold line, not across it */}
+              <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - (nlp < 3 ? 27 : 10)} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE_ROLE[i]}>
                 {g.symbol}
               </Label>
             </g>

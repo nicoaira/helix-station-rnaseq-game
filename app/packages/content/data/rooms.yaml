@@ -49,7 +49,7 @@
   name: Salmon Run
   deck: flow
   blurb: Reads are counted, gene by gene.
-  makes: estimated counts per transcript (quant.sf)
+  makes: "quant.sf: estimated reads per transcript, later summed per gene"
 - id: control
   name: Control Room
   deck: flow
@@ -59,12 +59,12 @@
   name: Oracle of Dispersion
   deck: observatory
   blurb: "DESeq2 by hand: design formulas and contrasts."
-  makes: "the DESeq2 table: log2 fold change and padj per gene"
+  makes: "the DESeq2 table: for each gene, how much it changed and a p-value"
 - id: fdr
   name: FDR Gate
   deck: observatory
   blurb: Twenty thousand tests at once.
-  makes: why we filter on padj, not p
+  makes: "a filter for that table: the adjusted p-value (padj)"
 - id: volcano
   name: The Volcano
   deck: observatory
@@ -74,7 +74,7 @@
   name: Pathway Gardens
   deck: observatory
   blurb: From a list of genes to biological processes.
-  makes: the biological processes found more often than expected among those genes
+  makes: "an enrichment table: processes with more changed genes than chance gives"
 - id: council
   name: Council Chamber
   deck: observatory

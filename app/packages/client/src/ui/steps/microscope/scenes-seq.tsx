@@ -199,7 +199,7 @@ export const pcr: SceneDef = {
           <Label x={740} y={72} size={14} color="#5ad1c8">
             {L("plateau", "plateau")}
           </Label>
-          <Label x={300} y={250} size={13} color="#b9c2e6" className="early-l">
+          <Label x={334} y={250} size={13} color="#b9c2e6" className="early-l">
             {L("too_few", "too few cycles: not enough library")}
           </Label>
           <Label x={640} y={150} size={13} anchor="start" color="#ffb38a" className="late-l">

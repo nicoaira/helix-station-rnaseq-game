@@ -94,7 +94,13 @@ of one room.
 - **A guide page that is a scene** gives its height to the picture: the guide's Previous page
   and Next page buttons sit in the scene's own control row.
 - **The "schematic" badge opens the "what this simplifies" note at any step** (it still
-  appears by itself at the last step).
+  appears by itself at the last step). The note takes its height from the picture, so it is
+  never below the fold.
+- **Scrubbing.** The caption follows the labels of the timeline (steps are not equally long),
+  and a scene scrubbed to its end counts as seen. At the bench, where the animation follows
+  the trainee's actions, there is no scrubber.
+- **Keyboard.** On a scene page, Enter or Space steps the scene until its last step, then goes
+  on; the scene's Step button takes the focus when the page opens.
 - **A Microscope shelf in the Lab Notebook.** The scenes of the stations already finished can
   be watched again; for the Station Director every scene is open, so a freeze-frame can be put
   on the class screen without walking to a station.
@@ -103,7 +109,9 @@ of one room.
 
 1. Names are written on the objects. A colour key is the exception, and never the only way to
    tell two things apart.
-2. Text is never drawn below 13 units (about 14 px on a 1280 × 720 laptop); the kit enforces it.
+2. Text is never drawn below 13 units; the kit enforces it. A unit is about 0.85 px in a
+   1280 × 720 window (so 11 px there, a known limit: see "Known debts") and 1.9 px at
+   1920 × 1080.
 3. Sensitive is teal and resistant is orange everywhere, so nothing else uses those two hues in
    the same picture. Gene roles are red (up), grey (unchanged) and blue (down), the colours of
    the volcano plot the students draw later.
@@ -119,7 +127,7 @@ of one room.
 | `samples` | Bug fixed: eight tubes (2 lines × 2 conditions × 2 dishes), not four. Gene names beside the genes; the drug named on the picture; no colour key. |
 | `cdna` | Redrawn: letters on both strands, RNA and DNA in different colours with their names, labelled enzymes that stay, RNA pieces that leave. Captions 3 and 4 rewritten; the enzyme names moved to the Advanced detail. |
 | `pcr` | Five steps: the doubling (1, 2, 4, 8, 16, and the fragment with one adapter) is separate from the plateau. P5 and P7 written on the molecule; the polymerase stays. The cycle number is still not given away before Polly's question. |
-| `fdr` | A prediction question before the scene. The chance hits stay as empty rings after the adjustment; the last step is a new situation with its own notes (two different "5%" are never on screen together). |
+| `fdr` | A prediction question before the scene. Five steps: the false discoveries stay as empty rings after the adjustment; then a new situation with its own notes (two different "5%" are never on screen together), in two steps: the real changes found and missed, then the false one among the reported and the share that padj controls. |
 | `readthrough` | The usual case first (the read ends inside a long insert), then the short insert. |
 | `align` | Exons named in the mRNA and in the genome; the last step counts the reads placed on the gene. |
 | `bypass` | What the students' data measured (more EGFR, EREG and HBEGF mRNA) carries a badge; the pathway proteins have dashed outlines, with the reason written on the picture. |
@@ -135,13 +143,45 @@ thousand (F-LIB-022); and the students' table tests 13,780 genes, not 20,000.
 
 ## Consequences
 
-- `microscope*.yaml` steps gain an optional `title`; the PCR scene has five steps.
+- `microscope*.yaml` steps gain an optional `title`; the PCR and FDR scenes have five steps.
 - The FDR Gate gains one question (the prediction) before its scene.
 - Tests: the flows step through a scene before going on; new tests for click-to-move, for the
   per-team tables and for the gating.
 - The test API gains `screenOf()`, `zoom()`, and `walk=` and `bubble=` in `text()`.
 - The Lab Notebook lists decisions as the station and the option chosen, not as internal keys.
-- The title screen fits 1280 × 720: the two settings sit beside the title.
+- The title screen fits 1280 × 720: the two settings sit beside the title, and in a short
+  window the card uses the width.
+- **Digits are never drawn in the pixel font.** Its "5" reads as "S" and its "7" as "1"
+  ("0.05" as "0.0S", "13,780" as "13,180"). The ten digits of pixel-font text come from a plain
+  font installed on the computer (a `unicode-range` face, no download).
+- The closing question of the FDR Gate asks for an application (a list of 200 genes), no
+  longer for the sentence the scene has just shown.
+
+## Reviews of the final state (2026-11-22)
+
+- **Instructional design, second pass (the changed texts): approve with fixes.** Applied: the
+  prediction question (one number in the stem, a distractor for "0.05 is the chance of a
+  mistake in the whole table"), one name for one thing in `fdr` and its last step split in
+  two, the application question, plainer `makes` lines on the station map, "replicates" in
+  `samples`, a gloss for "insert", step titles for `volcano`.
+- **Playtest (independent, 1280 × 720, 1920 × 1080, 1024 × 700, reduced motion, keyboard):
+  no blocker, no console error.** Fixed: Next stayed disabled after scrubbing a scene to its
+  end; the note opened below the fold; caption and picture drifted apart while scrubbing; a
+  dead scrubber at the bench; no pointer when the next machine was above the view; Enter and
+  Space ignored on scene pages; the title screen scrolled; misread digits; N did not close
+  the Notebook; two label collisions (`pcr`, `volcano`).
+
+## Known debts
+
+- At 1280 × 720 the smallest scene labels are about 11 px high (13 units). Raising the
+  minimum to 15 units means re-composing several scenes.
+- Label collisions left: `cdna` step 5 (a pointer runs through the 5′), `bypass` step 5 ("where
+  the roads meet" touches the heading), `demux` steps 4–5 (sample names spill out of the
+  software box).
+- At the PCR bench the four tubes turn orange after the primer mix, which is also the colour
+  of "resistant".
+- New interface words written in the components ("you are here", the deck names of the
+  station map) instead of the content files.
 
 ## Open questions for the instructor (not decided here: AGENTS.md §9)
 

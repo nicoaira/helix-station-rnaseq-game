@@ -382,10 +382,9 @@
     - type: mcq
       speaker: wardens
       prompt: >-
-        Imagine a table that tests 20,000 genes at once (yours has 13,780
-        genes). Suppose no gene truly changed. About how many would still
-        have p < 0.05?
-      facts: [F-DE-004, F-SIM-004]
+        DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none
+        of them truly changed. About how many would still have p < 0.05?
+      facts: [F-DE-004]
       options:
         - text: None. Without a real change, no test passes.
           misconception: p-means-real
@@ -395,8 +394,14 @@
         - text: About 1,000.
           correct: true
           feedback: >-
-            Yes: 5% of 20,000. Every one of them would look significant with
-            nothing behind it. The Microscope shows what DESeq2 does about it.
+            Yes: 5% of 20,000. Each one is a false discovery: it looks
+            significant with nothing behind it. The Microscope shows what
+            DESeq2 does about it.
+        - text: One or two. 0.05 is the chance of a mistake in the whole table.
+          misconception: p-whole-table
+          feedback: >-
+            The 5% holds for each test, not for the whole table. Over 20,000
+            tests it adds up to many genes.
         - text: It cannot be known without the data.
           feedback: >-
             Which genes cannot be known, but how many can: p < 0.05 lets
@@ -413,17 +418,22 @@
       scene: fdr
     - type: mcq
       speaker: wardens
-      prompt: You report all genes with padj < 0.05. What does that threshold control?
+      prompt: Suppose your list has 200 genes with padj < 0.05. What can you say about it?
       facts: [F-DE-004]
       options:
-        - text: On average, at most about 5% of the genes I call are false discoveries.
+        - text: About 10 of them or fewer are expected to be false; I cannot tell which.
           correct: true
-          feedback: Yes — padj controls the false discovery rate of the whole list.
-        - text: Each gene in my list has a 95% chance of being truly changed.
+          feedback: >-
+            Yes: 5% of 200 is 10. padj controls the share of false discoveries
+            in the whole list, on average. It does not point at them.
+        - text: Each gene in the list has a 95% chance of being truly changed.
           misconception: padj-probability
-          feedback: padj is about the list, not a probability for a single gene.
-        - text: At most 5% of all 20,000 tested genes are false positives.
-          feedback: The 5% refers to the genes you call significant, not to all genes tested.
+          feedback: padj is about the list as a whole, not a probability for a single gene.
+        - text: "All 200 are real: the adjustment removed the chance results."
+          misconception: padj-removes-all
+          feedback: >-
+            The adjustment removes most false discoveries, not all of them: up
+            to about 5% of the list can still be false.
     - type: card
       card: padj
 

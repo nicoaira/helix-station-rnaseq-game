@@ -190,7 +190,7 @@
     plateau: plateau
     kits_stop: kits stop here
     too_few: 'too few cycles: not enough library'
-    too_many: 'too many: reagents run low, bias grows'
+    too_many: 'too many: uneven copies (bias)'
     rd1_short: Read 1 site
     rd2_short: Read 2 site
 - id: sbs
@@ -239,7 +239,7 @@
   - LO9
   steps:
   - title: The usual case
-    caption: The sequencer reads 100 bases from every fragment. Most inserts are longer, so the read ends inside the insert.
+    caption: The sequencer reads 100 bases from every fragment. Most inserts (the cDNA between the adapters) are longer, so the read ends inside the insert.
   - title: A short insert
     caption: 'This insert has only 40 bases. After base 40 the sequencer reads on, into the adapter: AGATCGGAAGAGC…'
     detail: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
@@ -390,23 +390,26 @@
   steps:
   - title: 20,000 tests
     caption: 'Imagine 20,000 genes with no real change: each dot here stands for 50 of them.'
-  - title: Chance hits
+  - title: Passing by chance
     caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
   - title: The adjustment
-    caption: Benjamini–Hochberg adjusts each p-value for the number of tests. Almost none of the 1,000 chance hits pass padj < 0.05.
+    caption: DESeq2 adjusts each p-value for the number of tests, giving padj. Almost none of the 1,000 false discoveries pass padj < 0.05.
+    detail: The method is called Benjamini–Hochberg (BH).
   - title: With real changes
-    caption: Now some genes truly change (gold). padj < 0.05 reports many of them; on average at most 5% of the reported genes are false.
-  simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment. The numbers of the last step (40 dots that change, 25 reported, 1 false) are an example, not a result.
+    caption: 'Now some genes truly change (gold). padj < 0.05 reports many of them, but not all: some real changes are missed.'
+  - title: How many are false?
+    caption: A few of the reported genes are false (dashed ring). padj < 0.05 keeps their share at 5% or less, on average.
+  simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment. The numbers of the last two steps (40 dots that change, 25 reported, 1 false) are an example, not a result.
   labels:
     t1: 400 dots × 50 genes = 20,000 tests
     t1b: no gene truly changes
     t2: 'p < 0.05 by chance: 20 dots'
     t2b: ≈ 1,000 genes, all false discoveries
     t3: 'after adjustment: padj < 0.05'
-    t3b: the chance hits no longer pass
+    t3b: almost none of them pass now
     t4: now 40 dots truly change
-    t5: padj < 0.05 reports 25 dots
-    t5b: 24 real, 1 false (dashed ring)
+    t5: padj < 0.05 reports 24 of them
+    t5b: '1 false dot is reported too (dashed ring)'
     t6: 16 real changes are missed
     t7: 'false among the reported: 1 in 25 (4%)'
     t7b: padj < 0.05 keeps this at 5% or less, on average
@@ -418,10 +421,14 @@
   lo:
   - LO16
   steps:
-  - caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
-  - caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), SDHB stays at the bottom in the middle.'
-  - caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
-  - caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
+  - title: Two numbers per gene
+    caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
+  - title: Three genes land
+    caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), SDHB stays at the bottom in the middle.'
+  - title: The volcano
+    caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
+  - title: Thresholds
+    caption: Thresholds such as padj < 0.05 and |log2FC| > 1 pick genes worth a closer look. They are choices, not laws.
   simplifies: The grey dots are illustrative; the volcano plot with every gene of this dataset comes next. The vertical axis is compressed towards the top so that the strongest genes fit on the picture. Your own plot uses the plain scale, so its cloud looks flatter.
   labels:
     xax: log2 fold change (← down · up →)

@@ -69,7 +69,11 @@ function GameScreen() {
       if (e.key === "Escape" && s.ui.panel) s.setUi({ panel: null });
       else if (e.key === "Escape" && s.ui.projector) s.setUi({ projector: false });
       else if (e.key === "Escape" && s.ui.gmOpen) s.setUi({ gmOpen: false });
-      if ((e.key === "n" || e.key === "N") && !s.ui.panel) s.setUi({ panel: { kind: "notebook" } });
+      if (e.key === "n" || e.key === "N") {
+        // N opens the Lab Notebook and closes it again
+        if (!s.ui.panel) s.setUi({ panel: { kind: "notebook" } });
+        else if (s.ui.panel.kind === "notebook") s.setUi({ panel: null });
+      }
       if ((e.key === "g" || e.key === "G") && s.game?.mode === "rehearsal") s.setUi({ gmOpen: !s.ui.gmOpen });
       if ((e.key === "p" || e.key === "P") && s.game?.mode === "rehearsal") s.setUi({ projector: !s.ui.projector });
     };

@@ -1471,6 +1471,8 @@ export class WorldScene extends Phaser.Scene {
         // no room above the tag (it is pinned under the HUD): the marker floats at its left end
         this.marker.setPosition(tg.img.x - tg.img.displayWidth / 2 - 12, tg.img.y - tg.img.displayHeight / 2 + bob).setVisible(true);
       } else this.marker.setPosition(st.top.x, Math.max(st.top.y, overTag, safe.y + 8) + bob).setVisible(true);
+      // the place to stand is on screen but the machine and its tag are above it: point at the place itself
+      if (this.marker.y < safe.y) this.marker.setPosition(st.use.x, Math.max(safe.y + 10, st.use.y - 44) + bob);
       this.arrow.setVisible(false);
       return;
     }

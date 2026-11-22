@@ -206,3 +206,30 @@ test("Lab Notebook: the station map says where you are; finished stations' Micro
   await page.getByTestId("scene-close").click();
   await expect(map).toBeVisible();
 });
+
+test("Magic Microscope: Enter steps a scene, scrubbing to its end lets the trainee go on, and the note stays on screen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("jump-select").selectOption("fdr");
+  await page.getByTestId("btn-jump").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  // N opens the Lab Notebook and closes it again
+  await page.keyboard.press("n");
+  await expect(page.getByTestId("station-map")).toBeVisible();
+  await page.keyboard.press("n");
+  await expect(page.getByTestId("station-map")).toHaveCount(0);
+  await page.evaluate(() => (window as any).__TTT__.open("wardens"));
+  await page.getByTestId("option-1").click(); // about 1,000 of 20,000 tests pass p < 0.05 by chance
+  await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-next").click();
+  await expect(page.getByTestId("microscope-fdr")).toBeVisible();
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await expect(page.getByTestId("microscope-next")).toBeFocused(); // the scene's own button is the main action
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("microscope-caption")).toContainText("2/5");
+  // the scrubber, dragged to the end, counts as having seen the scene
+  await page.locator(".scope-controls input[type=range]").fill("1000");
+  await expect(page.getByTestId("microscope-caption")).toContainText("5/5");
+  await expect(page.getByTestId("seq-next")).toBeEnabled();
+  await expect(page.getByTestId("microscope-simplifies")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("seq-next")).toBeInViewport({ ratio: 1 });
+});

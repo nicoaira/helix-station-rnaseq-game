@@ -4,7 +4,7 @@
  * labels come from content (microscope.yaml); scene drawings live in
  * ./microscope/. No jokes inside the scene (seductive details).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
@@ -72,6 +72,8 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [step, setStep] = useState(0);
   const [progress, setProgress] = useState(0);
+  /** The last step has been shown to its end (stepped to, or scrubbed to the end of the timeline). */
+  const [seenEnd, setSeenEnd] = useState(false);
   /** The "what this simplifies" note: opened with the schematic badge, and shown by itself at the last step. */
   const [note, setNote] = useState(false);
   const reduced = useStore((s) => s.ui.reducedMotion);
@@ -101,6 +103,18 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const done = useRef(false);
   const live = useRef(onComplete);
   live.current = onComplete;
+  const complete = () => {
+    setSeenEnd(true);
+    if (done.current) return;
+    done.current = true;
+    live.current?.();
+  };
+  /** The step whose part of the timeline holds `time`: steps are not equally long, so this is read from the labels. */
+  const stepAt = (timeline: gsap.core.Timeline, time: number) => {
+    let k = 0;
+    for (let j = 1; j < nSteps; j++) if ((timeline.labels[`s${j}`] ?? Infinity) <= time + 1e-3) k = j;
+    return k;
+  };
   const goTo = (k: number) => {
     const timeline = tl.current;
     if (!timeline) return;
@@ -113,27 +127,49 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
     setStep(target);
     if (reduced) timeline.seek(`s${target + 1}`, false); // false: run callbacks (counters) when jumping
     else timeline.tweenFromTo(`s${target}`, `s${target + 1}`);
-    if (target === nSteps - 1 && !done.current) {
-      done.current = true;
-      live.current?.();
-    }
+    if (target === nSteps - 1) complete();
   };
 
   // `play` (bench steps): the step the last bench action triggered. Unlocking more steps (gate) does not move the view.
+  const shown = useRef(scene);
   useEffect(() => {
+    if (shown.current !== scene) {
+      // the same viewer shows another scene (a guide, the Notebook shelf): nothing of it has been seen yet
+      shown.current = scene;
+      done.current = false;
+      setSeenEnd(false);
+      setNote(false);
+    }
     goTo(gate === undefined ? 0 : (play ?? gate - 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, reduced, play, waiting]);
 
   const legend = def.legend?.(L) ?? [];
   const cur = meta.steps[step]!;
-  const atEnd = step === nSteps - 1 && !waiting;
-  const locked = step >= maxStep && !atEnd; // at the bench: the next step waits for the next action
+  const atEnd = step === nSteps - 1 && !waiting && seenEnd;
+  const lastUnplayed = step === nSteps - 1 && !waiting && !seenEnd; // scrubbed into the last step, not to its end
+  const locked = step >= maxStep && !atEnd && !lastUnplayed; // at the bench: the next step waits for the next action
+  const showNote = note || atEnd;
+  // The note takes its height from the picture, so that it never opens below the fold.
+  const noteEl = useRef<HTMLDivElement>(null);
+  const [noteH, setNoteH] = useState(0);
+  useLayoutEffect(() => {
+    const el = noteEl.current;
+    if (!showNote || !el) {
+      setNoteH(0);
+      return;
+    }
+    const measure = () => setNoteH(el.offsetHeight + 8);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [showNote, scene]);
   return (
-    <div className={`microscope ${embedded ? "embedded" : ""}`} data-testid={`microscope-${scene}`}>
+    <div className={`microscope ${embedded ? "embedded" : ""}`} style={{ "--note-h": `${noteH}px` } as CSSProperties} data-testid={`microscope-${scene}`}>
       <div className="scope-head">
         <h3>Magic Microscope — {t(meta.title)}</h3>
-        <button className="badge badge-btn" aria-expanded={note || atEnd} onClick={() => setNote(!note)} title="What this animation simplifies" data-testid="microscope-schematic">
+        <button className="badge badge-btn" aria-expanded={showNote} onClick={() => setNote(!note)} title="What this animation simplifies" data-testid="microscope-schematic">
           schematic
         </button>
         {headExtra !== undefined ? (
@@ -202,20 +238,32 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
             />
           ))}
         </span>
-        <input
-          type="range"
-          min={0}
-          max={1000}
-          value={Math.round(progress * 1000)}
-          aria-label="Scrub the animation"
-          onChange={(e) => {
-            const v = Number(e.target.value) / 1000;
-            if (gate !== undefined) return; // at the bench, the animation follows the player's actions
-            tl.current?.pause().progress(v);
-            setStep(Math.min(nSteps - 1, Math.floor(v * nSteps)));
-          }}
-        />
-        <button className={`btn ${atEnd || locked ? "" : "primary"}`} onClick={() => goTo(step + 1)} disabled={step >= maxStep} data-testid="microscope-next">
+        {gate === undefined ? (
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            value={Math.round(progress * 1000)}
+            aria-label="Scrub the animation"
+            onChange={(e) => {
+              const timeline = tl.current;
+              if (!timeline) return;
+              const v = Number(e.target.value) / 1000;
+              timeline.pause().progress(v);
+              setStep(stepAt(timeline, timeline.time()));
+              if (v >= 0.995) complete();
+            }}
+          />
+        ) : (
+          // at the bench the animation follows the player's actions: no scrubber
+          <span className="scope-gap" />
+        )}
+        <button
+          className={`btn ${atEnd || locked ? "" : "primary"}`}
+          onClick={() => goTo(lastUnplayed ? step : step + 1)}
+          disabled={step >= maxStep && !lastUnplayed}
+          data-testid="microscope-next"
+        >
           {atEnd ? (
             <>
               <span className="mk-ok" aria-hidden />
@@ -223,15 +271,15 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
             </>
           ) : (
             <>
-              Step {Math.min(nSteps, step + 2)}/{nSteps}
+              Step {lastUnplayed ? nSteps : Math.min(nSteps, step + 2)}/{nSteps}
               <span className="arr-r" aria-hidden />
             </>
           )}
         </button>
         {navAfter}
       </div>
-      {(note || atEnd) && (
-        <div className="feedback scope-note" data-testid="microscope-simplifies">
+      {showNote && (
+        <div className="feedback scope-note" ref={noteEl} data-testid="microscope-simplifies">
           <strong>What this animation simplifies: </strong>
           {t(meta.simplifies)}
         </div>

@@ -129,9 +129,11 @@ and their pedagogical quality; find other points of improvement"). Decisions: AD
 - *Lore* (the new texts, names and set dressing): no spoiler and no conflict with the canon;
   its wording fixes are applied. The new set dressing (sofa, cartridge dock, shipping box) is
   written in the world bible §4 as "to confirm" by the instructor.
-- *Not run:* a second instructional-design review of the final texts, and an independent
-  playtest (the playtest of the starting state was cut short by a usage limit). The author
-  checked every changed screen at 1280 × 720 and the scenes at 1920 × 1080.
+- *Instructional design, second pass* (the changed texts): approve with fixes, all applied
+  (the FDR Gate's two questions, `fdr` in five steps, the station map's wording).
+- *Playtest* (independent; three window sizes, reduced motion, keyboard): no blocker and no
+  console error; eight should-fix items, all fixed (ADR-0012, "Reviews of the final state");
+  what is left is under "Known debts" there.
 
 **Decisions for the instructor** (ADR-0012, "Open questions"): draw both indexes everywhere;
 play `overview` after `samples`; a class-route explanation for LO14; tube 6 as three Microscope

@@ -78,9 +78,9 @@
       body: >-
         Move with WASD or the arrow keys, or click where you want to go. Press
         E (or Space) next to people and machines, or click them. Press N to
-        open your Lab Notebook with the Reality Cards you collect. A gold
-        marker shows your next station. Further on, a blast door opens each
-        time you finish the station in front of it.
+        open your Lab Notebook: the station map and the Reality Cards you
+        collect. A gold marker shows your next station. Further on, each
+        blast door opens when you finish the station in front of it.
     - type: card
       card: the-study
 
