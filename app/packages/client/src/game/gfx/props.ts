@@ -1581,6 +1581,144 @@ function chair(W: number, D: number, facing: "left" | "right" | "up"): Pix {
   });
 }
 
+/**
+ * A three-seat sofa seen from the front: a tall back, two arms, three seat
+ * cushions and two scatter cushions. The trainees' corner by the water cooler.
+ */
+function sofa(W: number, D: number): Pix {
+  const rise = 9;
+  const { p, x0, yb } = canvas(W, D, rise, 2);
+  const x = x0 + 1;
+  const w = W - 2;
+  const fab = R("#6fa7a0");
+  const seat = R("#84b8b0");
+  const leg = R("#6b4a36");
+  // feet
+  for (const fx of [x + 2, x + w - 4]) p.rect(fx, yb - 1, 2, 2, leg.b);
+  // back
+  p.rrect(x + 3, yb - 20, w - 6, 12, fab.b, 2);
+  p.hl(x + 5, x + w - 6, yb - 20, fab.h);
+  p.hl(x + 4, x + w - 5, yb - 19, fab.l);
+  p.hl(x + 4, x + w - 5, yb - 10, fab.s);
+  // the back is three panels: two stitched seams
+  for (const sx of [x + Math.round(w / 3), x + Math.round((2 * w) / 3)]) p.vl(sx, yb - 18, yb - 11, fab.s);
+  // seat: top face, then the front band
+  p.rect(x + 3, yb - 9, w - 6, 5, seat.b);
+  p.hl(x + 3, x + w - 4, yb - 9, seat.h);
+  p.hl(x + 3, x + w - 4, yb - 5, seat.s);
+  for (const sx of [x + Math.round(w / 3), x + Math.round((2 * w) / 3)]) {
+    p.vl(sx, yb - 9, yb - 5, seat.s);
+    p.px(sx + 1, yb - 9, seat.h);
+  }
+  p.rect(x + 3, yb - 4, w - 6, 3, fab.s);
+  p.hl(x + 3, x + w - 4, yb - 2, fab.d);
+  // arms: rounded tops, lit on the left
+  for (const ax of [x, x + w - 4]) {
+    p.rrect(ax, yb - 14, 4, 13, fab.b, 1);
+    p.hl(ax + 1, ax + 2, yb - 14, fab.h);
+    p.vl(ax, yb - 13, yb - 3, fab.l);
+    p.vl(ax + 3, yb - 13, yb - 2, fab.s);
+    p.hl(ax, ax + 3, yb - 2, fab.d);
+  }
+  p.outline();
+  items(p, (L) => {
+    // scatter cushions: a cream one leaning on the left arm, an amber one on the right
+    const cream = R("#f0e2c4");
+    L.rrect(x + 5, yb - 14, 7, 6, cream.b, 1);
+    L.hl(x + 6, x + 10, yb - 14, cream.h);
+    L.hl(x + 6, x + 10, yb - 9, cream.s);
+    L.px(x + 8, yb - 12, cream.s);
+    const amber = R("#e2a54a");
+    L.rrect(x + w - 13, yb - 13, 7, 5, amber.b, 1);
+    L.hl(x + w - 12, x + w - 8, yb - 13, amber.h);
+    L.hl(x + w - 12, x + w - 8, yb - 9, amber.s);
+  });
+  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
+}
+
+/** A low wooden table with two mugs (one still steaming) and an open journal. */
+function coffeeTable(W: number, D: number): Pix {
+  const rise = 4;
+  const { p, x0, yb } = canvas(W, D, rise, 2);
+  const x = x0 + 2;
+  const w = W - 4;
+  const top = R("#c8935f");
+  const leg = R("#8a5a3b");
+  for (const fx of [x + 1, x + w - 3]) p.rect(fx, yb - 4, 2, 5, leg.b);
+  for (const fx of [x + 1, x + w - 3]) p.vl(fx + 1, yb - 4, yb, leg.s);
+  const ty = yb - 12;
+  p.rrect(x, ty, w, 8, top.b, 1);
+  p.hl(x + 1, x + w - 2, ty, top.h);
+  p.vl(x, ty + 1, ty + 6, top.l);
+  // grain, then the slab's front edge
+  for (const [gx, gy, gl] of [[4, 2, 6], [14, 4, 5], [7, 5, 4], [18, 2, 5]] as const) p.hl(x + gx, x + gx + gl, ty + gy, top.s);
+  p.hl(x, x + w - 1, ty + 7, top.d);
+  p.outline();
+  items(p, (L) => {
+    // an open journal with a figure, two mugs
+    L.rect(x + 3, ty + 2, 9, 4, c("#fbf6ea"));
+    L.vl(x + 7, ty + 2, ty + 5, c("#cfc5b2"));
+    L.hl(x + 4, x + 6, ty + 3, c("#9aa6b4"));
+    L.px(x + 9, ty + 3, c(HEX.orange));
+    L.px(x + 10, ty + 4, c(HEX.teal));
+    const mugs: Array<[number, string, boolean]> = [[x + w - 12, HEX.teal, true], [x + w - 6, "#e9e2d0", false]];
+    for (const [mx, hex, hot] of mugs) {
+      const m = R(hex);
+      L.rect(mx, ty + 2, 3, 3, m.b);
+      L.vl(mx, ty + 2, ty + 4, m.l);
+      L.hl(mx, mx + 2, ty + 2, c("#5a3d2b"));
+      L.px(mx + 3, ty + 3, m.s);
+      if (hot) {
+        // steam: two wisps that drift (frames), never opaque
+        const k = FRAME % 4;
+        L.px(mx + 1 + (k === 1 ? 1 : 0), ty - 1 - (k % 2), WHITE_A(A.mist));
+        L.px(mx + (k === 2 ? 1 : 0) + (k === 3 ? 2 : 0), ty - 3 - (k > 1 ? 1 : 0), WHITE_A(A.near));
+      }
+    }
+  });
+  return withShadow(p, (S) => {
+    boxSh(S, x - 1, x + w, yb + 1, 2);
+    S.hl(x + 3, x + w - 2, yb - 3, SH_SOFT);
+  });
+}
+
+/**
+ * The insulated box the Earth team's cells travelled in: a white foam shipper
+ * with a blue lid band, a cold-chain label and frost drifting off the lid.
+ */
+function cryoShipper(W: number, D: number): Pix {
+  const rise = 8;
+  const { p, x0, yb } = canvas(W, D, rise, 2);
+  const x = x0 + 1;
+  const w = W - 2;
+  const foam = R("#e9eef2");
+  const lid = R("#f6f9fb");
+  const fy = box(p, x, yb, w, 12, 7, lid, foam) + 7;
+  // lid: a blue band round the rim and two straps over the top
+  const band = R("#4f8fc7");
+  p.hl(x, x + w - 1, fy, band.b);
+  p.hl(x, x + w - 1, fy + 1, band.s);
+  for (const sx of [x + 6, x + w - 8]) {
+    p.vl(sx, fy - 6, fy + 11, band.b);
+    p.vl(sx + 1, fy - 6, fy + 11, band.s);
+    p.px(sx, fy - 6, band.l);
+  }
+  // cold-chain label: a pale plate with the temperature, and an orange hazard square
+  p.rect(x + 10, fy + 4, 15, 7, c("#fbfdff"));
+  p.frame(x + 10, fy + 4, 15, 7, c("#9fb4c6"));
+  digits(p, "-80", x + 12, fy + 5, c("#2f5f8f"));
+  p.rect(x + w - 6, fy + 4, 4, 4, c(HEX.orange));
+  p.px(x + w - 5, fy + 5, c("#fff1c9"));
+  // frost on the lid's back edge
+  for (const fx of [x + 3, x + 11, x + 12, x + 19, x + w - 4]) p.px(fx, fy - 6, c("#ffffff"));
+  p.outline();
+  // cold mist rolling off the lid (drifts between frames)
+  const k = FRAME % 4;
+  for (const [mx, my, a] of [[5, -9, A.near], [13, -10, A.mist], [14, -9, A.near], [21, -9, A.near], [9, -11, A.far], [18, -11, A.far]] as const)
+    p.px(x + mx + ((k + mx) % 3 === 0 ? 1 : 0), fy + my - (k === 2 || (k === 1 && mx % 2) ? 1 : 0), WHITE_A(a));
+  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
+}
+
 function stool(W: number, D: number): Pix {
   const rise = 4;
   const pad = 1;
@@ -1774,6 +1912,61 @@ function bookshelf(W: number, D: number): Pix {
     });
     smallBox(L, x + w - 14, py, "#c9b48a", 9, 3);
   });
+  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
+}
+
+/**
+ * Launch Bay: the dock where the FASTQ cartridges land, two per sample (read 1
+ * above, read 2 below), in tube order. Labels carry the canon tube colours
+ * (sensitive teal, resistant orange); a status light blinks under each.
+ */
+function cartridgeRack(W: number, D: number): Pix {
+  const rise = 30;
+  const { p, x0, yb } = canvas(W, D, rise, 2);
+  const x = x0 + 1;
+  const w = W - 2;
+  const body = R(HEX.slate);
+  const fy = box(p, x, yb, w, 41, 3, R("#6b778a"), body) + 3;
+  // header: a dark strip with a row of amber stencil marks and a small status screen
+  p.rect(x + 2, fy + 2, w - 4, 4, c(HEX.slateDark));
+  p.hl(x + 2, x + w - 3, fy + 2, c("#2a303c"));
+  for (let i = 0; i < 5; i++) p.rect(x + 4 + i * 4, fy + 3, 2, 2, c(HEX.amberLamp));
+  p.rect(x + w - 20, fy + 3, 16, 2, c("#1f363c"));
+  p.hl(x + w - 19, x + w - 19 + ((FRAME * 4) % 13), fy + 3, c(HEX.screenGlow));
+  screw(p, x + 2, fy + 1, body);
+  screw(p, x + w - 3, fy + 1, body);
+  const tubes = ["#4fd1a5", "#4fd1a5", "#ff9f5a", "#ff9f5a", "#4fd1a5", "#4fd1a5", "#ff9f5a", "#ff9f5a"];
+  const shell = R("#c9d2dc");
+  for (let bay = 0; bay < 2; bay++) {
+    const by = fy + 8 + bay * 15;
+    // the bay: a dark recess with a shaded upper edge and a lit shelf lip
+    p.rect(x + 2, by, w - 4, 13, c("#1d222c"));
+    p.hl(x + 2, x + w - 3, by, c("#12151c"));
+    p.hl(x + 2, x + w - 3, by + 13, body.l);
+    p.hl(x + 2, x + w - 3, by + 14, body.d);
+    for (let k = 0; k < 8; k++) {
+      const sx = x + 4 + k * 7;
+      const label = R(tubes[k]!);
+      // a chunky cartridge: light shell, coloured label, one or two pips for read 1 / read 2
+      p.rect(sx, by + 2, 5, 10, shell.b);
+      p.hl(sx, sx + 4, by + 2, shell.h);
+      p.vl(sx, by + 3, by + 11, shell.l);
+      p.vl(sx + 4, by + 3, by + 11, shell.s);
+      p.hl(sx, sx + 4, by + 11, shell.d);
+      p.rect(sx + 1, by + 4, 3, 4, label.b);
+      p.hl(sx + 1, sx + 3, by + 4, label.l);
+      p.hl(sx + 1, sx + 3, by + 7, label.s);
+      p.px(sx + 1, by + 9, c("#56616f"));
+      if (bay === 1) p.px(sx + 3, by + 9, c("#56616f"));
+      // status light on the shelf lip: a few blink out of step
+      const off = FRAME > 0 && (k * 3 + bay * 5 + FRAME) % 4 === 0;
+      p.px(sx + 2, by + 13, off ? c("#2c3346") : c(HEX.led));
+    }
+  }
+  // plinth
+  p.hl(x + 1, x + w - 2, yb - 2, body.s);
+  p.hl(x + 1, x + w - 2, yb - 1, c(HEX.slateDark));
+  p.outline();
   return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
 }
 
@@ -2345,10 +2538,14 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
   chair_r: { rise: 8, pad: 1, draw: (W, D) => chair(W, D, "right") },
   chair_up: { rise: 8, pad: 1, draw: (W, D) => chair(W, D, "up") },
   stool: { rise: 4, pad: 1, draw: stool },
+  sofa: { rise: 9, pad: 2, draw: sofa },
+  coffee_table: { rise: 4, pad: 2, draw: coffeeTable },
+  cryo_shipper: { rise: 8, pad: 2, draw: cryoShipper },
   desk_monitors: { rise: 14, pad: 2, draw: (W, D) => deskMonitors(W, D) },
   bin_bio: { rise: 2, pad: 1, draw: binBio },
   bin: { rise: 1, pad: 1, draw: bin },
   bookshelf: { rise: 30, pad: 2, draw: bookshelf },
+  cartridge_rack: { rise: 30, pad: 2, draw: cartridgeRack },
   crates: { rise: 10, pad: 2, draw: crates },
   telescope: { rise: 10, pad: 3, draw: telescope },
   shears: { rise: 36, pad: 2, draw: shears },
@@ -2365,6 +2562,9 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
 /** Props with a looping idle animation: number of frames and frames per second. */
 export const PROP_ANIM: Partial<Record<PropKind, { frames: number; fps: number }>> = {
   server_rack: { frames: 4, fps: 3 },
+  cartridge_rack: { frames: 4, fps: 2 },
+  coffee_table: { frames: 4, fps: 3 },
+  cryo_shipper: { frames: 4, fps: 3 },
   plant: { frames: 4, fps: 1.5 },
   plant_tall: { frames: 4, fps: 1.5 },
   desk_monitors: { frames: 2, fps: 2 },

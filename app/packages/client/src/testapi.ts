@@ -43,6 +43,10 @@ export function installTestApi(): void {
       bus.emit("interact", { stationId });
     },
     grant: (checkpoint: string) => useStore.getState().dispatch({ type: "gmGrant", checkpoint }),
+    /** Where a station (by id) or a tile is on screen, in CSS pixels of the canvas: for click and tap tests. */
+    screenOf: (target: string | { tx: number; ty: number }) => scene()?.screenOf(target) ?? null,
+    /** Visual QA: screen pixels per art pixel (1 shows a whole deck); null restores the normal zoom. */
+    zoom: (perArtPixel: number | null) => scene()?.setQaZoom(perArtPixel),
     /** Frames per second measured by the game loop (performance check). */
     fps: () => Math.round(game?.loop.actualFps ?? 0),
   };

@@ -145,7 +145,7 @@ show(wl, "wall caps (whole map, zoom 1)", () => env.wallCaps(), 1);
 const dc = section("decor", "Wall decor (on a lab wall) and wall stations");
 const decor: Array<[Parameters<typeof env.wallDecor>[0], number, "lab" | "flow" | "obs"]> = [
   ["airlock", 3, "lab"], ["window", 2, "lab"], ["window", 1, "obs"], ["window_earth", 6, "obs"], ["poster_dogma", 1, "lab"], ["poster_pcr", 1, "lab"], ["poster_safety", 1, "lab"], ["clock", 1, "lab"], ["eyewash", 1, "lab"],
-  ["pipes", 5, "flow"], ["vault", 2, "flow"], ["dome_window", 3, "flow"], ["star_chart", 3, "flow"], ["fish_ladder", 4, "flow"], ["gate_arch", 4, "obs"], ["board", 4, "lab"],
+  ["pipes", 5, "flow"], ["dome_window", 3, "flow"], ["star_chart", 3, "flow"], ["fish_ladder", 4, "flow"], ["gate_arch", 4, "obs"], ["board", 4, "lab"],
   ["sconce", 1, "lab"], ["intercom", 1, "lab"], ["outlet", 1, "lab"], ["extinguisher", 1, "flow"], ["vent", 1, "flow"], ["frame_pic", 2, "flow"], ["beacon", 1, "flow"],
   ["lamp_brass", 1, "obs"], ["frame_pic", 1, "obs"], ["frame_pic", 2, "obs"],
 ];
@@ -159,11 +159,11 @@ show(dc, "station board", () => env.board(64));
 show(dc, "multiqc wall", () => env.screenWall(128, 0));
 show(dc, "volcano screen", () => env.volcanoScreen(64));
 const dl = section("decals", "Decals");
-const decalList: Array<[Parameters<typeof env.decal>[0], number, number, "lab" | "flow" | "obs" | "council"]> = [
+const decalList: Array<[Parameters<typeof env.decal>[0], number, number, "lab" | "flow" | "obs" | "council" | "control"]> = [
   ["pad", 3, 3, "lab"], ["hazard_box", 2, 3, "lab"], ["rug_round", 5, 4, "lab"], ["dais", 3, 3, "obs"], ["holo_pad", 3, 2, "council"],
   ["mat", 3, 1, "lab"], ["mat_flow", 3, 1, "flow"], ["runner", 3, 1, "obs"], ["runner", 2, 5, "obs"], ["rug_rect", 9, 5, "council"], ["vent_floor", 2, 1, "lab"],
   ["drain", 1, 1, "lab"], ["cable_run", 1, 4, "lab"], ["zone_tape", 6, 4, "lab"], ["window_light", 2, 2, "lab"], ["window_light", 2, 2, "obs"], ["puddle", 2, 1, "flow"],
-  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"],
+  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"], ["screen_glow", 8, 2, "control"], ["rug_lab", 10, 6, "lab"],
 ];
 for (const [k, w, d, fk] of decalList)
   show(dl, `${k} ${w}x${d}`, () => {

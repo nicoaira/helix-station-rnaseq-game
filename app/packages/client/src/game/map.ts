@@ -21,7 +21,7 @@ export const Cell = { VOID: 0, FLOOR: 1, WALL: 2, DOOR: 3, PROP: 4, WATER: 5 } a
 export type CellType = (typeof Cell)[keyof typeof Cell];
 
 export type Theme = "lab" | "flow" | "obs";
-export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council";
+export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council" | "control";
 export type Dir = "down" | "up" | "left" | "right";
 
 export interface Rect {
@@ -50,7 +50,8 @@ export const ROOMS: RoomDef[] = [
   { id: "launch", theme: "flow", floor: "flow", rect: { x0: 27, y0: 22, x1: 38, y1: 28 } },
   { id: "align", theme: "flow", floor: "stars", rect: { x0: 1, y0: 32, x1: 12, y1: 38 } },
   { id: "salmon", theme: "flow", floor: "flow", rect: { x0: 14, y0: 32, x1: 25, y1: 38 } },
-  { id: "control", theme: "obs", floor: "obs", rect: { x0: 27, y0: 32, x1: 38, y1: 38 } },
+  // the Control Room is the last chamber of the Flow Deck (world bible §4): the Conduit ends at its Flow Engine console
+  { id: "control", theme: "flow", floor: "control", rect: { x0: 27, y0: 32, x1: 38, y1: 38 } },
   { id: "volcano", theme: "obs", floor: "obs", rect: { x0: 1, y0: 42, x1: 12, y1: 48 } },
   { id: "fdr", theme: "obs", floor: "obs", rect: { x0: 14, y0: 42, x1: 25, y1: 48 } },
   { id: "oracle", theme: "obs", floor: "obs", rect: { x0: 27, y0: 42, x1: 38, y1: 48 } },
@@ -149,10 +150,14 @@ export const PROP_KINDS = {
   chair_r: { w: 1, d: 1, block: false },
   chair_up: { w: 1, d: 1, block: false },
   stool: { w: 1, d: 1, block: false },
+  sofa: { w: 3, d: 1, block: true },
+  coffee_table: { w: 2, d: 1, block: true },
+  cryo_shipper: { w: 2, d: 1, block: true },
   desk_monitors: { w: 3, d: 1, block: true },
   bin_bio: { w: 1, d: 1, block: true },
   bin: { w: 1, d: 1, block: true },
   bookshelf: { w: 4, d: 1, block: true },
+  cartridge_rack: { w: 4, d: 1, block: true },
   crates: { w: 2, d: 2, block: true },
   telescope: { w: 2, d: 2, block: true },
   shears: { w: 4, d: 2, block: true },
@@ -175,6 +180,8 @@ export interface PropPlace {
 export const PROPS: PropPlace[] = [
   // ---- Bench Deck lab: along the top wall
   { kind: "coat_rack", tx: 1, ty: 3 },
+  // the insulated box the Earth team's cells came in, under the window by the airlock
+  { kind: "cryo_shipper", tx: 5, ty: 3 },
   { kind: "plant_tall", tx: 7, ty: 3 },
   { kind: "filing", tx: 15, ty: 3 },
   { kind: "fume_hood", tx: 17, ty: 3 },
@@ -188,6 +195,9 @@ export const PROPS: PropPlace[] = [
   { kind: "server_rack", tx: 38, ty: 3 },
   // ---- lab: islands and furniture
   { kind: "water_cooler", tx: 1, ty: 9 },
+  // the trainees' corner: a sofa and a low table by the water cooler
+  { kind: "sofa", tx: 2, ty: 12 },
+  { kind: "coffee_table", tx: 2, ty: 14 },
   { kind: "plant", tx: 1, ty: 17 },
   { kind: "table_round", tx: 11, ty: 7 },
   { kind: "chair_r", tx: 10, ty: 7 },
@@ -205,7 +215,8 @@ export const PROPS: PropPlace[] = [
   { kind: "desk_monitors", tx: 36, ty: 9 },
   { kind: "plant", tx: 38, ty: 17 },
   // ---- Flow Deck
-  { kind: "bookshelf", tx: 35, ty: 22 },
+  // Launch Bay: the dock where the sixteen FASTQ cartridges land (two per sample)
+  { kind: "cartridge_rack", tx: 35, ty: 22 },
   { kind: "crates", tx: 37, ty: 27 },
   { kind: "plant", tx: 27, ty: 28 },
   { kind: "telescope", tx: 23, ty: 22 },
@@ -222,6 +233,8 @@ export const PROPS: PropPlace[] = [
   { kind: "pillar", tx: 23, ty: 42 },
   { kind: "volcano_model", tx: 9, ty: 45 },
   { kind: "council_table", tx: 10, ty: 56 },
+  // the council's records (it covers the wall face behind it)
+  { kind: "bookshelf", tx: 16, ty: 52 },
   { kind: "key_pedestal", tx: 20, ty: 54 },
   { kind: "plant", tx: 1, ty: 59 },
   { kind: "plant", tx: 25, ty: 59 },
@@ -235,7 +248,7 @@ export const PROPS: PropPlace[] = [
 /** Things painted on a wall face (no collision). x/y are tiles; y is the first face row. */
 export type WallDecorKind =
   | "airlock" | "window" | "window_earth" | "poster_dogma" | "poster_pcr" | "poster_safety" | "clock" | "eyewash"
-  | "pipes" | "vault" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board"
+  | "pipes" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board"
   // small fittings that bring the walls to life
   | "sconce" | "lamp_brass" | "beacon" | "vent" | "outlet" | "extinguisher" | "intercom" | "frame_pic";
 export interface WallDecor {
@@ -256,7 +269,6 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "window", tx: 34, ty: 1, w: 2 },
   { kind: "pipes", tx: 1, ty: 20, w: 7 },
   { kind: "pipes", tx: 27, ty: 20, w: 5 },
-  { kind: "vault", tx: 36, ty: 20, w: 2 },
   { kind: "dome_window", tx: 14, ty: 20, w: 3 },
   { kind: "star_chart", tx: 9, ty: 30, w: 3 },
   { kind: "fish_ladder", tx: 15, ty: 30, w: 4 },
@@ -266,7 +278,6 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "window", tx: 29, ty: 40, w: 2 },
   { kind: "window", tx: 34, ty: 40, w: 2 },
   { kind: "window_earth", tx: 9, ty: 50, w: 6 },
-  { kind: "window", tx: 18, ty: 50, w: 2 },
   // ---- small fittings (wall lights, vents, safety kit, pictures); kept clear of props that rise over the wall
   { kind: "sconce", tx: 8, ty: 1, w: 1 },
   { kind: "intercom", tx: 31, ty: 1, w: 1 },
@@ -280,7 +291,7 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "vent", tx: 12, ty: 30, w: 1 },
   { kind: "intercom", tx: 21, ty: 30, w: 1 },
   { kind: "extinguisher", tx: 25, ty: 30, w: 1 },
-  { kind: "lamp_brass", tx: 30, ty: 30, w: 1 },
+  { kind: "beacon", tx: 30, ty: 30, w: 1 },
   { kind: "lamp_brass", tx: 5, ty: 40, w: 1 },
   { kind: "frame_pic", tx: 7, ty: 40, w: 2 },
   { kind: "lamp_brass", tx: 10, ty: 40, w: 1 },
@@ -293,7 +304,6 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "lamp_brass", tx: 5, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 8, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 15, ty: 50, w: 1 },
-  { kind: "frame_pic", tx: 16, ty: 50, w: 2 },
   { kind: "lamp_brass", tx: 20, ty: 50, w: 1 },
   { kind: "frame_pic", tx: 24, ty: 50, w: 2 },
 ];
@@ -302,7 +312,7 @@ export const WALL_DECOR: WallDecor[] = [
 export type DecalKind =
   | "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad"
   // wear and fittings that make the floors feel used
-  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden";
+  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab";
 export interface Decal {
   kind: DecalKind;
   tx: number;
@@ -315,6 +325,7 @@ export const DECALS: Decal[] = [
   { kind: "hazard_box", tx: 32, ty: 16, w: 2, d: 3 },
   { kind: "hazard_box", tx: 32, ty: 5, w: 6, d: 1 },
   { kind: "rug_round", tx: 10, ty: 6, w: 5, d: 4 },
+  { kind: "rug_round", tx: 1, ty: 12, w: 5, d: 4 },
   { kind: "rug_round", tx: 18, ty: 23, w: 5, d: 4 },
   { kind: "dais", tx: 34, ty: 43, w: 3, d: 3 },
   { kind: "holo_pad", tx: 12, ty: 53, w: 3, d: 2 },
@@ -338,7 +349,7 @@ export const DECALS: Decal[] = [
   { kind: "puddle", tx: 16, ty: 36, w: 2, d: 1 },
   { kind: "puddle", tx: 23, ty: 36, w: 1, d: 1 },
   // Observatory
-  { kind: "runner", tx: 31, ty: 33, w: 6, d: 1 },
+  { kind: "screen_glow", tx: 31, ty: 32, w: 8, d: 2 },
   { kind: "runner", tx: 2, ty: 43, w: 3, d: 1 },
   { kind: "window_light", tx: 1, ty: 42, w: 1, d: 2 },
   { kind: "runner", tx: 19, ty: 44, w: 2, d: 5 },
@@ -346,7 +357,6 @@ export const DECALS: Decal[] = [
   { kind: "window_light", tx: 34, ty: 42, w: 2, d: 1 },
   { kind: "runner", tx: 29, ty: 45, w: 3, d: 1 },
   { kind: "window_light", tx: 9, ty: 52, w: 6, d: 1 },
-  { kind: "window_light", tx: 18, ty: 52, w: 2, d: 2 },
   { kind: "rug_rect", tx: 9, ty: 55, w: 9, d: 5 },
   { kind: "runner", tx: 21, ty: 53, w: 3, d: 1 },
   { kind: "garden", tx: 1, ty: 54, w: 5, d: 6 },
@@ -402,9 +412,17 @@ export const TEAM_TABLES: Array<{ tx: number; ty: number; use: Tile }> = [
   { tx: 13, ty: 12, use: { tx: 13, ty: 13 } },
   { tx: 10, ty: 15, use: { tx: 10, ty: 16 } },
   { tx: 13, ty: 15, use: { tx: 13, ty: 16 } },
-  { tx: 4, ty: 12, use: { tx: 4, ty: 13 } },
-  { tx: 4, ty: 15, use: { tx: 4, ty: 16 } },
+  { tx: 7, ty: 12, use: { tx: 7, ty: 13 } },
+  { tx: 7, ty: 15, use: { tx: 7, ty: 16 } },
 ];
+
+/**
+ * The rug under the team tables (decal kind `rug_lab`), sized for the tables
+ * that stand: one team (solo play) or a class of up to six.
+ */
+export function teamRug(teams: number): { tx: number; ty: number; w: number; d: number } {
+  return teams <= 1 ? { tx: 8, ty: 11, w: 6, d: 3 } : teams <= 4 ? { tx: 9, ty: 11, w: 7, d: 6 } : { tx: 6, ty: 11, w: 10, d: 6 };
+}
 
 /** Characters who appear in sequences but have no station of their own: they stand by their console. */
 export const EXTRAS: Array<{ id: string; tx: number; ty: number }> = [
@@ -450,7 +468,11 @@ function inRect(r: Rect, tx: number, ty: number): boolean {
   return tx >= r.x0 && tx <= r.x1 && ty >= r.y0 && ty <= r.y1;
 }
 
-export function buildGrid(): CellType[][] {
+/**
+ * The collision grid. `tables` = how many team sample tables stand in the
+ * Briefing Corner (one per team; the scene shows only those).
+ */
+export function buildGrid(tables = TEAM_TABLES.length): CellType[][] {
   const g: CellType[][] = Array.from({ length: MAP_H }, () => new Array<CellType>(MAP_W).fill(Cell.VOID));
   const set = (x: number, y: number, c: CellType) => {
     if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) g[y]![x] = c;
@@ -467,7 +489,7 @@ export function buildGrid(): CellType[][] {
   }
   for (const s of Object.values(STATION_SPOTS)) for (let y = s.ty; y < s.ty + s.d; y++) for (let x = s.tx; x < s.tx + s.w; x++) set(x, y, Cell.PROP);
   for (const e of EXTRAS) set(e.tx, e.ty, Cell.PROP);
-  for (const tb of TEAM_TABLES) for (let x = tb.tx; x < tb.tx + 2; x++) set(x, tb.ty, Cell.PROP);
+  for (const tb of TEAM_TABLES.slice(0, tables)) for (let x = tb.tx; x < tb.tx + 2; x++) set(x, tb.ty, Cell.PROP);
   for (const d of DOORS) for (const c of doorCells(d)) set(c.tx, c.ty, Cell.DOOR);
   return g;
 }

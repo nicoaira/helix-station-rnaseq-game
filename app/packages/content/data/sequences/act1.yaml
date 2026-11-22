@@ -76,10 +76,11 @@
       speaker: vega
       title: How to move
       body: >-
-        Move with WASD or the arrow keys. Press E (or Space) next to people
-        and machines. Press N to open your Lab Notebook with the Reality Cards
-        you collect. A gold marker shows your next station; the blast doors
-        to the other decks open when you finish a stage.
+        Move with WASD or the arrow keys, or click where you want to go. Press
+        E (or Space) next to people and machines, or click them. Press N to
+        open your Lab Notebook with the Reality Cards you collect. A gold
+        marker shows your next station; the blast doors to the other decks
+        open when you finish a stage.
     - type: card
       card: the-study
 

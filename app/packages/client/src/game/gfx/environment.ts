@@ -37,7 +37,7 @@ function wpx(p: Pix, x: number, y: number, c: C): void {
  * scene anchors every repeat to the world, so neighbouring rooms show
  * different parts of it.
  */
-export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, council: 96 };
+export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, council: 96, control: 96 };
 
 // ---------------------------------------------------------------- tiny pixel glyphs (3 × 5, descenders to a 6th row)
 
@@ -111,8 +111,54 @@ export function floor(kind: FloorKind): Pix {
     case "council":
       woodFloor(p);
       break;
+    case "control":
+      controlFloor(p);
+      break;
   }
   return p;
+}
+
+/**
+ * Control Room (Flow Deck): a dim raised floor of anti-static tiles, darker
+ * and cleaner than the deck plates so the wall of screens reads as the light
+ * in the room. A few tiles are perforated air tiles.
+ */
+function controlFloor(p: Pix): void {
+  const n = p.w / 16;
+  const base = K("#3f495b");
+  const seam = K("#262c38");
+  for (let ty = 0; ty < n; ty++)
+    for (let tx = 0; tx < n; tx++) {
+      const h = (k: number) => hash(tx, ty, k, 53);
+      const x0 = tx * 16;
+      const y0 = ty * 16;
+      // tiles are laid in 2 × 2 blocks of slightly different tone
+      const blk = (Math.floor(tx / 2) + Math.floor(ty / 2)) % 2 ? shift(base, -0.018) : base;
+      const tone = h(1);
+      const b = tone < 0.1 ? shift(blk, -0.02) : tone < 0.18 ? shift(blk, 0.018) : blk;
+      p.rect(x0, y0, 16, 16, b);
+      p.hl(x0 + 1, x0 + 14, y0 + 1, shift(b, 0.05));
+      p.vl(x0 + 1, y0 + 2, y0 + 14, shift(b, 0.035));
+      p.hl(x0 + 1, x0 + 15, y0 + 15, shift(b, -0.045));
+      p.vl(x0 + 15, y0 + 1, y0 + 15, shift(b, -0.045));
+      p.hl(x0, x0 + 15, y0, seam);
+      p.vl(x0, y0, y0 + 15, seam);
+      // the pedestal head under each tile corner
+      p.px(x0 + 1, y0 + 1, K("#5c6880"));
+      if (h(2) < 0.14) {
+        // an air tile: rows of small holes with a lit lower edge
+        for (let yy = 4; yy <= 12; yy += 4)
+          for (let xx = 4; xx <= 12; xx += 4) {
+            p.px(x0 + xx, y0 + yy, K("#1f242e"));
+            p.px(x0 + xx, y0 + yy + 1, shift(b, 0.07));
+          }
+      } else if (h(3) < 0.07) {
+        // a scuff where a chair rolled
+        const sx = x0 + 4 + Math.floor(h(4) * 6);
+        const sy = y0 + 5 + Math.floor(h(5) * 6);
+        for (let i = 0; i < 3; i++) p.px(sx + i, sy, shift(b, 0.06));
+      }
+    }
 }
 
 /** Bench Deck: glazed lab tiles (cream and mint checker) with a little honest wear. */
@@ -979,19 +1025,6 @@ export function wallDecor(kind: WallDecorKind, W: number): Pix {
       }
       return p;
     }
-    case "vault": {
-      const st = ramp("#7f8a9b");
-      p.rect(2, 2, W - 4, 27, st.b);
-      p.frame(2, 2, W - 4, 27, st.d);
-      p.hl(3, W - 4, 3, st.l);
-      for (const [x, y] of [[4, 4], [W - 6, 4], [4, 26], [W - 6, 26]] as const) p.px(x, y, st.h);
-      const cx = W / 2;
-      p.ring(cx, 15.5, 8, 8, st.d);
-      p.ring(cx, 15.5, 7, 7, st.l);
-      for (let a = 0; a < 6; a++) p.line(cx - 0.5, 15, cx - 0.5 + Math.cos((a * Math.PI) / 3) * 6, 15 + Math.sin((a * Math.PI) / 3) * 6, st.d);
-      p.rect(cx - 2, 14, 3, 3, K("#f2c14e"));
-      return p;
-    }
     case "dome_window": {
       const fr = ramp("#3a3870");
       const cx = W / 2;
@@ -1372,8 +1405,84 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
     case "garden":
       garden(p);
       return p;
+    case "screen_glow":
+      screenGlow(p);
+      return p;
+    case "rug_lab":
+      rugLab(p);
+      return p;
   }
   return p;
+}
+
+/**
+ * The team area's rug (Bench Deck): a flat-woven rug in warm sand with a teal
+ * and cream border, a diamond lattice and a small medallion at each corner;
+ * fringed at both short ends. Quiet enough for tubes and markers to read on it.
+ */
+function rugLab(p: Pix): void {
+  const W = p.w;
+  const D = p.h;
+  const sand = ramp("#dcc8a2");
+  const teal = ramp("#5ea69d");
+  const cream = K("#f3ead6");
+  p.rect(2, 1, W - 4, D - 2, sand.b);
+  // border: dark edge, teal band, cream line, a thin teal inner line
+  p.frame(2, 1, W - 4, D - 2, sand.d);
+  p.frame(3, 2, W - 6, D - 4, teal.b);
+  p.frame(4, 3, W - 8, D - 6, teal.b);
+  p.frame(5, 4, W - 10, D - 8, cream);
+  p.frame(7, 6, W - 14, D - 12, teal.s);
+  // lattice: small diamonds on a 12-pixel grid, offset every other row
+  let row = 0;
+  for (let y = 13; y < D - 13; y += 6, row++)
+    for (let x = 15 + (row % 2 ? 6 : 0); x < W - 14; x += 12) {
+      p.px(x, y, sand.s);
+      p.px(x - 1, y + 1, sand.s);
+      p.px(x + 1, y + 1, sand.s);
+      p.px(x, y + 2, sand.s);
+      p.px(x, y + 1, sand.l);
+    }
+  // a medallion in each corner of the field
+  for (const [cx, cy] of [[11, 10], [W - 12, 10], [11, D - 11], [W - 12, D - 11]] as const) {
+    p.px(cx, cy - 1, teal.b).px(cx, cy + 1, teal.b).px(cx - 1, cy, teal.b).px(cx + 1, cy, teal.b);
+    p.px(cx, cy, cream);
+  }
+  // a lit top edge and a shaded bottom edge give the rug a little thickness
+  p.hl(3, W - 4, 1, sand.l);
+  p.hl(3, W - 4, D - 2, sand.d);
+  // fringe on the left and right ends
+  for (let y = 2; y < D - 2; y += 2) {
+    p.px(1, y, cream);
+    p.px(0, y, K("#cdbd9b"));
+    p.px(W - 2, y, cream);
+    p.px(W - 1, y, K("#cdbd9b"));
+  }
+}
+
+/**
+ * Light of a wall of screens on the floor in front of it: a cool pool that
+ * fades away from the wall in three steps, dithered where the steps meet.
+ */
+function screenGlow(p: Pix): void {
+  const W = p.w;
+  const D = p.h;
+  const glow = K("#7fd6e6");
+  const levels = [64, 40, 22];
+  for (let y = 0; y < D; y++)
+    for (let x = 0; x < W; x++) {
+      // distance from the wall (rows), wider in the middle than at the ends of the wall
+      const edge = Math.min(x, W - 1 - x);
+      const reach = D * (edge < 10 ? 0.45 + edge * 0.04 : 0.88);
+      const t = (y + 0.5) / reach;
+      if (t >= 1) continue;
+      const band = t * levels.length;
+      let lvl = Math.floor(band);
+      // dither the last third of each band into the next one
+      if (band - lvl > 0.66 && (x + y) % 2 === 0) lvl++;
+      if (lvl >= levels.length) continue;
+      p.px(x, y, alpha(glow, levels[lvl]!));
+    }
 }
 
 /** A rubber floor mat: rounded, ribbed, with an edge line (a safety-yellow one on the Flow Deck). */

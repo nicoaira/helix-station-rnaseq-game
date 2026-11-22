@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
 import { CHECKPOINTS, t } from "@ttt/shared";
 import { bus } from "./bus";
@@ -53,6 +53,14 @@ function GameScreen() {
     bus.emit("inputEnabled", { enabled: ui.panel === null });
   }, [ui.panel]);
 
+  // entering an area shows its name and what happens there for a few seconds (the HUD keeps the name)
+  const [banner, setBanner] = useState<string | null>(null);
+  useEffect(() => {
+    setBanner(ui.room);
+    const timer = setTimeout(() => setBanner(null), 4500);
+    return () => clearTimeout(timer);
+  }, [ui.room]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -96,9 +104,10 @@ function GameScreen() {
           )}
         </div>
       )}
-      {room && !ui.panel && near === null && (
-        <div className="prompt ambient">
-          {t(room.name)} — {t(room.blurb)}
+      {room && !ui.panel && banner === ui.room && (
+        <div className="room-banner" key={ui.room} role="status" data-testid="room-banner">
+          <strong>{t(room.name)}</strong>
+          <span>{t(room.blurb)}</span>
         </div>
       )}
       {ui.gmOpen && game?.mode === "rehearsal" && <GmConsole />}

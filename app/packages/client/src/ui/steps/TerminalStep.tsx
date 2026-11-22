@@ -1059,7 +1059,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                 output is a playback built from real 3.27.0 runs. Lines starting with ◆ are the station speaking, not Nextflow.
               </>
             ) : (
-              <>The reads are real (first reads of each file from ENA). Lines starting with ◆ are the station speaking.</>
+              <>
+                The reads are simulated for this game; you see the first reads of each file. File sizes and line counts are those of the
+                whole files. Lines starting with ◆ are the station speaking.
+              </>
             )}
           </div>
           <div className="task" style={{ fontSize: 12 }}>

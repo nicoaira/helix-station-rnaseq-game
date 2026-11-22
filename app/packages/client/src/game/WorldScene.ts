@@ -25,6 +25,7 @@ import {
   type DoorDef,
   DOORS,
   EXTRAS,
+  findPath,
   MAP_H,
   MAP_W,
   PROP_KINDS,
@@ -35,13 +36,14 @@ import {
   SPAWN,
   STATION_SPOTS,
   TEAM_TABLES,
+  teamRug,
   TILE,
   WALL_DECOR,
   type Tile,
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
-import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
+import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
 
 const PLAYER_SPEED = 150;
 /** Extra camera room above the map so the HUD never hides the top wall. */
@@ -74,6 +76,17 @@ interface StationRuntime {
   use: { x: number; y: number };
   /** Anchor above which the name tag and the objective marker float. */
   top: { x: number; y: number };
+  /** What a click or tap on the station covers: its footprint and the machine or person standing on it. */
+  click: Phaser.Geom.Rectangle;
+}
+
+/** A walk started by a click or tap: way points in world pixels, and the station to use on arrival. */
+interface AutoWalk {
+  pts: Array<{ x: number; y: number }>;
+  i: number;
+  use: string | null;
+  /** Milliseconds without progress (something is in the way): the walk is given up. */
+  stalled: number;
 }
 
 interface Turner {
@@ -168,6 +181,8 @@ export class WorldScene extends Phaser.Scene {
   private partner: { sprite: Phaser.GameObjects.Sprite; key: string; rack: Phaser.GameObjects.Image; tag: Phaser.GameObjects.Image; dir: Dir; still: number } | null = null;
   private trail: Array<{ x: number; y: number }> = [];
   private tables: Phaser.GameObjects.Image[] = [];
+  /** The rug under the team tables: its size follows the number of teams. */
+  private rug: Phaser.GameObjects.Image | null = null;
   private tableSig = "";
   /** One helper robot per team (only while the helper bot is switched on). */
   private robots = new Map<string, { sprite: Phaser.GameObjects.Sprite; x: number; y: number }>();
@@ -179,6 +194,12 @@ export class WorldScene extends Phaser.Scene {
   private route: { pts: Array<[number, number]>; cum: number[]; stops: number[]; total: number } = { pts: [], cum: [], stops: [], total: 0 };
   private reduced = false;
   private inputOn = true;
+  /** Click-to-move: the walk in progress, the mark on its destination, the tile grid it is planned on. */
+  private auto: AutoWalk | null = null;
+  private moveMark!: Phaser.GameObjects.Image;
+  private grid: CellType[][] = [];
+  /** The avatar's velocity, eased towards the keys or the walk (a short run-up and a short stop). */
+  private vel = { x: 0, y: 0 };
   private near: string | null = null;
   private room = "";
   private unsub: Array<() => void> = [];
@@ -280,6 +301,26 @@ export class WorldScene extends Phaser.Scene {
     this.keys.E!.on("down", tryInteract);
     this.keys.SPACE!.on("down", tryInteract);
 
+    // click or tap: walk there; on a station, walk to it and use it
+    if (!this.textures.exists("movemark")) {
+      // a small ring on the floor where the walk will end: cream, with an ink line under it
+      const mk = new Pix(13, 8);
+      mk.ring(6.5, 4.5, 6, 3, col("#3b2620"));
+      mk.ring(6.5, 3.5, 6, 3, col("#fff4dc"));
+      mk.px(6, 3, col("#fff4dc")).px(6, 4, col("#3b2620"));
+      this.textures.addCanvas("movemark", mk.toCanvas());
+    }
+    this.moveMark = this.add.image(0, 0, "movemark").setScale(PX).setDepth(-84).setVisible(false);
+    if (!this.reduced) this.tweens.add({ targets: this.moveMark, alpha: { from: 1, to: 0.45 }, duration: 420, yoyo: true, repeat: -1, ease: "Stepped", easeParams: [2] });
+    this.input.on("pointerdown", (ptr: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length || (!ptr.wasTouch && ptr.button !== 0)) return;
+      this.walkTo(ptr.worldX, ptr.worldY);
+    });
+    this.input.on("pointermove", (ptr: Phaser.Input.Pointer) => {
+      const on = this.inputOn && !!this.stationAt(ptr.worldX, ptr.worldY);
+      this.game.canvas.style.cursor = on ? "pointer" : "";
+    });
+
     this.unsub.push(
       bus.on("inputEnabled", ({ enabled }) => {
         this.inputOn = enabled;
@@ -290,10 +331,13 @@ export class WorldScene extends Phaser.Scene {
           this.input.keyboard.enabled = enabled;
         }
         if (this.feet?.body) (this.feet.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+        this.vel = { x: 0, y: 0 };
+        this.cancelWalk();
       }),
       bus.on("teleport", ({ roomId }) => {
         if (!this.feet?.body) return;
         const c = roomCenter(roomId);
+        this.cancelWalk();
         (this.feet.body as Phaser.Physics.Arcade.Body).reset(c.tx * T + T / 2, c.ty * T + T / 2 + 4);
         this.player?.setPosition(this.feet.x, this.feet.y + 3);
         this.updateCamera(0, true);
@@ -417,8 +461,13 @@ export class WorldScene extends Phaser.Scene {
       const zone = spot.wall
         ? new Phaser.Geom.Rectangle(spot.wall.tx * T - slack, spot.ty * T, spot.wall.w * T + 2 * slack, 2 * T + slack)
         : new Phaser.Geom.Rectangle((spot.tx - 1) * T - slack, (spot.ty - 1) * T - slack, (spot.w + 2) * T + 2 * slack, (spot.d + 2) * T + 2 * slack);
+      // a click or tap anywhere on the station (the wall screen, the machine, the person) walks there and uses it
+      const above = spot.tx * T === 0 ? 0 : Math.max(0, spot.ty * T - topY);
+      const click = spot.wall
+        ? new Phaser.Geom.Rectangle(spot.wall.tx * T, (spot.ty - 2) * T, spot.wall.w * T, 2 * T)
+        : new Phaser.Geom.Rectangle(spot.tx * T - 2, spot.ty * T - above, Math.max(spot.w, 1) * T + 4, Math.max(spot.d, 1) * T + above);
       // the objective marker floats just above the name tag
-      this.stations.push({ id: st.id, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 } });
+      this.stations.push({ id: st.id, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 }, click });
     }
     for (const e of EXTRAS) {
       const key = `ch-${e.id}`;
@@ -439,6 +488,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** One sample table per team; tubes and team colours are set in syncConduit. */
   private buildTables(R: number): void {
+    const rg = teamRug(1);
+    this.rug = this.add.image(rg.tx * T, rg.ty * T, decalTexture(this, "rug_lab", rg.w, rg.d)).setOrigin(0).setScale(1 / R).setDepth(-90);
     this.tables = TEAM_TABLES.map((tb) =>
       this.add
         .image(tb.tx * T, tb.ty * T - TABLE_RISE * PX, tableTexture(this, null, false))
@@ -450,6 +501,7 @@ export class WorldScene extends Phaser.Scene {
 
   private buildCollision(): void {
     const grid = buildGrid();
+    this.grid = grid;
     const data = grid.map((row) => row.map((c) => (BLOCKING.includes(c) || c === Cell.DOOR ? 1 : 0)));
     if (!this.textures.exists("coll")) {
       const c = document.createElement("canvas");
@@ -493,8 +545,17 @@ export class WorldScene extends Phaser.Scene {
    * art), about 15 tiles of height on screen (16 tiles at 720p).
    */
   private zoomFor(h: number): number {
+    if (this.qaZoom) return this.qaZoom / PX;
     const perArtPixel = Math.max(2, Math.min(6, Math.round(h / 250)));
     return perArtPixel / PX;
+  }
+
+  /** Visual QA only (test API): show the world at `perArtPixel` screen pixels per art pixel (1 = a whole deck on screen); null = normal. */
+  private qaZoom: number | null = null;
+  setQaZoom(perArtPixel: number | null): void {
+    this.qaZoom = perArtPixel;
+    this.cameras.main.setZoom(this.zoomFor(this.scale.height));
+    this.updateCamera(0, true);
   }
 
   private syncDoors(initial = false): void {
@@ -658,7 +719,15 @@ export class WorldScene extends Phaser.Scene {
         const team = teams[i];
         const taken = !team || (g!.mode === "solo" ? reached.includes("alloc") : teamCheckpoints(g!, team.id).includes("alloc"));
         img.setTexture(tableTexture(this, team?.color ?? null, !taken)).setScale(1 / getRes());
+        // one table per team: a table nobody uses is not there (and does not block the way)
+        const shown = i === 0 || i < teams.length;
+        img.setVisible(shown);
+        const tb = TEAM_TABLES[i]!;
+        if (this.layer) for (let x = tb.tx; x < tb.tx + 2; x++) this.layer.putTileAt(shown ? 1 : 0, x, tb.ty);
       });
+      this.layer?.setCollision([1]);
+      const rg = teamRug(teams.length);
+      this.rug?.setTexture(decalTexture(this, "rug_lab", rg.w, rg.d)).setPosition(rg.tx * T, rg.ty * T).setScale(1 / getRes());
     }
     // sample tubes carried in a rack during the wet lab: the player's four (Kit A), the partner's four (Kit B)
     const alloc = g?.allocation.locked;
@@ -1044,10 +1113,25 @@ export class WorldScene extends Phaser.Scene {
       if (k.W!.isDown || k.UP!.isDown) vy -= 1;
       if (k.S!.isDown || k.DOWN!.isDown) vy += 1;
     }
+    const byKeys = vx !== 0 || vy !== 0;
+    let slide = { x: 0, y: 0 };
+    if (byKeys) {
+      // the keys always win over a walk started by a click
+      this.cancelWalk();
+      slide = this.laneAssist(vx, vy);
+    } else if (this.auto) {
+      const step = this.stepWalk(delta);
+      vx = step.x;
+      vy = step.y;
+    }
     const moving = vx !== 0 || vy !== 0;
     const len = Math.hypot(vx, vy) || 1;
-    const slide = moving ? this.laneAssist(vx, vy) : { x: 0, y: 0 };
-    body.setVelocity((vx / len) * PLAYER_SPEED + slide.x, (vy / len) * PLAYER_SPEED + slide.y);
+    // ease the velocity: a short run-up and a short stop instead of an instant start and halt
+    const ease = 1 - Math.exp(-delta / (moving ? 55 : 40));
+    this.vel.x += ((vx / len) * PLAYER_SPEED - this.vel.x) * ease;
+    this.vel.y += ((vy / len) * PLAYER_SPEED - this.vel.y) * ease;
+    if (!moving && Math.hypot(this.vel.x, this.vel.y) < 8) this.vel = { x: 0, y: 0 };
+    body.setVelocity(this.vel.x + slide.x, this.vel.y + slide.y);
     if (moving) this.facing = dirFrom(vx, vy, this.facing);
     const c = this.carrying() ? "c" : "";
     const anim = `${this.avatar}-${c}${moving ? "walk" : "idle"}-${this.facing}`;
@@ -1113,6 +1197,110 @@ export class WorldScene extends Phaser.Scene {
         n.sprite.play(`${n.key}-idle-${want}`);
       }
     }
+  }
+
+  // ------------------------------------------------------------ click-to-move
+
+  /** The station whose picture (footprint, machine, person or name tag) is under a world point. */
+  private stationAt(x: number, y: number): StationRuntime | null {
+    for (const tg of this.tags) if (tg.rect.contains(x, y)) return this.stations.find((s) => s.id === tg.id) ?? null;
+    return this.stations.find((s) => s.click.contains(x, y)) ?? null;
+  }
+
+  private tileOpen(tx: number, ty: number): boolean {
+    const tile = this.layer.getTileAt(tx, ty, true);
+    return !!tile && tile.index !== 1;
+  }
+
+  /** Can the avatar's feet go straight from a to b? (samples the feet box along the way) */
+  private clearLine(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = Math.max(1, Math.ceil(d / 5));
+    for (let k = 0; k <= n; k++) {
+      const x = a.x + ((b.x - a.x) * k) / n;
+      const y = a.y + ((b.y - a.y) * k) / n;
+      for (const [dx, dy] of [[-8, -5], [8, -5], [-8, 5], [8, 5]] as const) if (this.blockedAt(x + dx, y + dy)) return false;
+    }
+    return true;
+  }
+
+  /** Start walking to a world point (a click or tap). On a station, walk to where it is used and use it. */
+  private walkTo(wx: number, wy: number): void {
+    if (!this.inputOn || formFocused() || !this.feet?.body || !this.layer) return;
+    const st = this.stationAt(wx, wy);
+    let goal: Tile = st ? { tx: Math.floor(st.use.x / T), ty: Math.floor(st.use.y / T) } : { tx: Math.floor(wx / T), ty: Math.floor(wy / T) };
+    if (!this.tileOpen(goal.tx, goal.ty)) {
+      // a click on furniture or a wall: go to the nearest free tile
+      let best: Tile | null = null;
+      for (let r = 1; r < 5 && !best; r++)
+        for (let dy = -r; dy <= r; dy++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !this.tileOpen(goal.tx + dx, goal.ty + dy)) continue;
+            const cand = { tx: goal.tx + dx, ty: goal.ty + dy };
+            const dist = (c: Tile) => Math.hypot(c.tx * T + T / 2 - wx, c.ty * T + T / 2 - wy);
+            if (!best || dist(cand) < dist(best)) best = cand;
+          }
+      if (!best) return;
+      goal = best;
+    }
+    const from = { tx: Math.floor(this.feet.x / T), ty: Math.floor(this.feet.y / T) };
+    const path = findPath(this.grid, from, goal, (_c, x, y) => this.tileOpen(x, y) || (x === from.tx && y === from.ty));
+    if (!path) return;
+    // tile centres (a little low, where the feet stand), then drop every way point the feet can skip in a straight line
+    const centres = path.map((t) => ({ x: t.tx * T + T / 2, y: t.ty * T + T / 2 + 2 }));
+    if (!st && path.length > 1 && this.tileOpen(Math.floor(wx / T), Math.floor(wy / T))) centres[centres.length - 1] = { x: wx, y: Phaser.Math.Clamp(wy, goal.ty * T + 6, goal.ty * T + T - 6) };
+    const pts: Array<{ x: number; y: number }> = [];
+    let cur = { x: this.feet.x, y: this.feet.y };
+    let i = 0;
+    while (i < centres.length - 1) {
+      let j = centres.length - 1;
+      while (j > i + 1 && !this.clearLine(cur, centres[j]!)) j--;
+      pts.push(centres[j]!);
+      cur = centres[j]!;
+      i = j;
+    }
+    if (!pts.length) pts.push(centres[centres.length - 1]!);
+    this.auto = { pts, i: 0, use: st?.id ?? null, stalled: 0 };
+    const end = pts[pts.length - 1]!;
+    this.moveMark.setPosition(Math.round(end.x / PX) * PX, Math.round((end.y + 4) / PX) * PX).setVisible(true);
+  }
+
+  private cancelWalk(): void {
+    this.auto = null;
+    this.moveMark?.setVisible(false);
+  }
+
+  /** One frame of a click-started walk: the direction to move in (zero when it has arrived). */
+  private stepWalk(delta: number): { x: number; y: number } {
+    const a = this.auto!;
+    const body = this.feet.body as Phaser.Physics.Arcade.Body;
+    for (;;) {
+      const pt = a.pts[a.i]!;
+      const dx = pt.x - this.feet.x;
+      const dy = pt.y - this.feet.y;
+      const last = a.i === a.pts.length - 1;
+      // close enough = within one frame's step (so a slow frame rate cannot overshoot back and forth)
+      const reach = Math.max(last ? 3 : 7, (PLAYER_SPEED * Math.min(delta, 100)) / 1000);
+      if (Math.hypot(dx, dy) > reach) {
+        // given up when something is in the way for half a second
+        a.stalled = body.speed < 12 ? a.stalled + delta : 0;
+        if (a.stalled > 500) break;
+        return { x: dx, y: dy };
+      }
+      if (last) {
+        const use = a.use;
+        this.cancelWalk();
+        if (use) {
+          const st = this.stations.find((s) => s.id === use);
+          if (st) this.facing = dirFrom(st.click.centerX - this.feet.x, st.click.centerY - this.feet.y, this.facing);
+          bus.emit("interact", { stationId: use });
+        }
+        return { x: 0, y: 0 };
+      }
+      a.i++;
+    }
+    this.cancelWalk();
+    return { x: 0, y: 0 };
   }
 
   /** Is the collision cell under this world point blocked? */
@@ -1278,6 +1466,16 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Test helper: where a station (or a tile) is on screen, in CSS pixels of the canvas. */
+  screenOf(target: string | Tile): { x: number; y: number } | null {
+    const cam = this.cameras.main;
+    const st = typeof target === "string" ? this.stations.find((s) => s.id === target) : null;
+    if (typeof target === "string" && !st) return null;
+    const wx = st ? st.click.centerX : (target as Tile).tx * T + T / 2;
+    const wy = st ? st.click.centerY : (target as Tile).ty * T + T / 2;
+    return { x: Math.round((wx - cam.worldView.x) * cam.zoom), y: Math.round((wy - cam.worldView.y) * cam.zoom) };
+  }
+
   /** Test/GM helpers */
   teleportTo(roomId: string): void {
     bus.emit("teleport", { roomId });
@@ -1301,7 +1499,8 @@ export class WorldScene extends Phaser.Scene {
     const myTeam = gNow ? teamOf(gNow, gNow.humanId) : null;
     const robot = myTeam && this.robots.has(myTeam.id) ? (robotTarget(gNow!, myTeam) ?? "?") : "none";
     const conduit = `conduit=${this.conduitLit.split("|")[0] || "-"} robots=${this.robots.size} robot=${robot} lanes=${lanes} drive=${this.drive?.visible ? this.driveKind : "none"} tubes=${this.rack?.visible ? this.rackKey.replace("rack-", "") : "none"} partner=${this.partner ? "yes" : "no"} cart=${this.cartOn ? "on" : "off"}`;
-    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
+    const walk = this.auto ? `to:${this.auto.use ?? "floor"}:${this.auto.i + 1}/${this.auto.pts.length}` : "off";
+    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
   }
 }
 

@@ -62,7 +62,8 @@ test("keys do not stick after a dialogue: no ghost walking, the next E works fir
   await page.getByTestId("btn-solo").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.keyboard.down("d");
-  await page.waitForTimeout(1300);
+  // walk until Dr. Vega is in reach (not a fixed time: a busy machine walks fewer frames per second)
+  await expect.poll(() => text(page), { timeout: 8000 }).toContain("near=vega");
   await page.keyboard.press("e");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await page.keyboard.up("d"); // released while the dialogue is open
@@ -149,4 +150,29 @@ test("pixel art: the trainee holds the data drive overhead with both arms, walki
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await page.waitForTimeout(300);
   expect(await text(page)).toMatch(/pose=free .*drive=none/);
+});
+
+test("click or tap to move: a click on the floor walks there; a click on a station walks to it and uses it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  const at = (target: unknown) => page.evaluate((tg) => (window as any).__TTT__.screenOf(tg), target) as Promise<{ x: number; y: number }>;
+  // a free tile of the Docking Bay: the trainee plans a way there and walks it
+  const floor = await at({ tx: 7, ty: 9 });
+  await page.mouse.click(floor.x, floor.y);
+  await expect.poll(() => text(page)).toMatch(/walk=to:floor/);
+  await expect.poll(() => text(page), { timeout: 10000 }).toMatch(/tile=7,9 .*walk=off/);
+  // a key press takes over at once
+  const far = await at({ tx: 12, ty: 11 });
+  await page.mouse.click(far.x, far.y);
+  await expect.poll(() => text(page)).toMatch(/walk=to:floor/);
+  await page.keyboard.down("a");
+  await expect.poll(() => text(page)).toMatch(/walk=off/);
+  await page.keyboard.up("a");
+  // a click on Dr. Vega: walk to her, then her dialogue opens (no E needed)
+  const vega = await at("vega");
+  await page.mouse.click(vega.x, vega.y);
+  await expect(page.getByTestId("sequence-panel")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("sequence-panel")).toContainText("Welcome aboard");
+  expect(await text(page)).toMatch(/near=vega/);
 });

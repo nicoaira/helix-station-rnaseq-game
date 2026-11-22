@@ -179,7 +179,7 @@ export function Title() {
               <select value={profile} onChange={(e) => setProfile(e.target.value as ClassProfile)}>
                 <option value="mixed">Mixed</option>
                 <option value="naive">Naive (splits by condition)</option>
-                <option value="careful">Careful (blocks by donor)</option>
+                <option value="careful">Careful (blocks by cell line)</option>
               </select>
             </label>
             <button className="btn primary" onClick={rehearse} data-testid="btn-rehearse">

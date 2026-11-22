@@ -16,6 +16,8 @@ import {
   ROOMS,
   SPAWN,
   STATION_SPOTS,
+  TEAM_TABLES,
+  teamRug,
   WALL_DECOR,
   walkable,
   ZONES,
@@ -76,6 +78,20 @@ describe("station layout", () => {
       expect(behind, `door ${d.cp} leaks`).toBeDefined();
       expect(walkable(grid[after.ty]![after.tx]) && walkable(grid[before.ty]![before.tx]), `door ${d.cp} opens onto floor`).toBe(true);
     }
+  });
+
+  it("team tables: only the tables of existing teams block the way, and each has a free tile to stand on", () => {
+    const solo = buildGrid(1);
+    TEAM_TABLES.forEach((tb, i) => {
+      expect(walkable(grid[tb.use.ty]![tb.use.tx]), `table ${i} use tile`).toBe(true);
+      expect(grid[tb.ty]![tb.tx], `table ${i} blocks in a class`).toBe(Cell.PROP);
+      expect(solo[tb.ty]![tb.tx], `table ${i} in solo play`).toBe(i === 0 ? Cell.PROP : Cell.FLOOR);
+      const rug = teamRug(6);
+      expect(tb.tx >= rug.tx && tb.tx + 1 < rug.tx + rug.w && tb.ty >= rug.ty && tb.ty < rug.ty + rug.d, `table ${i} on the class rug`).toBe(true);
+    });
+    const one = teamRug(1);
+    const t0 = TEAM_TABLES[0]!;
+    expect(t0.tx >= one.tx && t0.tx + 1 < one.tx + one.w && t0.ty >= one.ty && t0.use.ty < one.ty + one.d).toBe(true);
   });
 
   it("act I stations share one room (no doors inside the lab)", () => {

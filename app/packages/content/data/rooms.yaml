@@ -42,7 +42,7 @@
   blurb: Reads are counted, gene by gene.
 - id: control
   name: Control Room
-  deck: observatory
+  deck: flow
   blurb: The Flow Engine console, and the first look at the whole experiment.
 - id: oracle
   name: Oracle of Dispersion

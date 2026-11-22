@@ -13,7 +13,7 @@ import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, sc
 import { makeCanvas } from "./gfx/paint";
 import { PX, Pix, sheet } from "./gfx/pixel";
 import { CONSOLE_RISE, consoleDeskFrame, drawPropFrame, PROP_ANIM, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
-import { DECALS, DOORS, EXTRAS, type FloorKind, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
+import { DECALS, type DecalKind, DOORS, EXTRAS, type FloorKind, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
 
 export const PLAYER_KEY = "ch-player";
 export const DIRECTOR_KEY = "ch-director";
@@ -137,6 +137,13 @@ export function rackTexture(scene: Phaser.Scene, mask: number): string {
 export function tableTexture(scene: Phaser.Scene, color: string | null, full: boolean): string {
   const key = `tubetable-${color ? color.replace("#", "") : "none"}-${full ? "full" : "empty"}`;
   addPix(scene, key, () => tubeTable(color, full ? 8 : 0));
+  return key;
+}
+
+/** A floor decal of any size (tiles); built on first use. */
+export function decalTexture(scene: Phaser.Scene, kind: DecalKind, w: number, d: number): string {
+  const key = `decal-${kind}-${w}x${d}`;
+  addPix(scene, key, () => decal(kind, w * 16, d * 16));
   return key;
 }
 

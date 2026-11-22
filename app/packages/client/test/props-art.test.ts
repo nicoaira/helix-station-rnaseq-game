@@ -21,7 +21,7 @@ function shadowIn(p: Pix, y0: number, y1: number, x0 = 0, x1 = p.w - 1): number 
 }
 
 /** Furniture that stands square on the floor: its shadow also falls to the right of the footprint. */
-const BOXES: PropKind[] = ["fume_hood", "fridge", "freezer", "sink", "shelf", "filing", "coat_rack", "bookshelf", "server_rack", "bench_prep", "bench_scope", "bench_pcr", "wall_bench_qc", "desk_monitors", "control_desk", "crates", "shears"];
+const BOXES: PropKind[] = ["cartridge_rack", "sofa", "cryo_shipper", "fume_hood", "fridge", "freezer", "sink", "shelf", "filing", "coat_rack", "bookshelf", "server_rack", "bench_prep", "bench_scope", "bench_pcr", "wall_bench_qc", "desk_monitors", "control_desk", "crates", "shears"];
 
 describe("props stand on the floor", () => {
   it("every prop but the river casts a translucent contact shadow in the two rows under its base", () => {

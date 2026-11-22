@@ -196,7 +196,29 @@ img { image-rendering: pixelated; }
   border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
 }
 .prompt.locked { color: var(--bad); }
-.prompt.ambient { font-weight: 400; color: var(--text); }
+/* area title card: shown for a few seconds on entering an area, then it leaves the view clear */
+.room-banner {
+  position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 4; max-width: min(720px, calc(100% - 40px));
+  display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; pointer-events: none;
+  padding: calc(var(--px) * 3) calc(var(--px) * 10) calc(var(--px) * 4);
+  border: calc(var(--px) * 3) solid var(--ink);
+  border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
+  animation: banner-in 4.5s steps(1, end) both;
+}
+.room-banner strong { font-size: 24px; line-height: 1.15; letter-spacing: .02em; }
+.room-banner span { font-size: 16px; color: var(--muted); font-family: var(--font-read); }
+/* stepped (pixel-style) arrival and exit: no smooth fade */
+@keyframes banner-in {
+  0% { opacity: 0; transform: translate(-50%, calc(var(--px) * -4)); }
+  3% { opacity: 1; transform: translate(-50%, calc(var(--px) * -2)); }
+  6% { opacity: 1; transform: translate(-50%, 0); }
+  92% { opacity: 1; transform: translate(-50%, 0); }
+  96% { opacity: .5; transform: translate(-50%, calc(var(--px) * -2)); }
+  100% { opacity: 0; transform: translate(-50%, calc(var(--px) * -4)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-banner { animation: none; }
+}
 .prompt .lock { display: inline-block; width: .7em; height: .8em; margin-right: .4em; vertical-align: -.05em; background: var(--bad);
   clip-path: polygon(20% 40%, 20% 18%, 30% 6%, 70% 6%, 80% 18%, 80% 40%, 100% 40%, 100% 100%, 0 100%, 0 40%, 34% 40%, 34% 22%, 66% 22%, 66% 40%, 20% 40%); }
 .toast-stack { position: absolute; right: 14px; top: 64px; display: flex; flex-direction: column; gap: 10px; z-index: 30; max-width: 380px; }
