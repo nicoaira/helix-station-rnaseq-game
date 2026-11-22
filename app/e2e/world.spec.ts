@@ -22,6 +22,8 @@ test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to 
   expect(walking).toContain("anim=walk");
   expect(stopped).toContain("anim=idle");
   expect(stopped).toContain("near=vega");
+  expect(walking).toContain("bubble=off"); // not in reach yet
+  expect(stopped).toContain("bubble=on"); // a speech bubble beside Dr. Vega: she can be talked to
   await expect(page.getByTestId("interact-prompt")).toContainText("Dr. Vega");
   await page.screenshot({ path: "e2e/artifacts/04-near-vega.png" });
   expect(errors).toEqual([]);
@@ -177,4 +179,30 @@ test("click or tap to move: a click on the floor walks there; a click on a stati
   await expect(page.getByTestId("sequence-panel")).toBeVisible({ timeout: 10000 });
   await expect(page.getByTestId("sequence-panel")).toContainText("Welcome aboard");
   expect(await text(page)).toMatch(/near=vega/);
+});
+
+test("Lab Notebook: the station map says where you are; finished stations' Microscope scenes can be watched again", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("jump-select").selectOption("auto");
+  await page.getByTestId("btn-jump").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  // entering an area shows its title card for a few seconds
+  await expect(page.getByTestId("room-banner")).toContainText("Control Room");
+  await expect(page.getByTestId("hud")).toContainText("Flow Deck"); // the Control Room is on the Flow Deck (world bible §4)
+  await page.keyboard.press("n");
+  const map = page.getByTestId("station-map");
+  await expect(map).toBeVisible();
+  await expect(page.getByTestId("map-control")).toContainText("you are here");
+  await expect(page.getByTestId("map-salmon")).toHaveClass(/is-done/);
+  await expect(page.getByTestId("map-salmon")).toContainText("quant.sf");
+  await expect(page.getByTestId("map-oracle")).not.toHaveClass(/is-done/);
+  // the Microscope shelf: scenes of finished stations open, the others wait
+  await expect(page.getByTestId("shelf-fdr")).toBeDisabled();
+  await page.getByTestId("shelf-cdna").click();
+  await expect(page.getByTestId("microscope-cdna")).toBeVisible();
+  await expect(page.getByTestId("microscope-caption")).toContainText("Cut the mRNA");
+  await page.getByTestId("microscope-schematic").click(); // the note on what the scene simplifies, at any step
+  await expect(page.getByTestId("microscope-simplifies")).toContainText("a few bases shorter");
+  await page.getByTestId("scene-close").click();
+  await expect(map).toBeVisible();
 });

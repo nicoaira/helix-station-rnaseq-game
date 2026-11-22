@@ -428,6 +428,12 @@ table.data .mono { font-size: 14px; }
 .scope-head-extra { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
 .guide.on-scene .guide-body { min-height: 0; }
 .fp-micro .microscope { --scope-chrome: 336px; }
+/* on tall screens the UI pixel is 3 px: frames, buttons and the caption take more room */
+@media (min-height: 1000px) {
+  .microscope { --scope-chrome: 384px; }
+  .microscope.embedded { --scope-chrome: 420px; }
+  .fp-micro .microscope { --scope-chrome: 376px; }
+}
 .scope-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
 .scope-head h3 { margin: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .scope-head .badge-btn, .scope-head-extra { flex: none; }
@@ -463,7 +469,7 @@ table.data .mono { font-size: 14px; }
 .title-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; pointer-events: none; }
 .title-card { position: relative; z-index: 1; width: min(1040px, 100%); }
 .title-card h1 {
-  font-size: clamp(40px, 5vw, 76px); margin: 0; letter-spacing: .06em; color: #fff4dc; line-height: 1;
+  font-size: clamp(36px, 4.4vw, 76px); margin: 0; letter-spacing: .06em; color: #fff4dc; line-height: 1;
   text-shadow:
     4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink),
     4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
@@ -485,8 +491,13 @@ table.data .mono { font-size: 14px; }
   background: var(--paper-hi); color: var(--text); border: 0; padding: 3px 6px; margin: var(--px); border-radius: 0; max-width: 100%;
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line);
 }
-.fineprint { margin-top: 18px; color: var(--muted); font-size: 14.5px; }
-.title-card > .fineprint, .title-card > .settings-row {
+.fineprint { margin-top: 12px; color: var(--muted); font-size: 14px; }
+.title-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.title-head h1 { flex: none; }
+.title-head .settings-row { margin: 0 0 2px; gap: 12px; font-size: 15px; flex-wrap: nowrap; white-space: nowrap; }
+.title-head .settings-row select { max-width: 150px; }
+@media (max-width: 900px) { .title-head { flex-wrap: wrap; } }
+.title-card > .fineprint, .title-head .settings-row {
   padding: calc(var(--px) * 2) calc(var(--px) * 6); color: var(--text);
   border: calc(var(--px) * 3) solid var(--ink); border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
 }
@@ -719,6 +730,27 @@ table.data .mono { font-size: 14px; }
 .lib-kind { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: var(--accent); padding: 0 5px; margin-right: 6px; vertical-align: .1em; line-height: 1.5; }
 .lib-kind.deeper { background: var(--kit-b); }
 .lib-kind.manual { background: var(--wood-d); }
+.lib-kind.scene { background: #3b3a78; }
+/* Lab Notebook: the station map (the path, what each place makes, where you are) */
+.station-map { display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; }
+.deck-row { display: grid; grid-template-columns: 104px 1fr; gap: 8px; align-items: start; }
+.deck-name { font-weight: 700; font-size: 16px; padding-top: 6px; color: var(--muted); }
+.deck-row ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.place {
+  position: relative; display: flex; flex-direction: column; gap: 2px; width: 148px; padding: 6px 8px 7px; background: var(--paper-2);
+  box-shadow: 0 0 0 var(--px) var(--line); font-family: var(--font-read);
+}
+/* the arrow to the next place of the path */
+.place:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 8px solid var(--wood-d); border-right: 0; }
+.place-name { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.place-makes { font-size: 13px; line-height: 1.25; color: var(--muted); }
+.place.is-done { background: #e6f0d8; }
+.place.here { box-shadow: 0 0 0 calc(var(--px) * 1.5) var(--accent); background: #dff3ee; }
+.place.next { box-shadow: 0 0 0 calc(var(--px) * 1.5) var(--accent-2); }
+.place-flag { align-self: flex-start; margin-top: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: var(--accent); padding: 0 5px; line-height: 1.5; }
+.place-flag.next { background: var(--accent-2); }
+.decisions { margin: 0 0 6px; padding-left: 20px; font-family: var(--font-read); font-size: 16px; }
+.decisions .where { color: var(--muted); }
 
 /* ---- first-person bench: the magnet switch, cells that burst on lysis, beads that drop in */
 .fp-switch-row { grid-column: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }

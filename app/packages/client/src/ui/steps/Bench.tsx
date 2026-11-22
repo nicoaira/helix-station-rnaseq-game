@@ -396,7 +396,7 @@ export function BenchStep({ step, onDone }: { step: BenchStepDef; onDone: () => 
                 ? sceneSeen
                   ? "That is everything this bench step does inside the tube."
                   : "The bench work is done: use Step to follow the rest."
-                : "The next step of this view waits for your next action at the bench."}
+                : "The next step of this scene waits for your next action at the bench."}
             </span>
             <button className={`btn ${allDone && !sceneSeen ? "" : "primary"}`} onClick={() => setMicro(false)} autoFocus={!allDone} data-testid="bench-micro-close">
               {allDone ? "Close" : "Back to the bench"}

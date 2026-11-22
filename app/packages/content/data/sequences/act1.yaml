@@ -79,8 +79,8 @@
         Move with WASD or the arrow keys, or click where you want to go. Press
         E (or Space) next to people and machines, or click them. Press N to
         open your Lab Notebook with the Reality Cards you collect. A gold
-        marker shows your next station; the blast doors to the other decks
-        open when you finish a stage.
+        marker shows your next station. Further on, a blast door opens each
+        time you finish the station in front of it.
     - type: card
       card: the-study
 

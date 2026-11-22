@@ -233,7 +233,7 @@ export const PROPS: PropPlace[] = [
   { kind: "pillar", tx: 23, ty: 42 },
   { kind: "volcano_model", tx: 9, ty: 45 },
   { kind: "council_table", tx: 10, ty: 56 },
-  // the council's records (it covers the wall face behind it)
+  // the station's mission records (it covers the wall face behind it)
   { kind: "bookshelf", tx: 16, ty: 52 },
   { kind: "key_pedestal", tx: 20, ty: 54 },
   { kind: "plant", tx: 1, ty: 59 },
@@ -308,11 +308,25 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "frame_pic", tx: 24, ty: 50, w: 2 },
 ];
 
+/** Top-left tile of each console (the same tiles as STATION_SPOTS, which is declared further down; the layout test compares them). */
+export const STATION_SPOTS_XY: Record<string, readonly [number, number]> = {
+  launch_console: [28, 22],
+  qc_console: [17, 22],
+  trim_console: [2, 22],
+  align_console: [2, 32],
+  salma: [18, 32],
+  flow_console: [27, 32],
+  oracle: [29, 44],
+  volcano_screen: [2, 42],
+  pathways: [2, 52],
+  de_console: [21, 52],
+};
+
 /** Floor decals (drawn on the floor, no collision). */
 export type DecalKind =
   | "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad"
   // wear and fittings that make the floors feel used
-  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab";
+  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab" | "lamp_glow";
 export interface Decal {
   kind: DecalKind;
   tx: number;
@@ -360,6 +374,12 @@ export const DECALS: Decal[] = [
   { kind: "rug_rect", tx: 9, ty: 55, w: 9, d: 5 },
   { kind: "runner", tx: 21, ty: 53, w: 3, d: 1 },
   { kind: "garden", tx: 1, ty: 54, w: 5, d: 6 },
+  // ---- light on the floor: the glow of every console's screens (the dark decks only) …
+  ...(["launch_console", "qc_console", "trim_console", "align_console", "salma", "flow_console", "oracle", "volcano_screen", "pathways", "de_console"] as const).map(
+    (id): Decal => ({ kind: "screen_glow", tx: STATION_SPOTS_XY[id]![0], ty: STATION_SPOTS_XY[id]![1] + 1, w: 3, d: 2 }),
+  ),
+  // … and a warm pool under each brass lamp of the Observatory Deck
+  ...WALL_DECOR.filter((w) => w.kind === "lamp_brass").map((w): Decal => ({ kind: "lamp_glow", tx: w.tx - 1, ty: w.ty + 2, w: 3, d: 2 })),
 ];
 
 export type StationLook = "npc" | "robot" | "sequencer" | "board" | "console" | "screen_wall" | "screen" | "oracle" | "wardens" | "hologram" | "tube_table";
@@ -500,8 +520,15 @@ export function zone(id: string): ZoneDef {
   return z;
 }
 
+/**
+ * Tiles that belong to another area than their column's: the team tables' block reaches two columns into the
+ * Docking Bay's strip, and every sample table stands in the Briefing Corner (world bible §3).
+ */
+const ZONE_PATCHES: Array<{ id: string; rect: Rect }> = [{ id: "briefing", rect: { x0: 6, y0: 11, x1: 8, y1: 18 } }];
+
 /** Named area (content room id) at a tile, or null in walls/doorways. */
 export function roomAt(tx: number, ty: number): string | null {
+  for (const z of ZONE_PATCHES) if (inRect(z.rect, tx, ty)) return z.id;
   for (const z of ZONES) if (inRect(z.rect, tx, ty)) return z.id;
   return null;
 }

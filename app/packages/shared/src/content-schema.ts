@@ -110,6 +110,8 @@ export const Room = z.object({
   name: Text,
   deck: z.enum(["bench", "flow", "observatory"]),
   blurb: Text,
+  /** What the trainee leaves this place with (a file, a table, a decision): shown on the station map of the Lab Notebook. */
+  makes: Text.optional(),
 });
 export type Room = z.infer<typeof Room>;
 

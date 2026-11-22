@@ -60,6 +60,21 @@ of one room.
   and, by the airlock, the insulated box in which the Earth team's cells arrived.
 - **Area title cards.** Entering an area shows its name and blurb for a few seconds. The
   permanent caption at the bottom of the screen is gone (the HUD keeps the name).
+- **Light on the floors of the dark decks.** The screens of every console throw a cool glow in
+  front of them, and each brass lamp of the Observatory Deck a warm pool: stepped alpha, as the
+  art bible asks.
+- **A station map in the Lab Notebook.** Every place in the order of the path, with what the
+  trainee leaves it with (`makes` in `rooms.yaml`: a library, FASTQ files, a BAM, quant.sf, the
+  DESeq2 table…), what is done, where they are and what comes next. It is the plan of a whole
+  RNA-seq analysis, available at any time and at no cost of class time.
+
+### 2b. Characters
+
+- A small speech bubble appears beside whoever stands at the station in reach (the keeper, the
+  robot, the hologram): it shows that they can be talked to before the prompt is read.
+- Reaching a checkpoint makes the trainee hop twice, with a few sparkles (not with reduced
+  motion).
+- Far from the trainee, keepers glance left and right now and then instead of standing frozen.
 
 ### 3. The Magic Microscope viewer
 
@@ -80,6 +95,9 @@ of one room.
   and Next page buttons sit in the scene's own control row.
 - **The "schematic" badge opens the "what this simplifies" note at any step** (it still
   appears by itself at the last step).
+- **A Microscope shelf in the Lab Notebook.** The scenes of the stations already finished can
+  be watched again; for the Station Director every scene is open, so a freeze-frame can be put
+  on the class screen without walking to a station.
 
 ### 4. Conventions for every scene (from the review; the `microscope-storyboard` skill has them)
 
@@ -106,8 +124,14 @@ of one room.
 | `align` | Exons named in the mRNA and in the genome; the last step counts the reads placed on the gene. |
 | `bypass` | What the students' data measured (more EGFR, EREG and HBEGF mRNA) carries a badge; the pathway proteins have dashed outlines, with the reason written on the picture. |
 | `volcano` | The vertical axis is compressed towards the top so that the cloud of genes is visible; said in the scene. |
-| `demux` | Index label corrected (the resistant sample of the drawing carries UDI0003). |
-| `sbs` | Captions 2 and 6 in plainer words; the mechanism names moved to the Advanced detail. |
+| `demux` | Index label corrected (the resistant sample of the drawing carries UDI0003); the Advanced text says why the read names show index 2 as its reverse complement. |
+| `sbs` | Captions 2 and 6 in plainer words; the mechanism names moved to the Advanced detail; the index read has 8 boxes. |
+
+The science review of these changes (2026-11-22, approve with fixes) found three errors, all
+corrected before the commit: the RNA piece that primes the second strand is not replaced by
+DNA (new fact F-LIB-021: it now stays through step 4 and goes when the ends are made blunt); a
+fragment with one adapter is outnumbered about a hundred to one after ten cycles, not a
+thousand (F-LIB-022); and the students' table tests 13,780 genes, not 20,000.
 
 ## Consequences
 
@@ -115,7 +139,9 @@ of one room.
 - The FDR Gate gains one question (the prediction) before its scene.
 - Tests: the flows step through a scene before going on; new tests for click-to-move, for the
   per-team tables and for the gating.
-- The test API gains `screenOf()`, `zoom()` and `walk=` in `text()`.
+- The test API gains `screenOf()`, `zoom()`, and `walk=` and `bubble=` in `text()`.
+- The Lab Notebook lists decisions as the station and the option chosen, not as internal keys.
+- The title screen fits 1280 × 720: the two settings sit beside the title.
 
 ## Open questions for the instructor (not decided here: AGENTS.md §9)
 

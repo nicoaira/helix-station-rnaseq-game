@@ -62,9 +62,37 @@ export function Title() {
     <div className="title-screen" data-testid="title">
       <TitleBackdrop />
       <div className="title-card">
-        <h1>
-          TUBE <span>TO</span> TRUTH
-        </h1>
+        <div className="title-head">
+          <h1>
+            TUBE <span>TO</span> TRUTH
+          </h1>
+          <div className="settings-row">
+            <label>
+              Text speed{" "}
+              <select value={textSpeed} onChange={(e) => setTextSpeed(e.target.value as TextSpeed)} data-testid="text-speed">
+                <option value="slow">Slow</option>
+                <option value="normal">Normal</option>
+                <option value="fast">Fast</option>
+                <option value="instant">Instant (no letter-by-letter)</option>
+              </select>
+            </label>
+            <label>
+              Font{" "}
+              <select
+                value={font}
+                onChange={(e) => {
+                  const v = e.target.value as UiFont;
+                  setFont(v);
+                  saveFont(v);
+                }}
+                data-testid="ui-font"
+              >
+                <option value="pixel">Pixel</option>
+                <option value="plain">Plain (easier to read)</option>
+              </select>
+            </label>
+          </div>
+        </div>
         <div className="sub">An RNA-seq expedition aboard Helix Station · prototype v0</div>
         <div className="modes">
           <div className="mode solo">
@@ -205,32 +233,6 @@ export function Title() {
               Jump
             </button>
           </div>
-        </div>
-        <div className="settings-row">
-          <label>
-            Dialogue text speed{" "}
-            <select value={textSpeed} onChange={(e) => setTextSpeed(e.target.value as TextSpeed)} data-testid="text-speed">
-              <option value="slow">Slow</option>
-              <option value="normal">Normal</option>
-              <option value="fast">Fast</option>
-              <option value="instant">Instant (no letter-by-letter)</option>
-            </select>
-          </label>
-          <label>
-            Font{" "}
-            <select
-              value={font}
-              onChange={(e) => {
-                const v = e.target.value as UiFont;
-                setFont(v);
-                saveFont(v);
-              }}
-              data-testid="ui-font"
-            >
-              <option value="pixel">Pixel</option>
-              <option value="plain">Plain (easier to read)</option>
-            </select>
-          </label>
         </div>
         <div className="fineprint">
           The experiment is invented and its reads are simulated; the genes and pathways are real. The reports and tables you see are what the

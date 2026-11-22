@@ -79,6 +79,64 @@ university server). Everything runs client-side; students only need a browser.
 | Class rehearsal trainees | simulated (in-browser bots) |
 | Art | pixel art drawn by code in 3/4 view (16-px tiles, talking portraits); no image files; one bundled OFL pixel font (ADR-0011) |
 
+## Seventh round (2026-11-22): moving by click, rooms that follow the story, a Microscope that waits
+
+Asked for by the instructor ("improve the aesthetics: characters, movements, rooms; review
+whether the rooms and the path still make sense; improve the explanations, both the animations
+and their pedagogical quality; find other points of improvement"). Decisions: ADR-0012
+(PROPOSED). On branch `dev`.
+
+**Try it (5 minutes).**
+1. *New expedition.* Click the floor: the trainee walks there, round the furniture. Click
+   Dr. Vega: the trainee walks to her and the dialogue opens. A speech bubble marks whoever can
+   be talked to. The keys still work, and take over at once.
+2. In Vega's welcome, the Microscope scene must be stepped to its end before Next works; the
+   caption sits in the dark frame, under the picture. Step 6 shows eight tubes.
+3. *Jump to "Library built"*, Library Bench: after each bench action the view inside the tube
+   takes the whole window. The cDNA view is new (letters on both strands).
+4. *Jump to "Pipeline automated"*: the Control Room is a Flow Deck chamber. Press **N**: the
+   station map shows where you are and what each place makes; under "Magic Microscope", the
+   scenes of finished stations open again (all of them in class rehearsal, for the projector).
+5. Reach any checkpoint: the trainee hops.
+
+**What changed.**
+- *Movement:* click or tap to move (path finding on the collision layer; a click on a station
+  uses it on arrival); the walk eases in and out.
+- *Rooms:* Control Room on the Flow Deck with its own floor; the Launch Bay's leftover
+  Reference Vault furniture replaced by a dock of sixteen FASTQ cartridges; one sample table
+  per existing team on a rug; a sofa corner; the box the cells arrived in; light from screens
+  and lamps on the floors of the dark decks; area title cards instead of the permanent caption.
+- *Characters:* speech bubble, checkpoint hop with sparkles, keepers who glance around.
+- *Microscope viewer:* picture and caption in one frame; step titles; "Step 3/5"; scenes are
+  followed to their end; full-window view at the bench; guides give their height to the
+  picture; the scene panel grows on a large screen; text never below 13 units.
+- *Scenes:* `samples` (eight tubes, not four), `cdna` (redrawn), `pcr` (five steps), `fdr`
+  (prediction first), `readthrough`, `align`, `bypass`, `volcano`, `demux`, `sbs`: see the
+  table in ADR-0012 §5.
+- *Lab Notebook:* station map, Microscope shelf, decisions in plain words.
+- *Fixes:* the Launch Bay console called the reads real ("from ENA"); a title-screen option
+  still said "donor"; the title screen did not fit 1280 × 720.
+
+**Reviews of this round.**
+- *Instructional design* (all 26 scenes and the station order, before the changes): needs
+  fixes. Its twelve ranked items: done 1 (eight tubes), 2 (picture, caption and Step together;
+  scenes followed to the end), 4 (`cdna`), 5 (colour keys), 6 (`fdr`), 7 (`readthrough`),
+  8 (`align` step 4), 10 (`pcr`), 11 (`bypass`); partly 9 (index label and letters; drawing
+  the second index everywhere waits for the instructor); not done 3 (`overview` in class) and
+  12 (tube 6 as a scene): both add class time. The station order was found sound.
+- *Science* (the changed scenes): approve with fixes; the three errors and the wording fixes
+  are applied (ADR-0012 §5), three facts added to the ledger.
+- *Lore* (the new texts, names and set dressing): no spoiler and no conflict with the canon;
+  its wording fixes are applied. The new set dressing (sofa, cartridge dock, shipping box) is
+  written in the world bible §4 as "to confirm" by the instructor.
+- *Not run:* a second instructional-design review of the final texts, and an independent
+  playtest (the playtest of the starting state was cut short by a usage limit). The author
+  checked every changed screen at 1280 × 720 and the scenes at 1920 × 1080.
+
+**Decisions for the instructor** (ADR-0012, "Open questions"): draw both indexes everywhere;
+play `overview` after `samples`; a class-route explanation for LO14; tube 6 as three Microscope
+steps; the two "Observatory" names and "Launch Bay"; a session gate on the MultiQC wall.
+
 ## Pixel-art update (2026-11-15, at the instructor's request)
 
 The instructor asked for the look of Fields of Mistria / Stardew Valley,

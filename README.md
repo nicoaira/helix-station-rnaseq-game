@@ -8,8 +8,9 @@ simulated terminal (QC, trimming, alignment, quantification) to differential
 expression and biological interpretation — while their own design choices
 create batch effects that come back to haunt (or spare) them in the analysis.
 
-**Status (2026-11-08): Phase 0 complete — research, design drafts and the
-agentic development environment. No game code yet.**
+**Status (2026-11-22): playable prototype.** All four acts run in the browser
+(`pnpm -C app dev`); what to try, what is real and what is missing:
+[`docs/architecture/prototype-v0.md`](docs/architecture/prototype-v0.md).
 
 ## Layout
 

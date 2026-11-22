@@ -151,6 +151,12 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private stations: StationRuntime[] = [];
   private turners: Turner[] = [];
+  /** Everyone who stands at a station (keepers, robots, the hologram): the speech bubble appears beside the one in reach. */
+  private people: Phaser.GameObjects.Sprite[] = [];
+  private bubble!: Phaser.GameObjects.Image;
+  /** Time (ms) at which the trainee last reached a checkpoint: they hop twice (not with reduced motion). */
+  private hopAt = -1e9;
+  private nCheckpoints = -1;
   private bots = new Map<string, BotSprite>();
   private doorImgs: Array<{ door: DoorDef; img: Phaser.GameObjects.Image; theme: ReturnType<typeof themeAt> }> = [];
   private doorState = new Map<string, boolean>();
@@ -281,6 +287,19 @@ export class WorldScene extends Phaser.Scene {
     if (!this.reduced) this.tweens.add({ targets: this.ring, alpha: { from: 0.35, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.marker = this.add.image(0, 0, "marker").setScale(1 / R).setDepth(9500).setVisible(false);
     this.arrow = this.add.image(0, 0, "arrow").setScale(1 / R).setDepth(9600).setVisible(false);
+    if (!this.textures.exists("bubble")) {
+      // a small speech bubble with three dots: "you can talk to me"
+      const b = new Pix(15, 12);
+      b.stamp(
+        ["..wwwwwwwww..", ".wwwwwwwwwww.", "wwwwwwwwwwwww", "wwdwwwdwwwdww", "wwwwwwwwwwwww", ".wwwwwwwwwww.", "..wwwwwwwww..", "..www........", "..w.........."],
+        { w: col("#fff4dc"), d: col("#3b2620") },
+        1,
+        1,
+      );
+      b.outline(col("#3b2620"));
+      this.textures.addCanvas("bubble", b.toCanvas());
+    }
+    this.bubble = this.add.image(0, 0, "bubble").setScale(PX).setOrigin(0, 1).setDepth(9400).setVisible(false);
 
     const cam = this.cameras.main;
     cam.setBounds(0, -TOP_PAD, MAP_W * T, MAP_H * T + TOP_PAD);
@@ -343,6 +362,7 @@ export class WorldScene extends Phaser.Scene {
         this.updateCamera(0, true);
       }),
       useStore.subscribe(() => {
+        this.checkCelebrate();
         this.syncDoors();
         this.syncConduit();
         this.updateObjective();
@@ -355,6 +375,7 @@ export class WorldScene extends Phaser.Scene {
     // StrictMode mounts the game twice in development: listen for both events.
     this.events.once("shutdown", cleanup);
     this.events.once("destroy", cleanup);
+    this.nCheckpoints = me(useStore.getState().game)?.checkpoints.length ?? 0;
     this.syncDoors(true);
     this.syncConduit(true);
     this.updateObjective();
@@ -443,6 +464,7 @@ export class WorldScene extends Phaser.Scene {
         const fx = cx;
         const fy = spot.ty * T + 26;
         const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+        this.people.push(s);
         if (spot.look === "npc") {
           s.play(`${key}-idle-down`);
           this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
@@ -475,6 +497,7 @@ export class WorldScene extends Phaser.Scene {
       const fx = e.tx * T + T / 2;
       const fy = e.ty * T + 26;
       const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+      this.people.push(s);
       if (this.anims.exists(`${key}-idle-down`)) {
         s.play(`${key}-idle-down`);
         this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
@@ -1138,7 +1161,10 @@ export class WorldScene extends Phaser.Scene {
     if (this.player.anims.currentAnim?.key !== anim) this.player.play(anim, true);
     const fx = this.feet.x;
     const fy = this.feet.y + 3;
-    this.player.setPosition(fx, fy).setDepth(fy);
+    // a checkpoint just reached: two small hops, in whole art pixels
+    const hopT = (time - this.hopAt) / 620;
+    const hop = hopT >= 0 && hopT < 1 ? Math.round((Math.abs(Math.sin(hopT * Math.PI * 2)) * 7) / PX) * PX : 0;
+    this.player.setPosition(fx, fy - hop).setDepth(fy);
     if (moving && body.speed > 10) this.kickDust(time, fx, fy);
 
     this.updateCourier(time, delta);
@@ -1188,14 +1214,60 @@ export class WorldScene extends Phaser.Scene {
       }
       tg.img.setAlpha(Phaser.Geom.Rectangle.Overlaps(me, tg.rect) ? 0.25 : 0.95);
     }
-    for (const n of this.turners) {
+    // the speech bubble beside whoever stands at the station in reach
+    const nearSt = this.near && this.inputOn ? this.stations.find((s) => s.id === this.near) : undefined;
+    let talker: Phaser.GameObjects.Sprite | null = null;
+    if (nearSt) {
+      let bestD = 130;
+      for (const who of this.people) {
+        const d = Math.hypot(who.x - nearSt.use.x, who.y - nearSt.use.y);
+        if (d < bestD) {
+          bestD = d;
+          talker = who;
+        }
+      }
+    }
+    if (talker) {
+      const bob = this.reduced ? 0 : Math.round(Math.sin(time / 260) * 1.2) * PX;
+      this.bubble.setPosition(Math.round((talker.x + 8) / PX) * PX, Math.round((talker.getTopCenter().y + 12) / PX) * PX + bob).setVisible(true);
+    } else this.bubble.setVisible(false);
+    this.turners.forEach((n, i) => {
       const dx = fx - n.x;
       const dy = fy - n.y;
-      const want: Dir = Math.hypot(dx, dy) < 70 ? dirFrom(dx, dy, n.facing) : "down";
+      // far from the trainee, a keeper glances left or right now and then
+      const beat = Math.floor(time / 1100 + i * 2.7) % 9;
+      const idle: Dir = this.reduced ? "down" : beat === 3 ? "left" : beat === 6 ? "right" : "down";
+      const want: Dir = Math.hypot(dx, dy) < 70 ? dirFrom(dx, dy, n.facing) : idle;
       if (want !== n.facing) {
         n.facing = want;
         n.sprite.play(`${n.key}-idle-${want}`);
       }
+    });
+  }
+
+  /** A checkpoint was just reached: the trainee hops and a few sparkles fly (none with reduced motion). */
+  private checkCelebrate(): void {
+    const n = me(useStore.getState().game)?.checkpoints.length ?? 0;
+    const more = this.nCheckpoints >= 0 && n > this.nCheckpoints;
+    this.nCheckpoints = n;
+    if (!more || this.reduced || !this.player || !this.textures.exists("sparkle")) return;
+    this.hopAt = this.time.now + 250;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const x0 = this.player.x;
+      const y0 = this.player.y - 26;
+      const sp = this.add.image(x0, y0, "sparkle").setScale(PX).setDepth(9450).setAlpha(0);
+      this.tweens.add({
+        targets: sp,
+        x: Math.round((x0 + Math.cos(a) * 30) / PX) * PX,
+        y: Math.round((y0 + Math.sin(a) * 22) / PX) * PX,
+        alpha: { from: 1, to: 0 },
+        delay: 250 + (k % 2) * 90,
+        duration: 620,
+        ease: "Stepped",
+        easeParams: [5],
+        onComplete: () => sp.destroy(),
+      });
     }
   }
 
@@ -1500,7 +1572,7 @@ export class WorldScene extends Phaser.Scene {
     const robot = myTeam && this.robots.has(myTeam.id) ? (robotTarget(gNow!, myTeam) ?? "?") : "none";
     const conduit = `conduit=${this.conduitLit.split("|")[0] || "-"} robots=${this.robots.size} robot=${robot} lanes=${lanes} drive=${this.drive?.visible ? this.driveKind : "none"} tubes=${this.rack?.visible ? this.rackKey.replace("rack-", "") : "none"} partner=${this.partner ? "yes" : "no"} cart=${this.cartOn ? "on" : "off"}`;
     const walk = this.auto ? `to:${this.auto.use ?? "floor"}:${this.auto.i + 1}/${this.auto.pts.length}` : "off";
-    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
+    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} bubble=${this.bubble?.visible ? "on" : "off"} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
   }
 }
 

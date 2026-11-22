@@ -4,63 +4,79 @@
   name: Docking Bay
   deck: bench
   blurb: Where every trainee arrives. Dr. Vega is waiting.
+  makes: "the question: what changed in the resistant cells?"
 - id: briefing
   name: Briefing Corner
   deck: bench
   blurb: The experimental design is decided here.
+  makes: "the design: which tube goes to which kit"
 - id: library
   name: Library Bench
   deck: bench
   blurb: RNA becomes a library of DNA fragments with adapters.
+  makes: "a library: cDNA fragments with adapters"
 - id: pcr
   name: PCR Station
   deck: bench
   blurb: Polly's thermocycler copies the finished library.
+  makes: enough copies of the library to sequence
 - id: sequencing
   name: Sequencing Core
   deck: bench
   blurb: The Lumen reads the libraries one base at a time.
+  makes: "reads: a pair of FASTQ files per sample"
 - id: launch
   name: Launch Bay
   deck: flow
   blurb: Your reads arrive on the workstation. The Conduit starts here.
+  makes: a first look inside a FASTQ file
 - id: qc
   name: QC Observatory
   deck: flow
   blurb: Quality mountains, seen through Phred's telescopes.
+  makes: "FastQC reports: is every sample good enough?"
 - id: trim
   name: Trimming Mill
   deck: flow
   blurb: Giant shears for adapters and poor-quality ends.
+  makes: "trimmed reads: adapters and poor-quality ends cut off"
 - id: align
   name: Alignment Starfield
   deck: flow
   blurb: Reads find their place in the genome.
+  makes: "alignments: where each read sits in the genome (BAM)"
 - id: salmon
   name: Salmon Run
   deck: flow
   blurb: Reads are counted, gene by gene.
+  makes: estimated counts per transcript (quant.sf)
 - id: control
   name: Control Room
   deck: flow
   blurb: The Flow Engine console, and the first look at the whole experiment.
+  makes: "the whole pipeline in one run: count matrix, MultiQC, PCA"
 - id: oracle
   name: Oracle of Dispersion
   deck: observatory
   blurb: "DESeq2 by hand: design formulas and contrasts."
+  makes: "the DESeq2 table: log2 fold change and padj per gene"
 - id: fdr
   name: FDR Gate
   deck: observatory
   blurb: Twenty thousand tests at once.
+  makes: why we filter on padj, not p
 - id: volcano
   name: The Volcano
   deck: observatory
   blurb: The volcano plot, drawn by hand.
+  makes: the volcano plot, and the genes that changed
 - id: pathways
   name: Pathway Gardens
   deck: observatory
   blurb: From a list of genes to biological processes.
+  makes: the biological processes found more often than expected among those genes
 - id: council
   name: Council Chamber
   deck: observatory
   blurb: The second pipeline, the Haste Lab hologram, and the Master Launch Key.
+  makes: the second pipeline, the answer, the Master Launch Key

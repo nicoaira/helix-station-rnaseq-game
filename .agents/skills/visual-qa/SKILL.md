@@ -28,6 +28,8 @@ Column *v0* = implemented in prototype v0; the rest is the target contract.
 | `grant(checkpoint)` | Give the local player a checkpoint (as the GM would) | yes |
 | `window.__TTT_TERM__(text)` | Type a line into the open terminal and run it (target name: `terminal.type`) | yes |
 | `fps(): number` | Frames per second measured by the game loop (headless software rendering is far slower than a real GPU) | yes |
+| `zoom(n \| null)` | Screen pixels per art pixel: `zoom(1)` shows a whole deck on a 1280 × 720 screen (overview screenshots of the layout); `null` restores the normal zoom | yes |
+| `screenOf(stationId \| {tx, ty})` | Where a station or a tile is on screen, in CSS pixels of the canvas: for click and tap tests (`page.mouse.click`) | yes |
 | `seed(n: number)` | Seeds all randomness (NPC wander, particles, scenario sampling) | planned |
 | `animations(mode)` | `'normal' | 'skip' | 'step'` — make animations instantaneous or steppable | planned |
 | `idle(): Promise<void>` | Resolves when tweens, typing effects and log streaming have settled | planned |
@@ -73,6 +75,26 @@ screenshots (vision mode) — never conclude from one alone.
 8. Before a class, also test the static production build: `e2e/build.spec.ts`
    (its header has the commands) checks the classroom build loads with no test
    API and the e2e-mode build serves the scenario data.
+
+## Lessons from the 2026-11-22 pass
+
+- `text()` also reports `walk=` (a click-started walk in progress) and
+  `bubble=` (the speech bubble beside a keeper in reach).
+- **Do not edit source files while `pnpm e2e` runs.** The suite uses the dev
+  server (port 5199): a saved file reloads the pages under test. Write docs,
+  or prepare edits as scripts, until the run ends.
+- **Walking tests wait for a state, not for a time** (`expect.poll(() =>
+  text(page)).toContain("near=vega")`): a busy machine walks fewer frames per
+  second.
+- **A Microscope scene must be stepped to its end** before a station's Next
+  works: use `watch(page)` from `e2e/fixtures.ts`.
+- **Contact sheets of the scenes.** To judge every step of a scene at once,
+  open `/scenes.html?scene=<id>&rm=1`, screenshot the `.scope` element at each
+  step and tile the images (two columns). Review the sheet, not the code:
+  empty stages, colliding labels and steps that look alike show at once.
+- **A frozen copy for an independent playtest.** `pnpm -C app build:e2e`, copy
+  `packages/client/dist-e2e` elsewhere and serve it with a static server on
+  another port: a playtester can then play while the source changes.
 
 ## What to look for
 

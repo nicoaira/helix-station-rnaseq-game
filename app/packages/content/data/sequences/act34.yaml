@@ -382,8 +382,8 @@
     - type: mcq
       speaker: wardens
       prompt: >-
-        Imagine a table that tests 20,000 genes at once (yours tested
-        13,780). Suppose no gene truly changed. About how many would still
+        Imagine a table that tests 20,000 genes at once (yours has 13,780
+        genes). Suppose no gene truly changed. About how many would still
         have p < 0.05?
       facts: [F-DE-004, F-SIM-004]
       options:

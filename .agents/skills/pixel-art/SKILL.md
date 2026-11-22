@@ -58,6 +58,9 @@ few tones per material. **Do not change the style; add detail within it.**
   colour they touch (selective outline). Characters must have a dark contour
   all round (the rules test checks it), so keep 1 free pixel between the art and
   the frame edge, also on walk-bob frames (heads rise 1 px).
+- **Light on floors** (decals `screen_glow`, `lamp_glow`, `window_light`): a
+  tint in two or three alpha steps, dithered where the steps meet; cool in front
+  of screens, warm under lamps. Only on the dark decks; never on the lab floor.
 - **Shadows:** characters and props stand on a translucent ink shadow
   (`groundShadow`, ink `#2a1c26`, alpha ≈ 58–80); walls cast 2–3 px of shadow on
   the floor. Dithering sparingly: glass, light spill, nebulae, carpets.
@@ -69,6 +72,8 @@ few tones per material. **Do not change the style; add detail within it.**
 | Ink / outlines | `#2a1c26` (world), `#3b2620` (UI `--ink`) |
 | Bench Deck lab (warm white + cyan) | floor tiles `#ece6d8` / `#e2ebe4`, grout `#cfc5b2`; wall `#d4e9e2`, rail `#5ea69d`, wainscot `#ece3cf`, skirting `#8b7866`; wall top `#56606b` |
 | Flow Deck (industrial + amber) | floor plates `#5b6777`; wall `#525e6e`; hazard `#e3ae46` / `#2e3440`; wall top `#2b303a` |
+| Control Room (Flow Deck; ADR-0012) | raised floor tiles `#3f495b`, seams `#262c38`; Flow Deck walls; screen glow `#7fd6e6` in three alpha steps |
+| Lab rug and sofa corner (ADR-0012) | rug sand `#dcc8a2` with teal `#5ea69d` and cream borders; sofa `#6fa7a0`; low table `#c8935f` |
 | Observatory (night sky + brass) | carpet `#2e3161`; wall `#36356a`; brass `#c9a14a`; wall top `#1c1b39` |
 | Council Chamber | wood planks `#b07a4f`, `#a57148`, `#ba845a`, `#9e6b44` |
 | Space (windows, void) | `#0c0e24`, `#121638`, stars `#e8ecff` / `#7f88c8` |

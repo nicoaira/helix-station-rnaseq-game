@@ -163,7 +163,7 @@ const decalList: Array<[Parameters<typeof env.decal>[0], number, number, "lab" |
   ["pad", 3, 3, "lab"], ["hazard_box", 2, 3, "lab"], ["rug_round", 5, 4, "lab"], ["dais", 3, 3, "obs"], ["holo_pad", 3, 2, "council"],
   ["mat", 3, 1, "lab"], ["mat_flow", 3, 1, "flow"], ["runner", 3, 1, "obs"], ["runner", 2, 5, "obs"], ["rug_rect", 9, 5, "council"], ["vent_floor", 2, 1, "lab"],
   ["drain", 1, 1, "lab"], ["cable_run", 1, 4, "lab"], ["zone_tape", 6, 4, "lab"], ["window_light", 2, 2, "lab"], ["window_light", 2, 2, "obs"], ["puddle", 2, 1, "flow"],
-  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"], ["screen_glow", 8, 2, "control"], ["rug_lab", 10, 6, "lab"],
+  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"], ["screen_glow", 8, 2, "control"], ["rug_lab", 10, 6, "lab"], ["screen_glow", 3, 2, "flow"], ["lamp_glow", 3, 2, "obs"],
 ];
 for (const [k, w, d, fk] of decalList)
   show(dl, `${k} ${w}x${d}`, () => {

@@ -1,9 +1,66 @@
 import { useEffect, useState } from "react";
-import { classifyAllocation, SAMPLES, t, type Card } from "@ttt/shared";
-import { CARDS, GUIDES, MANUALS } from "../content";
+import { CHECKPOINTS, classifyAllocation, SAMPLES, t, type Card, type SceneId } from "@ttt/shared";
+import { CARDS, CONTENT, GUIDES, MANUALS, SCENES } from "../content";
 import { me, useStore } from "../store";
 import { GuideView } from "./Guide";
 import { ManualView } from "./Manual";
+import { MicroscopeStep } from "./steps/Microscope";
+
+const DECKS = [
+  ["bench", "Bench Deck"],
+  ["flow", "Flow Deck"],
+  ["observatory", "Observatory Deck"],
+] as const;
+
+/**
+ * The station map: every place of the expedition in the order of the path, with what the trainee leaves it with.
+ * It shows where they are, what is done and what comes next, and it is the plan of a whole RNA-seq analysis.
+ */
+function StationMap() {
+  const game = useStore((s) => s.game);
+  const here = useStore((s) => s.ui.room);
+  const reached = me(game)?.checkpoints ?? [];
+  const next = CHECKPOINTS.find((c) => !reached.includes(c.id));
+  return (
+    <div className="station-map" data-testid="station-map">
+      {DECKS.map(([deck, name]) => (
+        <div key={deck} className="deck-row">
+          <div className="deck-name">{name}</div>
+          <ol>
+            {CONTENT.rooms
+              .filter((r) => r.deck === deck)
+              .map((r) => {
+                const cps = CHECKPOINTS.filter((c) => c.room === r.id);
+                const done = cps.length > 0 ? cps.every((c) => reached.includes(c.id)) : reached.length > 0;
+                const state = r.id === here ? "here" : next?.room === r.id ? "next" : done ? "done" : "";
+                return (
+                  <li key={r.id} className={`place ${state} ${done ? "is-done" : ""}`} data-testid={`map-${r.id}`}>
+                    <span className="place-name">
+                      {done && <span className="mk-ok" aria-hidden />}
+                      {t(r.name)}
+                    </span>
+                    {r.makes !== undefined && <span className="place-makes">{t(r.makes)}</span>}
+                    {state === "here" && <span className="place-flag">you are here</span>}
+                    {state === "next" && <span className="place-flag next">next</span>}
+                  </li>
+                );
+              })}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Every Microscope scene of a station: in its steps, at its bench, and in the guides it opens. */
+function scenesOfSequence(seq: (typeof CONTENT.sequences)[number]): SceneId[] {
+  const out: SceneId[] = [];
+  for (const st of seq.steps) {
+    if (st.type === "microscope" || st.type === "bench") out.push(st.scene);
+    if (st.type === "guide") for (const pg of GUIDES.get(st.guide)?.pages ?? []) if (pg.type === "scene") out.push(pg.scene);
+  }
+  return out;
+}
 
 export function RealityCard({ card }: { card: Card }) {
   return (
@@ -43,8 +100,8 @@ export function Notebook({ onClose }: { onClose: () => void }) {
   const game = useStore((s) => s.game);
   const p = me(game);
   const alloc = game?.allocation.locked;
-  /** A guide or manual opened from the Library (for study after class). */
-  const [doc, setDoc] = useState<{ kind: "guide" | "manual"; id: string } | null>(null);
+  /** A guide, a manual or a Microscope scene opened from the Notebook (for study after class, or for the projector). */
+  const [doc, setDoc] = useState<{ kind: "guide" | "manual"; id: string } | { kind: "scene"; id: SceneId } | null>(null);
   // Esc in a guide or manual closes only that page and goes back to the Notebook (the game's own Esc would close the Notebook too)
   useEffect(() => {
     if (!doc) return;
@@ -56,6 +113,22 @@ export function Notebook({ onClose }: { onClose: () => void }) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [doc]);
+  if (doc?.kind === "scene") {
+    return (
+      <div className="panel wide scene-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-testid="notebook-doc">
+        <div className="body">
+          <MicroscopeStep
+            scene={doc.id}
+            headExtra={
+              <button className="btn" onClick={() => setDoc(null)} autoFocus data-testid="scene-close">
+                Back to the Notebook
+              </button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
   if (doc) {
     return (
       <div className="panel wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-testid="notebook-doc">
@@ -64,6 +137,29 @@ export function Notebook({ onClose }: { onClose: () => void }) {
     );
   }
   const guides = [...GUIDES.values()];
+  // the Microscope shelf: scenes of the stations already done (every scene for the Station Director, who projects them)
+  const director = game?.mode === "rehearsal";
+  const started = (p?.checkpoints.length ?? 0) > 0 || (p?.cards.length ?? 0) > 0;
+  const shelf: Array<{ id: SceneId; open: boolean }> = [];
+  for (const seq of CONTENT.sequences)
+    for (const id of scenesOfSequence(seq)) {
+      const open = director || (seq.completes ? !!p?.checkpoints.includes(seq.completes) : started);
+      const seen = shelf.find((x) => x.id === id);
+      if (seen) seen.open ||= open;
+      else shelf.push({ id, open });
+    }
+  // scenes that no station shows by itself (the "deeper" guides of the Library, the overview): open once the expedition
+  // has started; the overview names the three genes, so it waits until the Volcano has revealed them
+  for (const id of SCENES.keys() as IterableIterator<SceneId>)
+    if (!shelf.some((x) => x.id === id)) shelf.push({ id, open: director || (id === "overview" ? !!p?.checkpoints.includes("volcano") : started) });
+  // decisions, in the trainee's words: the station and the option chosen (not the internal keys)
+  const decisions = CONTENT.sequences.flatMap((seq) =>
+    seq.steps.flatMap((st) => {
+      if (st.type !== "decision" || p?.choices[st.key] === undefined) return [];
+      const opt = st.options.find((o) => o.value === p.choices[st.key]);
+      return opt ? [{ key: st.key, where: t(seq.title), text: t(opt.text) }] : [];
+    }),
+  );
   return (
     <div className="panel wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-testid="notebook">
       <header>
@@ -73,7 +169,10 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <div className="body">
-        <h3 style={{ marginTop: 0 }}>Experiment</h3>
+        <h3 style={{ marginTop: 0 }}>Station map</h3>
+        <p style={{ color: "var(--muted)", marginTop: 0 }}>The expedition, place by place, and what you leave each place with. Together they are a whole RNA-seq analysis.</p>
+        <StationMap />
+        <h3>Experiment</h3>
         {alloc ? (
           <table className="data">
             <thead>
@@ -100,15 +199,37 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         ) : (
           <p style={{ color: "var(--muted)" }}>No design locked yet — visit the Briefing Corner.</p>
         )}
-        {p && Object.keys(p.choices).length > 0 && (
-          <p style={{ color: "var(--muted)" }}>
-            Your decisions:{" "}
-            {Object.entries(p.choices)
-              .map(([k, v]) => `${k} = ${String(v)}`)
-              .join(" · ")}
-            {alloc && p.checkpoints.includes("launchkey") && ` · design class: ${classifyAllocation(alloc)}`}
-          </p>
+        {decisions.length > 0 && (
+          <>
+            <h4 style={{ margin: "12px 0 4px" }}>Your decisions</h4>
+            <ul className="decisions" data-testid="notebook-decisions">
+              {decisions.map((d) => (
+                <li key={d.key}>
+                  <span className="where">{d.where}:</span> {d.text}
+                </li>
+              ))}
+              {alloc && p?.checkpoints.includes("launchkey") && (
+                <li>
+                  <span className="where">Your tube split:</span> {classifyAllocation(alloc)}
+                </li>
+              )}
+            </ul>
+          </>
         )}
+        <h3>Magic Microscope</h3>
+        <p style={{ color: "var(--muted)", marginTop: 0 }}>
+          {director
+            ? "Every scene on Helix Station, to show on the class screen."
+            : "The scenes of the stations you have finished, to watch again. The others open as you go."}
+        </p>
+        <div className="library" data-testid="scene-shelf">
+          {shelf.map(({ id, open }) => (
+            <button key={id} className="btn" disabled={!open} onClick={() => setDoc({ kind: "scene", id })} data-testid={`shelf-${id}`}>
+              <span className="lib-kind scene">Scene</span>
+              {open ? t(SCENES.get(id)!.title) : "not seen yet"}
+            </button>
+          ))}
+        </div>
         <h3>Library</h3>
         <p style={{ color: "var(--muted)", marginTop: 0 }}>
           Every guide and manual of the station, to read again at your own pace. "Deeper" = more detail than the class needs. In a guide, switch to

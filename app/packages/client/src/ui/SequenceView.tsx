@@ -190,7 +190,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
               : step.type === "bench" && !canNext
                 ? "Do the bench actions, then step through the view inside the tube, to continue."
                 : step.type === "microscope" && !canNext
-                ? "Step through the animation to its last step to continue."
+                ? "Step through the scene to its last step to continue."
                 : step.type === "guide" && !canNext
                 ? "Turn the guide's pages (Next page) to continue."
                 : GATED.has(step.type) && !canNext

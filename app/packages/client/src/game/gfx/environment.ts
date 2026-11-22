@@ -1411,6 +1411,19 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
     case "rug_lab":
       rugLab(p);
       return p;
+    case "lamp_glow": {
+      // a warm pool of light under a wall lamp: two soft steps, dithered at the rim
+      const warm = K("#ffcf7a");
+      for (let y = 0; y < D; y++)
+        for (let x = 0; x < W; x++) {
+          const dx = (x + 0.5 - cx) / (W / 2);
+          const dy = (y + 0.5) / D;
+          const r = dx * dx + dy * dy;
+          if (r < 0.34) p.px(x, y, alpha(warm, 46));
+          else if (r < 0.72 || (r < 0.95 && (x + y) % 2 === 0)) p.px(x, y, alpha(warm, 22));
+        }
+      return p;
+    }
   }
   return p;
 }
