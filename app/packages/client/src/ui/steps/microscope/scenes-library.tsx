@@ -32,19 +32,6 @@ function RRna({ x, y, k = 3, seed = 1, className }: { x: number; y: number; k?: 
   );
 }
 
-/** Vertical mRNA: 5′ cap at the top, coding body, then a straight poly(A) tail. */
-function VerticalMrna({ seed, body = 112, tail = 42 }: { seed: number; body?: number; tail?: number }): ReactElement {
-  const pts = wavePts(0, 0, body, 7, 70, seed, true);
-  const tailPts: Pt[] = [];
-  for (let d = 0; d <= tail; d += 2) tailPts.push([0, body + d]);
-  return (
-    <g>
-      <Strand pts={pts} bases={seq(20, seed * 5, true)} side={-1} spacing={9} peg={7} cap />
-      <Strand pts={tailPts} bases="A" side={-1} spacing={8} peg={7} />
-    </g>
-  );
-}
-
 /** A straight strand from a list of bases, pegs to one side; used for growing copies. */
 function StraightStrand({ x0, x1, y, bases, side, backbone, className, spacing = 10 }: { x0: number; x1: number; y: number; bases: string; side: 1 | -1; backbone: string; className?: string; spacing?: number }): ReactElement {
   const pts: Pt[] = [];
@@ -56,8 +43,27 @@ function StraightStrand({ x0, x1, y, bases, side, backbone, className, spacing =
 // ------------------------------------------------------------------ poly(A) capture
 
 const BEAD = { cx: 480, cy: 288, r: 54 };
+const CAPTURE = { body: 112, tail: 42, oligo: 52, spacing: 8, gap: 15, peg: 6 };
 const OLIGO_X = [444, 480, 516];
 const surfaceY = (x: number) => BEAD.cy - Math.sqrt(BEAD.r ** 2 - (x - BEAD.cx) ** 2);
+const oligoTipY = (x: number) => surfaceY(x) - CAPTURE.oligo;
+const PAIR_OFFSETS = Array.from(
+  { length: 1 + Math.floor(Math.min(CAPTURE.tail, CAPTURE.oligo) / CAPTURE.spacing) },
+  (_, i) => i * CAPTURE.spacing,
+);
+
+/** Vertical mRNA: 5′ cap at the top, coding body, then a straight poly(A) tail. */
+function VerticalMrna({ seed }: { seed: number }): ReactElement {
+  const body = wavePts(0, 0, CAPTURE.body, 7, 70, seed, true);
+  return (
+    <g>
+      <Strand pts={body} bases={seq(20, seed * 5, true)} side={-1} spacing={9} peg={7} cap />
+      <Strand className="polya-tail" pts={[[0, CAPTURE.body], [0, CAPTURE.body + CAPTURE.tail]]}
+        bases="A" side={-1} spacing={CAPTURE.spacing} peg={CAPTURE.peg} />
+    </g>
+  );
+}
+
 /** How far the magnet pulls the bead (and the mRNAs on it): up to the wall of the tube. */
 const PULL = 212;
 const WALL_X = 790;
@@ -170,13 +176,11 @@ export const polya: SceneDef = {
             for (let d = 0; d <= 40; d += 2) pts.push([x0 + Math.cos(ar) * d, y0 + Math.sin(ar) * d]);
             return <Strand key={a} pts={pts} bases="T" backbone={DNA_BACKBONE} side={1} spacing={8} peg={7} />;
           })}
-          {OLIGO_X.map((x) => {
-            const y0 = surfaceY(x);
-            const pts: Pt[] = [];
-            for (let d = 0; d <= 52; d += 2) pts.push([x, y0 - d]);
-            // bases point left, towards the poly(A) tail that docks beside this oligo
-            return <Strand key={x} pts={pts} bases="T" backbone={DNA_BACKBONE} side={-1} spacing={8} peg={7} />;
-          })}
+          {/* Draw pegs from the free tip, so both strands start on the same row when docked. */}
+          {OLIGO_X.map((x) => (
+            <Strand key={x} className="polya-oligo" pts={[[x, oligoTipY(x)], [x, surfaceY(x)]]}
+              bases="T" backbone={DNA_BACKBONE} side={1} spacing={CAPTURE.spacing} peg={CAPTURE.peg} />
+          ))}
           <circle cx={BEAD.cx} cy={BEAD.cy} r={BEAD.r} fill="url(#mk-bead)" stroke="#2a1a0e" strokeWidth={2} filter="url(#mk-shadow)" />
           <ellipse cx={BEAD.cx - 18} cy={BEAD.cy - 22} rx={16} ry={9} fill="#fff" opacity={0.3} />
           <Label x={BEAD.cx} y={BEAD.cy + 8} size={12}>
@@ -187,8 +191,8 @@ export const polya: SceneDef = {
           <g key={i} transform={`translate(${x} ${y})`}>
             <g
               className={`mrna mrna${i}`}
-              data-tx={OLIGO_X[i]! - 15 - x}
-              data-ty={surfaceY(OLIGO_X[i]!) - 52 - 112 - y}
+              data-tx={OLIGO_X[i]! - CAPTURE.gap - x}
+              data-ty={oligoTipY(OLIGO_X[i]!) - CAPTURE.body - y}
               data-dx={CELLS[cell]![0] - x}
               data-dy={CELLS[cell]![1] - y - 77}
             >
@@ -198,7 +202,11 @@ export const polya: SceneDef = {
         ))}
         <g className="pairs" opacity={0}>
           {OLIGO_X.map((x) =>
-            [8, 16, 24, 32, 40].map((d) => <line key={`${x}-${d}`} x1={x - 8} y1={surfaceY(x) - 52 + d} x2={x - 6} y2={surfaceY(x) - 52 + d} stroke="#ffffff" strokeWidth={2} />),
+            PAIR_OFFSETS.map((d) => {
+              const y = oligoTipY(x) + d;
+              return <line key={`${x}-${d}`} x1={x - CAPTURE.gap + CAPTURE.peg} y1={y}
+                x2={x - CAPTURE.peg} y2={y} stroke="#ffffff" strokeWidth={1.8} />;
+            }),
           )}
         </g>
         {CELLS.map(([cx, cy], i) => (
@@ -232,8 +240,11 @@ export const polya: SceneDef = {
     tl.addLabel("s1");
     tl.to(q(".lbl-m"), { opacity: 0, duration: 0.3 }, "s1");
     tl.fromTo(q(".bead"), { opacity: 0, y: -70 }, { opacity: 1, y: 0, duration: 0.7, ease: "bounce.out", immediateRender: true }, "s1");
-    q(".mrna").forEach((el, i) => tl.to(el, { x: d(el, "data-tx"), y: d(el, "data-ty"), duration: 1.5, ease: "power2.inOut" }, `s1+=${0.7 + i * 0.2}`));
-    tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, "s1+=2.5");
+    tl.to(q(".mrna"), {
+      x: (_i, el: Element) => d(el, "data-tx"), y: (_i, el: Element) => d(el, "data-ty"),
+      duration: 1.5, stagger: 0.2, ease: "power2.inOut",
+    }, "s1+=0.7");
+    tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, ">");
     // ---- s2: the magnet is switched on: bead and mRNAs go to the wall; RNA without a tail stays in the liquid
     tl.addLabel("s2");
     tl.to(q(".wall, .magnet"), { opacity: 1, duration: 0.4 }, "s2");
@@ -250,7 +261,7 @@ export const polya: SceneDef = {
     // ---- s4: warming melts the A–T pairs
     tl.addLabel("s4");
     tl.to(q(".heat, .thermo"), { opacity: 1, duration: 0.6 }, "s4");
-    tl.to(q(".pairs"), { opacity: 0, duration: 0.4 }, "s4+=0.6");
+    tl.to(q(".pairs"), { opacity: 0, duration: 0.2 }, "s4+=0.6");
     tl.to(q(".mrna"), { y: "-=86", duration: 1.2, ease: "power2.out", stagger: 0.15 }, "s4+=0.8");
     tl.to(q(".bead, .magnet, .wall"), { opacity: 0.4, duration: 0.6 }, "s4+=0.9");
   },

@@ -1,9 +1,8 @@
 # Magic Microscope — the question (cells, RNA, samples) and demultiplexing
 # (drawings: app/packages/client/src/ui/steps/microscope/scenes-samples.tsx).
-# Numbers: the three genes' means come from data/intro/dataset-intro.json
-# (F-SIM-005, made by tools/scenario-builder/build_intro.R from the pipeline's
-# counts of the simulated reads) and are filled in by the drawing code; the
-# indexes are those of the simulated libraries (UDI0001, UDI0002; F-SIM-007,
+# The RNA drawings follow the pattern of three example genes from
+# data/intro/dataset-intro.json (F-SIM-005). The labels count the drawn copies.
+# The indexes are those of the simulated libraries (UDI0001, UDI0002; F-SIM-007,
 # shared/src/samples.ts and tools/dataset-sim/indexes.tsv).
 # `{name}` inside a label is a placeholder filled in by the drawing code.
 
@@ -77,7 +76,7 @@
     caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
   - title: Different amounts of mRNA
     caption: 'Compared with sensitive samples, resistant samples have more messenger RNA (mRNA) from Gene A, about the same from Gene B, and less from Gene C.'
-    detail: 'The game averages the normalised counts separately for the sensitive and resistant samples. You will learn the names of Genes A, B and C at the Volcano.'
+    detail: 'The copy counts in the drawing illustrate the pattern in the simulated dataset. You will learn the names of Genes A, B and C at the Volcano.'
   - title: Very many cells
     caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
   - title: One dish, one tube
@@ -87,7 +86,7 @@
   - title: The question
     caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
     detail: 'In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
-  simplifies: 'The drawing uses RNA icons to illustrate relative differences for three genes. The displayed mean normalised counts summarize samples in each condition. The gene names are revealed in Act IV.'
+  simplifies: 'The drawing uses illustrative RNA copy counts to show relative differences for three genes. The gene names are revealed in Act IV.'
   labels:
     untreated: sensitive
     dex: resistant
@@ -99,7 +98,7 @@
     nucleus: nucleus (DNA)
     zoomed: one cell, magnified
     same_genes: the same genes (DNA) in both cells
-    note: The drawings show the pattern. Numbers are average normalised counts across simulated samples.
+    note: RNA copies shown in the drawing
     gene_a: Gene A
     gene_b: Gene B
     gene_c: Gene C

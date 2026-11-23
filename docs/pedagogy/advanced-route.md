@@ -49,7 +49,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 **Microscope detail lines — The question: which genes change, and by how much?**:
 
 - step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
-- step 3: The game averages the normalised counts separately for the sensitive and resistant samples. You will learn the names of Genes A, B and C at the Volcano.
+- step 3: The copy counts in the drawing illustrate the pattern in the simulated dataset. You will learn the names of Genes A, B and C at the Volcano.
 - step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The experimental design

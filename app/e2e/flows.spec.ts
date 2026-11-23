@@ -79,6 +79,10 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await expect(page.getByTestId("microscope-caption")).toContainText("6/6.");
   await expect(brafScene.locator(".bf-blocked")).toHaveCSS("opacity", "1");
   await expect(outline).toHaveAttribute("d", mutantOutline);
+  await expect(brafScene.locator(".bf-ring-resistant").last()).toHaveCSS("opacity", "1");
+  const brafDishOutlines = brafScene.locator(".dish-cell > path:first-child");
+  await expect(brafDishOutlines).toHaveCount(12);
+  const cellOutline = (await brafDishOutlines.first().getAttribute("d"))!;
   await shot(page, "10a-vega-braf");
   await next(page, 3); // "The puzzle", "Not in the DNA", then the question
   // the opening question, before the Microscope shows the samples: what else must be sequenced?
@@ -91,6 +95,7 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await next(page);
   const samplesScene = page.getByTestId("microscope-samples");
   await expect(samplesScene).toBeVisible();
+  await expect(samplesScene.locator(".dish-cell > path:first-child").first()).toHaveAttribute("d", cellOutline);
   // gene names stay hidden in Act I: no answer before the Observatory
   await expect(samplesScene).not.toContainText(/EGFR|SDHB|PMEL/);
   // a scene is followed to its end: Next waits for the last step
@@ -100,6 +105,9 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await nextSampleStep.click();
   await nextSampleStep.click();
   await expect(samplesScene.locator(".sm-tally")).toHaveCSS("opacity", "1");
+  await expect(samplesScene.locator(".sm-copy-count")).toHaveText([
+    "Gene A 2", "Gene B 4", "Gene C 4", "Gene A 8", "Gene B 4", "Gene C 2",
+  ]);
   for (const [side, counts] of Object.entries({ l: [2, 4, 4], r: [8, 4, 2] })) {
     for (const [index, gene] of ["Gene A", "Gene B", "Gene C"].entries()) {
       await expect(samplesScene.locator(`.sm-m-${side}[data-gene="${gene}"]`)).toHaveCount(counts[index]!);
@@ -161,11 +169,36 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await next(page);
   await page.getByTestId("decision-reextract").click();
   await next(page, 2); // "Catching the messenger RNA", then its scene
-  await expect(page.getByTestId("microscope-polya")).toBeVisible();
+  const capture = page.getByTestId("microscope-polya");
+  await expect(capture).toBeVisible();
   await expect(page.locator("[data-testid^='bench']")).toHaveCount(0);
   await expect(page.getByTestId("seq-next")).toBeDisabled(); // a scene is followed to its end
+  const bonds = capture.locator(".pairs");
+  await expect(bonds).toHaveCSS("opacity", "0");
+  await capture.getByTestId("microscope-next").click();
+  await expect(bonds).toHaveCSS("opacity", "1");
+  const geometry = await capture.locator("svg").evaluate((svg) => {
+    const endpoint = (line: SVGLineElement, end: "start" | "tip") => {
+      const x = end === "start" ? line.x1 : line.x2;
+      const y = end === "start" ? line.y1 : line.y2;
+      return new DOMPoint(x.baseVal.value, y.baseVal.value).matrixTransform(line.getScreenCTM()!);
+    };
+    const tips = (selector: string) => Array.from(svg.querySelectorAll<SVGLineElement>(selector), (line) => endpoint(line, "tip"));
+    const aTips = tips(".polya-tail > line");
+    const tTips = tips(".polya-oligo > line");
+    const links = Array.from(svg.querySelectorAll<SVGLineElement>(".pairs > line"));
+    const touches = (tip: DOMPoint, baseTips: DOMPoint[]) => baseTips.some((base) => Math.hypot(tip.x - base.x, tip.y - base.y) < 0.1);
+    return {
+      tailBases: aTips.length,
+      connected: links.filter((line) =>
+        touches(endpoint(line, "start"), aTips) && touches(endpoint(line, "tip"), tTips)).length,
+      links: links.length,
+    };
+  });
+  expect(geometry).toEqual({ tailBases: 18, connected: 18, links: 18 });
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
+  await expect(bonds).toHaveCSS("opacity", "0");
   await shot(page, "12-library-polya");
   await next(page, 2); // "Fragment and copy", then its scene
   await expect(page.getByTestId("microscope-cdna")).toBeVisible();

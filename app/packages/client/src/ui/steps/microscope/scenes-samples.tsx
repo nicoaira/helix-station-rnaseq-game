@@ -7,8 +7,8 @@
  *  - demux: every library carries its sample's indexes, libraries are pooled
  *    on one flow cell, and software sorts the reads back by index
  *    (F-LIB-007, F-LIB-015, F-SIM-007, F-SEQ-004, F-SEQ-005, F-SEQ-007).
- * Numbers come from DATASET_INTRO (build_intro.R on the pipeline's counts of
- * the simulated reads): gene 0 goes up, gene 1 is unchanged, gene 2 goes down.
+ * DATASET_INTRO gives the example genes in order: up, unchanged, down.
+ * The numbers under the cells count the RNA icons in the drawing.
  * The indexes are those the simulated reads carry (LIBRARY_INDEXES). The read
  * letters are the first read pair of the first sample's FASTQ files; until
  * those files are in the game, the scene draws placeholder letters (N).
@@ -20,7 +20,7 @@ import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { DATASET_INTRO, FASTQ_HEADS } from "@ttt/content";
 import { CONTRAST, LIBRARY_INDEXES, SAMPLES } from "@ttt/shared";
-import { Arrow, BASE, Defs, DrugMol, FileIcon, GENE_ROLE, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Strand, Tag, Tube, wavePts } from "./kit";
+import { Arrow, BASE, Defs, DishCell, DrugMol, FileIcon, GENE_ROLE, Helix, INK, Label, REGION, RNA_BACKBONE, rng, shade, smooth, Strand, Tag, Tube, wavePts } from "./kit";
 import type { SceneDef } from "./types";
 
 const UNT = "#4fd1a5";
@@ -35,7 +35,6 @@ const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 type Pt = [number, number];
 
-const fmt = (n: number) => n.toLocaleString("en");
 /** Fill `{name}` placeholders of a label. */
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
@@ -43,7 +42,6 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 
 /** The three genes in the order build_intro.R writes them: up, unchanged, down. */
 const ORDER: string[] = DATASET_INTRO.genes.map((g) => g.symbol);
-const GENES = Object.fromEntries(DATASET_INTRO.genes.map((g) => [g.symbol, g])) as Record<string, (typeof DATASET_INTRO.genes)[number]>;
 /** Colour of each gene: by its role (up, unchanged, down). */
 const GENE: Record<string, string> = Object.fromEntries(ORDER.map((g, i) => [g, GENE_ROLE[i]!]));
 const geneColor = (g: string): string => GENE[g] ?? GENE_ROLE[1]!;
@@ -53,7 +51,7 @@ const shownNames = (L: Lab): Record<string, string> => {
   const names = [L("gene_a", "Gene A"), L("gene_b", "Gene B"), L("gene_c", "Gene C")];
   return Object.fromEntries(ORDER.map((g, i) => [g, names[i]!]));
 };
-/** Illustrative RNA counts for genes A, B and C, shown alongside the dataset means. */
+/** RNA copies to draw and label for genes A, B and C. */
 const SENSITIVE_RNA = [2, 4, 4];
 const RESISTANT_RNA = [8, 4, 2];
 
@@ -66,15 +64,15 @@ const LYS = { scale: 0.72, dx: -125, y: 180 };
 /** Step 5: the first line's two tubes, drawn large right of their dishes. */
 const BIG = { dx: 118, y: 100, s: 2.5 };
 
-interface DishCell {
+interface CellPosition {
   x: number;
   y: number;
   a: number;
 }
 
-function dishCells(cx: number, cy: number, R: number, seed: number): DishCell[] {
+function dishCells(cx: number, cy: number, R: number, seed: number): CellPosition[] {
   const r = rng(seed);
-  const out: DishCell[] = [];
+  const out: CellPosition[] = [];
   let row = 0;
   for (let y = cy - R + 12; y <= cy + R - 12; y += 14, row++)
     for (let x = cx - R + (row % 2 ? 15 : 0); x <= cx + R; x += 30) {
@@ -91,7 +89,7 @@ const SIDES = [
   { key: "r", cx: 715, color: DEX, seed: 34, counts: RESISTANT_RNA },
 ].map((s) => {
   const cells = dishCells(s.cx, DISH.cy, DISH.R, s.seed);
-  const d = (c: DishCell) => Math.hypot(c.x - (s.cx + 22), c.y - (DISH.cy - 8));
+  const d = (c: CellPosition) => Math.hypot(c.x - (s.cx + 22), c.y - (DISH.cy - 8));
   // the cell we zoom into
   const mark = cells.reduce((best, c) => (d(c) < d(best) ? c : best), cells[0]!);
   return { ...s, cells, mark };
@@ -131,10 +129,7 @@ function Dish({ side }: { side: Side }): ReactElement {
         <circle cx={cx} cy={DISH.cy} r={DISH.R} fill={color} fillOpacity={0.14} stroke={color} strokeWidth={2.4} />
         <g className="sm-dcells">
           {cells.map((c, i) => (
-            <g key={i} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) rotate(${c.a.toFixed(0)})`}>
-              <path d="M-14,0 Q0,-6.5 14,0 Q0,6.5 -14,0 Z" fill="#1f4a6e" stroke="#86c5ea" strokeWidth={1} />
-              <ellipse cx={0} cy={0} rx={3.4} ry={2.3} fill="#6a66d6" />
-            </g>
+            <DishCell key={i} x={c.x} y={c.y} angle={c.a} />
           ))}
         </g>
         <g className="sm-lys" opacity={0}>
@@ -398,16 +393,16 @@ export const samples: SceneDef = {
           {L("same_genes", "the same genes (DNA) in both cells")}
         </Label>
         <g className="sm-tally" opacity={0}>
-          {SIDES.map((s, si) =>
+          {SIDES.map((s) =>
             ORDER.map((g, gi) => {
-              const x = s.cx - 196 + gi * 134;
+              const x = s.cx - 166 + gi * 120;
               return (
                 <g key={`${s.key}${g}`}>
                   <g transform={`translate(${x + 14} 312)`}>
                     <MiniRna gene={g} seed={gi} len={24} />
                   </g>
-                  <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)}>
-                    {`${names[g]} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
+                  <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)} className="sm-copy-count">
+                    {`${names[g]} ${s.counts[gi]}`}
                   </Label>
                 </g>
               );

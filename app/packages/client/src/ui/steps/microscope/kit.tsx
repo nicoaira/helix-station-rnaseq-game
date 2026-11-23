@@ -406,6 +406,25 @@ export function Helix({ x, y, len, color = DNA_BACKBONE, amp = 10, period = 52, 
 
 // ------------------------------------------------------------------ objects
 
+const DISH_CELL_OUTLINE = "M-14,0 Q0,-6.5 14,0 Q0,6.5 -14,0 Z";
+
+/** A tapered cell with an oval nucleus, viewed from above in a culture dish. */
+export function DishCell({ x, y, angle, scale = 1, highlight }: {
+  x: number;
+  y: number;
+  angle: number;
+  scale?: number;
+  highlight?: { color: string; className: string };
+}): ReactElement {
+  return (
+    <g className="dish-cell" transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
+      <path d={DISH_CELL_OUTLINE} fill="#1f4a6e" stroke="#86c5ea" strokeWidth={1} />
+      <ellipse cx={0} cy={0} rx={3.4} ry={2.3} fill="#6a66d6" />
+      {highlight && <path d={DISH_CELL_OUTLINE} fill="none" stroke={highlight.color} strokeWidth={2.2} opacity={0} className={highlight.className} />}
+    </g>
+  );
+}
+
 export function Bead({ cx, cy, r, oligos, className }: { cx: number; cy: number; r: number; oligos: Array<{ angle: number; len: number; className?: string }>; className?: string }): ReactElement {
   return (
     <g className={className}>

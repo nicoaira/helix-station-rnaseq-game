@@ -1,6 +1,6 @@
 /** Growth signalling in one cell and the response of the cells in the dish. */
 import type { ReactElement, ReactNode } from "react";
-import { Arrow, DrugMol, INK, Label } from "./kit";
+import { Arrow, DishCell, DrugMol, INK, Label } from "./kit";
 import type { L, Q, SceneDef } from "./types";
 
 const ACTIVE = "#8ddfff";
@@ -121,6 +121,7 @@ function Nucleus({ L }: { L: L }): ReactElement {
 const STARTING_CELLS = [5, 6];
 const DIVIDED_CELLS = [1, 2, 9, 10, 4, 7];
 const RESISTANT_CELLS = [0, 3, 8, 11];
+const CELL_ANGLES = [-16, 17, -9, 21, 18, -22, 12, -13, -11, 21, -18, 16];
 
 function Dish({ L }: { L: L }): ReactElement {
   return (
@@ -136,9 +137,8 @@ function Dish({ L }: { L: L }): ReactElement {
         const y = 116 + 53 * Math.floor(slot / 4);
         return (
           <g key={slot} className={`bf-cell-${phase}`} opacity={0}>
-            <circle cx={x} cy={y} r={17} fill="#214969" stroke="#8ab9dc" strokeWidth={2} />
-            <ellipse cx={x - 1} cy={y + 1} rx={7} ry={8} fill="#8c80cb" />
-            <circle cx={x} cy={y} r={17} fill="none" opacity={0} stroke={resistant ? RESISTANT : SENSITIVE} strokeWidth={3.5} className={`bf-ring-${phase}`} />
+            <DishCell x={x} y={y} angle={CELL_ANGLES[slot]!} scale={1.5}
+              highlight={{ color: resistant ? RESISTANT : SENSITIVE, className: `bf-ring-${phase}` }} />
           </g>
         );
       })}
