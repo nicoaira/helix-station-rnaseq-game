@@ -9,8 +9,9 @@ metadata:
 # Magic Microscope storyboards
 
 Decision record: ADR-0001 (inline SVG + GSAP 3 timelines in the DOM overlay;
-Motion as MIT fallback). Scenes are *schematic* — every scene ends by saying
-what it simplifies (provenance `schematic`).
+Motion as MIT fallback). Scenes are schematic. Record simplifications in
+the content metadata and put any context learners need in the step captions
+or Advanced detail.
 
 ## Storyboard (content: `packages/content/microscope/<scene-id>.yaml`)
 
@@ -36,7 +37,7 @@ steps:                  # each step = GSAP label + caption (aria-live)
   - { label: pair-overhangs, caption_key: microscope.ligation.s2 }
   - { label: seal, caption_key: microscope.ligation.s3 }
   - { label: both-ends, caption_key: microscope.ligation.s4 }
-simplifies_key: microscope.ligation.simplifies   # shown at the end
+simplifies_key: microscope.ligation.simplifies   # authoring metadata
 reduced_motion: stills                            # one still per step
 review: draft
 ```

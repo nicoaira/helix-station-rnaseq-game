@@ -25,7 +25,7 @@ export const test = base.extend<{ instantText: void }>({
 export async function watch(page: import("@playwright/test").Page): Promise<void> {
   const step = page.getByTestId("microscope-next");
   for (let i = 0; i < 12 && (await step.isEnabled()); i++) await step.click();
-  await expect(page.getByTestId("microscope-simplifies")).toBeVisible();
+  await expect(step).toHaveText(/All \d+ steps seen/);
 }
 
 /** Use a station, as pressing E beside it does: a character talks, a computer opens its terminal (or says it is locked). */

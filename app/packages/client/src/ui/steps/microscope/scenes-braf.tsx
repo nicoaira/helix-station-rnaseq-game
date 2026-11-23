@@ -1,71 +1,155 @@
-/**
- * BRAF, BRAF V600E and the drug (skill `microscope-storyboard`): the first scene of the game, shown by Dr. Vega
- * before the puzzle is told (instructor's notes, 2026-11-23).
- *  1. a healthy cell divides when a growth signal arrives: RAS → BRAF → MEK → ERK (F-BIO-003);
- *  2. in these melanoma cells BRAF carries V600E: it is on without a signal from RAS (F-BIO-003);
- *  3. so the pathway is up all the time and the cells keep dividing;
- *  4. HXS-6014 binds BRAF V600E and blocks it (F-SIM-001, F-SIM-002);
- *  5. MEK and ERK are no longer switched on: the cells stop dividing (the sensitive cells; F-BIO-003);
- *  6. weeks later cells divide again with the drug still bound: the puzzle (the resistant cells; F-SIM-001, F-CLIN-001).
- * Schematic: proteins are boxes, arrows are signals; the receptor and the adapter proteins before RAS, RAF pairs and
- * the nucleus are not drawn; where the drug sits on the protein is not to scale. The answer (the bypass) is not shown
- * here: it is the `bypass` scene of the Council. Sensitive cells are teal and resistant cells orange (canon); nothing
- * else in the picture uses those colours.
- */
-import type { ReactElement } from "react";
-import { Arrow, Defs, DrugMol, INK, Label } from "./kit";
-import type { SceneDef } from "./types";
+/** Growth signalling in one cell and the response of the cells in the dish. */
+import type { ReactElement, ReactNode } from "react";
+import { Arrow, DrugMol, INK, Label } from "./kit";
+import type { L, Q, SceneDef } from "./types";
 
-const ROAD = "#6ec6ff";
+const ACTIVE = "#8ddfff";
+const MUTED = "#a5b4d3";
 const DRUG = "#ffd166";
-const STOP = "#ff7a7a";
-const MUTED = "#9aa6d6";
+const STOP = "#ff8a8d";
 const SENSITIVE = "#4fd1a5";
 const RESISTANT = "#ff9f5a";
-const BOX = { w: 108, h: 42 };
-const Y = 182;
-/** Box centres. */
-const P = { ras: { x: 205, y: Y }, braf: { x: 345, y: Y }, mek: { x: 485, y: Y }, erk: { x: 625, y: Y } };
-const CELL = { x0: 112, x1: 700, y0: 74, y1: 292 };
-const DISH = { x0: 738, x1: 940, y0: 74, y1: 262 };
-/** Places of the cells in the dish, in the order in which they appear. */
-const SLOT = (i: number) => ({ x: DISH.x0 + 29 + 48 * (i % 4), y: DISH.y0 + 36 + 58 * Math.floor(i / 4) });
-const FIRST = [5, 6];
-const GROWN = [1, 2, 9, 10, 4, 7];
-const REGROWN = [0, 3, 8, 11];
+const AXIS = 228;
+const NAME = 279;
+const STATUS = 435;
+const DISH_X = 774;
 
-function Protein({ x, y, name, cls, color = ROAD, bold = false }: { x: number; y: number; name: string; cls: string; color?: string; bold?: boolean }): ReactElement {
+const SHAPES = {
+  ras: "M-25,1 C-25,-8 -17,-15 -8,-12 C-2,-15 9,-9 16,-10 C27,-10 28,1 21,5 C17,9 4,13 -3,10 C-12,15 -25,10 -25,1 Z",
+  braf: "M-27,5 C-33,2 -28,-6 -20,-7 C-16,-16 -5,-15 3,-9 C10,-16 25,-14 28,-6 C34,1 24,10 15,9 C4,16 -4,11 -10,10 C-18,13 -28,12 -27,5 Z",
+  mek: "M-28,1 C-28,-7 -20,-12 -9,-10 C-2,-15 5,-13 10,-8 C22,-11 31,-3 27,5 C22,12 10,8 1,11 C-7,15 -12,8 -18,10 C-25,10 -29,5 -28,1 Z",
+  erk: "M-23,0 C-28,-9 -18,-13 -10,-10 C-5,-14 4,-16 10,-9 C18,-12 29,-7 28,2 C24,8 17,13 8,9 C3,14 -7,12 -13,8 C-19,9 -24,5 -23,0 Z",
+};
+// Same path commands as BRAF above so the outline can change continuously.
+const MUTANT = "M-22,5 C-25,2 -21,-4 -15,-5 C-23,-13 -9,-20 3,-12 C12,-20 29,-12 32,-2 C37,4 25,13 16,11 C4,17 -4,10 -10,9 C-15,15 -26,12 -22,5 Z";
+type ProteinId = keyof typeof SHAPES;
+type ActivityId = ProteinId | "receptor";
+const ROW = { ras: 111, braf: 154, mek: 197, erk: 239 } satisfies Record<ProteinId, number>;
+
+function Activity({ id, y, L }: { id: ActivityId; y: number; L: L }): ReactElement {
   return (
-    <g className={cls}>
-      <rect x={x - BOX.w / 2} y={y - BOX.h / 2} width={BOX.w} height={BOX.h} rx={12} fill={color} fillOpacity={bold ? 0.34 : 0.18} stroke={color} strokeWidth={bold ? 3.2 : 2.4} />
-      <Label x={x} y={y + 5} size={15} color="#e8ecff">
-        {name}
+    <>
+      <g className={`bf-${id}-active`} opacity={0}>
+        <circle cx={AXIS + 23} cy={y - 8} r={7} fill={ACTIVE} stroke={INK} strokeWidth={1.3} />
+        <path d={`M${AXIS + 19},${y - 8} h8 M${AXIS + 23},${y - 12} v8`} stroke={INK} strokeWidth={1.6} />
+        <Label x={STATUS} y={y + 5} anchor="start" color={ACTIVE}>{L("active", "Active")}</Label>
+      </g>
+      <Label x={STATUS} y={y + 5} anchor="start" color={MUTED} className={`bf-${id}-inactive`}>
+        {L("inactive", "Inactive")}
       </Label>
+    </>
+  );
+}
+
+function Protein({ id, label, L }: { id: ProteinId; label: ReactNode; L: L }): ReactElement {
+  const y = ROW[id];
+  return (
+    <g>
+      <path
+        className={`bf-${id}-shape`}
+        transform={`translate(${AXIS} ${y})`}
+        d={SHAPES[id]}
+        fill="#25365a"
+        stroke={MUTED}
+        strokeWidth={2}
+      />
+      <Label x={NAME} y={y + 5} size={15} anchor="start">{label}</Label>
+      <Activity id={id} y={y} L={L} />
     </g>
   );
 }
 
-/** "On" (an arrow up) or "off" (an arrow down) above a protein: the shape and the word say it, not the colour alone. */
-function Activity({ x, up, text, cls }: { x: number; up: boolean; text: string; cls: string }): ReactElement {
-  const y = Y - BOX.h / 2 - 34;
-  const d = up ? "M0,-15 L11,-1 L4.5,-1 L4.5,13 L-4.5,13 L-4.5,-1 L-11,-1 Z" : "M0,15 L11,1 L4.5,1 L4.5,-13 L-4.5,-13 L-4.5,1 L-11,1 Z";
+function Signal({ id, start, end }: { id: string; start: number; end: number }): ReactElement {
+  return <Arrow x1={AXIS} y1={start} x2={AXIS} y2={end} color={ACTIVE} className={`bf-link-${id}`} opacity={0.3} />;
+}
+
+function setActivity(tl: Parameters<SceneDef["build"]>[0], q: Q, id: ActivityId, state: "active" | "inactive" | "blocked", at: string): void {
+  const duration = 0.25;
+  const active = state === "active";
+  tl.to(q(`.bf-${id}-active`), { opacity: active ? 1 : 0, duration }, at);
+  tl.to(q(`.bf-${id}-inactive`), { opacity: state === "inactive" ? 1 : 0, duration }, at);
+  tl.to(q(`.bf-${id}-shape`), { attr: { fill: active ? "#36618a" : "#25365a", stroke: active ? ACTIVE : MUTED }, duration }, at);
+}
+
+function Receptor({ L }: { L: L }): ReactElement {
   return (
-    <g className={cls} opacity={0}>
-      <path d={d} transform={`translate(${x - 20},${y})`} fill={up ? "#e8ecff" : MUTED} stroke={INK} strokeWidth={1.2} />
-      <Label x={x - 4} y={y + 5} size={14} color={up ? "#e8ecff" : MUTED} anchor="start">
-        {text}
-      </Label>
+    <>
+      <g className="bf-ligand">
+        <path d={`M${AXIS},45 l10,9 -10,9 -10,-9 Z`} fill="#b89aff" stroke="#efe6ff" strokeWidth={1.7} />
+        <Label x={NAME} y={54} anchor="start" color="#d9c8ff">{L("signal", "Growth signal")}</Label>
+      </g>
+      <path
+        className="bf-receptor-shape"
+        transform={`translate(${AXIS} 70)`}
+        d="M-32,-12 Q-32,-22 -18,-18 L-8,-10 Q0,-1 8,-10 L18,-18 Q32,-22 32,-12 Q32,-1 15,3 L10,10 L10,19 Q0,25 -10,19 L-10,10 L-15,3 Q-32,-1 -32,-12 Z"
+        fill="#25365a"
+        stroke={MUTED}
+        strokeWidth={2}
+      />
+      <Label x={NAME} y={75} size={15} anchor="start">{L("receptor", "Receptor")}</Label>
+      <Activity id="receptor" y={70} L={L} />
+    </>
+  );
+}
+
+function Nucleus({ L }: { L: L }): ReactElement {
+  return (
+    <g>
+      <rect x={60} y={269} width={489} height={64} rx={19} fill="#1d2148" stroke="#6476a5" strokeWidth={1.4} />
+      <Label x={75} y={291} anchor="start" color={MUTED}>{L("nucleus", "Nucleus")}</Label>
+      <path
+        className="bf-regulator"
+        d="M215,284 Q218,276 228,279 Q235,275 241,282 L239,291 Q230,296 225,290 Q214,294 215,284 Z"
+        fill="#3e416d"
+        stroke={MUTED}
+        strokeWidth={1.6}
+      />
+      <Signal id="genes" start={294} end={303} />
+      <g fill="none" stroke="#8eb5e1" strokeWidth={1.8}>
+        <path d="M186,309 C200,309 202,323 214,323 S231,309 244,309 S260,323 273,323" />
+        <path d="M186,323 C200,323 202,309 214,309 S231,323 244,323 S260,309 273,309" />
+      </g>
+      <rect className="bf-gene-highlight" x={217} y={306} width={24} height={20} rx={4} fill="#ffe098" fillOpacity={0.22} stroke="#ffe098" opacity={0} />
+      <Label x={NAME} y={290} anchor="start">{L("regulators", "Gene regulators")}</Label>
+      <Label x={NAME} y={321} anchor="start">{L("division_genes", "Cell-division genes")}</Label>
+      <Label x={STATUS} y={321} anchor="start" color={ACTIVE} className="bf-expression-up" opacity={0}>{L("expression_up", "More RNA")}</Label>
+      <Label x={STATUS} y={321} anchor="start" color={MUTED} className="bf-expression-down" opacity={0}>{L("expression_down", "Less RNA")}</Label>
     </g>
   );
 }
 
-function CellDot({ i, cls, ring }: { i: number; cls: string; ring?: string }): ReactElement {
-  const { x, y } = SLOT(i);
+const STARTING_CELLS = [5, 6];
+const DIVIDED_CELLS = [1, 2, 9, 10, 4, 7];
+const RESISTANT_CELLS = [0, 3, 8, 11];
+
+function Dish({ L }: { L: L }): ReactElement {
   return (
-    <g className={cls} opacity={0}>
-      <circle cx={x} cy={y} r={19} fill="#1f4a6e" stroke="#86c5ea" strokeWidth={2} />
-      <circle cx={x} cy={y} r={7} fill="#6a66d6" />
-      {ring && <circle cx={x} cy={y} r={19} fill="none" stroke={ring} strokeWidth={3.4} className={`${cls}-ring`} />}
+    <g>
+      <rect x={608} y={14} width={334} height={332} rx={20} fill="#111a34" stroke="#40557c" strokeWidth={1.5} />
+      <Label x={630} y={38} size={16} anchor="start">{L("dish", "Cells in the dish")}</Label>
+      <ellipse cx={DISH_X} cy={169} rx={140} ry={108} fill="#152a48" stroke="#8298c0" strokeWidth={2.3} />
+      <ellipse cx={DISH_X} cy={169} rx={131} ry={99} fill="#172f4a" stroke="#526c96" strokeWidth={1.4} />
+      {[...STARTING_CELLS, ...DIVIDED_CELLS, ...RESISTANT_CELLS].map((slot, index) => {
+        const resistant = RESISTANT_CELLS.includes(slot);
+        const phase = resistant ? "resistant" : index < STARTING_CELLS.length ? "first" : "divided";
+        const x = DISH_X - 78 + 52 * (slot % 4);
+        const y = 116 + 53 * Math.floor(slot / 4);
+        return (
+          <g key={slot} className={`bf-cell-${phase}`} opacity={0}>
+            <circle cx={x} cy={y} r={17} fill="#214969" stroke="#8ab9dc" strokeWidth={2} />
+            <ellipse cx={x - 1} cy={y + 1} rx={7} ry={8} fill="#8c80cb" />
+            <circle cx={x} cy={y} r={17} fill="none" opacity={0} stroke={resistant ? RESISTANT : SENSITIVE} strokeWidth={3.5} className={`bf-ring-${phase}`} />
+          </g>
+        );
+      })}
+      <Label x={DISH_X} y={306} size={16} className="bf-dish-base" opacity={0}>{L("baseline", "Cells divide")}</Label>
+      <Label x={DISH_X} y={306} size={16} className="bf-dish-growing" opacity={0}>{L("growing", "Cells keep dividing")}</Label>
+      <Label x={DISH_X} y={306} size={16} color={DRUG} className="bf-dish-treated" opacity={0}>{L("treated", "Drug added")}</Label>
+      <Label x={DISH_X} y={306} size={16} color={SENSITIVE} className="bf-dish-stopped" opacity={0}>{L("stopped", "Sensitive cells stop dividing")}</Label>
+      <g className="bf-dish-again" opacity={0}>
+        <Label x={DISH_X} y={306} size={16} color={RESISTANT}>{L("again", "Resistant cells grow again")}</Label>
+        <Label x={DISH_X} y={326} color={MUTED}>{L("weeks", "Weeks later")}</Label>
+      </g>
     </g>
   );
 }
@@ -73,149 +157,91 @@ function CellDot({ i, cls, ring }: { i: number; cls: string; ring?: string }): R
 export const braf: SceneDef = {
   render: (L) => (
     <>
-      <Defs />
-      {/* one cell, seen from inside */}
-      <g className="bf-cell">
-        <rect x={CELL.x0} y={CELL.y0} width={CELL.x1 - CELL.x0} height={CELL.y1 - CELL.y0} rx={46} fill="#16224a" stroke="#86c5ea" strokeWidth={2} />
-        <Label x={CELL.x0 + 30} y={CELL.y1 - 16} size={13} color={MUTED} anchor="start">
-          {L("inside", "inside one cell")}
-        </Label>
+      <rect x={18} y={14} width={554} height={332} rx={20} fill="#111a34" stroke="#40557c" strokeWidth={1.5} />
+      <rect x={36} y={77} width={518} height={260} rx={22} fill="#172648" />
+      <path d="M63,77 H529 M63,82 H529" stroke="#58769e" strokeWidth={1.6} />
+      <Label x={40} y={38} size={16} anchor="start">{L("inside", "Signalling in one cell")}</Label>
+      <line x1={590} y1={22} x2={590} y2={338} stroke="#687ca8" strokeWidth={2} />
+
+      <Receptor L={L} />
+      <Signal id="ras" start={92} end={99} />
+      <Protein id="ras" label="RAS" L={L} />
+      <Signal id="braf" start={125} end={135} />
+      <Protein id="braf" label={<><tspan className="bf-normal-name">BRAF</tspan><tspan className="bf-mutant-name" x={NAME} opacity={0}>BRAF V600E</tspan></>} L={L} />
+      <Signal id="mek" start={171} end={182} />
+      <Protein id="mek" label="MEK" L={L} />
+      <Signal id="erk" start={211} end={224} />
+      <Protein id="erk" label="ERK" L={L} />
+      <Nucleus L={L} />
+      <Signal id="nucleus" start={253} end={275} />
+
+      <g className="bf-mutation" opacity={0}>
+        <Label x={57} y={152} anchor="start" color="#d9c8ff">{L("v600e", "V → E at 600")}</Label>
+        <path d="M58,159 H177 L201,152" fill="none" stroke="#b89aff" strokeWidth={1.4} />
       </g>
-      {/* the growth signal from outside, and the chain that passes it on */}
-      <g className="bf-signal">
-        <circle cx={66} cy={Y} r={12} fill="#c9b6ff" stroke={INK} strokeWidth={1.5} className="bf-signal-dot" />
-        <Label x={66} y={Y - 26} size={13} color="#c9b6ff">
-          {L("signal", "growth signal")}
-        </Label>
-        <rect x={CELL.x0 - 7} y={Y - 20} width={14} height={40} rx={6} fill="#c9b6ff" fillOpacity={0.6} stroke="#c9b6ff" strokeWidth={1.6} />
-        <Arrow x1={CELL.x0 + 12} y1={Y} x2={P.ras.x - BOX.w / 2 - 6} y2={Y} color={ROAD} width={3} />
-      </g>
-      <Protein x={P.ras.x} y={Y} name="RAS" cls="bf-ras" />
-      <Arrow x1={P.ras.x + BOX.w / 2 + 4} y1={Y} x2={P.braf.x - BOX.w / 2 - 6} y2={Y} color={ROAD} className="bf-a0" width={3} />
-      <Protein x={P.braf.x} y={Y} name="BRAF" cls="bf-braf-wt" />
-      <g className="bf-braf-mut" opacity={0}>
-        <Protein x={P.braf.x} y={Y} name="BRAF V600E" cls="bf-braf-box" bold />
-        <Label x={P.braf.x} y={Y + BOX.h / 2 + 22} size={13} color={ROAD}>
-          {L("v600e", "position 600: E instead of V")}
-        </Label>
-        <Label x={P.braf.x} y={Y + BOX.h / 2 + 42} size={13} color="#e8ecff">
-          {L("no_signal", "on without any signal")}
-        </Label>
-      </g>
-      <Arrow x1={P.braf.x + BOX.w / 2 + 4} y1={Y} x2={P.mek.x - BOX.w / 2 - 6} y2={Y} color={ROAD} className="bf-a1" width={3} />
-      <Protein x={P.mek.x} y={Y} name="MEK" cls="bf-mek" />
-      <Arrow x1={P.mek.x + BOX.w / 2 + 4} y1={Y} x2={P.erk.x - BOX.w / 2 - 6} y2={Y} color={ROAD} className="bf-a2" width={3} />
-      <Protein x={P.erk.x} y={Y} name="ERK" cls="bf-erk" />
-      <Arrow x1={P.erk.x + BOX.w / 2 + 4} y1={Y} x2={DISH.x0 - 8} y2={Y} color={ROAD} className="bf-a3" width={3} />
-      <Label x={(P.erk.x + BOX.w / 2 + DISH.x0) / 2 + 2} y={Y - 14} size={13} color={ROAD} className="bf-divide">
-        {L("divide", "divide!")}
-      </Label>
-      {/* is each protein of the pathway on or off? */}
-      <Activity x={P.braf.x} up text={L("on", "on")} cls="bf-up-braf" />
-      <Activity x={P.mek.x} up text={L("on", "on")} cls="bf-up-mek" />
-      <Activity x={P.erk.x} up text={L("on", "on")} cls="bf-up-erk" />
-      <Activity x={P.mek.x} up={false} text={L("off", "off")} cls="bf-down-mek" />
-      <Activity x={P.erk.x} up={false} text={L("off", "off")} cls="bf-down-erk" />
-      {/* the drug on BRAF V600E */}
       <g className="bf-drug" opacity={0}>
-        <DrugMol x={P.braf.x - 36} y={Y - BOX.h / 2 - 20} s={1.7} />
-        <Label x={P.braf.x + 4} y={Y - BOX.h / 2 - 44} size={15} color={DRUG} anchor="start">
-          HXS-6014
-        </Label>
-        <Label x={P.braf.x + 4} y={Y - BOX.h / 2 - 26} size={13} color={DRUG} anchor="start" className="bf-blocked">
-          {L("blocked", "BRAF blocked")}
-        </Label>
+        <DrugMol x={173} y={155} s={1.6} />
+        <Label x={149} y={160} anchor="end" color={DRUG}>HXS-6014</Label>
       </g>
-      <path
-        className="bf-stop"
-        opacity={0}
-        d={`M${P.braf.x + BOX.w / 2 + 8},${Y - 12} l24,24 M${P.braf.x + BOX.w / 2 + 32},${Y - 12} l-24,24`}
-        stroke={STOP}
-        strokeWidth={5}
-        strokeLinecap="round"
-      />
-      {/* the puzzle */}
-      <g className="bf-puzzle" opacity={0}>
-        <circle cx={(P.mek.x + P.erk.x) / 2} cy={Y + 62} r={22} fill="#2a1f52" stroke={DRUG} strokeWidth={2.4} />
-        <Label x={(P.mek.x + P.erk.x) / 2} y={Y + 71} size={26} color={DRUG}>
-          ?
-        </Label>
-        <Label x={(P.mek.x + P.erk.x) / 2 + 32} y={Y + 67} size={13} color={DRUG} anchor="start">
-          {L("question", "what changed?")}
-        </Label>
-      </g>
-      {/* the cells in the dish */}
-      <g className="bf-dish">
-        <rect x={DISH.x0} y={DISH.y0} width={DISH.x1 - DISH.x0} height={DISH.y1 - DISH.y0} rx={18} fill="#101936" stroke={MUTED} strokeWidth={1.6} />
-        <Label x={(DISH.x0 + DISH.x1) / 2} y={DISH.y0 - 12} size={13} color={MUTED}>
-          {L("dish", "the cells in the dish")}
-        </Label>
-        {FIRST.map((i, k) => (
-          <CellDot key={i} i={i} cls={`bf-c bf-c-first${k}`} ring={SENSITIVE} />
-        ))}
-        {GROWN.map((i) => (
-          <CellDot key={i} i={i} cls="bf-c bf-c-grown" ring={SENSITIVE} />
-        ))}
-        {REGROWN.map((i) => (
-          <CellDot key={i} i={i} cls="bf-c bf-c-regrown" ring={RESISTANT} />
-        ))}
-        <Label x={(DISH.x0 + DISH.x1) / 2} y={DISH.y1 + 22} size={14} color="#e8ecff" className="bf-s-grow" opacity={0}>
-          {L("growing", "dividing again and again")}
-        </Label>
-        <Label x={(DISH.x0 + DISH.x1) / 2} y={DISH.y1 + 22} size={14} color={SENSITIVE} className="bf-s-stop" opacity={0}>
-          {L("stopped", "growth stops: sensitive cells")}
-        </Label>
-        <Label x={(DISH.x0 + DISH.x1) / 2} y={DISH.y1 + 22} size={14} color={RESISTANT} className="bf-s-again" opacity={0}>
-          {L("again", "new cells: resistant")}
-        </Label>
-        <Label x={(DISH.x0 + DISH.x1) / 2} y={DISH.y1 + 42} size={13} color={MUTED} className="bf-weeks" opacity={0}>
-          {L("weeks", "weeks later, drug still there")}
-        </Label>
-      </g>
+      <Label x={STATUS} y={ROW.braf + 5} anchor="start" color={DRUG} className="bf-blocked" opacity={0}>{L("blocked", "Blocked")}</Label>
+      <path className="bf-stop" opacity={0} d={`M${AXIS - 6},170 l12,12 m0,-12 l-12,12`} stroke={STOP} strokeWidth={3} strokeLinecap="round" />
+      {[70, ROW.ras, ROW.mek, ROW.erk].map((y) => (
+        <Label key={y} x={STATUS} y={y + 5} anchor="start" color={DRUG} className="bf-unknown" opacity={0}>{L("unknown", "Unknown")}</Label>
+      ))}
+      <Dish L={L} />
     </>
   ),
   build: (tl, q) => {
-    // the rings that name the cells (sensitive, resistant) come with the drug, not before
-    tl.set(q(".bf-c-first0-ring, .bf-c-first1-ring, .bf-c-grown-ring, .bf-c-regrown-ring"), { opacity: 0 }, 0);
-    // 1: a growth signal arrives, the chain passes it on, the cell divides
     tl.addLabel("s0");
-    tl.to(q(".bf-c-first0"), { opacity: 1, duration: 0.3 }, "s0");
-    tl.from(q(".bf-signal-dot"), { x: -46, duration: 0.7, ease: "power2.out" }, "s0+=0.1");
-    tl.from(q(".bf-ras, .bf-a0, .bf-braf-wt, .bf-a1, .bf-mek, .bf-a2, .bf-erk, .bf-a3, .bf-divide"), { opacity: 0.25, duration: 0.25, stagger: 0.16 }, "s0+=0.7");
-    tl.to(q(".bf-c-first1"), { opacity: 1, duration: 0.5 }, "s0+=2.1");
-    // 2: BRAF V600E is on without a signal
+    tl.from(q(".bf-ligand"), { y: -14, opacity: 0, duration: 0.55 }, "s0");
+    setActivity(tl, q, "receptor", "active", "s0+=0.52");
+    setActivity(tl, q, "ras", "active", "s0+=0.74");
+    setActivity(tl, q, "braf", "active", "s0+=0.96");
+    setActivity(tl, q, "mek", "active", "s0+=1.18");
+    setActivity(tl, q, "erk", "active", "s0+=1.4");
+    tl.to(q(".bf-link-ras, .bf-link-braf, .bf-link-mek, .bf-link-erk, .bf-link-nucleus, .bf-link-genes"),
+      { opacity: 1, duration: 0.2, stagger: 0.22 }, "s0+=0.6");
+    tl.to(q(".bf-regulator"), { attr: { fill: "#437aa0", stroke: ACTIVE }, duration: 0.25 }, "s0+=1.55");
+    tl.to(q(".bf-gene-highlight, .bf-expression-up"), { opacity: 1, duration: 0.32 }, "s0+=1.73");
+    tl.to(q(".bf-cell-first"), { opacity: 1, duration: 0.32, stagger: 1.75 }, "s0");
+    tl.to(q(".bf-dish-base"), { opacity: 1, duration: 0.3 }, "s0+=1.8");
+
     tl.addLabel("s1");
-    tl.to(q(".bf-braf-wt"), { opacity: 0, duration: 0.4 }, "s1");
-    tl.to(q(".bf-braf-mut"), { opacity: 1, duration: 0.5 }, "s1+=0.2");
-    tl.to(q(".bf-signal, .bf-ras, .bf-a0"), { opacity: 0.22, duration: 0.6 }, "s1+=0.6");
-    // 3: the pathway is up all the time: the cells keep dividing
+    tl.to(q(".bf-ligand, .bf-normal-name"), { opacity: 0, duration: 0.3 }, "s1");
+    setActivity(tl, q, "receptor", "inactive", "s1");
+    setActivity(tl, q, "ras", "inactive", "s1+=0.12");
+    tl.to(q(".bf-link-ras, .bf-link-braf"), { opacity: 0.3, duration: 0.3 }, "s1");
+    tl.to(q(".bf-braf-shape"), { attr: { d: MUTANT }, duration: 0.65, ease: "power2.inOut" }, "s1+=0.15");
+    tl.to(q(".bf-mutant-name, .bf-mutation"), { opacity: 1, duration: 0.38 }, "s1+=0.45");
+
     tl.addLabel("s2");
-    tl.to(q(".bf-up-braf, .bf-up-mek, .bf-up-erk"), { opacity: 1, duration: 0.3, stagger: 0.25 }, "s2");
-    tl.to(q(".bf-c-grown"), { opacity: 1, duration: 0.3, stagger: 0.22 }, "s2+=0.8");
-    tl.to(q(".bf-s-grow"), { opacity: 1, duration: 0.4 }, "s2+=1");
-    // 4: the drug binds BRAF V600E
+    tl.to(q(".bf-dish-base"), { opacity: 0, duration: 0.25 }, "s2");
+    tl.to(q(".bf-cell-divided"), { opacity: 1, duration: 0.3, stagger: 0.16 }, "s2");
+    tl.to(q(".bf-dish-growing"), { opacity: 1, duration: 0.3 }, "s2+=0.55");
+
     tl.addLabel("s3");
-    tl.to(q(".bf-drug"), { opacity: 1, duration: 0.4 }, "s3");
-    tl.from(q(".bf-drug"), { y: -44, duration: 0.7, ease: "power2.out" }, "s3");
-    tl.to(q(".bf-up-braf"), { opacity: 0, duration: 0.3 }, "s3+=0.5");
-    tl.to(q(".bf-braf-box"), { opacity: 0.6, duration: 0.4 }, "s3+=0.6");
-    // 5: downstream goes down: the cells stop dividing
+    tl.to(q(".bf-dish-growing, .bf-mutation"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".bf-dish-treated"), { opacity: 1, duration: 0.3 }, "s3+=0.25");
+    tl.to(q(".bf-drug"), { opacity: 1, duration: 0.3 }, "s3");
+    tl.from(q(".bf-drug"), { x: -38, duration: 0.65, ease: "power2.out" }, "s3");
+    setActivity(tl, q, "braf", "blocked", "s3+=0.6");
+    tl.to(q(".bf-blocked, .bf-stop"), { opacity: 1, duration: 0.3 }, "s3+=0.65");
+    tl.to(q(".bf-link-mek"), { opacity: 0.25, duration: 0.3 }, "s3+=0.65");
+
     tl.addLabel("s4");
-    tl.to(q(".bf-stop"), { opacity: 1, duration: 0.3 }, "s4");
-    tl.to(q(".bf-up-mek, .bf-up-erk"), { opacity: 0, duration: 0.3, stagger: 0.25 }, "s4+=0.3");
-    tl.to(q(".bf-down-mek, .bf-down-erk"), { opacity: 1, duration: 0.3, stagger: 0.25 }, "s4+=0.45");
-    tl.to(q(".bf-a1, .bf-a2, .bf-a3, .bf-mek, .bf-erk, .bf-divide"), { opacity: 0.28, duration: 0.5 }, "s4+=0.6");
-    tl.to(q(".bf-s-grow"), { opacity: 0, duration: 0.3 }, "s4+=0.9");
-    tl.to(q(".bf-s-stop"), { opacity: 1, duration: 0.4 }, "s4+=1.1");
-    tl.to(q(".bf-c-first0-ring, .bf-c-first1-ring, .bf-c-grown-ring"), { opacity: 1, duration: 0.4 }, "s4+=1.1");
-    // 6: weeks later the cells divide again, with the drug still bound
+    setActivity(tl, q, "mek", "inactive", "s4");
+    setActivity(tl, q, "erk", "inactive", "s4+=0.22");
+    tl.to(q(".bf-regulator"), { attr: { fill: "#3e416d", stroke: MUTED }, duration: 0.3 }, "s4+=0.43");
+    tl.to(q(".bf-link-erk, .bf-link-nucleus, .bf-link-genes"), { opacity: 0.3, duration: 0.2, stagger: 0.18 }, "s4+=0.15");
+    tl.to(q(".bf-gene-highlight, .bf-expression-up, .bf-dish-treated"), { opacity: 0, duration: 0.3 }, "s4+=0.45");
+    tl.to(q(".bf-expression-down, .bf-dish-stopped, .bf-ring-first, .bf-ring-divided"), { opacity: 1, duration: 0.4 }, "s4+=0.7");
+
     tl.addLabel("s5");
-    tl.to(q(".bf-s-stop, .bf-down-mek, .bf-down-erk"), { opacity: 0, duration: 0.3 }, "s5");
-    tl.to(q(".bf-weeks"), { opacity: 1, duration: 0.4 }, "s5+=0.2");
-    // the new cells are the resistant ones (orange ring); the cells that stopped keep their teal ring
-    tl.to(q(".bf-c-regrown"), { opacity: 1, duration: 0.3, stagger: 0.3 }, "s5+=0.5");
-    tl.to(q(".bf-c-regrown-ring"), { opacity: 1, duration: 0.4 }, "s5+=1.6");
-    tl.to(q(".bf-s-again"), { opacity: 1, duration: 0.4 }, "s5+=1.6");
-    tl.to(q(".bf-puzzle"), { opacity: 1, duration: 0.5 }, "s5+=2");
+    // The growth signal in the resistant cells is still a question for the player.
+    tl.to(q(".bf-dish-stopped, .bf-receptor-inactive, .bf-ras-inactive, .bf-mek-inactive, .bf-erk-inactive, .bf-expression-down"),
+      { opacity: 0, duration: 0.3 }, "s5");
+    tl.to(q(".bf-unknown"), { opacity: 1, duration: 0.3 }, "s5+=0.3");
+    tl.to(q(".bf-cell-resistant, .bf-ring-resistant"), { opacity: 1, duration: 0.35, stagger: 0.15 }, "s5+=0.25");
+    tl.to(q(".bf-dish-again"), { opacity: 1, duration: 0.35 }, "s5+=0.8");
   },
 };

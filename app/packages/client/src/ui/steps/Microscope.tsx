@@ -4,7 +4,7 @@
  * labels come from content (microscope.yaml); scene drawings live in
  * ./microscope/. No jokes inside the scene (seductive details).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
@@ -74,8 +74,6 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const [progress, setProgress] = useState(0);
   /** The last step has been shown to its end (stepped to, or scrubbed to the end of the timeline). */
   const [seenEnd, setSeenEnd] = useState(false);
-  /** The "what this simplifies" note: opened with the schematic badge, and shown by itself at the last step. */
-  const [note, setNote] = useState(false);
   const reduced = useStore((s) => s.ui.reducedMotion);
   const level = useStore((s) => s.ui.guideLevel);
   const hasDetail = meta.steps.some((x) => x.detail !== undefined);
@@ -138,7 +136,6 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
       shown.current = scene;
       done.current = false;
       setSeenEnd(false);
-      setNote(false);
     }
     goTo(gate === undefined ? 0 : (play ?? gate - 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,29 +146,11 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const atEnd = step === nSteps - 1 && !waiting && seenEnd;
   const lastUnplayed = step === nSteps - 1 && !waiting && !seenEnd; // scrubbed into the last step, not to its end
   const locked = step >= maxStep && !atEnd && !lastUnplayed; // at the bench: the next step waits for the next action
-  const showNote = note || atEnd;
-  // The note takes its height from the picture, so that it never opens below the fold.
-  const noteEl = useRef<HTMLDivElement>(null);
-  const [noteH, setNoteH] = useState(0);
-  useLayoutEffect(() => {
-    const el = noteEl.current;
-    if (!showNote || !el) {
-      setNoteH(0);
-      return;
-    }
-    const measure = () => setNoteH(el.offsetHeight + 8);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [showNote, scene]);
+  const advanced = level === "advanced";
   return (
-    <div className={`microscope ${embedded ? "embedded" : ""}`} style={{ "--note-h": `${noteH}px` } as CSSProperties} data-testid={`microscope-${scene}`}>
+    <div className={`microscope${embedded ? " embedded" : ""}${advanced && hasDetail ? " with-detail" : ""}`} data-testid={`microscope-${scene}`}>
       <div className="scope-head">
         <h3>Magic Microscope — {t(meta.title)}</h3>
-        <button className="badge badge-btn" aria-expanded={showNote} onClick={() => setNote(!note)} title="What this animation simplifies" data-testid="microscope-schematic">
-          schematic
-        </button>
         {headExtra !== undefined ? (
           <span className="scope-head-extra">{headExtra}</span>
         ) : (
@@ -211,7 +190,7 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
           ))}
         </ul>
       )}
-      {!waiting && level === "advanced" && cur.detail !== undefined && (
+      {!waiting && advanced && cur.detail !== undefined && (
         <div className="caption-detail" data-testid="microscope-detail">
           {t(cur.detail)}
         </div>
@@ -278,12 +257,6 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
         </button>
         {navAfter}
       </div>
-      {showNote && (
-        <div className="feedback scope-note" ref={noteEl} data-testid="microscope-simplifies">
-          <strong>What this animation simplifies: </strong>
-          {t(meta.simplifies)}
-        </div>
-      )}
     </div>
   );
 }

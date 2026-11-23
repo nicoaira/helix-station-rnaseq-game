@@ -76,12 +76,11 @@ on, and switch down their pigment-cell genes; EGFR may pass the growth signal
 around the blocked BRAF (EGFR → RAS → CRAF → MEK → ERK). RNA-seq shows the
 mRNA, not the proteins or the signal: the next experiment would test it.
 
-**The genes behind the curtain** *(instructor's decision, 2026-11-13)*. Act
-I's opening Magic Microscope scene shows three example genes without names:
-"gene ↑", "gene =", "gene ↓". In Act IV, just before the trainees click the
-marked genes, Dr. Vega reveals them: the one that rose is EGFR, the one that
-fell is PMEL, the steady one is SDHB, a housekeeping gene chosen from the
-data by a stated rule (F-SIM-005).
+**The genes behind the curtain** *(instructor's decision, 2026-11-13)*.
+The opening scenes identify three example genes as Gene A, Gene B and
+Gene C. At the Volcano in Act IV, Dr. Vega reveals their names. Gene A
+is EGFR, Gene B is SDHB and Gene C is PMEL. SDHB is a housekeeping gene
+chosen from the data by a stated rule (F-SIM-005).
 
 **The ending** *(instructor's decisions, 2026-11-12 and 2026-11-13)*. Before
 the last question Dr. Vega shows a simple two-road diagram (Magic Microscope
@@ -263,7 +262,7 @@ tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 
 | In-game | Reality |
 |---|---|
-| Magic Microscope | Schematic molecular animation — not real imaging. States what is simplified. |
+| Magic Microscope | Schematic molecular animation. The scene metadata records the simplifications. |
 | The BRAF "stuck switch" (scene `braf`) | BRAF V600E can sustain downstream signalling without RAS input (F-BIO-003). |
 | The study (Docking Bay briefing) | The experiment behind the game: two invented melanoma lines, two cultures each of sensitive and resistant cells, all grown with HXS-6014; eight tubes; reads simulated for each tube with both kits, and the trainees' tube split picks which they get; a simulated dataset (F-SIM-001, ADR-0010). |
 | FASTQ cartridges | Demultiplexed `fastq/<sample>_1.fastq.gz` / `fastq/<sample>_2.fastq.gz` files (one pair per sample). |

@@ -12,6 +12,8 @@
   title: 'BRAF, the stuck switch, and the drug that blocks it'
   facts:
   - F-BIO-003
+  - F-BIO-004
+  - F-BIO-010
   - F-SIM-001
   - F-SIM-002
   - F-CLIN-001
@@ -19,36 +21,42 @@
   - LO17
   steps:
   - title: A growth signal
-    caption: 'A growth signal can tell a healthy cell to divide. A chain of proteins passes it on: RAS, BRAF, MEK, ERK.'
-    detail: Each protein of the chain switches the next one on. ERK, the last one, sets off the steps that make a cell divide.
+    caption: 'A growth signal binds a receptor. RAS, BRAF and MEK relay the signal to ERK, which helps activate genes for cell division.'
+    detail: Active ERK can signal to proteins in the nucleus that regulate how much RNA these genes make.
   - title: BRAF V600E
-    caption: 'E replaces V at position 600 of BRAF in these melanoma cells. This change lets BRAF stay on without a signal from RAS.'
-    detail: 'V is the amino acid valine and E is glutamic acid. The name says it: V at position 600 became E. The change is common in melanoma.'
+    caption: 'At position 600, glutamic acid (E) replaces valine (V). BRAF V600E can stay active without a signal from RAS.'
+    detail: 'The outline represents how the mutation favours an active form of BRAF.'
   - title: The pathway is up
-    caption: 'BRAF V600E keeps MEK and ERK switched on all the time. The cells divide again and again: the tumour grows.'
+    caption: 'BRAF V600E keeps MEK and ERK active. ERK sustains the signal to genes that promote division. The cells keep dividing.'
   - title: The drug binds
-    caption: 'The drug HXS-6014 binds BRAF V600E and blocks it. The changed protein is still there, but it can no longer pass the signal on.'
+    caption: 'The fictional drug HXS-6014 binds BRAF V600E and blocks its signal to MEK. The mutation is still present.'
     detail: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
   - title: The pathway goes down
-    caption: 'With BRAF blocked, MEK and ERK are no longer switched on. The cells stop dividing: these cells are sensitive to the drug.'
+    caption: 'With BRAF blocked, MEK and ERK activity falls. The division genes make less RNA, and the sensitive cells stop dividing.'
   - title: Weeks later
     caption: 'After some weeks cells divide again, with the drug still bound to BRAF. These cells are resistant. What changed in them?'
-  simplifies: 'Proteins are boxes and arrows are signals: the receptor, the helper proteins before RAS and the cell nucleus are not drawn, and where the drug sits on BRAF is not to scale. The experiment and the drug are invented; BRAF V600E and its blockers are real.'
+  simplifies: 'The protein outlines, activity marks, drug binding and cell numbers are illustrative. The diagram omits receptor adaptors and RAF pairing. Gene regulators represent several nuclear targets downstream of ERK. The experiment and the drug are invented.'
   labels:
-    inside: inside one cell
-    signal: growth signal
-    divide: divide!
-    v600e: 'position 600: E instead of V'
-    no_signal: on without a RAS signal
-    'on': 'on'
-    'off': 'off'
-    blocked: BRAF blocked
-    question: what changed?
-    dish: the cells in the dish
-    growing: dividing again and again
-    stopped: 'growth stops: sensitive cells'
-    again: 'new cells: resistant'
-    weeks: weeks later, drug still there
+    inside: Signalling in one cell
+    signal: Growth signal
+    receptor: Receptor
+    active: Active
+    inactive: Inactive
+    v600e: V → E at 600
+    blocked: Blocked
+    nucleus: Nucleus
+    regulators: Gene regulators
+    division_genes: Cell-division genes
+    expression_up: More RNA
+    expression_down: Less RNA
+    unknown: Unknown
+    dish: Cells in the dish
+    baseline: Cells divide
+    growing: Cells keep dividing
+    treated: Drug added
+    stopped: Sensitive cells stop dividing
+    again: Resistant cells grow again
+    weeks: Weeks later
 
 - id: samples
   title: 'The question: which genes change, and by how much?'
@@ -68,8 +76,8 @@
   - title: The same genes
     caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
   - title: Different amounts of mRNA
-    caption: Each gene is copied into mRNA. The resistant cell makes far more of one gene's mRNA, far less of another's, the same of a third.
-    detail: 'Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again at the Volcano. The DNA sequence does not change.'
+    caption: 'Compared with sensitive samples, resistant samples have more messenger RNA (mRNA) from Gene A, about the same from Gene B, and less from Gene C.'
+    detail: 'The game averages the normalised counts separately for the sensitive and resistant samples. You will learn the names of Genes A, B and C at the Volcano.'
   - title: Very many cells
     caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
   - title: One dish, one tube
@@ -79,7 +87,7 @@
   - title: The question
     caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
     detail: 'In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
-  simplifies: Only three of thousands of genes are drawn, and their names are hidden until Act IV. Each drawn mRNA stands for a fixed number of normalised counts (mean of the sensitive or of the resistant samples, shown in the corner), not for a number of molecules in one cell. Dishes and cells are schematic, getting RNA out of cells takes more steps than lysis, and the tube colours only mark the condition.
+  simplifies: 'The drawing uses RNA icons to illustrate relative differences for three genes. The displayed mean normalised counts summarize samples in each condition. The gene names are revealed in Act IV.'
   labels:
     untreated: sensitive
     dex: resistant
@@ -91,10 +99,10 @@
     nucleus: nucleus (DNA)
     zoomed: one cell, magnified
     same_genes: the same genes (DNA) in both cells
-    note: 'numbers: this simulated dataset (normalised counts, mean per condition) · one drawn mRNA ≈ {n}'
-    gene_up: gene ↑
-    gene_same: gene =
-    gene_down: gene ↓
+    note: The drawings show the pattern. Numbers are average normalised counts across simulated samples.
+    gene_a: Gene A
+    gene_b: Gene B
+    gene_c: Gene C
     many1: very many cells
     many2: in each dish
     cannot: we cannot look inside every cell

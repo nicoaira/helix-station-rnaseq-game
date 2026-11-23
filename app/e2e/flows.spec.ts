@@ -60,12 +60,25 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await shot(page, "10-vega");
   // the first thing Dr. Vega shows: BRAF, BRAF V600E, the drug binding, the pathway going down, the cells growing again
   await next(page);
-  await expect(page.getByTestId("microscope-braf")).toBeVisible();
+  const brafScene = page.getByTestId("microscope-braf");
+  await expect(brafScene).toBeVisible();
   await expect(page.getByTestId("seq-next")).toBeDisabled();
   await expect(page.getByTestId("microscope-caption")).toContainText("A growth signal");
+  await expect(brafScene.locator("svg")).toContainText("Cell-division genes");
+  await brafScene.getByTestId("level-advanced").click();
+  await expect(brafScene.getByTestId("microscope-detail")).toBeVisible();
+  await expect(brafScene.getByTestId("microscope-next")).toBeInViewport({ ratio: 1 });
+  await brafScene.getByTestId("level-simple").click();
+  const outline = brafScene.locator(".bf-braf-shape");
+  const normalOutline = (await outline.getAttribute("d"))!;
+  await page.getByTestId("microscope-next").click();
+  await expect(brafScene.locator(".bf-mutant-name")).toHaveCSS("opacity", "1");
+  const mutantOutline = (await outline.getAttribute("d"))!;
+  expect(mutantOutline).not.toBe(normalOutline);
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("6/6.");
-  await expect(page.getByTestId("microscope-braf")).toContainText("HXS-6014");
+  await expect(brafScene.locator(".bf-blocked")).toHaveCSS("opacity", "1");
+  await expect(outline).toHaveAttribute("d", mutantOutline);
   await shot(page, "10a-vega-braf");
   await next(page, 3); // "The puzzle", "Not in the DNA", then the question
   // the opening question, before the Microscope shows the samples: what else must be sequenced?
@@ -76,12 +89,23 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await shot(page, "10b-vega-question");
   await next(page); // "Two dishes per line"
   await next(page);
-  await expect(page.getByTestId("microscope-samples")).toBeVisible();
+  const samplesScene = page.getByTestId("microscope-samples");
+  await expect(samplesScene).toBeVisible();
   // gene names stay hidden in Act I: no answer before the Observatory
-  await expect(page.getByTestId("microscope-samples")).not.toContainText(/EGFR|PMEL/);
+  await expect(samplesScene).not.toContainText(/EGFR|SDHB|PMEL/);
   // a scene is followed to its end: Next waits for the last step
   await expect(page.getByTestId("seq-next")).toBeDisabled();
   await expect(page.getByTestId("microscope-caption")).toContainText("Two dishes");
+  const nextSampleStep = samplesScene.getByTestId("microscope-next");
+  await nextSampleStep.click();
+  await nextSampleStep.click();
+  await expect(samplesScene.locator(".sm-tally")).toHaveCSS("opacity", "1");
+  for (const [side, counts] of Object.entries({ l: [2, 4, 4], r: [8, 4, 2] })) {
+    for (const [index, gene] of ["Gene A", "Gene B", "Gene C"].entries()) {
+      await expect(samplesScene.locator(`.sm-m-${side}[data-gene="${gene}"]`)).toHaveCount(counts[index]!);
+    }
+  }
+  await expect(samplesScene.locator(".sm-m circle, .sm-tally circle")).toHaveCount(0);
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("7/7.");
   await next(page); // "How to move": the last page (no Haste Lab hint and no Reality Card any more: instructor's notes, 2026-11-23)
@@ -332,9 +356,10 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await shot(page, "19-volcano");
   await page.getByTestId("plot-close").click();
   await next(page);
+  await expect(page.getByTestId("option-0")).toContainText("Example 1");
   await page.getByTestId("option-0").click();
   await next(page);
-  await expect(page.getByTestId("sequence-panel")).toContainText("the gene that rose is EGFR"); // the names hidden in Act I
+  await expect(page.getByTestId("sequence-panel")).toContainText("Gene A is EGFR, Gene B is SDHB and Gene C is PMEL");
   await next(page, 2);
   await expect(page.getByTestId("controls")).toBeVisible();
   // the genes to find: the EGFR bypass up, the pigment genes down

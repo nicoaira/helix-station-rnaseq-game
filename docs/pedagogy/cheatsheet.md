@@ -612,9 +612,9 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
 
-4. **Question** (Dr. Vega): Gene A: log2 fold change 3, padj 0.000001. Gene B: log2 fold change 0.2, padj far smaller still (1e-30). Which gene changes more?
-    - **Answer: Gene A — about 8-fold (2³)** (first of 3 options)
-    - Why: Gene B is extremely well supported but changes only ~15%. Significance and effect size are different questions.
+4. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
+    - **Answer: Example 1 changes about 8-fold (2³)** (first of 3 options)
+    - Why: The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
 5. Read: "Three names from the first day".
 6. *(Advanced only: the class route skips this step.)* **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
 7. Read: "Seven genes to look at".

@@ -42,14 +42,14 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 **Microscope detail lines — BRAF, the stuck switch, and the drug that blocks it**:
 
-- step 1: Each protein of the chain switches the next one on. ERK, the last one, sets off the steps that make a cell divide.
-- step 2: V is the amino acid valine and E is glutamic acid. The name says it: V at position 600 became E. The change is common in melanoma.
+- step 1: Active ERK can signal to proteins in the nucleus that regulate how much RNA these genes make.
+- step 2: The outline represents how the mutation favours an active form of BRAF.
 - step 4: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
 
 **Microscope detail lines — The question: which genes change, and by how much?**:
 
 - step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
-- step 3: Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again at the Volcano. …
+- step 3: The game averages the normalised counts separately for the sensitive and resistant samples. You will learn the names of Genes A, B and C at the Volcano.
 - step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The experimental design

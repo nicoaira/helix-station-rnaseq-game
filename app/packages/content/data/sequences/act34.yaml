@@ -443,25 +443,25 @@
     - type: mcq
       speaker: vega
       prompt: >-
-        Gene A: log2 fold change 3, padj 0.000001. Gene B: log2 fold change
-        0.2, padj far smaller still (1e-30). Which gene changes more?
+        Consider two example genes. Example 1 has log2 fold change 3 and padj
+        0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which
+        gene changes more?
       facts: [F-DE-005]
       options:
-        - text: Gene A — about 8-fold (2³)
+        - text: Example 1 changes about 8-fold (2³)
           correct: true
-          feedback: Yes. Gene B is extremely well supported but changes only ~15%. Significance and effect size are different questions.
-        - text: Gene B — it has the smaller p-value
+          feedback: Yes. The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
+        - text: Example 2 has the smaller adjusted p-value
           misconception: smallest-p-most-important
-          feedback: A tiny p-value means strong evidence, not a big change. log2 fold change 0.2 is only ~1.15-fold.
-        - text: The same — both are significant
-          feedback: Both pass the threshold, but A changes about 8-fold and B about 1.15-fold.
+          feedback: A log2 fold change of 0.2 is about 1.15-fold. The adjusted p-value tells you about the evidence for a change.
+        - text: They change by the same amount because both are significant
+          feedback: Both pass the threshold. Example 1 changes about 8-fold and Example 2 changes about 1.15-fold.
     - type: info
       speaker: vega
       title: Three names from the first day
       body: >-
-        On your first day the Microscope hid three names. Now you can read
-        them on your own plot: the gene that rose is EGFR, the one that fell
-        is PMEL, and the steady one is SDHB.
+        Now we can name the three genes from the first day. Gene A is EGFR,
+        Gene B is SDHB and Gene C is PMEL.
     - type: microscope
       scene: volcano
       advanced: true

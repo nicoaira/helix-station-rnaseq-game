@@ -203,13 +203,12 @@ test("Lab Notebook: the station map says where you are; finished stations' Micro
   await page.getByTestId("shelf-cdna").click();
   await expect(page.getByTestId("microscope-cdna")).toBeVisible();
   await expect(page.getByTestId("microscope-caption")).toContainText("Cut the mRNA");
-  await page.getByTestId("microscope-schematic").click(); // the note on what the scene simplifies, at any step
-  await expect(page.getByTestId("microscope-simplifies")).toContainText("a few bases shorter");
+  await expect(page.getByTestId("microscope-schematic")).toHaveCount(0);
   await page.getByTestId("scene-close").click();
   await expect(map).toBeVisible();
 });
 
-test("Magic Microscope: Enter steps a scene, scrubbing to its end lets the trainee go on, and the note stays on screen", async ({ page }) => {
+test("Magic Microscope: Enter steps a scene and scrubbing to the end unlocks Next", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("fdr");
   await page.getByTestId("btn-jump").click();
@@ -232,6 +231,6 @@ test("Magic Microscope: Enter steps a scene, scrubbing to its end lets the train
   await page.locator(".scope-controls input[type=range]").fill("1000");
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5");
   await expect(page.getByTestId("seq-next")).toBeEnabled();
-  await expect(page.getByTestId("microscope-simplifies")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("microscope-simplifies")).toHaveCount(0);
   await expect(page.getByTestId("seq-next")).toBeInViewport({ ratio: 1 });
 });

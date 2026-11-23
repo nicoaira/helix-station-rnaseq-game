@@ -47,19 +47,15 @@ const GENES = Object.fromEntries(DATASET_INTRO.genes.map((g) => [g.symbol, g])) 
 /** Colour of each gene: by its role (up, unchanged, down). */
 const GENE: Record<string, string> = Object.fromEntries(ORDER.map((g, i) => [g, GENE_ROLE[i]!]));
 const geneColor = (g: string): string => GENE[g] ?? GENE_ROLE[1]!;
-/**
- * The names shown for the three genes: hidden in this Act I scene ("gene ↑", "gene =", "gene ↓"), so that it does not
- * give away what students find in Act IV, where Dr. Vega reveals them (instructor's decision, 2026-11-13).
- */
+/** The first scene uses letters. Dr. Vega reveals the gene names in Act IV. */
 type Lab = (key: string, fallback: string) => string;
-const shownNames = (L: Lab): Record<string, string> =>
-  Object.fromEntries(ORDER.map((g, i) => [g, [L("gene_up", "gene ↑"), L("gene_same", "gene ="), L("gene_down", "gene ↓")][i] ?? g]));
-/** Each drawn mRNA stands for this many normalised counts: the largest mean gets 16 icons (rounded to 50). */
-const PER_ICON = Math.max(50, Math.round(Math.max(...DATASET_INTRO.genes.flatMap((g) => [g.sensitive_mean, g.resistant_mean])) / 16 / 50) * 50);
-// every expressed gene keeps at least one icon (a gene that falls a lot still has some mRNA)
-const N_UNT = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.sensitive_mean / PER_ICON)));
-const N_DEX = ORDER.map((s) => Math.max(1, Math.round(GENES[s]!.resistant_mean / PER_ICON)));
-/** Up, about the same, down: read from the real log2 fold changes. */
+const shownNames = (L: Lab): Record<string, string> => {
+  const names = [L("gene_a", "Gene A"), L("gene_b", "Gene B"), L("gene_c", "Gene C")];
+  return Object.fromEntries(ORDER.map((g, i) => [g, names[i]!]));
+};
+/** Illustrative RNA counts for genes A, B and C, shown alongside the dataset means. */
+const SENSITIVE_RNA = [2, 4, 4];
+const RESISTANT_RNA = [8, 4, 2];
 
 const DISH = { cy: 190, R: 112 };
 const CU = { cy: 180, rx: 200, ry: 114 };
@@ -91,8 +87,8 @@ function dishCells(cx: number, cy: number, R: number, seed: number): DishCell[] 
 }
 
 const SIDES = [
-  { key: "l", cx: 245, color: UNT, seed: 21, counts: N_UNT },
-  { key: "r", cx: 715, color: DEX, seed: 34, counts: N_DEX },
+  { key: "l", cx: 245, color: UNT, seed: 21, counts: SENSITIVE_RNA },
+  { key: "r", cx: 715, color: DEX, seed: 34, counts: RESISTANT_RNA },
 ].map((s) => {
   const cells = dishCells(s.cx, DISH.cy, DISH.R, s.seed);
   const d = (c: DishCell) => Math.hypot(c.x - (s.cx + 22), c.y - (DISH.cy - 8));
@@ -155,7 +151,7 @@ function Dish({ side }: { side: Side }): ReactElement {
 
 function MiniRna({ gene, seed, len = 32 }: { gene: string; seed: number; len?: number }): ReactElement {
   const pts = wavePts(-len / 2, 0, len, 3, 20, seed);
-  return <Strand pts={pts} bases="A" pegColor={geneColor(gene)} backbone={shade(geneColor(gene), 0.6)} spacing={6} peg={5} width={2.6} cap />;
+  return <Strand pts={pts} bases="A" pegColor={geneColor(gene)} backbone={shade(geneColor(gene), 0.6)} spacing={6} peg={5} width={2.6} />;
 }
 
 const nucOf = (cx: number) => ({ x: cx - 106, y: CU.cy, r: 66 });
@@ -165,7 +161,8 @@ function slots(cx: number, n: number, seed: number, avoid: Pt[]): Pt[] {
   const r = rng(seed);
   const nuc = nucOf(cx);
   const out: Pt[] = [];
-  let minD = 33;
+  // Leave space around the 32-unit RNA strands for strokes and angled bases.
+  let minD = 40;
   for (let tries = 0; out.length < n && tries < 8000; tries++) {
     if (tries % 1500 === 1499) minD -= 3;
     const x = cx - CU.rx * 0.9 + r() * CU.rx * 1.8;
@@ -237,7 +234,7 @@ function CloseUp({ side, nucleus, names }: { side: Side; nucleus: string; names:
           const i = k++;
           return (
             <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-              <g className={`sm-m sm-m-${key}`} data-fx={(nuc.x - x).toFixed(1)} data-fy={(nuc.y - y).toFixed(1)} opacity={0}>
+              <g className={`sm-m sm-m-${key}`} data-gene={names[g]} data-fx={(nuc.x - x).toFixed(1)} data-fy={(nuc.y - y).toFixed(1)} opacity={0}>
                 <g transform={`rotate(${((i * 47 + side.seed) % 70) - 35})`}>
                   <MiniRna gene={g} seed={i} />
                 </g>
@@ -311,6 +308,7 @@ const NAMED: Record<number, number> = { [1 * 11 + 2]: 0, [2 * 11 + 6]: 1, [3 * 1
 export const samples: SceneDef = {
   render: (L) => {
     const cond = [L("untreated", "sensitive"), L("dex", "resistant")];
+    const names = shownNames(L);
     const fly = SIDES.flatMap((s) => {
       const r = rng(s.seed + 300);
       return Array.from({ length: 9 }, (_, i) => {
@@ -372,7 +370,7 @@ export const samples: SceneDef = {
 
         {/* one cell of each dish, magnified */}
         {SIDES.map((s) => (
-          <CloseUp key={s.key} side={s} nucleus={L("nucleus", "nucleus (DNA)")} names={shownNames(L)} />
+          <CloseUp key={s.key} side={s} nucleus={L("nucleus", "nucleus (DNA)")} names={names} />
         ))}
         <g className="sm-inset" opacity={0}>
           {SIDES.map((s) => {
@@ -409,14 +407,14 @@ export const samples: SceneDef = {
                     <MiniRna gene={g} seed={gi} len={24} />
                   </g>
                   <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)}>
-                    {`${shownNames(L)[g]} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
+                    {`${names[g]} ${fmt(si === 0 ? GENES[g]!.sensitive_mean : GENES[g]!.resistant_mean)}`}
                   </Label>
                 </g>
               );
             }),
           )}
           <Label x={480} y={345} size={11.5} color={MUTED}>
-            {fill(L("note", "numbers: this dataset (normalised counts, mean of 4 lines) · one drawn mRNA ≈ {n}"), { n: PER_ICON })}
+            {L("note", "")}
           </Label>
         </g>
 

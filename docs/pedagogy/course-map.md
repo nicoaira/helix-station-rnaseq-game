@@ -103,7 +103,7 @@ cuts. Freeze-frames have no minutes of their own yet.
 | | **Session 3 total** | **70 + 15** (pedagogy review 2026-11-13: about 75 of play) | the ending takes the debrief slot: check in rehearsal |
 
 Session 2 is the tightest. If it runs over, the Flow Engine opens Session 3
-and the "fold vs p" question and the volcano's "Gene A vs B" question of
+and the "fold vs p" question and the Volcano's effect size question of
 Session 3 move to homework (the search for the seven genes stays: the ending
 needs it). The Director opens sessions one at a time (the doors after a
 session's last station stay shut until then); fast teams can use the Advanced

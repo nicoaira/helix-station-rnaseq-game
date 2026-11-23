@@ -324,15 +324,15 @@
   lo:
   - LO12
   steps:
-  - caption: Two genes with four RNA copies each — but gene B's transcript is three times longer.
-  - caption: Cut into ~250-base fragments, gene B gives three times more fragments, so three times more reads (48 vs 16).
+  - caption: Two genes with four RNA copies each — but gene Y's transcript is three times longer.
+  - caption: Cut into ~250-base fragments, gene Y gives three times more fragments, so three times more reads (48 vs 16).
   - caption: TPM (transcripts per million) corrects for length to compare genes. DESeq2 compares one gene across samples, where length cancels out, so it uses counts.
   simplifies: An invented example with round numbers; real fragment sizes vary and not every fragment is sequenced.
   labels:
-    geneA: 'gene A: 1 kb transcript'
-    geneB: 'gene B: 3 kb transcript'
-    a: gene A
-    b: gene B
+    geneA: 'gene X: 1 kb transcript'
+    geneB: 'gene Y: 3 kb transcript'
+    a: gene X
+    b: gene Y
     copies: copies
     reads_short: reads
     tpm_note: TPM — per kilobase, then scaled to a million per sample — compares genes within a sample

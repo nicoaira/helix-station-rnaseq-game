@@ -1,6 +1,7 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.13** (2026-11-14: version-3 data, ADR-0010 — F-SIM-001/004/005/006/009/010, F-FASTQ-003,
+> Status: **v0.14** (2026-11-23: F-BIO-003 expanded and F-BIO-010 added for the BRAF Microscope).
+> v0.13 (2026-11-14: version-3 data, ADR-0010 — F-SIM-001/004/005/006/009/010, F-FASTQ-003,
 > F-TRIM-007/008/009, F-TOOL-006, F-IDX-005/006 and F-QC-005 refreshed from the two kit runs and the new practice
 > recording; F-SIM-007/008 for the new tube names; F-TOOL-010 marked as checked on the second-version files).
 > v0.12 (2026-11-13: science review of the re-recording — F-TOOL-010, F-NF-007, F-QC-005 added; F-REF-004,
@@ -52,17 +53,21 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-BIO-003 — BRAF V600E keeps the growth signal on.** BRAF is a kinase
   in the chain RAS → RAF → MEK → ERK that tells a cell to divide. The V600E
   mutation makes BRAF active on its own, without a signal from RAS; it is
-  common in melanoma. (Davies_2002 calls it V599E: the original numbering of
-  the same change, now named V600E.) BRAF inhibitors (vemurafenib,
+  common in melanoma. The mutation disturbs interactions that stabilise the
+  inactive kinase conformation. Davies_2002 and Wan_2004 use V599E, the
+  original numbering of the same change. BRAF inhibitors (vemurafenib,
   dabrafenib, encorafenib) block the mutant enzyme, and ERK activity falls in
   cells with mutant BRAF. *Simplify:* "BRAF V600E is a switch stuck on; the
-  drug switches it off." *Avoid:* "The drug repairs the mutation." *Source:*
+  drug switches it off." A shift in the drawn outline can represent the
+  mutation. *Avoid:* "The drug repairs the mutation." *Source:*
   Davies_2002 (doi:10.1038/nature00766: elevated kinase activity; "RAS
   function is not required for the growth of cancer cell lines with the V599E
-  mutation"); Lito_2012 ("BRAF(V600E) activation is Ras independent");
+  mutation"); Wan_2004 (doi:10.1016/S0092-8674(04)00215-6, kinase activation);
+  Lito_2012 ("BRAF(V600E) activation is Ras independent");
   Poulikakos_2010 (RAF inhibitors "inhibit ERK signalling in cells with mutant
   BRAF"); Chapman_2011 (doi:10.1056/NEJMoa1103782; vemurafenib, a survival
   trial); Long_2014 (dabrafenib); Kopetz_2019 (encorafenib). *Verified:*
+  [lit] 2026-11-23 (Wan_2004, abstract);
   [lit] 2026-11-13 science reviewer (abstracts); abstracts re-read by the
   author 2026-11-13; Chapman_2011 also full text, research agent 2026-11-12.
 - **F-BIO-004 — The bypass: EGFR → RAS → CRAF.** A growth factor bound to
@@ -167,6 +172,16 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   "EREG and HBEGF are growth factors that switch EGFR on." *Avoid:* "More
   ligand mRNA proves that EGFR is active." *Source:* Singh_2016 (abstract).
   *Verified:* [lit] 2026-11-22 (science-reviewer, abstract read on Europe PMC).
+
+- **F-BIO-010 — ERK can increase expression of genes involved in cell division.**
+  Active ERK can phosphorylate nuclear gene regulators, including Elk-1.
+  Experiments in fibroblasts found that sustained ERK activity supports
+  cyclin D1 expression in G1. *Simplify:* "ERK signals to proteins in the
+  nucleus that turn up genes for cell division." *Avoid:* "ERK binds the
+  DNA to turn on every gene for division." *Source:* Gille et al. (1995,
+  PMID 7889942) and Weber et al. (1997, doi:10.1042/bj3260061).
+  *Verified:* [lit] 2026-11-23 (primary study abstracts).
+
 ## SIM — the game's simulated dataset (ADR-0009)
 
 - **F-SIM-001 — The game's data are simulated.** The story is invented: a new

@@ -441,6 +441,8 @@ table.data .mono { font-size: 14px; }
  */
 .microscope { --scope-chrome: 346px; container-type: inline-size; }
 .microscope.embedded { --scope-chrome: 380px; }
+/* Allow two extra caption lines in Advanced mode without resizing between steps. */
+.microscope.with-detail { --scope-detail-space: 48px; }
 .guide-page-of { color: var(--muted); font-size: 14px; font-family: var(--font-read); }
 .guide-page-of .count { margin-left: 2px; }
 .scope-head-extra { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
@@ -454,14 +456,10 @@ table.data .mono { font-size: 14px; }
 }
 .scope-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
 .scope-head h3 { margin: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.scope-head .badge-btn, .scope-head-extra { flex: none; }
-.badge-btn { cursor: pointer; font: inherit; font-size: 13px; }
-.badge-btn:hover { background: var(--paper-3); }
-.badge-btn::after { content: " ?"; color: var(--accent); font-weight: 700; }
+.scope-head-extra { flex: none; }
 .scope { padding: 6px;
-
   border: calc(var(--px) * 4) solid var(--ink); border-image: var(--frame-screen) 4 fill / calc(var(--px) * 4) / 0 stretch; image-rendering: pixelated; }
-.scope svg { width: 100%; height: clamp(200px, calc(100vh - var(--scope-chrome) - var(--note-h, 0px)), 37.5cqw); display: block; image-rendering: auto; background: radial-gradient(circle at 50% 45%, #1b2648 0%, #120f1c 78%); }
+.scope svg { width: 100%; height: clamp(200px, calc(100vh - var(--scope-chrome) - var(--scope-detail-space, 0px)), 37.5cqw); display: block; image-rendering: auto; background: radial-gradient(circle at 50% 45%, #1b2648 0%, #120f1c 78%); }
 .scope-caption {
   min-height: 3.1em; padding: 7px 14px 8px; background: #120f1c; color: #f3e9d2; font-family: var(--font-read); font-size: clamp(17px, 1.9cqw, 30px); line-height: 1.3;
   border-top: 2px solid #2d2a44;
@@ -474,7 +472,6 @@ table.data .mono { font-size: 14px; }
 .scope-dots .dot.seen { background: var(--accent-l); }
 .scope-dots .dot.on { background: var(--accent-2); box-shadow: 0 0 0 var(--px) var(--ink); }
 .scope-dots .dot:disabled { opacity: .45; cursor: default; }
-.scope-note { font-size: 14px; margin-top: 8px; }
 .scope-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 2px 0; padding: 0; font-size: 15px; color: var(--muted); }
 .scope-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .scope-legend .sw { width: 14px; height: 14px; display: inline-block; box-shadow: 0 0 0 var(--px) var(--ink); }

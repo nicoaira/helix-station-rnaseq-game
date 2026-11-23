@@ -93,9 +93,10 @@ of one room.
   instead of a panel inside the bench panel.
 - **A guide page that is a scene** gives its height to the picture: the guide's Previous page
   and Next page buttons sit in the scene's own control row.
-- **The "schematic" badge opens the "what this simplifies" note at any step** (it still
-  appears by itself at the last step). The note takes its height from the picture, so it is
-  never below the fold.
+- **The viewer presents the picture, step captions and Advanced detail.**
+  The instructor removed the schematic button and the end-of-animation note
+  on 2026-11-23. Science reviewers can read the simplifications in the
+  scene metadata.
 - **Scrubbing.** The caption follows the labels of the timeline (steps are not equally long),
   and a scene scrubbed to its end counts as seen. At the bench, where the animation follows
   the trainee's actions, there is no scrubber.
