@@ -1,6 +1,6 @@
 ---
 name: game-content-authoring
-description: Create or edit player-facing content for the RNA-seq teaching game as validated data — room specs, NPC dialogue, Reality Cards, quizzes/decisions with misconception-based distractors, Microscope storyboards, terminal tasks, and hints, in English (the game has no translations). Use when adding a room, writing or changing any text students read, or adding a quiz or decision. Not for engine code.
+description: Create or edit player-facing content for the RNA-seq teaching game as validated data — room specs, NPC dialogue, quizzes/decisions with misconception-based distractors, Microscope storyboards, terminal tasks, and hints, in English (the game has no translations). Use when adding a room, writing or changing any text students read, or adding a quiz or decision. Not for engine code.
 metadata:
   project: rnaseq-game
   version: "0.1"
@@ -17,14 +17,14 @@ agent) never hard-code player-facing strings in TypeScript.
 |---|---|---|
 | `rooms/<room-id>.yaml` | Room spec (template in `docs/design/game-design.md` §8) | YAML |
 | `dialogue/<npc-id>.yaml` | NPC lines, keyed, with `lo` and `facts` tags | YAML |
-| `cards/<card-id>.md` | Reality Cards (frontmatter + Markdown body) | MD |
+| ~~`cards/`~~ | Reality Cards: removed on 2026-11-23 (ADR-0013). Do not add cards or bench steps. | — |
 | `checks/<check-id>.yaml` | Quizzes/decisions; feedback for every option | YAML |
 | `microscope/<scene-id>.yaml` | Storyboards for the Magic Microscope | YAML |
 | `terminal/tasks/<task-id>.yaml` | Terminal tasks: goal, accepted commands/params, hints | YAML |
 
-Schemas live in `app/packages/shared/src/content/` and are enforced at build
-time (`pnpm -C app content:check`). If the app scaffold does not exist yet,
-write content as Markdown drafts under `docs/design/content-drafts/` instead.
+The active data files are under `app/packages/content/data/`. Content
+schemas live in `app/packages/shared/src/content-schema.ts` and the content
+tests run with `pnpm -C app verify`.
 
 ## Workflow (every item)
 
@@ -36,28 +36,10 @@ write content as Markdown drafts under `docs/design/content-drafts/` instead.
    and `lore-keeper` agents (Claude Code: subagents; Codex: custom agents) to
    review. Record outcomes by bumping `review:` to `science-reviewed` →
    `pedagogy-reviewed`. Only the instructor sets `classroom-tested`.
-5. **Validate** — `content:check` must pass (schema, fact IDs exist,
-   LO IDs exist, no orphan cards).
+5. **Validate** — `pnpm -C app verify` checks the schema, fact and LO IDs,
+   and references between content files.
 
 ## Templates
-
-Reality Card (`cards/trim-galore.md`):
-```markdown
----
-id: trim-galore
-title_key: cards.trim_galore.title
-room: trimming-mill
-lo: [LO9]
-facts: [F-TRIM-001]
-real_tool: Trim Galore 2.3.0 (self-contained; Cutadapt-format report)
-real_command: "nextflow run nf-core/rnaseq ... --trimmer trimgalore"
-real_output: "<sample>_1.fastq.gz_trimming_report.txt; MultiQC trimming section"
-look_for: "Adapter content near zero after trimming; % reads/bases removed"
-provenance: real            # real | simulated | schematic
-review: draft
----
-<≤120 words: what it really is, why it matters, one thing to watch out for>
-```
 
 Check / decision (`checks/adapter-readthrough-why.yaml`):
 ```yaml
@@ -85,5 +67,11 @@ review: draft
 - ≤ 120 words per modal page, ≤ 3 sentences per NPC line, one concept per page.
 - Feedback explains *why* for every option; distractors come from real misconceptions.
 - English source is plain (CEFR B2), idiom-free; puns only in names.
-- Every new metaphor needs a Reality Card and a world-bible §6 row.
+- Every new metaphor needs a world-bible §6 row (there are no Reality Cards: ADR-0013).
+- A station with a computer has two entries in `stations.yaml`: the character
+  (`part: talk`) and the computer (`part: work`). Write the sequence as one
+  list. The steps before `terminal` or `download` are the character's
+  briefing. The computer opens directly to that work step. Any steps
+  afterwards are the character's follow-up. Short interface texts go in
+  `data/ui.yaml`.
 - Mark provenance honestly: `real`, `simulated`, or `schematic`.

@@ -60,9 +60,12 @@ sanitised. Never hand-edit them (the path-guard hook blocks it); update
 `PROVENANCE.md` when you re-capture. These test-profile (yeast) captures are
 evidence for pipeline behaviour and **format exemplars only**.
 
-The game's own files come from the **harvest run**: one real offline run of
-the pinned release on the 8 airway samples (spec and keep-list in ADR-0004).
-The game itself never executes Nextflow.
+The game's own files come from the **harvest runs**: one real run of the
+pinned release per kit (`app/tools/dataset-sim/run_pipeline.sh A|B`,
+`use_rustqc: true`) on the game's simulated reads: 8 tubes, each made with
+Kit A and with Kit B (ADR-0009, ADR-0010; skill `scenario-builder`). They
+replace the single run on the 8 airway samples that ADR-0004 planned. The
+game itself never executes Nextflow.
 
 ## 4. Bumping the pinned release (instructor approval required)
 

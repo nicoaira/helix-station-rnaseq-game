@@ -3,7 +3,7 @@
  * Solo games are saved to localStorage; class rehearsals are not.
  */
 import { create } from "zustand";
-import { cleanTeamName, createGame, DEFAULT_TEAM_NAME, reduce, TEAM_COLORS, type Action, type GameState, type Mode } from "@ttt/shared";
+import { cleanTeamName, createGame, DEFAULT_TEAM_NAME, reduce, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
 import { loadAvatar, loadGuideLevel, loadTeam, loadTextSpeed, saveAvatar, saveGuideLevel, saveTeam, saveTextSpeed, type AvatarId, type GuideLevel, type TextSpeed } from "./ui/prefs";
 
 export interface Toast {
@@ -13,7 +13,8 @@ export interface Toast {
 
 export interface UiState {
   screen: "title" | "game";
-  panel: { kind: "sequence"; sequenceId: string; stationId: string } | { kind: "notebook" } | null;
+  /** An open station: `play` are the parts of the sequence it plays, `part` what finishing them finishes (null: a revisit). */
+  panel: { kind: "sequence"; sequenceId: string; stationId: string; play: PartId[]; part: PartId | null } | { kind: "notebook" } | null;
   gmOpen: boolean;
   projector: boolean;
   nearStation: string | null;
@@ -46,7 +47,10 @@ interface Store {
   setTeam: (v: { name: string; color: string }) => void;
 }
 
-export const SAVE_KEY = "ttt.solo.v3"; // v3: reference download, by-hand differential abundance (new checkpoints)
+const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
+const previousSoloSave = { game: "ttt.solo.v3", terminal: "ttt.solo.terminal.v3" };
+// Keep an existing game's terminal and progress under the same version.
+let soloSave = currentSoloSave;
 let toastId = 0;
 
 const prefersReducedMotion = (): boolean => {
@@ -117,9 +121,12 @@ export const useStore = create<Store>((set, get) => ({
   },
   loadSaved: () => {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const current = localStorage.getItem(currentSoloSave.game);
+      const raw = current ?? localStorage.getItem(previousSoloSave.game);
       if (!raw) return false;
       const game = JSON.parse(raw) as GameState;
+      for (const player of Object.values(game.players)) player.parts ??= [];
+      soloSave = current === null ? previousSoloSave : currentSoloSave;
       set({ game, ui: { ...get().ui, screen: "game", panel: null, room: game.players[game.humanId]?.room ?? "docking" } });
       return true;
     } catch {
@@ -131,9 +138,10 @@ export const useStore = create<Store>((set, get) => ({
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 function persist(g: GameState): void {
   if (saveTimer) clearTimeout(saveTimer);
+  const key = soloSave.game;
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(g));
+      localStorage.setItem(key, JSON.stringify(g));
     } catch {
       /* storage unavailable (private mode) — play continues without saving */
     }
@@ -142,22 +150,26 @@ function persist(g: GameState): void {
 
 export function hasSave(): boolean {
   try {
-    return localStorage.getItem(SAVE_KEY) !== null;
+    return (localStorage.getItem(currentSoloSave.game) ?? localStorage.getItem(previousSoloSave.game)) !== null;
   } catch {
     return false;
   }
 }
 
 export function clearSave(): void {
+  if (saveTimer) clearTimeout(saveTimer);
+  soloSave = currentSoloSave;
   try {
-    localStorage.removeItem(SAVE_KEY);
-    localStorage.removeItem(TERM_KEY);
+    localStorage.removeItem(soloSave.game);
+    localStorage.removeItem(soloSave.terminal);
   } catch {
     /* ignore */
   }
 }
 
-export const TERM_KEY = "ttt.solo.terminal.v3";
+export function soloTerminalKey(): string {
+  return soloSave.terminal;
+}
 
 /** Convenience: the human player's state. */
 export function me(g: GameState | null) {

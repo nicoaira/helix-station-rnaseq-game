@@ -1,6 +1,6 @@
 ---
 name: pedagogy-reviewer
-description: Instructional-design reviewer for the RNA-seq teaching game. Use proactively after writing or changing anything students read or do (modals, NPC lines, quizzes, bench procedures, Microscope scenes, terminal tasks, hints, exit tickets, session plans, debrief material) and before content is marked pedagogy-reviewed. Read-only — returns a checklist verdict and concrete fixes.
+description: Instructional-design reviewer for the RNA-seq teaching game. Use proactively after writing or changing anything students read or do (modals, NPC lines, quizzes, Microscope scenes, terminal tasks, hints, exit tickets, session plans, debrief material) and before content is marked pedagogy-reviewed. Read-only — returns a checklist verdict and concrete fixes.
 disallowedTools: Edit, Write, NotebookEdit
 skills:
   - pedagogy-check

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, test, watch } from "./fixtures";
+import { expect, next, test, watch } from "./fixtures";
 
 /** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
 const BLOCKED = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8"));
@@ -50,10 +50,6 @@ async function jumpTo(page: Page, checkpoint: string) {
   await page.waitForTimeout(400);
 }
 
-async function next(page: Page, times = 1) {
-  for (let i = 0; i < times; i++) await page.getByTestId("seq-next").click();
-}
-
 test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", async ({ page }) => {
   const errors = await trackErrors(page);
   await page.goto("/");
@@ -62,7 +58,16 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await shot(page, "10-vega");
-  await next(page, 2); // welcome, "Not in the DNA"
+  // the first thing Dr. Vega shows: BRAF, BRAF V600E, the drug binding, the pathway going down, the cells growing again
+  await next(page);
+  await expect(page.getByTestId("microscope-braf")).toBeVisible();
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await expect(page.getByTestId("microscope-caption")).toContainText("A growth signal");
+  await watch(page);
+  await expect(page.getByTestId("microscope-caption")).toContainText("6/6.");
+  await expect(page.getByTestId("microscope-braf")).toContainText("HXS-6014");
+  await shot(page, "10a-vega-braf");
+  await next(page, 3); // "The puzzle", "Not in the DNA", then the question
   // the opening question, before the Microscope shows the samples: what else must be sequenced?
   await page.getByTestId("option-1").click(); // healthy melanocytes: differ in too many ways
   await expect(page.locator(".feedback")).toContainText("as few ways as possible");
@@ -79,10 +84,9 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await expect(page.getByTestId("microscope-caption")).toContainText("Two dishes");
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("7/7.");
-  await next(page); // the Haste Lab hint
-  await expect(page.getByTestId("sequence-panel")).toContainText("Haste Lab");
-  await next(page, 2);
-  await expect(page.getByTestId("card-the-study")).toBeVisible();
+  await next(page); // "How to move": the last page (no Haste Lab hint and no Reality Card any more: instructor's notes, 2026-11-23)
+  await expect(page.getByTestId("sequence-panel")).toContainText("computers open straight away");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText(/Haste Lab|Reality Card/);
   await page.getByTestId("seq-finish").click();
 
   // the lab partner is there from the start; no tubes yet
@@ -126,96 +130,40 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   expect(errors).toEqual([]);
 });
 
-test("Act I: hands-on bench work drives the Magic Microscope (mRNA capture, cDNA, ligation)", async ({ page }) => {
+test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; there is no bench exercise (ADR-0013)", async ({ page }) => {
   const errors = await trackErrors(page);
-  // pick an item up (click), use it on the tubes (click); the microscope panel that opens is closed again
-  const use = async (...ids: string[]) => {
-    for (const id of ids) {
-      await page.getByTestId(`bench-item-${id}`).click();
-      await page.getByTestId("bench-tube").click();
-      await page.waitForTimeout(900);
-      const close = page.getByTestId("bench-micro-close");
-      if (await close.count()) await close.click();
-    }
-  };
-  const inside = async () => {
-    if (!(await page.getByTestId("bench-micro").count())) await page.getByTestId("bench-micro-open").click();
-  };
   await jumpTo(page, "ligation");
   await api(page, "window.__TTT__.open('liga')");
   await next(page);
   await page.getByTestId("decision-reextract").click();
-  await next(page, 2);
-  await expect(page.getByTestId("bench")).toBeVisible();
-  // nothing moves until the player acts; a wrong item explains what that item is for
-  await expect(page.getByTestId("seq-next")).toBeDisabled();
-  await expect(page.getByTestId("bench-micro-open")).toBeDisabled();
-  await use("ligase");
-  await expect(page.getByTestId("bench-wrong")).toContainText("seals two DNA ends");
-  // drag the lysis buffer onto the tubes: the microscope opens as a panel showing what happened
-  await page.getByTestId("bench-item-lysis_buffer").dragTo(page.getByTestId("bench-tube"));
-  await expect(page.getByTestId("bench-micro")).toBeVisible();
+  await next(page, 2); // "Catching the messenger RNA", then its scene
   await expect(page.getByTestId("microscope-polya")).toBeVisible();
-  await expect(page.getByTestId("microscope-caption")).toContainText("1/5.");
-  await expect(page.getByTestId("microscope-caption")).toContainText("breaks the cells open");
-  await page.waitForTimeout(350);
-  await shot(page, "12a-bench-lysis-start"); // the cells, just before they burst
-  await page.waitForTimeout(2600);
-  await shot(page, "12a-bench-micro-panel"); // their RNA is afloat; no bead yet
-  await page.getByTestId("bench-micro-close").click();
-  // the beads are added: only now do they appear, in the tube and under the microscope
-  await page.getByTestId("bench-item-oligo_dt_beads").click();
-  await page.getByTestId("bench-tube").click();
-  await expect(page.getByTestId("microscope-caption")).toContainText("2/5.");
-  await page.waitForTimeout(3300);
-  await shot(page, "12b-bench-beads");
-  await page.getByTestId("bench-micro-close").click();
-  // the magnet is a switch on the rack, not an item on the shelf
-  await expect(page.getByTestId("bench-item-magnet")).toHaveCount(0);
-  const magnet = page.getByTestId("bench-switch-magnet");
-  await expect(magnet).toHaveAttribute("aria-checked", "false");
-  // taking the liquid off while the beads float would throw the mRNA away
-  await page.getByTestId("bench-item-pipette").click();
-  await page.getByTestId("bench-tube").click();
-  await expect(page.getByTestId("bench-wrong")).toContainText("Removes or adds liquid"); // not the pipette's turn yet
-  await magnet.click();
-  await expect(magnet).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("microscope-caption")).toContainText("3/5.");
-  await expect(page.getByTestId("microscope-caption")).toContainText("wall of the tube");
-  await page.waitForTimeout(1900);
-  await shot(page, "12c-bench-magnet-micro"); // the bead next to the magnet
-  await page.getByTestId("bench-micro-close").click();
-  await expect(page.getByTestId("bench-done")).toContainText("next to the magnet");
-  await shot(page, "12-bench-polya"); // the beads against the wall of each tube
-  // magnet switched off again: the pipette is refused, with the reason
-  await magnet.click();
-  await page.getByTestId("bench-item-pipette").click();
-  await page.getByTestId("bench-tube").click();
-  await expect(page.getByTestId("bench-note")).toContainText("The magnet is off");
-  await shot(page, "12d-bench-magnet-off");
-  await magnet.click();
-  await use("pipette", "heat_block");
-  await expect(page.getByTestId("bench-task")).toContainText("Bench work done");
-  await inside();
+  await expect(page.locator("[data-testid^='bench']")).toHaveCount(0);
+  await expect(page.getByTestId("seq-next")).toBeDisabled(); // a scene is followed to its end
+  await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
-  await page.getByTestId("bench-micro-close").click();
-  await next(page, 2);
-  await expect(page.getByTestId("bench")).toBeVisible();
-  await use("frag_mix", "hexamers", "rt_enzyme", "second_strand", "end_repair");
-  await inside();
+  await shot(page, "12-library-polya");
+  await next(page, 2); // "Fragment and copy", then its scene
   await expect(page.getByTestId("microscope-cdna")).toBeVisible();
-  await page.getByTestId("bench-micro-close").click();
-  await next(page, 2); // "A meets T" ("Which strand?" is on the detailed route: strandedness is not taught in class)
-  await use("adapters", "ligase");
-  // after the bench work, the rest of the view (what each adapter part does) is stepped through freely
-  await inside();
+  await watch(page);
+  await next(page, 2); // "A meets T" ("Which strand?" is on the detailed route), then the ligation scene
   await expect(page.getByTestId("microscope-ligation")).toBeVisible();
-  for (let i = 0; i < 3; i++) {
-    await page.getByTestId("microscope-next").click();
-    await page.waitForTimeout(700);
-  }
+  await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
-  await shot(page, "13-bench-ligation");
+  await shot(page, "13-library-ligation");
+  await next(page);
+  await page.getByTestId("option-0").click(); // what the adapters carry
+  await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=alloc,ligation /);
+  // Polly: one scene and one decision
+  await api(page, "window.__TTT__.open('polly')");
+  await next(page);
+  await expect(page.getByTestId("microscope-pcr")).toBeVisible();
+  await watch(page);
+  await next(page);
+  await page.getByTestId("decision-12").click();
+  await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=alloc,ligation,pcr /);
   expect(errors).toEqual([]);
 });
 
@@ -223,13 +171,24 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   const errors = await trackErrors(page);
   await jumpTo(page, "qc");
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=100000 .*drive=raw .*cart=off/);
+  // the computer is locked until Phred has explained the task (ADR-0013): no dialogue comes from the computer itself
   await api(page, "window.__TTT__.open('qc_console')");
+  await expect(page.locator(".toast")).toContainText("This computer is locked. Phred explains the task first");
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  expect(await api(page, "window.__TTT__.text()")).toContain("objective=phred");
+  await api(page, "window.__TTT__.open('phred')");
   await next(page, 1); // the illustrated guide: its pages must be turned before going on
   await expect(page.getByTestId("guide-guide_fastqc")).toBeVisible();
-  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await expect(page.getByTestId("seq-finish")).toBeDisabled();
   for (let i = 0; i < 3; i++) await page.getByTestId("guide-next").click();
-  await next(page, 1);
+  await page.getByTestId("seq-finish").click();
+  await expect(page.locator(".toast").last()).toContainText("Now use QC Observatory console");
+  expect(await api(page, "window.__TTT__.text()")).toContain("objective=qc_console");
+  // the computer opens its terminal at once: one page, no dialogue before it
+  await api(page, "window.__TTT__.open('qc_console')");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
   await expect(page.getByTestId("terminal")).toBeVisible();
+  await expect(page.getByTestId("provenance-note")).toHaveCount(0); // one disclaimer, on the title screen
   await page.waitForTimeout(300);
   const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
   // a command that does not meet the requirements is not run; each unmet requirement is named
@@ -247,9 +206,23 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
   await shot(page, "15-fastqc-by-hand");
+  // the work is done: back to Phred, who shows how to read a report before the real ones
+  await page.getByTestId("seq-finish").click();
+  await expect(page.locator(".toast").last()).toContainText("Tell Phred what you found");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=phred/);
+  expect(await api(page, "window.__TTT__.text()")).not.toMatch(/checkpoints=\S*qc/); // the questions still stand before the door
+  await api(page, "window.__TTT__.open('phred')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("How to read it");
   await next(page);
+  await expect(page.getByTestId("microscope-qc_report")).toBeVisible();
+  await expect(page.getByTestId("microscope-qc_report")).toContainText("Per base sequence quality");
+  await watch(page);
   await page.waitForTimeout(600);
   await shot(page, "16-fastqc");
+  await page.getByTestId("seq-close").click();
+  // a revisit: the computer opens its terminal again, straight away
+  await api(page, "window.__TTT__.open('qc_console')");
+  await expect(page.getByTestId("terminal")).toBeVisible();
   await page.getByTestId("seq-close").click();
   expect(errors).toEqual([]);
 });
@@ -258,11 +231,11 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   test.setTimeout(120_000);
   const errors = await trackErrors(page);
   await jumpTo(page, "design");
-  await api(page, "window.__TTT__.open('oracle')");
-  // class route: 7 steps; the detailed route adds the size-factor page, scene and question
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 7");
+  await api(page, "window.__TTT__.open('npc_oracle')");
+  // the Oracle's explanation, class route: 4 pages; the detailed route adds the size-factor page, scene and question
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 4");
   await page.getByTestId("level-advanced").click();
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 10");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 7");
   await page.getByTestId("level-simple").click();
   await next(page);
   await page.getByTestId("option-0").click(); // counts, not TPM, go into DESeq2
@@ -332,14 +305,14 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await term(page, "head -n 2 de/deseq2_results.csv");
   await expect(screenText(page)).toContainText("log2FoldChange");
   expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("line_condition");
-  await next(page);
+  await next(page); // back to the Oracle, for the question about the two runs
   await page.getByTestId("option-0").click();
-  await next(page);
   await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*design/);
 
   // ---- the volcano plot, by hand
   await api(page, "window.__TTT__.grant('fdr')");
-  await api(page, "window.__TTT__.open('volcano_screen')");
+  await api(page, "window.__TTT__.open('npc_vega_volcano')");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -374,7 +347,7 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   test.setTimeout(120_000);
   const errors = await trackErrors(page);
   await jumpTo(page, "enrich");
-  await api(page, "window.__TTT__.open('pathways')");
+  await api(page, "window.__TTT__.open('npc_vega_pathways')");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -399,14 +372,12 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await shot(page, "53-enrichment-chart");
   await next(page);
   await page.getByTestId("option-1").click(); // a hypothesis to test, not proof
-  await next(page);
-  await expect(page.getByTestId("card-enrichment")).toBeVisible();
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*enrich next=autode/);
 
   // ---- the second pipeline
-  await api(page, "window.__TTT__.open('de_console')");
+  await api(page, "window.__TTT__.open('npc_vega_council')");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -429,7 +400,6 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await shot(page, "54-differentialabundance");
   await next(page);
   await page.getByTestId("option-0").click();
-  await next(page);
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*autode next=launchkey/);
@@ -444,8 +414,8 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await expect(page.getByTestId("council")).toBeVisible();
   await page.waitForTimeout(900);
   await shot(page, "20-council");
-  // the story's ending: the second drug, then the card that says what is invented and what is real
-  await next(page, 3); // the confounding card, the Master Launch Key, "Back to the oncology team"
+  // the story's ending: the second drug, then Dr. Vega says what is invented and what is real
+  await next(page, 2); // the Master Launch Key, "Back to the oncology team"
   await expect(page.getByTestId("sequence-panel")).toContainText("RNA alone cannot prove it");
   await next(page);
   await expect(page.getByTestId("microscope-bypass")).toBeVisible();
@@ -461,8 +431,10 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await expect(page.locator(".feedback")).toContainText("side road");
   await shot(page, "20b-second-drug");
   await next(page);
-  await expect(page.getByTestId("card-what-is-real")).toBeVisible();
+  await expect(page.getByTestId("sequence-panel")).toContainText("What is invented, what is real");
   await shot(page, "20c-what-is-real");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("resistance can still develop");
   expect(errors).toEqual([]);
 });
 
@@ -476,6 +448,20 @@ test("Class rehearsal: simulated trainees, Director console, broadcast quiz", as
   await shot(page, "21-rehearsal");
   await page.getByTestId("gm-broadcast").click();
   await page.waitForTimeout(9000);
+  // an open vote shows only how many have voted, never the answers (instructor's notes, 2026-11-23)
+  await expect(page.getByTestId("gm-tally")).toHaveAttribute("data-open", "yes");
+  await expect(page.getByTestId("gm-voted")).toContainText(/\d of 9 have voted/);
+  await expect(page.getByTestId("gm-tally")).not.toContainText("It identifies which sample a read came from");
+  await shot(page, "22-broadcast-open");
+  await page.getByTestId("gm-projector").click();
+  await expect(page.getByTestId("projector-quiz")).toHaveAttribute("data-open", "yes");
+  await expect(page.getByTestId("projector-voted")).toContainText("have voted");
+  await expect(page.getByTestId("projector-quiz").locator(".bar .correct")).toHaveCount(0);
+  await page.keyboard.press("p");
+  // closed: the counts per option and the explanation
+  await page.getByRole("button", { name: /^Close \(/ }).click();
+  await expect(page.getByTestId("gm-tally")).toHaveAttribute("data-open", "no");
+  await expect(page.getByTestId("gm-tally")).toContainText("It identifies which sample a read came from");
   await shot(page, "22-broadcast-tally");
   const rows = await page.getByTestId("gm-row").count();
   expect(rows).toBe(9);

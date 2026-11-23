@@ -58,7 +58,7 @@ lookups are usually enough.
 - Nextflow 26.04.6 runs the pipeline nf-core/rnaseq: the same tools for every
   sample listed in the samplesheet, with settings from `params.yaml`.
 - `wget` and `gunzip`: the reference files (genome, annotation, transcripts)
-  are fetched from GENCODE human release 48 and unpacked. The student finds
+  are fetched from GENCODE human release 50 and unpacked. The student finds
   the links on the real GENCODE page. Do not paste a link before rung 4.
 - The indexes of STAR and Salmon are ready on the workstation (`index/star`,
   `index/salmon`). Building one is an optional extra step.
@@ -73,7 +73,8 @@ lookups are usually enough.
   contrasts file (`id,variable,reference,target,blocking`; reference first)
   and `de_params.yaml`.
 - In the game the student first runs each tool by hand on a small practice
-  file (the first 200,000 read pairs of sample N61311_untrt), carrying the
+  file (the first 200,000 read pairs of sample HM27_sensitive_rep1, tube 1's
+  Kit A library, in `raw_reads/`), carrying the
   data on a drive from station to station; then they automate everything
   with one `nextflow run`. The game does not execute the tools: it checks the
   typed command against the station's requirements and replays a recording

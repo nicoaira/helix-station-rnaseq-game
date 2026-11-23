@@ -331,15 +331,28 @@ export function SingleBar({ x, y, segments, className, width = 5.5, flip = false
 }): ReactElement {
   let p = 0;
   const segs = flip ? [...segments].reverse() : segments;
+  const total = segs.reduce((n, sg) => n + sg.len, 0);
+  const first = segs[0];
+  const last = segs[segs.length - 1];
+  // Regions meet with straight edges (a rounded cap in the middle of a strand looked like a break: instructor's note,
+  // 2026-11-23). Only the two ends of the strand are rounded, with a dot of the end region's colour; a thin dark
+  // outline under the whole strand holds its regions together as one molecule.
   return (
     <g className={className}>
+      {vertical ? (
+        <line x1={x} y1={y} x2={x} y2={y + total} stroke={INK} strokeWidth={width + 2.4} strokeLinecap="round" opacity={0.75} />
+      ) : (
+        <line x1={x} y1={y} x2={x + total} y2={y} stroke={INK} strokeWidth={width + 2.4} strokeLinecap="round" opacity={0.75} />
+      )}
+      {first && <circle cx={x} cy={y} r={width / 2} fill={first.color} />}
+      {last && <circle cx={vertical ? x : x + total} cy={vertical ? y + total : y} r={width / 2} fill={last.color} />}
       {segs.map((sg, i) => {
         const a = p;
         p += sg.len;
         return vertical ? (
-          <line key={i} x1={x} y1={y + a} x2={x} y2={y + p} stroke={sg.color} strokeWidth={width} strokeLinecap={i === 0 || i === segs.length - 1 ? "round" : "butt"} />
+          <line key={i} x1={x} y1={y + a} x2={x} y2={y + p} stroke={sg.color} strokeWidth={width} strokeLinecap="butt" />
         ) : (
-          <line key={i} x1={x + a} y1={y} x2={x + p} y2={y} stroke={sg.color} strokeWidth={width} strokeLinecap={i === 0 || i === segs.length - 1 ? "round" : "butt"} />
+          <line key={i} x1={x + a} y1={y} x2={x + p} y2={y} stroke={sg.color} strokeWidth={width} strokeLinecap="butt" />
         );
       })}
     </g>

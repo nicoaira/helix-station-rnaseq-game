@@ -274,8 +274,29 @@ export function runShell(vfs: Vfs, line: string): ShellResult {
   for (const argv of segments) {
     stream = run(vfs, expandGlobs(vfs, argv), stream, res);
   }
-  if (stream) res.out.push(...stream.lines);
+  if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1]?.[0]));
   return res;
+}
+
+/** Most lines one command may print to the screen (instructor's decision, 2026-11-23). */
+export const MAX_SCREEN_LINES = 50;
+
+/**
+ * A long file sent to the screen (`cat counts.tsv`) stops after MAX_SCREEN_LINES
+ * lines, followed by a note that says so and how to look at part of a file. A
+ * real terminal would print every line. Only the commands that print file
+ * contents are cut; `head -n N` and `tail -n N` ask for a number of lines
+ * themselves and are left alone.
+ */
+const PRINTS_FILES = new Set(["cat", "zcat", "less", "grep"]);
+function capScreen(stream: Stream, lastCmd: string | undefined): string[] {
+  if (!lastCmd || !PRINTS_FILES.has(lastCmd) || stream.lines.length <= MAX_SCREEN_LINES) return stream.lines;
+  const total = Math.max(stream.virtualLines ?? 0, stream.lines.length);
+  return [
+    ...stream.lines.slice(0, MAX_SCREEN_LINES),
+    `\u001b[33m◆ Output cut after ${MAX_SCREEN_LINES} of ${total.toLocaleString("en")} lines: a real terminal would print them all, and you could not read them.\u001b[0m`,
+    "\u001b[33m  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>.\u001b[0m",
+  ];
 }
 
 const HELP = [

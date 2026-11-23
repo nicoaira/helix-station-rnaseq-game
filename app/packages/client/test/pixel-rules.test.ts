@@ -124,9 +124,9 @@ describe("pixel-art rules: the world", () => {
       expectPixelClean(`wall ${th}`, p, 64);
     }
     for (const w of WALL_DECOR) {
-      const p = env.wallDecor(w.kind, w.w * 16);
+      const p = env.wallDecor(w.kind, w.w * 16, w.sight);
       expect([p.w, p.h]).toEqual([w.w * 16, 32]);
-      expectPixelClean(`decor ${w.kind}`, p, 128);
+      expectPixelClean(`decor ${w.kind}${w.sight ? ` (${w.sight})` : ""}`, p, 128);
     }
     for (const d of DECALS) {
       const p = env.decal(d.kind, d.w * 16, d.d * 16);

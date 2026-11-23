@@ -885,12 +885,61 @@ export function bottomDoor(len: number, open: boolean, theme: Theme): Pix {
 
 const GLARE = (K("#ffffff") & 0x00ffffff) | (40 << 24);
 
-function spaceView(p: Pix, x: number, y: number, w: number, h: number, seed: number, planet: "mars" | "earth" | null): void {
+/** What a window of the station looks out on: every window has its own view (instructor's note, 2026-11-23). */
+export type SpaceSight = "mars" | "earth" | "moon" | "ringed" | "giant" | "nebula" | "comet" | null;
+
+function spaceView(p: Pix, x: number, y: number, w: number, h: number, seed: number, planet: SpaceSight): void {
   p.rect(x, y, w, h, K("#121638"));
   p.dither(x, y + Math.floor(h * 0.55), w, h - Math.floor(h * 0.55), K("#1a1f4a"));
+  if (planet === "nebula") {
+    // a cloud of gas, dithered (the art bible allows dithering for nebulae), drawn under the stars
+    p.dither(x + 3, y + 2, Math.min(13, w - 5), 7, K("#4a3a8f"));
+    p.dither(x + 7, y + 5, Math.min(14, w - 9), 8, K("#7a4a9c"), 1);
+    p.dither(x + 5, y + 10, Math.min(9, w - 7), 5, K("#2f5a9a"));
+  }
   const r = rng(seed);
   for (let i = 0; i < (w * h) / 22; i++) p.px(x + Math.floor(r() * w), y + Math.floor(r() * h), r() > 0.8 ? K("#ffffff") : K("#7f88c8"));
-  if (planet === "mars") {
+  if (planet === "nebula") {
+    p.px(x + 9, y + 6, K("#ffd6f2"));
+    p.px(x + Math.min(15, w - 3), y + 9, K("#ffd6f2"));
+  } else if (planet === "moon") {
+    // a pale moon, lit from the top left, with two craters
+    const px = x + w - 8;
+    const py = y + 6;
+    p.ell(px, py, 4, 4, K("#c9cdd8"));
+    p.px(px - 2, py - 2, K("#eef0f6")).px(px - 1, py - 3, K("#eef0f6"));
+    p.px(px + 1, py - 1, K("#8f95a6")).px(px - 1, py + 1, K("#8f95a6")).px(px + 2, py + 2, K("#8f95a6"));
+  } else if (planet === "ringed") {
+    // a small planet with a ring seen almost edge-on
+    const px = x + Math.floor(w * 0.62);
+    const py = y + 7;
+    p.hl(px - 6, px + 6, py + 1, K("#a8874a"));
+    p.ell(px, py, 3, 3, K("#e3c27a"));
+    p.px(px - 1, py - 2, K("#f6e7b8"));
+    p.hl(px - 6, px - 4, py, K("#f2e2b0")).hl(px + 4, px + 6, py, K("#f2e2b0"));
+    p.hl(px - 3, px + 3, py + 1, K("#f2e2b0"));
+  } else if (planet === "giant") {
+    // a banded giant, half out of view at the lower right
+    const cx = x + w - 5;
+    const cy = y + h - 4;
+    const bands = ["#e8c49a", "#c98f5a", "#e8c49a", "#a8643c", "#c98f5a", "#e8c49a", "#a8643c"];
+    for (let dy = -7; dy <= 7; dy++) {
+      const half = Math.round(Math.sqrt(49 - dy * dy));
+      const yy = cy + dy;
+      if (yy < y || yy >= y + h) continue;
+      const x0 = Math.max(x, cx - half);
+      const x1 = Math.min(x + w - 1, cx + half);
+      if (x1 >= x0) p.hl(x0, x1, yy, K(bands[Math.floor((dy + 7) / 2) % bands.length]!));
+    }
+    p.px(cx - 4, cy - 5, K("#f6e2c4"));
+  } else if (planet === "comet") {
+    // a comet: a bright head and a tail that fades away from it
+    const hx = x + Math.floor(w * 0.35);
+    const hy = y + Math.floor(h * 0.6);
+    p.px(hx, hy, K("#ffffff")).px(hx + 1, hy, K("#cfe9ff")).px(hx, hy - 1, K("#cfe9ff"));
+    for (let i = 1; i <= 6; i++) p.px(hx + 1 + i, hy - i, i < 3 ? K("#cfe9ff") : K("#7f88c8"));
+    for (let i = 2; i <= 5; i++) p.px(hx + 2 + i, hy - i + 1, K("#5c66a8"));
+  } else if (planet === "mars") {
     const px = x + w - 7;
     const py = y + 5;
     p.ell(px, py, 3, 3, K("#d0784a"));
@@ -911,7 +960,7 @@ function spaceView(p: Pix, x: number, y: number, w: number, h: number, seed: num
   for (let i = 0; i < Math.min(w, h) - 4; i++) if (i % 3 !== 2) p.px(x + 3 + i, y + h - 3 - i, GLARE);
 }
 
-function framedWindow(p: Pix, W: number, seed: number, planet: "mars" | "earth" | null): void {
+function framedWindow(p: Pix, W: number, seed: number, planet: SpaceSight): void {
   const fr = ramp("#7c889a");
   p.rrect(1, 3, W - 2, 22, fr.b, 2);
   p.hl(3, W - 4, 3, fr.l);
@@ -929,7 +978,8 @@ function paper(p: Pix, x: number, y: number, w: number, h: number, bg = "#fbf6ea
   p.px(x + Math.floor(w / 2), y, K("#d9534f"));
 }
 
-export function wallDecor(kind: WallDecorKind, W: number): Pix {
+/** `sight`: what a `window` looks out on (default: Mars from a wide window, stars from a narrow one). */
+export function wallDecor(kind: WallDecorKind, W: number, sight?: SpaceSight): Pix {
   const p = new Pix(W, 32);
   switch (kind) {
     case "board":
@@ -950,9 +1000,12 @@ export function wallDecor(kind: WallDecorKind, W: number): Pix {
       p.rect(W - 6, 3, 3, 2, K("#7bd389"));
       return p;
     }
-    case "window":
-      framedWindow(p, W, W * 7 + 1, W >= 32 ? "mars" : null);
+    case "window": {
+      const view = sight === undefined ? (W >= 32 ? "mars" : null) : sight;
+      // each view has its own stars too
+      framedWindow(p, W, W * 7 + 1 + (view ? view.length * 13 + view.charCodeAt(0) : 0), view);
       return p;
+    }
     case "window_earth":
       framedWindow(p, W, W * 7 + 3, "earth");
       return p;

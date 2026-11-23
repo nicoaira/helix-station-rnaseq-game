@@ -1,0 +1,41 @@
+# Short texts of the interface, keyed by the id the client asks for (content as data: never hard-coded).
+# {name} placeholders are filled by the client.
+
+# --- stations: a character explains, the computer opens its work directly (ADR-0013)
+prompt_talk: "Talk to {station}"
+prompt_use: "Use {station}"
+prompt_locked_checkpoint: "{station} — not yet. First: {checkpoint}{where}."
+prompt_locked_brief: "{station} — locked. First talk to {talker}."
+toast_locked_checkpoint: "Not yet — first: {checkpoint}."
+toast_locked_brief: "This computer is locked. {talker} explains the task first: the gold marker shows where."
+toast_wait_work: "{talker} is waiting for your result. The work is at {computer}: the gold marker shows where."
+toast_brief_done: "Now use {computer}: it opens straight away."
+toast_work_done: "Done here. Tell {talker} what you found."
+toast_checkpoint: "Checkpoint reached: {checkpoint}.{where}"
+toast_next_same_room: " Next: {room} — follow the gold marker."
+toast_next_door: " Next: {room}, through the open blast door."
+footer_work_done: "Finished here — press Finish, then go back to {talker}."
+
+# --- the data drive (kept to the end of the game)
+drive_title: Data drive
+drive_raw: "raw reads (FASTQ)"
+drive_trimmed: "trimmed reads"
+drive_bam: "alignments (BAM)"
+drive_counts: "counts per gene"
+drive_hint_hands: Carry it to the next station.
+drive_hint_pocket: In your pocket. The courier cart now moves the data; the drive keeps your own copy.
+notebook_index_pair: Index pair
+notebook_index_pair_hint: Index 1 + index 2, as written in the read headers
+
+# --- title screen provenance
+about_title: About this game.
+about_body: >-
+  The experiment and reads are simulated. The genes and pathways are real.
+  The browser checks your commands and scripts, and most tasks replay real
+  tool output. The final nf-core/differentialabundance launch illustrates
+  automation with placeholder outputs. In the terminal, ◆ marks a station
+  message. Solo play runs in your browser.
+
+# --- class questions (the Director's broadcast): anonymous; results only once the vote is closed
+vote_progress: "{voted} of {voters} have voted"
+vote_hidden: The answers stay hidden until the vote is closed, so that nobody is steered by the others. Votes are anonymous.

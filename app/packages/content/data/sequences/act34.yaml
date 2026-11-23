@@ -83,10 +83,6 @@
         - text: Yes — the pipeline converts coordinates between builds.
           misconception: auto-liftover
           feedback: It does not. Converting between builds is a separate, deliberate step; mixing builds silently mislabels reads.
-    - type: card
-      card: reference-files
-    - type: card
-      card: star
 
 - id: salmon_salma
   title: Salmon, by hand
@@ -160,8 +156,6 @@
             Stranded kits differ. In dUTP kits, read 1 comes from the opposite
             strand: that is a good library. What matters is telling the tools
             which kind you have.
-    - type: card
-      card: counts-vs-tpm
 
 - id: flow_engine
   title: Teach the Flow Engine
@@ -203,10 +197,6 @@
           feedback: >-
             It can. Each tool's options are reachable through pipeline
             parameters; you saw the same options by hand.
-    - type: card
-      card: samplesheet
-    - type: card
-      card: pipeline
 
 - id: control_room
   title: The whole experiment at once
@@ -290,9 +280,8 @@
       title: The cart stops here
       body: >-
         Past this door no step has been run by hand yet, so the rule holds
-        again. Take back your drive. It holds one count table,
-        de/gene_counts.tsv: the 13,780 genes with enough reads, in
-        the seven samples that passed QC.
+        again. Your drive holds the count table, de/gene_counts.tsv, for
+        13,780 genes with enough reads in the seven samples that passed QC.
     - type: mcq
       speaker: oracle
       prompt: Which pipeline output should go into DESeq2 for differential expression?
@@ -370,8 +359,6 @@
           feedback: >-
             Extra terms do not change the counts. They tell the model about
             differences that are really there, such as the cell line.
-    - type: card
-      card: design-formula
 
 - id: fdr_wardens
   title: The FDR Gate
@@ -434,8 +421,6 @@
           feedback: >-
             The adjustment removes most false discoveries, not all of them: up
             to about 5% of the list can still be false.
-    - type: card
-      card: padj
 
 - id: volcano
   title: The volcano plot, by hand
@@ -490,8 +475,6 @@
         marked on the plot: click each one. Which went up in the resistant
         cells, which went down?
     - type: controls
-    - type: card
-      card: volcano
 
 - id: pathway_gardens
   title: Enrichment, by hand
@@ -583,8 +566,6 @@
             more or less would change it a lot.
         - text: Neither — an enrichment only counts below p 0.001.
           feedback: There is no such rule. Both pass the usual threshold; they differ in how much they rest on.
-    - type: card
-      card: enrichment
 
 - id: flow_engine_de
   title: Teach the Flow Engine, again
@@ -625,15 +606,13 @@
             change would flip its sign. In this file the reference comes first.
         - text: "resistant, sensitive, condition"
           feedback: The first field is the column of the sample table (condition), then its two values.
-    - type: card
-      card: reproducibility
 
 - id: council
   title: The Council Chamber
   completes: launchkey
   requires: autode
   lo: [LO5, LO15, LO17, LO18]
-  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001]
+  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001, F-SIM-002, F-SIM-003]
   steps:
     - type: info
       speaker: haste
@@ -645,8 +624,6 @@
         another on Friday. Some of our genes were surely real. We could never
         say which. Look at how your own tubes were divided, then look at ours.
     - type: council
-    - type: card
-      card: confounding
     - type: info
       speaker: vega
       title: The Master Launch Key
@@ -695,8 +672,8 @@
             switching on RAS and close the side road around BRAF. Other
             receptors, such as PDGFRB and AXL, rose too, so EGFR may not be
             the only road. Only an experiment can show whether the cells stop
-            growing again. The next card tells what happened when real labs
-            tried.
+            growing again. Next I will tell you what happened when real
+            labs tried.
         - text: SOX10, the switch of the pigment genes that fell.
           feedback: >-
             SOX10 is already low in the resistant cells; blocking it would
@@ -704,5 +681,20 @@
             SOX10 is one way they come to make more EGFR. The pigment genes
             fell with SOX10: a sign that the cells changed state, not a road
             for the growth signal.
-    - type: card
-      card: what-is-real
+    - type: info
+      speaker: vega
+      title: What is invented, what is real
+      body: >-
+        We invented HXS-6014, the two cell lines and the reads, and chose
+        which genes change in the experiment. The genes and pathways are
+        real. In one study, some resistant melanoma cells made more EGFR and
+        kept growing when an EGFR blocker was added to the BRAF blocker.
+    - type: info
+      speaker: vega
+      title: Blocking two proteins
+      body: >-
+        Some targeted treatments block two points in the pathway. For certain
+        melanomas with a BRAF V600 mutation, an approved treatment pairs a
+        BRAF blocker with a MEK blocker. After earlier treatment for
+        metastatic BRAF V600E colorectal cancer, one approved combination
+        pairs a BRAF blocker with an EGFR antibody, though resistance can still develop.

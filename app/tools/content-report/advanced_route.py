@@ -54,7 +54,6 @@ speakers = {s["id"]: text(s.get("name")) for s in load("speakers.yaml")}
 guides = {g["id"]: g for g in load("guides.yaml")}
 consoles = {c["id"]: c for c in load("terminal.yaml")}
 manuals = {m["id"]: m for m in load("manuals.yaml")}
-cards = {c["id"]: c for c in load("cards.yaml")}
 scenes: dict[str, dict] = {}
 for f in sorted(DATA.glob("microscope*.yaml")):
     for sc in yaml.safe_load(f.read_text()):
@@ -80,8 +79,8 @@ def describe(step) -> str:
     if t == "guide":
         g = guides.get(step["guide"], {})
         return f"Illustrated guide **{md(text(g.get('title')) or step['guide'])}**"
-    if t == "card":
-        return f"Reality Card **{md(text(cards.get(step['card'], {}).get('title')) or step['card'])}**"
+    if t == "download":
+        return "The sequencer's workstation: tick your tubes' index pairs and copy their reads to the data drive"
     if t == "chart":
         return f"Chart: {step['chart']}"
     if t == "terminal":
@@ -162,8 +161,8 @@ for act, fname in ACTS:
         guide_ids = list(dict.fromkeys([s["guide"] for s in steps if s["type"] == "guide"]
                                        + [consoles[s["console"]]["guide"] for s in steps if s["type"] == "terminal" and consoles.get(s["console"], {}).get("guide")]))
         g_extra = [f"guide **{md(text(guides.get(g, {}).get('title')) or g)}**: {e}" for g in guide_ids for e in guide_extras(g)]
-        # Microscope scenes the challenge shows: its own steps, bench steps, and the scene pages of its guides
-        shown = [(s["scene"], s.get("advanced", False)) for s in steps if s["type"] in ("microscope", "bench") and s.get("scene")]
+        # Microscope scenes the challenge shows: its own steps and the scene pages of its guides
+        shown = [(s["scene"], s.get("advanced", False)) for s in steps if s["type"] == "microscope" and s.get("scene")]
         shown += [(p["scene"], p.get("advanced", False)) for g in guide_ids for p in guides.get(g, {}).get("pages", []) if p.get("type") == "scene"]
         details = []
         for sid, adv in dict.fromkeys(shown):

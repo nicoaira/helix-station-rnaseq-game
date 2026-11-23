@@ -1,6 +1,6 @@
 # Classroom Model — roles, squads, and the batch-effect mechanic
 
-> Status: **DRAFT v0.1** (2026-11-08). Decision record for the network layer:
+> Status: **DRAFT v0.2** (2026-11-23, voting and pacing updated). Decision record for the network layer:
 > `docs/architecture/decisions/ADR-0002-multiplayer-and-hosting.md`.
 > Evidence for the batch mechanic: `docs/research/batch-effect-spike.md`.
 
@@ -73,8 +73,9 @@ precomputable and the science honest (we never fake a DE result).
 
 1. **Session control:** start act, pause all / resume, summon all to a room,
    jump everyone to a checkpoint (recovery after a crash), end session.
-2. **Broadcast:** push a modal, quiz or Microscope scene to all screens;
-   collect answers live (histogram on the projector).
+2. **Broadcast:** push a modal, quiz or Microscope scene to all screens.
+   While an anonymous vote is open, the Director and projector show only
+   how many have answered. The results appear when voting closes.
 3. **Gating:** doors open only when the GM releases a checkpoint (or
    automatically, GM's choice per act).
 4. **Monitoring:** progress board (who is where, idle/stuck > N min, failed
@@ -86,12 +87,13 @@ precomputable and the science honest (we never fake a DE result).
 ## 7. Pacing & differentiation
 
 - Within an act, students move freely; acts are gated.
-- Fast finishers: optional side quests (deep-dive Microscope scenes, bonus
-  Reality Cards, "spot the problem" MultiQC puzzles).
+- Fast finishers: Advanced Microscope captions, guides and optional
+  commands.
 - Struggling students: NPC hints escalate (nudge → worked example → answer);
   the GM sees who is stuck.
-- Scaffolding fades across sessions: full commands (S2) → fill-in-the-blank
-  (S3) → write it yourself (S4, Master Launch Key).
+- Scaffolding fades across sessions, from worked commands to scripts with
+  blanks. The Master Launch Key page recaps the files and releases used for
+  the two pipeline launches.
 
 ## 8. Resilience requirements (drive ADR-0002)
 

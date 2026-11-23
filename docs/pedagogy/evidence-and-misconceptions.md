@@ -1,6 +1,6 @@
 # Evidence base, design principles & misconceptions
 
-> Status: **v1.2** (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
+> Status: **DRAFT v1.3** (2026-11-23: debrief uses reports and scenes, ADR-0013). v1.2 (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
 > ADR-0009 — cell lines as replicates, strandedness on the detailed route,
 > the qPCR side-quest example). v1.0 2026-11-08. Citations are keys in
 > `docs/science/references.bib` (DOIs verified via Crossref). Used by the
@@ -54,12 +54,12 @@ freeze-frames, debrief). It is not a motivational wrapper.
    one student summarises what happened.
 3. **Analysis (8 min):** "What did *you* notice in the QC/PCA/DE?" →
    focused question tied to today's LOs → instructor states the principle
-   and shows the matching Reality Card (real tool, real output).
+   and shows a matching tool output, report or Microscope scene.
 4. **Summary (2 min):** two take-aways; preview of next session's question.
 
 ## 4. Misconceptions to design against
 
-Use these for quiz distractors (with feedback) and for Reality Cards. The
+Use these to design quiz distractors and the feedback that explains them. The
 canonical wording rules are in
 `.agents/skills/rnaseq-science-check/references/simplification-rules.md`.
 

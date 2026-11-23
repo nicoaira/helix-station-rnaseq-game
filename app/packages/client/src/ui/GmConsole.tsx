@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { broadcastTally, CHECKPOINTS, idleSeconds, progressIndex, t } from "@ttt/shared";
-import { QUIZZES, ROOMS } from "../content";
+import { broadcastView, CHECKPOINTS, idleSeconds, progressIndex, t } from "@ttt/shared";
+import { QUIZZES, ROOMS, uiText } from "../content";
 import { useStore } from "../store";
 
 export function GmConsole() {
@@ -15,8 +15,9 @@ export function GmConsole() {
   const trainees = Object.values(game.players).filter((p) => p.kind === "bot");
   const bc = game.broadcast;
   const quiz = bc ? QUIZZES.get(bc.quizId) : undefined;
-  const tally = bc && quiz ? broadcastTally(bc, quiz.options.length) : [];
-  const answered = bc ? Object.keys(bc.answers).length : 0;
+  // while a vote is open only "x of y have voted" is shown; the counts per option come when it is closed
+  const view = bc && quiz ? broadcastView(bc, quiz.options.length, trainees.map((p) => p.id)) : null;
+  const answered = view?.voted ?? 0;
   const votes = Object.keys(game.allocation.votes).length;
 
   return (
@@ -102,21 +103,36 @@ export function GmConsole() {
                 </button>
               )}
             </div>
-            {bc && quiz && (
-              <div className="tally" style={{ marginTop: 8 }} data-testid="gm-tally">
+            {bc && quiz && view && (
+              <div className="tally" style={{ marginTop: 8 }} data-testid="gm-tally" data-open={view.open ? "yes" : "no"}>
                 <div style={{ fontSize: 13, color: "var(--muted)" }}>{t(quiz.prompt)}</div>
-                {quiz.options.map((o, k) => (
-                  <div className="row" key={k}>
-                    <span>
-                      {o.correct ? <span className="mk-ok" role="img" aria-label="correct" /> : null}
-                      {t(o.text)}
-                    </span>
-                    <div className="bar">
-                      <div className={o.correct ? "correct" : ""} style={{ width: `${trainees.length ? (100 * (tally[k] ?? 0)) / trainees.length : 0}%` }} />
+                {view.tally === null ? (
+                  <>
+                    <div className="row" data-testid="gm-voted">
+                      <span>{uiText("vote_progress", { voted: view.voted, voters: view.voters })}</span>
+                      <div className="bar">
+                        <div style={{ width: `${view.voters ? (100 * view.voted) / view.voters : 0}%` }} />
+                      </div>
+                      <span>
+                        {view.voted}/{view.voters}
+                      </span>
                     </div>
-                    <span>{tally[k] ?? 0}</span>
-                  </div>
-                ))}
+                    <div style={{ fontSize: 13, color: "var(--muted)" }}>{uiText("vote_hidden")}</div>
+                  </>
+                ) : (
+                  quiz.options.map((o, k) => (
+                    <div className="row" key={k}>
+                      <span>
+                        {o.correct ? <span className="mk-ok" role="img" aria-label="correct" /> : null}
+                        {t(o.text)}
+                      </span>
+                      <div className="bar">
+                        <div className={o.correct ? "correct" : ""} style={{ width: `${view.voters ? (100 * (view.tally![k] ?? 0)) / view.voters : 0}%` }} />
+                      </div>
+                      <span>{view.tally![k] ?? 0}</span>
+                    </div>
+                  ))
+                )}
                 {bc.closed && <div className="feedback">{t(quiz.explain)}</div>}
               </div>
             )}

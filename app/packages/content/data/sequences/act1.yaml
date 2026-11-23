@@ -1,4 +1,4 @@
-# Act I — Bench Deck. Hands-on bench steps (type: bench) drive the Microscope scenes. Facts: docs/science/facts-ledger.md
+# Act I — Bench Deck. The theory of library prep and sequencing is shown in Microscope scenes (no bench exercises: ADR-0013). Facts: docs/science/facts-ledger.md
 - id: docking_vega
   title: Welcome aboard
   lo: [LO1, LO5]
@@ -8,21 +8,28 @@
       speaker: vega
       title: Welcome aboard Helix Station
       body: >-
-        An oncology team on Earth has sent us a puzzle. Their new drug,
-        HXS-6014, blocks BRAF V600E: a growth switch stuck "on" in many
-        melanoma cells. In two melanoma cell lines the drug stopped the
-        growth. After some weeks the cells grew again, with the drug still
-        there. Cells that stop growing are called sensitive; cells that grow
-        again, resistant.
+        An oncology team on Earth has sent us a puzzle. It is about a
+        protein called BRAF, which tells cells when to divide, and about
+        their new drug, HXS-6014. Before I tell you the puzzle, look through
+        the Magic Microscope: it shows what BRAF does in a melanoma cell, and
+        what the drug does to it.
+    - type: microscope
+      scene: braf
+    - type: info
+      speaker: vega
+      title: The puzzle
+      body: >-
+        That is what the team saw in two melanoma cell lines: HXS-6014
+        stopped the growth, and after some weeks the cells grew again, with
+        the drug still there. Cells that stop growing are called sensitive;
+        cells that grow again, resistant.
     - type: info
       speaker: vega
       title: Not in the DNA
       body: >-
-        The team checked two things. HXS-6014 still binds BRAF in the
-        regrown cells, and their DNA shows no new mutation. So the genes did
-        not change. But the amount of RNA made from each gene may have.
-        Which genes go up, which go down, and by how much? Answering that,
-        for thousands of genes at once, is our whole expedition.
+        HXS-6014 still binds BRAF in the regrown cells, and the team found
+        no new DNA mutation. The amount of RNA made from each gene may have
+        changed. Can we measure which genes make more or less RNA?
     - type: mcq
       speaker: vega
       prompt: >-
@@ -66,23 +73,14 @@
       scene: samples
     - type: info
       speaker: vega
-      title: A list nobody could repeat
-      body: >-
-        One more thing. Last year the Haste Lab, on our sister station, sent
-        the team a "resistance signature" for HXS-6014: thousands of genes.
-        Nobody has reproduced it. I have a guess why, but I would rather you
-        find out. Keep the question in your pocket.
-    - type: info
-      speaker: vega
       title: How to move
       body: >-
         Move with WASD or the arrow keys, or click where you want to go. Press
-        E (or Space) next to people and machines, or click them. Press N to
-        open your Lab Notebook: the station map and the Reality Cards you
-        collect. A gold marker shows your next station. Further on, each
+        E (or Space) next to people and machines, or click them. People
+        explain; computers open straight away, once the person beside them
+        has told you the task. Press N to open your Lab Notebook, with the
+        station map. A gold marker shows where to go next. Further on, each
         blast door opens when you finish the station in front of it.
-    - type: card
-      card: the-study
 
 - id: briefing_allocation
   title: The experimental design
@@ -184,32 +182,10 @@
       body: >-
         Most RNA in a cell is ribosomal RNA; without this step most reads
         would come from it. Oligo-dT beads grab the poly(A) tails of messenger
-        RNAs, and the tail-less ribosomal RNA is washed away. Sit at the bench:
-        everything you need is in the kit. You do the work; the microscope
-        shows what happens inside the tube.
-    - type: bench
+        RNAs, and the tail-less ribosomal RNA is washed away. The Magic
+        Microscope shows what happens inside the tube.
+    - type: microscope
       scene: polya
-      title: Catch the messenger RNA
-      items: [lysis_buffer, oligo_dt_beads, magnet, pipette, heat_block, ligase, adapters]
-      actions:
-        - say: Get the sample's RNA out of the cells (in the lab this happens before the RIN is measured).
-          use: lysis_buffer
-          done: The cells burst and their RNA is now together in the liquid; most of it is ribosomal RNA. A careful lab would measure its RIN now.
-        - say: Catch the RNAs that end in a poly(A) tail.
-          use: oligo_dt_beads
-          done: The T-strands on the beads pair with the poly(A) tails. The messenger RNAs are now held on the beads.
-        - say: Pull the beads to the wall of the tube, with the mRNA on them. Use the magnet switch under the tubes.
-          use: magnet
-          done: The beads sit against the wall, next to the magnet. Everything without a tail is still floating in the liquid.
-        - say: Take away the liquid, and with it the RNA that has no tail.
-          use: pipette
-          done: Most of the ribosomal RNA has gone with the liquid. The beads and their mRNA stay behind.
-          needs:
-            item: magnet
-            text: The magnet is off, so the beads float in the liquid. The pipette would take them away, and the mRNA with them. Turn the magnet on first.
-        - say: Release the mRNA from the beads.
-          use: heat_block
-          done: Warming melted the A–T pairs. The mRNA is free again, ready to be cut.
     - type: info
       speaker: liga
       title: Fragment and copy
@@ -217,26 +193,8 @@
         Heat and metal ions break the mRNA into short pieces. Random
         primers and the enzyme reverse transcriptase copy each piece into
         cDNA, and a second strand completes it.
-    - type: bench
+    - type: microscope
       scene: cdna
-      title: Cut the mRNA and copy it into DNA
-      items: [frag_mix, hexamers, rt_enzyme, second_strand, end_repair, oligo_dt_beads, ligase]
-      actions:
-        - say: Cut each mRNA into short pieces.
-          use: frag_mix
-          done: Heat and metal ions cut the mRNA. Short pieces are what the sequencer can read.
-        - say: Give the copying enzyme many places to start on the RNA.
-          use: hexamers
-          done: The six-base primers pair with the RNA pieces all along their length.
-        - say: Copy each RNA piece into DNA.
-          use: rt_enzyme
-          done: Reverse transcriptase built the first cDNA strand, complementary to the RNA.
-        - say: Replace the RNA with a second DNA strand.
-          use: second_strand
-          done: RNase H nicked the RNA and DNA polymerase I built the second strand. The cDNA is double-stranded.
-        - say: Prepare the ends for the adapters.
-          use: end_repair
-          done: The ends are blunt and each carries a single A, waiting for an adapter's T.
     - type: info
       speaker: liga
       advanced: true
@@ -252,17 +210,8 @@
         The fragment ends are repaired and given a single A overhang. Our
         adapters carry a matching T overhang, so fragments join adapters
         rather than each other.
-    - type: bench
+    - type: microscope
       scene: ligation
-      title: Attach the adapters
-      items: [adapters, ligase, hexamers, end_repair, pipette, pcr_primers]
-      actions:
-        - say: Add the Y-shaped pieces that carry this sample's two indexes.
-          use: adapters
-          done: Each adapter has a single T overhang, facing the A on the fragment ends.
-        - say: Join adapter and fragment permanently.
-          use: ligase
-          done: Ligase sealed both ends. Step through the rest of the view to see what each adapter part is for.
     - type: mcq
       speaker: liga
       prompt: What do the adapters carry?
@@ -284,8 +233,6 @@
           feedback: >-
             The poly(A) capture happened earlier, on the RNA. Adapters carry
             what the sequencer needs.
-    - type: card
-      card: adapters
 
 - id: pcr_polly
   title: Amplifying the library
@@ -301,22 +248,8 @@
         Each PCR cycle roughly doubles the finished library molecules. My
         primers bind the adapters, so only fragments with adapters on both
         ends get copied.
-    - type: bench
+    - type: microscope
       scene: pcr
-      title: Set up and run the PCR
-      items: [pcr_primers, polymerase, thermocycler, ligase, pipette, heat_block]
-      actions:
-        - say: Add what tells the polymerase where to start, on the adapter ends.
-          use: pcr_primers
-          done: Two primers are in the tube. One matches the P5 end of the adapters, the other the P7 end.
-          advance: false
-        - say: Add the enzyme that copies DNA, with its building blocks.
-          use: polymerase
-          done: Polymerase and nucleotides are in. Nothing happens yet at room temperature.
-          advance: false
-        - say: Cycle the tube through the three PCR temperatures.
-          use: thermocycler
-          done: Polly starts cycling. Step through the view to follow one cycle, then many.
     - type: decision
       speaker: polly
       key: pcr_cycles
@@ -337,22 +270,20 @@
           feedback: >-
             Plenty of library, but over-amplification adds bias and can leave
             a bump of artefacts on the size trace. Kits usually run 10 to 15.
-    - type: card
-      card: pcr
 
 - id: sequencing_lumen
   title: Sequencing by synthesis
   completes: fastq
   requires: pcr
   lo: [LO4, LO6]
-  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-SEQ-007, F-SEQ-008, F-LIB-015, F-LIB-020, F-SIM-001]
+  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-SEQ-007, F-SEQ-008, F-LIB-015, F-LIB-020, F-SIM-001, F-SIM-007, F-SIM-011]
   steps:
     - type: info
       speaker: lumen
       title: Pool the libraries
       body: >-
-        Every team's libraries go into one tube and onto one flow cell: one
-        run has room for many samples. The two indexes, one in each adapter,
+        Your libraries go into a pool with other libraries. One flow cell
+        can read many samples in a run. The two indexes, one in each adapter,
         tell me later which read belongs to which sample.
     - type: info
       speaker: lumen
@@ -361,35 +292,24 @@
         Fragments bind my flow cell and are copied into clusters. Each cycle I
         add one fluorescent, reversibly blocked base to every cluster, take a
         picture, then remove the block and the dye.
-    - type: bench
+    - type: microscope
       scene: sbs
-      title: Load the sequencer
-      items: [pool_tube, flow_cell, thermocycler, pipette, pcr_primers]
-      actions:
-        - say: Put a measured share of every finished library together.
-          use: pool_tube
-          done: All eight libraries are in one tube. Only their indexes tell them apart now.
-          advance: false
-        - say: Give the pooled strands a surface to bind to, inside the Lumen.
-          use: flow_cell
-          done: The strands land on the flow cell. Step through the view to follow the sequencing.
     - type: info
       speaker: lumen
       title: Mixed in, sorted out
       body: >-
-        My reads come out mixed: every team's samples, all together. Sorting
-        them back by their indexes is called demultiplexing. Watch how it
-        works.
+        My reads come out mixed together from the pooled libraries. Sorting
+        them back by their indexes is called demultiplexing. Watch how it works.
     - type: microscope
       scene: demux
     - type: info
       speaker: lumen
-      title: Your FASTQ cartridge
+      title: Your FASTQ files
       body: >-
-        Cycle 1, cycle 2 … cycle 100. I read 100 bases from one end of every
-        fragment, then its two indexes, then 100 bases from the other end:
-        read 1 and read 2 of a pair. Every base comes with a quality score,
-        written as one character.
+        I read 100 bases from each end of a fragment (Read 1 and Read 2), with
+        two short index reads in between. Each FASTQ file stores one quality
+        character per base in its read. A Phred score of Q20 means a one-in-100
+        chance of error, and every extra ten points makes that chance ten times smaller.
     - type: mcq
       speaker: lumen
       prompt: A base has quality Q30. What is the chance that this base call is wrong?
@@ -403,5 +323,33 @@
           feedback: Phred scores are logarithmic, not percentages. Q30 means P(error) = 10^(−3).
         - text: 1 in 30
           feedback: The scale is logarithmic. Q30 means 1 in 1,000, not 1 in 30.
-    - type: card
-      card: fastq
+    - type: info
+      speaker: lumen
+      title: Collect your reads
+      body: >-
+        The run is finished and my workstation, beside me, has sorted the
+        reads by index. Other libraries shared this flow cell, so take only
+        yours: the labels on your tubes show the index pair of each sample.
+        Tick those pairs and copy their reads to a data drive. The drive is
+        yours: you will carry it through the whole pipeline.
+    - type: download
+      labels:
+        title: Sequencer workstation — run H7SIMDSXX, sorted by index
+        intro: >-
+          Tick the index pairs that are on your team's tubes, then copy
+          their reads to the data drive.
+        rack_title: Your tube labels
+        rack_note: Each tube's label shows its sample and the index pair in its adapters, written as in the read header (index 1 + index 2).
+        run_title: Index pairs found in this run
+        run_note: The table shows the reads assigned to 16 libraries. Eight are yours.
+        col_pick: Yours?
+        col_index: Index pair
+        col_files: Files
+        tube: Tube
+        copy: Copy the ticked reads to the data drive
+        none: Tick the index pairs of your tubes first.
+        wrong: "{n} ticked index pair(s) match other libraries in the pool. Compare them with your tube labels."
+        missing: "{n} of your tubes have no reads yet: their index pairs are not ticked."
+        done: "Copied: 16 FASTQ files, read 1 and read 2 of your eight samples. The data drive is yours: carry it to the Launch Bay."
+        done_files: On the drive
+        again: The reads of your eight samples are on your data drive.

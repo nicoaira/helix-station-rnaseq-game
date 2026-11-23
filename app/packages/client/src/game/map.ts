@@ -212,7 +212,6 @@ export const PROPS: PropPlace[] = [
   { kind: "bench_pcr", tx: 28, ty: 12 },
   { kind: "bin_bio", tx: 27, ty: 17 },
   { kind: "bin", tx: 28, ty: 17 },
-  { kind: "desk_monitors", tx: 36, ty: 9 },
   { kind: "plant", tx: 38, ty: 17 },
   // ---- Flow Deck
   // Launch Bay: the dock where the sixteen FASTQ cartridges land (two per sample)
@@ -256,27 +255,29 @@ export interface WallDecor {
   tx: number;
   ty: number;
   w: number;
+  /** Windows only: what this window looks out on. Every window of the station has its own view. */
+  sight?: "mars" | "moon" | "ringed" | "giant" | "nebula" | "comet";
 }
 export const WALL_DECOR: WallDecor[] = [
   { kind: "airlock", tx: 2, ty: 1, w: 3 },
-  { kind: "window", tx: 5, ty: 1, w: 2 },
+  { kind: "window", tx: 5, ty: 1, w: 2, sight: "moon" },
   { kind: "poster_dogma", tx: 9, ty: 1, w: 1 },
   { kind: "board", tx: 10, ty: 1, w: 4 },
   { kind: "poster_safety", tx: 14, ty: 1, w: 1 },
   { kind: "clock", tx: 16, ty: 1, w: 1 },
   { kind: "eyewash", tx: 25, ty: 1, w: 1 },
   { kind: "poster_pcr", tx: 30, ty: 1, w: 1 },
-  { kind: "window", tx: 34, ty: 1, w: 2 },
+  { kind: "window", tx: 31, ty: 1, w: 2, sight: "mars" },
   { kind: "pipes", tx: 1, ty: 20, w: 7 },
   { kind: "pipes", tx: 27, ty: 20, w: 5 },
   { kind: "dome_window", tx: 14, ty: 20, w: 3 },
   { kind: "star_chart", tx: 9, ty: 30, w: 3 },
   { kind: "fish_ladder", tx: 15, ty: 30, w: 4 },
-  { kind: "window", tx: 22, ty: 30, w: 2 },
-  { kind: "window", tx: 1, ty: 40, w: 1 },
+  { kind: "window", tx: 22, ty: 30, w: 2, sight: "ringed" },
+  { kind: "window", tx: 1, ty: 40, w: 1, sight: "comet" },
   { kind: "gate_arch", tx: 18, ty: 40, w: 4 },
-  { kind: "window", tx: 29, ty: 40, w: 2 },
-  { kind: "window", tx: 34, ty: 40, w: 2 },
+  { kind: "window", tx: 29, ty: 40, w: 2, sight: "nebula" },
+  { kind: "window", tx: 34, ty: 40, w: 2, sight: "giant" },
   { kind: "window_earth", tx: 9, ty: 50, w: 6 },
   // ---- small fittings (wall lights, vents, safety kit, pictures); kept clear of props that rise over the wall
   { kind: "sconce", tx: 8, ty: 1, w: 1 },
@@ -313,13 +314,14 @@ export const STATION_SPOTS_XY: Record<string, readonly [number, number]> = {
   launch_console: [28, 22],
   qc_console: [17, 22],
   trim_console: [2, 22],
-  align_console: [2, 32],
+  align_console: [8, 32],
   salma: [18, 32],
   flow_console: [27, 32],
   oracle: [29, 44],
   volcano_screen: [2, 42],
   pathways: [2, 52],
   de_console: [21, 52],
+  seq_computer: [36, 9],
 };
 
 /** Floor decals (drawn on the floor, no collision). */
@@ -396,29 +398,48 @@ export interface StationSpot {
   look: StationLook;
   /** Wall-mounted stations: x/width on the wall face of the row above. */
   wall?: { tx: number; w: number };
+  /** The character who stands here, when its sheet is not named after the station (`ch-<sprite>`): Cutter, Nav, Dr. Vega's spots. */
+  sprite?: string;
+  /**
+   * A spot of a character who is in one place at a time (Dr. Vega): only one of the spots that share a `roams` name
+   * is shown, the one where the trainee needs the character (WorldScene.syncRoamers).
+   */
+  roams?: string;
 }
 
 export const STATION_SPOTS: Record<string, StationSpot> = {
-  vega: { tx: 6, ty: 6, w: 1, d: 1, use: { tx: 6, ty: 7 }, look: "npc" },
+  vega: { tx: 6, ty: 6, w: 1, d: 1, use: { tx: 6, ty: 7 }, look: "npc", roams: "vega" },
   // the team's sample table: eight tubes wait here (team 1's table; see TEAM_TABLES)
   board: { tx: 10, ty: 12, w: 2, d: 1, use: { tx: 10, ty: 13 }, look: "tube_table" },
   liga: { tx: 21, ty: 9, w: 1, d: 1, use: { tx: 21, ty: 10 }, look: "npc" },
   polly: { tx: 29, ty: 7, w: 1, d: 1, use: { tx: 29, ty: 8 }, look: "robot" },
   lumen: { tx: 33, ty: 3, w: 4, d: 2, use: { tx: 34, ty: 5 }, look: "sequencer" },
+  // the sequencer's workstation: the computer wired to the Lumen (a cable runs down the wall to it), where the reads are collected
+  seq_computer: { tx: 36, ty: 9, w: 3, d: 1, use: { tx: 37, ty: 10 }, look: "console" },
+  // A computer opens its work directly; the character beside it explains (ADR-0013). Dr. Vega is in one place at a time.
   launch_console: { tx: 28, ty: 22, w: 3, d: 1, use: { tx: 29, ty: 23 }, look: "console" },
+  npc_vega_launch: { tx: 31, ty: 23, w: 1, d: 1, use: { tx: 31, ty: 24 }, look: "npc", sprite: "vega", roams: "vega" },
   qc_console: { tx: 17, ty: 22, w: 3, d: 1, use: { tx: 18, ty: 23 }, look: "console" },
-  phred: { tx: 22, ty: 24, w: 1, d: 1, use: { tx: 22, ty: 25 }, look: "npc" },
+  phred: { tx: 22, ty: 23, w: 1, d: 1, use: { tx: 22, ty: 24 }, look: "npc" },
   trim_console: { tx: 2, ty: 22, w: 3, d: 1, use: { tx: 3, ty: 23 }, look: "console" },
-  align_console: { tx: 2, ty: 32, w: 3, d: 1, use: { tx: 3, ty: 33 }, look: "console" },
-  // terminals are used at computers: Salma and the Oracle stand beside their consoles (EXTRAS)
+  npc_cutter: { tx: 6, ty: 23, w: 1, d: 1, use: { tx: 6, ty: 24 }, look: "npc", sprite: "cutter" },
+  // right of the door from the Trimming Mill, so that the Conduit passes in front of it on its way east (no doubling back)
+  align_console: { tx: 8, ty: 32, w: 3, d: 1, use: { tx: 9, ty: 33 }, look: "console" },
+  npc_nav: { tx: 11, ty: 33, w: 1, d: 1, use: { tx: 11, ty: 34 }, look: "npc", sprite: "nav" },
   salma: { tx: 18, ty: 32, w: 3, d: 1, use: { tx: 19, ty: 33 }, look: "console" },
+  npc_salma: { tx: 22, ty: 33, w: 1, d: 1, use: { tx: 22, ty: 34 }, look: "npc", sprite: "salma" },
   flow_console: { tx: 27, ty: 32, w: 3, d: 1, use: { tx: 28, ty: 33 }, look: "console" },
+  npc_vega_control: { tx: 30, ty: 33, w: 1, d: 1, use: { tx: 30, ty: 34 }, look: "npc", sprite: "vega", roams: "vega" },
   wall: { tx: 34, ty: 32, w: 0, d: 0, use: { tx: 34, ty: 33 }, look: "screen_wall", wall: { tx: 31, w: 8 } },
   oracle: { tx: 29, ty: 44, w: 3, d: 1, use: { tx: 30, ty: 45 }, look: "console" },
+  npc_oracle: { tx: 35, ty: 44, w: 1, d: 1, use: { tx: 35, ty: 45 }, look: "oracle", sprite: "oracle" },
   wardens: { tx: 19, ty: 43, w: 2, d: 1, use: { tx: 19, ty: 44 }, look: "wardens" },
   volcano_screen: { tx: 2, ty: 42, w: 3, d: 1, use: { tx: 3, ty: 43 }, look: "console" },
+  npc_vega_volcano: { tx: 5, ty: 43, w: 1, d: 1, use: { tx: 5, ty: 44 }, look: "npc", sprite: "vega", roams: "vega" },
   pathways: { tx: 2, ty: 52, w: 3, d: 1, use: { tx: 3, ty: 53 }, look: "console" },
+  npc_vega_pathways: { tx: 5, ty: 53, w: 1, d: 1, use: { tx: 5, ty: 54 }, look: "npc", sprite: "vega", roams: "vega" },
   de_console: { tx: 21, ty: 52, w: 3, d: 1, use: { tx: 22, ty: 53 }, look: "console" },
+  npc_vega_council: { tx: 24, ty: 53, w: 1, d: 1, use: { tx: 24, ty: 54 }, look: "npc", sprite: "vega", roams: "vega" },
   haste: { tx: 13, ty: 54, w: 1, d: 1, use: { tx: 13, ty: 55 }, look: "hologram" },
 };
 
@@ -444,13 +465,11 @@ export function teamRug(teams: number): { tx: number; ty: number; w: number; d: 
   return teams <= 1 ? { tx: 8, ty: 11, w: 6, d: 3 } : teams <= 4 ? { tx: 9, ty: 11, w: 7, d: 6 } : { tx: 6, ty: 11, w: 10, d: 6 };
 }
 
-/** Characters who appear in sequences but have no station of their own: they stand by their console. */
-export const EXTRAS: Array<{ id: string; tx: number; ty: number }> = [
-  { id: "cutter", tx: 6, ty: 23 },
-  { id: "nav", tx: 5, ty: 33 },
-  { id: "salma", tx: 22, ty: 33 },
-  { id: "oracle", tx: 35, ty: 44 },
-];
+/**
+ * Characters without a station of their own. None since 2026-11-23 (ADR-0013): Cutter, Nav, Salma and the Oracle
+ * are stations now (`npc_*`): they explain the work of the computer beside them.
+ */
+export const EXTRAS: Array<{ id: string; tx: number; ty: number }> = [];
 
 // ----------------------------------------------------------------- Conduit
 /**
@@ -468,12 +487,14 @@ export interface ConduitNode {
 }
 
 export const CONDUIT_NODES: ConduitNode[] = [
-  { cp: "reads", x: 29.5, y: 25.5, via: [[33, 22.4], [33, 25.5]] },
-  { cp: "qc", x: 18.5, y: 25.5, via: [] },
-  { cp: "trim", x: 3.5, y: 25.5, via: [] },
-  { cp: "align", x: 3.5, y: 34.5, via: [[3.5, 27.5], [7, 27.5], [7, 34.5]] },
-  { cp: "quant", x: 19.5, y: 34.5, via: [] },
-  { cp: "auto", x: 28.5, y: 34.5, via: [] },
+  // It enters under the door from the lab and runs through the middle of every door (a two-tile door has its
+  // middle on a tile boundary: whole numbers). Each node lies on the way: the line never turns back on itself.
+  { cp: "reads", x: 29.5, y: 25, via: [[33, 22], [33, 25]] },
+  { cp: "qc", x: 18.5, y: 25, via: [] },
+  { cp: "trim", x: 3.5, y: 25, via: [] },
+  { cp: "align", x: 9.5, y: 35, via: [[3.5, 27.5], [7, 27.5], [7, 35]] },
+  { cp: "quant", x: 19.5, y: 35, via: [] },
+  { cp: "auto", x: 28.5, y: 35, via: [] },
 ];
 
 /** Points of segment `i` (from node i-1, or the entry point, to node i), in tile units. */
@@ -507,7 +528,8 @@ export function buildGrid(tables = TEAM_TABLES.length): CellType[][] {
     if (!k.block) continue;
     for (let y = p.ty; y < p.ty + k.d; y++) for (let x = p.tx; x < p.tx + k.w; x++) set(x, y, p.kind === "river" ? Cell.WATER : Cell.PROP);
   }
-  for (const s of Object.values(STATION_SPOTS)) for (let y = s.ty; y < s.ty + s.d; y++) for (let x = s.tx; x < s.tx + s.w; x++) set(x, y, Cell.PROP);
+  // a character who is in one place at a time blocks only the spot where it stands (the scene sets that tile)
+  for (const s of Object.values(STATION_SPOTS)) if (!s.roams) for (let y = s.ty; y < s.ty + s.d; y++) for (let x = s.tx; x < s.tx + s.w; x++) set(x, y, Cell.PROP);
   for (const e of EXTRAS) set(e.tx, e.ty, Cell.PROP);
   for (const tb of TEAM_TABLES.slice(0, tables)) for (let x = tb.tx; x < tb.tx + 2; x++) set(x, tb.ty, Cell.PROP);
   for (const d of DOORS) for (const c of doorCells(d)) set(c.tx, c.ty, Cell.DOOR);

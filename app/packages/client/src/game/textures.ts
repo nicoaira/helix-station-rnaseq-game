@@ -193,7 +193,7 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   }
 
   // wall decorations (painted over the wall face of their room) and floor decals
-  for (const w of WALL_DECOR) addPix(scene, `decor-${w.kind}-${w.w}`, () => wallDecor(w.kind, w.w * 16));
+  for (const w of WALL_DECOR) addPix(scene, decorKey(w), () => wallDecor(w.kind, w.w * 16, w.sight));
   for (const d of DECALS) addPix(scene, `decal-${d.kind}-${d.w}x${d.d}`, () => decal(d.kind, d.w * 16, d.d * 16));
 
   // stations that are not characters
@@ -231,6 +231,11 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   addPix(scene, "marker", marker);
   addPix(scene, "arrow", arrow);
   addPix(scene, "ring", ring);
+}
+
+/** Texture key of a wall decoration: windows differ by what they look out on. */
+export function decorKey(w: { kind: string; w: number; sight?: string }): string {
+  return `decor-${w.kind}-${w.w}${w.sight ? `-${w.sight}` : ""}`;
 }
 
 export function doorKey(kind: "side" | "bottom", len: number, open: boolean, theme: Theme): string {

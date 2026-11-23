@@ -8,6 +8,7 @@ import {
   classifyAllocation,
   counterfactualMask,
   createGame,
+  broadcastView,
   doorOpen,
   HASTE_LAB_MASK,
   GENES_TO_FIND,
@@ -118,6 +119,19 @@ describe("reducer", () => {
     s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 2 });
     s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 0 });
     expect(s.broadcast!.answers).toEqual({ b1: 2 });
+  });
+  it("shows of an open vote only how many have voted; the counts per option come when it is closed, without names", () => {
+    let s = createGame({ mode: "rehearsal", seed: 1, humanId: "director", humanName: "Director" });
+    for (const id of ["b1", "b2", "b3"]) s = reduce(s, { type: "join", id, name: id, kind: "bot" });
+    s = reduce(s, { type: "gmBroadcast", quizId: "q1" });
+    s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 2 });
+    s = reduce(s, { type: "answerBroadcast", playerId: "b3", option: 0 });
+    const voters = ["b1", "b2", "b3"];
+    expect(broadcastView(s.broadcast!, 3, voters)).toEqual({ open: true, voted: 2, voters: 3, tally: null });
+    s = reduce(s, { type: "gmCloseBroadcast" });
+    const closed = broadcastView(s.broadcast!, 3, voters);
+    expect(closed).toEqual({ open: false, voted: 2, voters: 3, tally: [1, 0, 1] });
+    expect(JSON.stringify(closed)).not.toMatch(/b1|b3/);
   });
 
   it("majority vote keeps per-tube majorities", () => {

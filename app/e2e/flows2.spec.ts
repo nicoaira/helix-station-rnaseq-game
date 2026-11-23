@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, watch } from "./fixtures";
+import { expect, next, test, watch } from "./fixtures";
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
 const api = (page: Page, expr: string) => page.evaluate(expr);
@@ -30,10 +30,6 @@ async function jumpTo(page: Page, checkpoint: string) {
   await page.waitForTimeout(300);
 }
 
-async function next(page: Page, times = 1) {
-  for (let i = 0; i < times; i++) await page.getByTestId("seq-next").click();
-}
-
 /** Turn every page of an illustrated guide (the sequence's Next stays locked until the last page). */
 async function readGuide(page: Page) {
   for (let i = 0; i < 20; i++) {
@@ -49,14 +45,19 @@ async function editFile(page: Page, file: string, content: string) {
   await page.getByTestId("editor-save").click();
 }
 
-test("Launch Bay: look at the reads, then pick up the data drive", async ({ page }) => {
+test("Launch Bay: Dr. Vega explains, then the workstation opens its terminal; the drive came from the sequencer", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "reads");
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=none/);
-  await api(page, "window.__TTT__.open('launch_console')");
+  // the drive was filled at the sequencer's workstation (checkpoint fastq): it is already in the trainee's hands
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=raw/);
+  await expect(page.getByTestId("hud-drive")).toContainText("raw reads");
+  // Dr. Vega stands beside the workstation: she is where the gold marker points
+  expect(await api(page, "window.__TTT__.text()")).toContain("objective=npc_vega_launch");
+  await api(page, "window.__TTT__.open('npc_vega_launch')");
   await next(page, 2);
   await watch(page); // inside a FASTQ file
-  await next(page);
+  await next(page); // the explanation is over: on to the workstation, which opens its terminal at once
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
   await expect(page.locator(".xterm-rows")).toContainText("111041048");
@@ -81,13 +82,19 @@ test("Launch Bay: look at the reads, then pick up the data drive", async ({ page
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=100000 .*drive=raw/);
+  // a long file on the screen is cut after 50 lines, with a note that says so (instructor's notes, 2026-11-23)
+  await api(page, "window.__TTT__.open('launch_console')");
+  await term(page, "clear");
+  await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz");
+  await expect(page.locator(".xterm-rows")).toContainText("Output cut after 50 of 111,041,048 lines");
+  await expect(page.locator(".xterm-rows")).toContainText("head -n 20 <file>");
   expect(errors).toEqual([]);
 });
 
 test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "trim");
-  await api(page, "window.__TTT__.open('trim_console')");
+  await api(page, "window.__TTT__.open('npc_cutter')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
@@ -125,7 +132,7 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   const errors = await trackErrors(page);
   const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
   await jumpTo(page, "align");
-  await api(page, "window.__TTT__.open('align_console')");
+  await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await expect(page.getByTestId("guide-guide_star")).toBeVisible();
   // Simple and Advanced views: Advanced adds pages
@@ -203,16 +210,13 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await expect(page.locator(".feedback")).toContainText("splice-aware");
   await next(page);
   await page.getByTestId("option-0").click(); // a GTF of another build cannot be used
-  await next(page);
-  await expect(page.getByTestId("card-reference-files")).toBeVisible();
-  await next(page);
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111100 .*drive=bam/);
 
-  // ---- Salmon: the console is a computer; Salma stands beside it
+  // ---- Salmon: Salma explains; the console beside her is the computer
   await api(page, "window.__TTT__.goto('salmon')");
-  await api(page, "window.__TTT__.open('salma')");
+  await api(page, "window.__TTT__.open('npc_salma')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
@@ -246,7 +250,7 @@ test("Terminal: a link copied from a web page is pasted with Ctrl+V; a long comm
   const errors = await trackErrors(page);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await jumpTo(page, "align");
-  await api(page, "window.__TTT__.open('align_console')");
+  await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
@@ -322,7 +326,7 @@ test("Lab Notebook library: every guide and manual can be reopened after class, 
 test("Manual pages and guides: man <tool>, the link to the official documentation, Simple and Advanced", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "align");
-  await api(page, "window.__TTT__.open('align_console')");
+  await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
@@ -358,7 +362,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await api(page, "window.__TTT__.ready()");
   // nothing was run by hand: the Director grants everything up to the alignment
   await api(page, "window.__TTT__.grant('align')");
-  await api(page, "window.__TTT__.open('salma')");
+  await api(page, "window.__TTT__.open('npc_salma')");
   await next(page);
   await readGuide(page);
   await next(page, 2);
@@ -371,7 +375,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await expect(page.locator(".xterm-rows")).toContainText("HM27_sensitive_rep1_1_fastqc.html");
   // this station's own work is still to do: its file is not there, and Next waits
   await expect(page.locator(".xterm-rows")).not.toContainText("transcripts.fa");
-  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await expect(page.getByTestId("seq-finish")).toBeDisabled();
   // the station can be done from there: STAR's alignments are on the workstation
   await term(page, "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz");
   await term(page, "gunzip genome/*.gz");
@@ -379,15 +383,12 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await term(page, "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   // a later grant: the Flow Engine's run is on the workstation of whoever opens a console after it
-  await next(page);
+  await next(page); // back to Salma for her question
   await page.getByTestId("option-0").click();
-  await next(page);
   await page.getByTestId("seq-finish").click();
   await api(page, "window.__TTT__.grant('pca')");
-  await api(page, "window.__TTT__.open('salma')");
-  await next(page);
-  await readGuide(page);
-  await next(page, 2);
+  await api(page, "window.__TTT__.open('salma')"); // a station already done: the computer opens its terminal directly
+  await expect(page.getByTestId("terminal")).toBeVisible();
   await term(page, "ls results/star_salmon");
   await expect(page.locator(".xterm-rows")).toContainText("salmon.merged.gene_counts.tsv");
   expect(errors).toEqual([]);
@@ -397,7 +398,7 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   const errors = await trackErrors(page);
   await jumpTo(page, "auto");
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111110 .*drive=counts .*cart=off/);
-  await api(page, "window.__TTT__.open('flow_console')");
+  await api(page, "window.__TTT__.open('npc_vega_control')");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -444,78 +445,89 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   await shot(page, "39-flow-engine");
   await next(page);
   await page.getByTestId("option-0").click();
-  await next(page, 2); // the samplesheet card, then the card that ties Conduit, drive and cart to a real pipeline
-  await expect(page.getByTestId("card-pipeline")).toContainText("workflow manager");
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
+  // the courier cart takes over; the drive leaves the trainee's hands but is never lost: it stays in the top bar
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111111 .*drive=none .*cart=on/);
+  await expect(page.getByTestId("hud-drive")).toContainText("counts per gene");
+  await expect(page.getByTestId("hud-drive")).toHaveAttribute("title", /In your pocket/);
   await api(page, "window.__TTT__.goto('qc')");
   await page.waitForTimeout(2500);
   await shot(page, "40-courier-cart");
   expect(errors).toEqual([]);
 });
 
-test("Bench: set up the PCR, load the sequencer, then sort the reads by index", async ({ page }) => {
+test("Sequencing Core: only the animation at the sequencer; the reads are collected by index pair at its workstation", async ({ page }) => {
   const errors = await trackErrors(page);
-  // pick an item up (click), use it on the tubes (click); the microscope panel that opens is closed again
-  const use = async (...ids: string[]) => {
-    for (const id of ids) {
-      await page.getByTestId(`bench-item-${id}`).click();
-      await page.getByTestId("bench-tube").click();
-      await page.waitForTimeout(900);
-      const close = page.getByTestId("bench-micro-close");
-      if (await close.count()) await close.click();
-    }
-  };
-  const inside = async () => {
-    if (!(await page.getByTestId("bench-micro").count())) await page.getByTestId("bench-micro-open").click();
-  };
-  await jumpTo(page, "pcr");
-  await api(page, "window.__TTT__.open('polly')");
-  await next(page);
-  await expect(page.getByTestId("bench")).toBeVisible();
-  await use("thermocycler"); // too early: nothing to cycle yet
-  await expect(page.getByTestId("bench-wrong")).toBeVisible();
-  await use("pcr_primers", "polymerase", "thermocycler");
-  await inside();
-  await expect(page.getByTestId("microscope-pcr")).toBeVisible();
-  for (let i = 0; i < 3; i++) {
-    await page.getByTestId("microscope-next").click();
-    await page.waitForTimeout(900);
-  }
-  await expect(page.getByTestId("microscope-caption")).toContainText("4/5.");
-  await expect(page.getByTestId("microscope-caption")).toContainText("Doubling");
-  await page.waitForTimeout(800);
-  await shot(page, "34-bench-pcr");
-  await watch(page); // the plateau
-  await page.getByTestId("bench-micro-close").click();
-  await page.getByTestId("seq-close").click();
-  await api(page, "window.__TTT__.grant('pcr')");
+  await jumpTo(page, "fastq");
   await api(page, "window.__TTT__.goto('sequencing')");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=lumen .*drive=none/);
+  // the workstation is locked until the Lumen has explained
+  await api(page, "window.__TTT__.open('seq_computer')");
+  await expect(page.locator(".toast")).toContainText("This computer is locked. The Lumen sequencer explains the task first");
   await api(page, "window.__TTT__.open('lumen')");
   await next(page, 2);
-  await use("pool_tube", "flow_cell");
-  await inside();
+  // no bench: the sequencing scene itself, with the strand pairing, the polymerase and the zoom-out
   await expect(page.getByTestId("microscope-sbs")).toBeVisible();
-  for (let i = 0; i < 2; i++) {
-    await page.getByTestId("microscope-next").click();
-    await page.waitForTimeout(900);
-  }
-  await shot(page, "35-bench-sbs");
-  // the bench work is done, but the step waits until the view inside has been followed to its end
-  await page.getByTestId("bench-micro-close").click();
-  await expect(page.getByTestId("seq-next")).toBeDisabled();
-  await page.getByTestId("bench-micro-open").click();
+  await expect(page.locator("[data-testid^='bench']")).toHaveCount(0);
+  await expect(page.getByTestId("microscope-caption")).toContainText("The P7 end pairs with a matching oligo");
+  await page.getByTestId("microscope-next").click();
+  await expect(page.getByTestId("microscope-caption")).toContainText("A DNA polymerase copies the strand");
+  for (let i = 0; i < 3; i++) await page.getByTestId("microscope-next").click();
+  await expect(page.getByTestId("microscope-caption")).toContainText("5/7.");
+  await expect(page.getByTestId("microscope-caption")).toContainText("Many clusters at once");
+  await expect(page.getByTestId("microscope-sbs")).toContainText(/about \d+ million read pairs/);
+  await page.waitForTimeout(600);
+  await shot(page, "35-sbs-zoom-out");
   await watch(page);
-  await page.getByTestId("bench-micro-close").click();
   await next(page, 2);
   await expect(page.getByTestId("microscope-demux")).toBeVisible();
-  for (let i = 0; i < 4; i++) {
-    await page.getByTestId("microscope-next").click();
-    await page.waitForTimeout(500);
-  }
+  await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("FASTQ");
   await shot(page, "35b-demux");
+  await next(page, 2); // "Your FASTQ files", then the question on Q30
+  await page.getByTestId("option-0").click();
+  await next(page); // "Collect your reads": the Lumen's last page
+  await expect(page.getByTestId("sequence-panel")).toContainText("Tick those pairs");
+  await page.getByTestId("seq-finish").click();
+  await expect(page.locator(".toast").last()).toContainText("Now use Sequencer workstation");
+  // the libraries are in the sequencer: the tube rack has left the trainee's hands, and no drive yet
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=seq_computer .*drive=none tubes=none/);
+  // ---- the workstation: the team's tube labels beside the sixteen index pairs of the run
+  await api(page, "window.__TTT__.open('seq_computer')");
+  await expect(page.getByTestId("download-step")).toBeVisible();
+  await expect(page.getByTestId("tube-labels").locator("li")).toHaveCount(8);
+  await expect(page.getByTestId("tube-labels")).toContainText("CCGCGGTT+CTAGCGCT"); // tube 1 (F-SIM-007)
+  const pairs = page.locator("[data-testid^='run-pair-']");
+  await expect(pairs).toHaveCount(16);
+  await expect(page.getByTestId("download-copy")).toBeDisabled();
+  await expect(page.getByTestId("seq-finish")).toBeDisabled();
+  // a pair of another library and not all of ours: the screen says both, and nothing is copied
+  await page.locator("[data-testid^='run-pair-'][data-own='no']").first().check();
+  await page.locator("[data-testid^='run-pair-'][data-own='yes']").first().check();
+  await page.getByTestId("download-copy").click();
+  await expect(page.getByTestId("download-feedback")).toContainText("1 ticked index pair(s) match other libraries in the pool");
+  await expect(page.getByTestId("download-feedback")).toContainText("7 of your tubes have no reads yet");
+  await expect(page.getByTestId("seq-finish")).toBeDisabled();
+  for (let k = 0; k < 16; k++) {
+    const box = page.getByTestId(`run-pair-${k}`);
+    if ((await box.getAttribute("data-own")) === "yes") await box.check();
+    else await box.uncheck();
+  }
+  await page.getByTestId("download-copy").click();
+  await expect(page.getByTestId("download-feedback")).toContainText("Copied: 16 FASTQ files");
+  await expect(page.getByTestId("download-step")).toContainText("HM27_sensitive_rep1_1.fastq.gz, HM27_sensitive_rep1_2.fastq.gz");
+  await shot(page, "35c-sequencer-workstation");
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(400);
+  // the drive is in the trainee's hands, and in the top bar; the next stop is Dr. Vega in the Launch Bay
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*fastq /);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=npc_vega_launch .*drive=raw/);
+  await expect(page.getByTestId("hud-drive")).toContainText("raw reads");
+  // the Lab Notebook lists each tube's index pair, and has no Reality Cards
+  await page.getByTestId("btn-notebook").click();
+  await expect(page.getByTestId("notebook")).toContainText("CCGCGGTT+CTAGCGCT");
+  await expect(page.getByTestId("notebook")).not.toContainText("Reality Card");
   expect(errors).toEqual([]);
 });
 
@@ -555,7 +567,7 @@ test("Rehearsal: the Director locks the design and gates Act II", async ({ page 
 test("Real FastQC reports: the two made by hand, and the archive of all 16", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "qc");
-  await api(page, "window.__TTT__.open('qc_console')");
+  await api(page, "window.__TTT__.open('phred')");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -571,6 +583,9 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   expect(html).toContain("FastQC Report");
   expect(html).toContain("HM27_sensitive_rep1_1.fastq.gz");
   await page.getByTestId("report-close").click();
+  await next(page, 2); // back to Phred: "How to read it", then his picture of a report
+  await expect(page.getByTestId("microscope-qc_report")).toBeVisible();
+  await watch(page);
   await next(page, 2); // "Reading a real report", the reports (the quality chart is on the detailed route)
   await expect(page.getByTestId("fastqc-reports")).toBeVisible();
   // the status grid: 16 files; only tube 6 fails Adapter Content
@@ -609,7 +624,7 @@ test("Helper bot: hidden when switched off; when on it knows the station and the
     await r.fulfill({ json: { answer: "Your reads are compressed. Look for `--readFilesCommand` in the manual." } });
   });
   await jumpTo(page, "align");
-  await api(page, "window.__TTT__.open('align_console')");
+  await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await readGuide(page);
   await next(page, 2);

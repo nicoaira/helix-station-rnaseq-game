@@ -4,14 +4,14 @@ The instructor's cheatsheet: every answer and every command that finishes the ga
 with a short explanation of each part.
 
 Reads the game's content files and the scenario packs and writes docs/pedagogy/cheatsheet.md. Answers,
-commands, bench orders and numbers are read from the content; only the explanations of this file (PART,
+commands, index pairs and numbers are read from the content; only the explanations of this file (PART,
 ACTS, DECISIONS, R_ANSWERS and the fixed paragraphs) are written by hand. Rerun after any content change:
     python3 -I tools/content-report/cheatsheet.py                 (from app/)
     python3 -I tools/content-report/cheatsheet.py --json out.json (also the commands and files, for a scripted check)
 
 Where the answers come from:
   - questions: the option marked `correct: true` and its feedback (sequences/*.yaml, quizzes.yaml);
-  - bench procedures: the `use:` of each action, in order (sequences/act1.yaml, bench.yaml);
+  - the sequencer's workstation: the index pair of each tube (app/tools/dataset-sim/indexes.tsv, which made the reads);
   - console commands: the last hint of each step in terminal.yaml (packages/content/test/content.test.ts
     checks that it meets every requirement), and the commands inside the tasks that have a `match`;
   - R scripts: packages/content/data/de/*.R with their blanks filled (R_ANSWERS below; each value must be
@@ -38,7 +38,8 @@ OUT = APP.parent / "docs/pedagogy/cheatsheet.md"
 # ---------------------------------------------------------------------------------------------------------
 ACTS = [
     ("Act I — Bench Deck", "sequences/act1.yaml",
-     "The wet lab: from the question to a pair of FASTQ files per sample. No terminal yet: questions, decisions and bench work."),
+     "The wet lab: from the question to a pair of FASTQ files per sample. No terminal yet: dialogue, Magic Microscope scenes, "
+     "questions and decisions (no bench exercises since 2026-11-23, ADR-0013). It ends at the sequencer's workstation, with the data drive."),
     ("Act II — Flow Deck: reads, quality, trimming", "sequences/act2.yaml",
      "The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 200,000 read pairs of tube 1)."),
     ("Acts III–IV — Flow Deck and Observatory Deck", "sequences/act34.yaml",
@@ -47,24 +48,26 @@ ACTS = [
 
 # One short explanation per station (the key is the sequence id).
 PART = {
-    "docking_vega": "Sets the question. A drug that blocks BRAF V600E stopped the growth of two melanoma cell lines; after some weeks "
+    "docking_vega": "Sets the question, starting with a Microscope scene on BRAF, BRAF V600E and what the drug does. "
+                    "A drug that blocks BRAF V600E stopped the growth of two melanoma cell lines; after some weeks "
                     "some cells grew again (resistant). Their DNA shows no new mutation, so the expedition compares the amount of RNA of "
                     "every gene between sensitive and resistant cells of the same two lines: 2 lines × 2 conditions × 2 replicates = 8 tubes.",
     "briefing_allocation": "The experimental design. The eight tubes are divided between two people, each with a kit box (Kit A, Kit B). "
                            "The kit is a batch: a technical difference between the two halves of the samples. The split you lock here "
                            "decides the numbers of every later station (PCA, DESeq2, the Council).",
-    "library_liga": "RNA becomes a sequencing library in three bench procedures: catch the mRNA by its poly(A) tail, cut it and copy it "
-                    "into double-stranded cDNA, then join the adapters to both ends. At each bench, use the items in the order below. "
-                    "A wrong pick costs nothing: the game says what that item does.",
+    "library_liga": "RNA becomes a sequencing library in three steps, each shown in a Microscope scene: catch the mRNA by its "
+                    "poly(A) tail, cut it and copy it into double-stranded cDNA, then join the adapters to both ends.",
     "pcr_polly": "PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. "
                  "Too few cycles give too little library; too many add bias.",
     "sequencing_lumen": "The libraries are pooled, bound to the flow cell and read one base per cycle (sequencing by synthesis). "
-                        "The two indexes sort the reads back to their samples (demultiplexing), and every base gets a Phred quality score.",
+                        "The two indexes sort the reads back to their samples (demultiplexing), and every base gets a Phred quality score. "
+                        "Then, at the workstation beside the Lumen, the team ticks the index pairs of its own tubes and copies their reads "
+                        "to the data drive, which it keeps to the end of the game.",
     "launch_bay": "A first look inside a FASTQ file, in the terminal: one read takes four lines, and the quality line stores Q + 33 as "
                   "one character per base. From here on, every tool is run by hand once before anything is automated.",
-    "qc_console": "FastQC by hand on the practice file, then the real reports of all 16 files. The lesson: a flag that most files share "
-                  "is normal for RNA-seq; a flag that only one tube shows is the warning. Tube 6 is that tube and is left out from here on.",
-    "qc_phred": "A side station without a checkpoint: Phred shows how to read quality characters. There is nothing to answer.",
+    "qc_console": "Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. "
+                  "Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and "
+                  "look for unusual quality flags or low read counts. Tube 6 is left out from here on.",
     "trim_console": "Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. "
                     "The questions teach how to read its report: most \"reads with adapters\" lost a single base.",
     "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
@@ -111,7 +114,7 @@ R_ANSWERS = {
 SUGGESTED_MASK = 170
 SPLITS = [(170, "crossed (suggested)"), (240, "blocked")]
 DESIGNS = [("condition", "~ condition"), ("line_condition", "~ line + condition"), ("line_batch_condition", "~ line + batch + condition")]
-HANDS = [("allocation", "the tube split"), ("bench", "bench work"), ("terminal", "console commands"), ("controls", "genes to click"),
+HANDS = [("allocation", "the tube split"), ("download", "your index pairs"), ("terminal", "console commands"), ("controls", "genes to click"),
          ("decision", "a decision")]
 CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the seven samples",
                "pca": "the PCA of the seven samples", "enrichment": "the enriched processes, up and down"}
@@ -157,10 +160,24 @@ def code(lines: list[str], lang: str = "bash", indent: str = "    ") -> list[str
 speakers = {s["id"]: text(s.get("name")) for s in load("speakers.yaml")}
 guides = {g["id"]: g for g in load("guides.yaml")}
 consoles = {c["id"]: c for c in load("terminal.yaml")}
-cards = {c["id"]: c for c in load("cards.yaml")}
-bench = {b["id"]: b for b in load("bench.yaml")}
 rooms = {r["id"]: r for r in load("rooms.yaml")}
-stations = {s["sequence"]: s for s in load("stations.yaml")}
+# A sequence with work at a computer has two stations (ADR-0013): the character who explains (part: talk) and the
+# computer (part: work). `stations` keeps the one to go to first; `computers` the computer, where there is one.
+stations: dict[str, dict] = {}
+computers: dict[str, dict] = {}
+for s in load("stations.yaml"):
+    if s.get("part") == "work":
+        computers[s["sequence"]] = s
+        stations.setdefault(s["sequence"], s)
+    else:
+        stations[s["sequence"]] = s
+WORK_STEPS = ("terminal", "download")
+# The index pair of each tube, from the file that made the reads (index 1 + index 2 as written in the read headers).
+INDEXES = {}
+for line in (APP / "tools/dataset-sim/indexes.tsv").read_text().splitlines():
+    if line and not line.startswith("#") and not line.startswith("sample\t"):
+        name, udi, i7, i5 = line.split("\t")
+        INDEXES[name] = (udi, f"{i7}+{i5}")
 scenes: dict[str, dict] = {}
 for f in sorted(DATA.glob("microscope*.yaml")):
     for sc in yaml.safe_load(f.read_text()):
@@ -310,17 +327,15 @@ def r_decision(step, pca_value: str) -> list[str]:
     return out
 
 
-def r_bench(step) -> list[str]:
-    out = [f"**Bench: {text(step['title'])}.** Drag each item onto your tubes (or click it, then click the tubes), in this order:"]
-    for n, a in enumerate(step["actions"], 1):
-        item = bench[a["use"]]
-        out.append(f"    {n}. **{text(item['name'])}**: {text(a['say'])}")
-    sc = scenes.get(step.get("scene", ""), {})
-    out.append(f"    - The Magic Microscope beside the bench shows what each item did (scene \"{text(sc.get('title'))}\"). "
-               "Press its Step button until the last step: Next waits for it.")
-    others = [text(bench[i]["name"]) for i in step["items"] if i not in {a["use"] for a in step["actions"]}]
-    if others:
-        out.append(f"    - Not needed here: {', '.join(others)}.")
+def r_download(step) -> list[str]:
+    out = [f"**{stop(text(step['labels']['title']))}** Tick the index pairs that are on your tube labels (the labels are on the same screen), "
+           "then press the copy button. The order of the list changes from game to game; these are the eight to tick:"]
+    for name, (udi, pair) in INDEXES.items():
+        out.append(f"    - `{pair}` ({name}, {udi})")
+    out += ["    - A wrong tick costs nothing: the screen says how many ticked pairs are not on your tubes and how many of your tubes are missing.",
+            "    - Why: every read pair carries its sample's index pair, and that is how reads pooled on one flow cell are sorted back "
+            "(demultiplexing). The other eight pairs belong to other libraries of the run. The data drive now holds the raw reads; "
+            "it is carried by hand until the pipeline is automated and then stays in the top bar to the end of the game."]
     return out
 
 
@@ -355,7 +370,7 @@ def r_allocation() -> list[str]:
 def r_terminal(step, seq_id: str) -> list[str]:
     cid = step["console"]
     c = consoles[cid]
-    check = CHECK.setdefault(cid, {"sequence": seq_id, "station": stations[seq_id]["id"], "checkpoint": CHECKPOINT_OF[seq_id],
+    check = CHECK.setdefault(cid, {"sequence": seq_id, "station": computers[seq_id]["id"], "talker": stations[seq_id]["id"], "checkpoint": CHECKPOINT_OF[seq_id],
                                    "commands": [], "optional": [], "files": {}})
     out = [f"**Console: {text(c['title'])}.**"]
     tasks = c.get("tasks", [])
@@ -463,8 +478,8 @@ def render(step, seq_id: str, pca_value: str) -> list[str]:
         return r_mcq(step)
     if t == "decision":
         return r_decision(step, pca_value)
-    if t == "bench":
-        return r_bench(step)
+    if t == "download":
+        return r_download(step)
     if t == "allocation":
         return r_allocation()
     if t == "terminal":
@@ -479,8 +494,6 @@ def render(step, seq_id: str, pca_value: str) -> list[str]:
     if t == "guide":
         g = guides[step["guide"]]
         return [f"**Guide: {stop(text(g['title']))}** Turn every page (Next page): Next waits for the last page."]
-    if t == "card":
-        return [f"Reality Card \"{text(cards[step['card']]['title'])}\": it goes into the Lab Notebook."]
     if t == "chart":
         return [f"Chart: {CHART_NAMES.get(step['chart'], step['chart'])}. Nothing to answer."]
     if t == "report":
@@ -508,11 +521,16 @@ for act, fname, act_intro in ACTS:
         does += [label for kind, label in HANDS if kind in types]
         overview.append(f"| {n_station} | {title} | {text(st['name'])} | {text(room['name'])} ({DECKS[room['deck']]}) | "
                         f"{('`' + seq['completes'] + '`') if seq.get('completes') else '—'} | {', '.join(does) or 'reading only'} |")
+        pc = computers.get(seq["id"])
         body += [f"### {n_station}. {title}", "",
-                 f"Where: **{text(st['name'])}**, {text(room['name'])}."
+                 f"Where: **{text(st['name'])}**"
+                 + (f" (who explains) and **{text(pc['name'])}** (the computer)" if pc else "")
+                 + f", {text(room['name'])}."
                  + (f" Opens after checkpoint `{seq['requires']}`." if seq.get("requires") else "")
                  + (f" Gives checkpoint `{seq['completes']}`." if seq.get("completes") else " Gives no checkpoint."), "",
                  f"> {PART[seq['id']]}", ""]
+        w = next((i for i, x in enumerate(seq["steps"]) if x["type"] in WORK_STEPS), None)
+        after_work = pc is not None and w is not None and w + 1 < len(seq["steps"])
         k, pending = 0, []
 
         def flush():
@@ -522,8 +540,14 @@ for act, fname, act_intro in ACTS:
                 body.append(f"{k}. Read: " + ", ".join(f"\"{p}\"" for p in pending) + ".")
                 pending.clear()
 
-        for step in seq["steps"]:
+        for i_step, step in enumerate(seq["steps"]):
             adv = step.get("advanced")
+            if pc and i_step == w:
+                flush()
+                body += ["", f"    *Finish, then go to **{text(pc['name'])}** (the gold marker shows it). It was locked until now; it opens its screen at once.*", ""]
+            if pc and w is not None and i_step == w + 1:
+                flush()
+                body += ["", f"    *Finish, then go back to **{text(st['name'])}** for the questions about what you found.*", ""]
             if step["type"] == "info" and not adv:
                 pending.append(text(step.get("title")))
                 continue
@@ -555,13 +579,17 @@ lines = [
     "",
     "## How the game lets you go on",
     "",
-    "- A gold marker shows the next station; the Lab Notebook (key N) has the station map. Talk with E or Space, or click.",
-    "- **Next** goes to the next step; on the last step of a station the button reads **Finish**, and the checkpoint is given then.",
-    "- **Info pages, Reality Cards and charts**: nothing to do.",
+    "- A gold marker shows where to go next; the Lab Notebook (key N) has the station map. Talk with E or Space, or click.",
+    "- **A station with a computer is three short visits** (since 2026-11-23): the character explains, the computer opens its"
+    " terminal at once, and the character then asks about the result. The computer is locked until the character has explained"
+    " the task; the gold marker always shows which of the two is next. Dr. Vega stands beside whichever of her stations is next.",
+    "- **Next** goes to the next step; on the last step of a visit the button reads **Finish**. The checkpoint is given at the end"
+    " of the last visit.",
+    "- **Info pages and charts**: nothing to do.",
     "- **Questions**: the answer below is the correct one. A wrong answer shows why it is wrong and still lets you go on.",
     "- **Decisions**: no wrong answer; the choice is recorded in the Lab Notebook.",
     "- **Guides**: turn every page. **Magic Microscope**: press Step until the last step. Next waits for both.",
-    "- **Bench**: use the items in the order given. **Consoles**: Next waits until every listed command has run.",
+    "- **Consoles**: Finish waits until every listed command has run.",
     "- At a console: ↑ brings back the last command, Tab completes a file name, `clear` empties the screen, and the hint button"
     " gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.",
     "- Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.",

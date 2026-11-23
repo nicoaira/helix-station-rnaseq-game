@@ -82,11 +82,13 @@ test("the gold marker never hides under the HUD (wall-mounted Allocation Board)"
   await page.getByTestId("btn-solo").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
-  for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-next").click();
+  await watch(page); // the first scene: BRAF, BRAF V600E and the drug
+  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click(); // "The puzzle", "Not in the DNA", the question
   await page.getByTestId("option-2").click(); // the opening question must be answered before going on
   for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
-  await watch(page); // the Microscope scene of the opening
-  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click();
+  await watch(page); // the samples scene
+  await page.getByTestId("seq-next").click(); // "How to move"
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   const t = await text(page);

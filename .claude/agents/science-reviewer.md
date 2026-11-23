@@ -1,6 +1,6 @@
 ---
 name: science-reviewer
-description: Independent scientific-accuracy reviewer for this RNA-seq teaching game. Use proactively after any change to player-facing text, Reality Cards, Magic Microscope storyboards, quiz items, simulated terminal output/logs, scenario data, or docs/science/, and before any content is marked science-reviewed. Read-only — returns verdicts and suggested fixes, never edits files.
+description: Independent scientific-accuracy reviewer for this RNA-seq teaching game. Use proactively after any change to player-facing text, Magic Microscope storyboards, quiz items, simulated terminal output/logs, scenario data, or docs/science/, and before any content is marked science-reviewed. Read-only — returns verdicts and suggested fixes, never edits files.
 disallowedTools: Edit, Write, NotebookEdit
 skills:
   - rnaseq-science-check

@@ -5,7 +5,7 @@
  * benches. Text-heavy UI lives in the React overlay (ADR-0001).
  */
 import * as Phaser from "phaser";
-import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, PARTNER_ID, PARTNER_NAME, robotTarget, SAMPLES, t, teamCheckpoints, teamOf, type DriveContent, type GameState } from "@ttt/shared";
+import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, PARTNER_ID, PARTNER_NAME, partKey, robotTarget, SAMPLES, sequenceDone, stationForNextPart, t, teamCheckpoints, teamOf, type DriveContent, type GameState, type Step } from "@ttt/shared";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS } from "../content";
 import { simPositions, sim } from "../sim";
@@ -43,7 +43,7 @@ import {
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
-import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
+import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
 
 const PLAYER_SPEED = 150;
 /** Extra camera room above the map so the HUD never hides the top wall. */
@@ -71,6 +71,8 @@ const T = TILE;
 
 interface StationRuntime {
   id: string;
+  /** False for the spots where a roaming character (Dr. Vega) is not standing right now. */
+  on: boolean;
   /** Feet-space rectangle where pressing E uses the station. */
   zone: Phaser.Geom.Rectangle;
   use: { x: number; y: number };
@@ -117,10 +119,17 @@ const CART_LOAD: readonly DriveContent[] = ["raw", "raw", "trimmed", "bam", "cou
 
 const BLOCKING: readonly CellType[] = [Cell.VOID, Cell.WALL, Cell.PROP, Cell.WATER];
 
-function stationForCheckpoint(cp: string): string | null {
+/** The steps a player sees: the class route hides the ones marked `advanced`. */
+function stepFilter(): (st: Step) => boolean {
+  const level = useStore.getState().ui.guideLevel;
+  return (st) => level === "advanced" || !("advanced" in st && st.advanced);
+}
+
+/** Where to go for a checkpoint: the character who explains, then the computer, then the character again (parts.ts). */
+function stationForCheckpoint(cp: string, p: { checkpoints: readonly string[]; parts?: readonly string[] }): string | null {
   const seq = [...SEQUENCES.values()].find((s) => s.completes === cp);
   if (!seq) return null;
-  return [...STATIONS.values()].find((st) => st.sequence === seq.id)?.id ?? null;
+  return stationForNextPart([...STATIONS.values()], seq, p, stepFilter())?.id ?? null;
 }
 
 function dirFrom(dx: number, dy: number, current: Dir): Dir {
@@ -128,6 +137,25 @@ function dirFrom(dx: number, dy: number, current: Dir): Dir {
   if (Math.abs(dx) > Math.abs(dy) + 0.01) return dx < 0 ? "left" : "right";
   if (Math.abs(dy) > Math.abs(dx) + 0.01) return dy < 0 ? "up" : "down";
   return (current === "left" || current === "right") && Math.sign(dx) === (current === "left" ? -1 : 1) ? current : dx < 0 ? "left" : "right";
+}
+
+/**
+ * A parallel copy of an axis-aligned polyline, `o` world units to the right of the direction of travel, with mitred
+ * bends: the lanes of the Conduit keep their order round every corner and end flush.
+ */
+export function offsetPath(pts: ReadonlyArray<[number, number]>, o: number): Array<[number, number]> {
+  if (o === 0) return pts.map(([x, y]) => [x, y]);
+  const normal = (a: [number, number], b: [number, number]): [number, number] => [-Math.sign(b[1] - a[1]), Math.sign(b[0] - a[0])];
+  return pts.map(([x, y], i) => {
+    const prev = pts[i - 1];
+    const next = pts[i + 1];
+    const nIn = prev ? normal(prev, [x, y]) : null;
+    const nOut = next ? normal([x, y], next) : null;
+    const a = nIn ?? nOut ?? [0, 0];
+    const b = nOut ?? a;
+    const same = a[0] === b[0] && a[1] === b[1];
+    return [x + (same ? a[0] : a[0] + b[0]) * o, y + (same ? a[1] : a[1] + b[1]) * o];
+  });
 }
 
 /** Vertical bob of a walking sprite (world units): the body rises one art pixel on frames 2 and 4 of a walk cycle. */
@@ -153,6 +181,9 @@ export class WorldScene extends Phaser.Scene {
   private turners: Turner[] = [];
   /** Everyone who stands at a station (keepers, robots, the hologram): the speech bubble appears beside the one in reach. */
   private people: Phaser.GameObjects.Sprite[] = [];
+  /** Spots of the characters who are in one place at a time (Dr. Vega): only the spot where the trainee needs them is shown. */
+  private roamers: Array<{ id: string; who: string; sprite: Phaser.GameObjects.Sprite; tag: Phaser.GameObjects.Image; tx: number; ty: number; zone: string | null }> = [];
+  private roamAt = new Map<string, string>();
   private bubble!: Phaser.GameObjects.Image;
   /** Time (ms) at which the trainee last reached a checkpoint: they hop twice (not with reduced motion). */
   private hopAt = -1e9;
@@ -197,7 +228,7 @@ export class WorldScene extends Phaser.Scene {
   private cartPause = 0;
   private cartStop = 0;
   /** Courier route in world pixels, with the distance at which each node is reached. */
-  private route: { pts: Array<[number, number]>; cum: number[]; stops: number[]; total: number } = { pts: [], cum: [], stops: [], total: 0 };
+  private route: { pts: Array<[number, number]>; cum: number[]; stops: number[]; total: number; seg: Array<[number, number]> } = { pts: [], cum: [], stops: [], total: 0, seg: [] };
   private reduced = false;
   private inputOn = true;
   /** Click-to-move: the walk in progress, the mark on its destination, the tile grid it is planned on. */
@@ -413,7 +444,7 @@ export class WorldScene extends Phaser.Scene {
       const img = this.add.image(d.x * T, d.y * T, doorKey(d.kind, d.len, false, theme)).setOrigin(0).setScale(1 / R).setDepth(-60);
       this.doorImgs.push({ door: d, img, theme });
     }
-    for (const w of WALL_DECOR) this.add.image(w.tx * T, w.ty * T, `decor-${w.kind}-${w.w}`).setOrigin(0).setScale(1 / R).setDepth(-70);
+    for (const w of WALL_DECOR) this.add.image(w.tx * T, w.ty * T, decorKey(w)).setOrigin(0).setScale(1 / R).setDepth(-70);
     for (const d of DECALS) this.add.image(d.tx * T, d.ty * T, `decal-${d.kind}-${d.w}x${d.d}`).setOrigin(0).setScale(1 / R).setDepth(-90);
   }
 
@@ -441,6 +472,7 @@ export class WorldScene extends Phaser.Scene {
       if (!spot) continue;
       const cx = (spot.tx + Math.max(spot.w, 1) / 2) * T;
       let topY: number;
+      let person: Phaser.GameObjects.Sprite | null = null;
       if (spot.wall) {
         const img =
           spot.look === "screen_wall"
@@ -460,11 +492,12 @@ export class WorldScene extends Phaser.Scene {
         // tags sit just above the machine itself (the textures have head-room above it)
         topY = spot.ty * T - (spot.look === "sequencer" ? 54 : 30);
       } else {
-        const key = `ch-${st.id}`;
+        const key = `ch-${spot.sprite ?? st.id}`;
         const fx = cx;
         const fy = spot.ty * T + 26;
         const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
         this.people.push(s);
+        person = s;
         if (spot.look === "npc") {
           s.play(`${key}-idle-down`);
           this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
@@ -489,7 +522,8 @@ export class WorldScene extends Phaser.Scene {
         ? new Phaser.Geom.Rectangle(spot.wall.tx * T, (spot.ty - 2) * T, spot.wall.w * T, 2 * T)
         : new Phaser.Geom.Rectangle(spot.tx * T - 2, spot.ty * T - above, Math.max(spot.w, 1) * T + 4, Math.max(spot.d, 1) * T + above);
       // the objective marker floats just above the name tag
-      this.stations.push({ id: st.id, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 }, click });
+      this.stations.push({ id: st.id, on: true, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 }, click });
+      if (spot.roams && person) this.roamers.push({ id: st.id, who: spot.roams, sprite: person, tag: tagImg, tx: spot.tx, ty: spot.ty, zone: roomAt(spot.tx, spot.ty) });
     }
     for (const e of EXTRAS) {
       const key = `ch-${e.id}`;
@@ -637,8 +671,11 @@ export class WorldScene extends Phaser.Scene {
     const pts: Array<[number, number]> = [];
     const stops: number[] = [];
     const cum: number[] = [];
+    /** For each node, the first and last point (indexes into `pts`) of the segment that leads to it. */
+    const seg: Array<[number, number]> = [];
     let total = 0;
     CONDUIT_NODES.forEach((_, i) => {
+      const from = Math.max(0, pts.length - 1);
       for (const [x, y] of conduitSegment(i)) {
         const p: [number, number] = [x * T, y * T];
         const last = pts[pts.length - 1];
@@ -648,8 +685,9 @@ export class WorldScene extends Phaser.Scene {
         cum.push(total);
       }
       stops.push(total);
+      seg.push([from, pts.length - 1]);
     });
-    this.route = { pts, cum, stops, total };
+    this.route = { pts, cum, stops, total, seg };
   }
 
   /** Position on the courier route at distance `d` from its start. */
@@ -687,20 +725,27 @@ export class WorldScene extends Phaser.Scene {
       // widths on the art-pixel grid (PX = one art pixel)
       const gap = lanes.length > 1 ? 2 * PX : 0;
       const width = lanes.length > 1 ? PX : 2 * PX;
+      const route = this.route.pts;
+      // A channel sunk into the floor, drawn once along the whole route: a dark rim, the bed, a shaded upper edge and
+      // a lit lower edge (light from the top-left), joints every tile, a riveted plate at every bend and at the start.
+      const w = 4 * PX + gap * (lanes.length - 1);
+      this.strokeConduit(gfx, route, w + 2 * PX, 0x0b0e16, 0.9, closed, true);
+      this.strokeConduit(gfx, route, w, 0x1b2233, 1, closed, true);
+      this.strokeConduit(gfx, route.map(([x, y]) => [x - w / 2 + PX / 2, y - w / 2 + PX / 2] as [number, number]), PX, 0x05070c, 0.55, closed);
+      this.strokeConduit(gfx, route.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.4, closed);
+      this.conduitJoints(gfx, route, w, closed);
+      // Each team's lane is a parallel copy of the route (not a diagonal shift): the lanes keep their order round
+      // every bend and end flush, side by side.
+      const lanePts = lanes.map((_, k) => offsetPath(route, (k - (lanes.length - 1) / 2) * gap));
       CONDUIT_NODES.forEach((n, i) => {
-        const pts = conduitSegment(i).map(([x, y]) => [x * T, y * T] as [number, number]);
-        // a channel sunk into the floor: dark groove, a lit lower lip, joints every tile
-        const w = 4 * PX + gap * (lanes.length - 1);
-        this.strokeConduit(gfx, pts, w, 0x161a26, 0.85, closed);
-        this.strokeConduit(gfx, pts.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.35, closed);
-        this.conduitJoints(gfx, pts, w, closed);
+        const [from, to] = this.route.seg[i]!;
         lanes.forEach((lane, k) => {
-          const o = (k - (lanes.length - 1) / 2) * gap;
-          const shifted = pts.map(([x, y]) => [x + o, y + o] as [number, number]);
-          if (lane.lit[i]) this.strokeConduit(gfx, shifted, width + 2 * PX, lane.color, 0.22, closed);
-          this.strokeConduit(gfx, shifted, width, lane.lit[i] ? lane.color : CONDUIT_OFF, lane.lit[i] ? 1 : 0.75, closed);
+          const pts = lanePts[k]!.slice(from, to + 1);
+          if (lane.lit[i]) this.strokeConduit(gfx, pts, width + 2 * PX, lane.color, 0.22, closed, true);
+          this.strokeConduit(gfx, pts, width, lane.lit[i] ? lane.color : CONDUIT_OFF, lane.lit[i] ? 1 : 0.75, closed, true);
         });
       });
+      this.conduitPlates(gfx, route, w, closed);
       CONDUIT_NODES.forEach((n, i) => {
         const x = n.x * T;
         const y = n.y * T;
@@ -754,7 +799,9 @@ export class WorldScene extends Phaser.Scene {
     }
     // sample tubes carried in a rack during the wet lab: the player's four (Kit A), the partner's four (Kit B)
     const alloc = g?.allocation.locked;
-    const carryTubes = g?.mode === "solo" && !!alloc && reached.includes("alloc") && !reached.includes("fastq");
+    // …until the libraries are pooled and loaded: the Lumen's explanation is heard (or its checkpoint reached)
+    const loaded = reached.includes("fastq") || !!p?.parts?.includes(partKey(STATIONS.get("lumen")?.sequence ?? "", "brief"));
+    const carryTubes = g?.mode === "solo" && !!alloc && reached.includes("alloc") && !loaded;
     const maskOf = (kit: "A" | "B") =>
       SAMPLES.filter((smp) => alloc?.[smp.tube] === kit)
         .slice(0, 4)
@@ -768,7 +815,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     // the carried drive
-    const kind = g?.mode === "solo" ? carriedDrive(reached) : null;
+    const kind = g?.mode === "solo" && driveInHands(reached) ? carriedDrive(reached) : null;
     if (kind !== this.driveKind) {
       this.driveKind = kind;
       if (kind) this.drive.setTexture(`drive-${kind}`).setScale(1 / getRes());
@@ -795,6 +842,37 @@ export class WorldScene extends Phaser.Scene {
       const done = teamCheckpoints(g, team.id);
       return { color: hex(team.color), lit: CONDUIT_NODES.map((n) => done.includes(n.cp)) };
     });
+  }
+
+  /** A riveted steel plate over every bend of the Conduit, and a port where it comes out of the wall. */
+  private conduitPlates(g: Phaser.GameObjects.Graphics, pts: Array<[number, number]>, w: number, closed: Set<string>): void {
+    const plate = (x: number, y: number, s: number) => {
+      if (closed.has(`${Math.floor(x / T)},${Math.floor(y / T)}`)) return;
+      g.fillStyle(0x0b0e16, 1);
+      g.fillRect(x - s - PX, y - s - PX, 2 * s + 2 * PX, 2 * s + 2 * PX);
+      g.fillStyle(0x3a4358, 1);
+      g.fillRect(x - s, y - s, 2 * s, 2 * s);
+      // lit top and left edge, shaded bottom and right edge
+      g.fillStyle(0x67738d, 1);
+      g.fillRect(x - s, y - s, 2 * s, PX);
+      g.fillRect(x - s, y - s, PX, 2 * s);
+      g.fillStyle(0x232a3a, 1);
+      g.fillRect(x - s, y + s - PX, 2 * s, PX);
+      g.fillRect(x + s - PX, y - s, PX, 2 * s);
+      // four rivets
+      g.fillStyle(0xaab4c8, 1);
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) g.fillRect(x + dx * (s - 2 * PX) - (dx > 0 ? PX : 0), y + dy * (s - 2 * PX) - (dy > 0 ? PX : 0), PX, PX);
+    };
+    const s = Math.round((w / 2 + 2 * PX) / PX) * PX;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i - 1]!;
+      const [x, y] = pts[i]!;
+      const [x1, y1] = pts[i + 1]!;
+      const turns = (x0 === x) !== (x === x1) || (y0 === y) !== (y === y1);
+      if (turns && !CONDUIT_NODES.some((n) => n.x * T === x && n.y * T === y)) plate(x, y, s);
+    }
+    const first = pts[0];
+    if (first) plate(first[0], first[1] + s, s);
   }
 
   /** Thin dark joints across the Conduit channel, one per tile (none under closed doors). */
@@ -875,7 +953,7 @@ export class WorldScene extends Phaser.Scene {
           speed: 0.25 + rnd() * 0.35,
         });
     }
-    const oracle = EXTRAS.find((e) => e.id === "oracle");
+    const oracle = STATION_SPOTS.npc_oracle;
     if (oracle)
       for (let k = 0; k < 3; k++)
         this.sparkles.push({ img: this.add.image(0, 0, "sparkle").setScale(PX).setDepth(9000).setVisible(false), cx: oracle.tx * T + T / 2, cy: oracle.ty * T - 4, phase: k / 3 });
@@ -924,10 +1002,15 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Stroke an axis-aligned polyline, leaving out the parts under closed doors. */
-  private strokeConduit(g: Phaser.GameObjects.Graphics, pts: Array<[number, number]>, width: number, color: number, alpha: number, closed: Set<string>): void {
+  private strokeConduit(g: Phaser.GameObjects.Graphics, pts: Array<[number, number]>, width: number, color: number, alpha: number, closed: Set<string>, joinEnds = false): void {
     g.lineStyle(width, color, alpha);
     g.fillStyle(color, alpha);
     const STEP = 4;
+    // a piece of a longer line: its two ends are squared like the bends, so that it joins the next piece without a notch
+    if (joinEnds)
+      for (const end of [pts[0], pts[pts.length - 1]]) {
+        if (end && !closed.has(`${Math.floor(end[0] / T)},${Math.floor(end[1] / T)}`)) g.fillRect(end[0] - width / 2, end[1] - width / 2, width, width);
+      }
     for (let i = 1; i < pts.length; i++) {
       const [x0, y0] = pts[i - 1]!;
       const [x1, y1] = pts[i]!;
@@ -1096,18 +1179,51 @@ export class WorldScene extends Phaser.Scene {
     pn.tag.setAlpha(covering ? 0.15 : 0.9);
   }
 
+  /**
+   * A character who is in one place at a time (Dr. Vega) stands where the trainee needs her: at the station the gold
+   * marker points to; otherwise at her spot in the area the trainee is in (to hear her again); otherwise where she was.
+   * Her other spots are empty: no sprite, no name tag, nothing in the way.
+   */
+  private syncRoamers(objective: string | null): void {
+    const whos = new Set(this.roamers.map((r) => r.who));
+    for (const who of whos) {
+      const spots = this.roamers.filter((r) => r.who === who);
+      const wanted =
+        spots.find((r) => r.id === objective) ?? spots.find((r) => r.zone !== null && r.zone === this.room) ?? spots.find((r) => r.id === this.roamAt.get(who)) ?? spots[0]!;
+      if (this.roamAt.get(who) === wanted.id) continue;
+      const first = !this.roamAt.has(who);
+      this.roamAt.set(who, wanted.id);
+      for (const r of spots) {
+        const on = r === wanted;
+        const st = this.stations.find((x) => x.id === r.id);
+        if (st) st.on = on;
+        this.tweens.killTweensOf(r.sprite);
+        if (on && !first && !this.reduced) {
+          r.sprite.setVisible(true).setAlpha(0);
+          this.tweens.add({ targets: r.sprite, alpha: 1, duration: 450 });
+        } else r.sprite.setVisible(on).setAlpha(1);
+        r.tag.setVisible(on);
+        if (this.grid[r.ty]) this.grid[r.ty]![r.tx] = on ? Cell.PROP : Cell.FLOOR;
+        this.layer?.putTileAt(on ? 1 : 0, r.tx, r.ty);
+      }
+      this.layer?.setCollision([1]);
+    }
+  }
+
   private updateObjective(): void {
     if (!this.marker) return;
     const g = useStore.getState().game;
     const p = me(g);
     let target: string | null = null;
     if (g && p && g.mode === "solo") {
-      if (!p.cards.includes("the-study") && p.checkpoints.length === 0) target = "vega";
+      const intro = SEQUENCES.get(STATIONS.get("vega")?.sequence ?? "");
+      if (intro && p.checkpoints.length === 0 && !sequenceDone(intro, p, stepFilter())) target = "vega";
       else {
         const next = CHECKPOINTS.find((c) => !p.checkpoints.includes(c.id));
-        target = next ? stationForCheckpoint(next.id) : null;
+        target = next ? stationForCheckpoint(next.id, p) : null;
       }
     }
+    this.syncRoamers(target);
     if (target === this.objective) return;
     this.objective = target;
     const st = this.stations.find((s) => s.id === target);
@@ -1187,7 +1303,7 @@ export class WorldScene extends Phaser.Scene {
     let nearest: string | null = null;
     let best = Infinity;
     for (const s of this.stations) {
-      if (!s.zone.contains(fx, fy)) continue;
+      if (!s.on || !s.zone.contains(fx, fy)) continue;
       const d = Phaser.Math.Distance.Between(fx, fy, s.use.x, s.use.y);
       if (d < best) {
         best = d;
@@ -1220,6 +1336,7 @@ export class WorldScene extends Phaser.Scene {
     if (nearSt) {
       let bestD = 130;
       for (const who of this.people) {
+        if (!who.visible) continue;
         const d = Math.hypot(who.x - nearSt.use.x, who.y - nearSt.use.y);
         if (d < bestD) {
           bestD = d;
@@ -1275,8 +1392,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** The station whose picture (footprint, machine, person or name tag) is under a world point. */
   private stationAt(x: number, y: number): StationRuntime | null {
-    for (const tg of this.tags) if (tg.rect.contains(x, y)) return this.stations.find((s) => s.id === tg.id) ?? null;
-    return this.stations.find((s) => s.click.contains(x, y)) ?? null;
+    for (const tg of this.tags) if (tg.img.visible && tg.rect.contains(x, y)) return this.stations.find((s) => s.on && s.id === tg.id) ?? null;
+    return this.stations.find((s) => s.on && s.click.contains(x, y)) ?? null;
   }
 
   private tileOpen(tx: number, ty: number): boolean {

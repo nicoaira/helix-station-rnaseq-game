@@ -14,6 +14,8 @@ export const SCENE_IDS = [
   "why_index", "star_sa", "star_lookup", "star_mmp", "star_sjdb", "star_translate", "salmon_words", "salmon_strand", "salmon_em",
   // the question (cells → RNA → samples) and demultiplexing (round 4)
   "samples", "demux",
+  // BRAF, BRAF V600E and the drug (the first scene of the game) and how to read a FastQC report (instructor's notes, 2026-11-23)
+  "braf", "qc_report",
 ] as const;
 export const SceneId = z.enum(SCENE_IDS);
 export type SceneId = z.infer<typeof SceneId>;
@@ -74,36 +76,17 @@ export const Step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("allocation") }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
   z.object({ type: z.literal("guide"), guide: z.string(), ...adv }),
-  // Hands-on bench work: pick the right item for each action; the Microscope scene beside it reacts.
-  z.object({
-    type: z.literal("bench"),
-    scene: SceneId,
-    title: Text,
-    /** Items laid out on the bench (bench.yaml ids): the ones needed plus others from the kit. */
-    items: z.array(z.string()).min(2),
-    actions: z
-      .array(
-        z.object({
-          /** What must happen next, in plain language (the player chooses the item). */
-          say: Text,
-          /** The item that does it. */
-          use: z.string(),
-          /** Shown once the right item was used. */
-          done: Text,
-          /** false: the action prepares the tube but the Microscope view does not move on yet. */
-          advance: z.boolean().default(true),
-          /** The action only works while a switch on the rack is on (e.g. the magnet); `text` says why, when it is off. */
-          needs: z.object({ item: z.string(), text: Text }).optional(),
-        }),
-      )
-      .min(1),
-  }),
   z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
   z.object({ type: z.literal("council") }),
   z.object({ type: z.literal("controls") }),
-  z.object({ type: z.literal("card"), card: z.string(), ...adv }),
+  // The sequencer's workstation: pick the libraries that carry your team's indexes and copy their reads to the data drive.
+  z.object({ type: z.literal("download"), labels: z.record(z.string(), Text) }),
 ]);
 export type Step = z.infer<typeof Step>;
+
+/** Steps done at a computer: the station's computer opens them directly (see Station.part). */
+export const WORK_STEP_TYPES: readonly Step["type"][] = ["terminal", "download"];
+export const isWorkStep = (st: Step): boolean => WORK_STEP_TYPES.includes(st.type);
 
 export const Room = z.object({
   id: z.string(),
@@ -122,6 +105,14 @@ export const Station = z.object({
   kind: z.enum(["npc", "bench", "console", "machine", "screen", "board", "hologram"]),
   sequence: z.string(),
   color: z.string().optional(),
+  /**
+   * Sequences with work at a computer are shared by two stations (instructor's
+   * decision, 2026-11-23): a character explains (`talk`: the steps before the
+   * work, and afterwards the questions about it) and the computer opens the
+   * work itself (`work`), with no dialogue. Unset: the station plays the whole
+   * sequence.
+   */
+  part: z.enum(["talk", "work"]).optional(),
 });
 export type Station = z.infer<typeof Station>;
 
@@ -136,20 +127,6 @@ export const Sequence = z.object({
   steps: z.array(Step).min(1),
 });
 export type Sequence = z.infer<typeof Sequence>;
-
-export const Card = z.object({
-  id: z.string(),
-  title: Text,
-  real_tool: z.string(),
-  real_command: z.string().optional(),
-  real_output: z.string().optional(),
-  look_for: Text,
-  body: Text,
-  provenance: z.enum(["real", "simulated", "schematic"]),
-  facts: Ids,
-  lo: Ids,
-});
-export type Card = z.infer<typeof Card>;
 
 export const Quiz = z.object({
   id: z.string(),
@@ -230,18 +207,6 @@ export const TerminalConsole = z.object({
 });
 export type TerminalConsole = z.infer<typeof TerminalConsole>;
 
-/** Something on the lab bench: a reagent of the kit, a tool or a machine. */
-export const BenchItem = z.object({
-  id: z.string(),
-  name: Text,
-  /** "switch": not an item to drag, but an on/off control on the tube rack (the magnet). */
-  kind: z.enum(["bottle", "tube", "beads", "tool", "machine", "switch"]),
-  color: z.string(),
-  /** What it is for, in one short sentence (shown when it is the wrong pick). */
-  what: Text,
-});
-export type BenchItem = z.infer<typeof BenchItem>;
-
 /** Brief reference manual of one real tool: only how to run it and its essential options. */
 export const Manual = z.object({
   id: z.string(),
@@ -288,7 +253,6 @@ export const Guide = z.object({
 export type Guide = z.infer<typeof Guide>;
 
 export const ContentBundle = z.object({
-  bench: z.array(BenchItem),
   manuals: z.array(Manual),
   guides: z.array(Guide),
   terminal: z.array(TerminalConsole),
@@ -297,8 +261,9 @@ export const ContentBundle = z.object({
   rooms: z.array(Room),
   stations: z.array(Station),
   sequences: z.array(Sequence),
-  cards: z.array(Card),
   quizzes: z.array(Quiz),
+  /** Short texts of the interface (prompts, toasts, labels), keyed by the id the client asks for (ui.yaml). */
+  ui: z.record(z.string(), Text),
 });
 export type ContentBundle = z.infer<typeof ContentBundle>;
 
@@ -307,7 +272,6 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
   const problems: string[] = [];
   const rooms = new Set(c.rooms.map((r) => r.id));
   const seqs = new Set(c.sequences.map((s) => s.id));
-  const cards = new Set(c.cards.map((x) => x.id));
   for (const st of c.stations) {
     if (!rooms.has(st.room)) problems.push(`station ${st.id}: unknown room ${st.room}`);
     if (!seqs.has(st.sequence)) problems.push(`station ${st.id}: unknown sequence ${st.sequence}`);
@@ -317,7 +281,6 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
     for (const st of s.steps) if ("speaker" in st && st.speaker && !speakers.has(st.speaker)) problems.push(`sequence ${s.id}: unknown speaker ${st.speaker}`);
     if (s.completes && !known.checkpoints.includes(s.completes)) problems.push(`sequence ${s.id}: unknown checkpoint ${s.completes}`);
     if (s.requires && !known.checkpoints.includes(s.requires)) problems.push(`sequence ${s.id}: unknown checkpoint ${s.requires}`);
-    for (const st of s.steps) if (st.type === "card" && !cards.has(st.card)) problems.push(`sequence ${s.id}: unknown card ${st.card}`);
     if (known.facts) for (const f of s.facts) if (!known.facts.has(f)) problems.push(`sequence ${s.id}: unknown fact ${f}`);
   }
   const consoles = new Set(c.terminal.map((x) => x.id));
@@ -330,18 +293,17 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
       if (st.type === "guide" && !guides.has(st.guide)) problems.push(`sequence ${s.id}: unknown guide ${st.guide}`);
       if (st.type === "microscope" && !scenes.has(st.scene)) problems.push(`sequence ${s.id}: scene ${st.scene} has no entry in microscope*.yaml`);
     }
-  const items = new Set(c.bench.map((x) => x.id));
-  for (const s of c.sequences)
-    for (const st of s.steps)
-      if (st.type === "bench") {
-        if (!scenes.has(st.scene)) problems.push(`sequence ${s.id}: bench scene ${st.scene} has no entry in microscope*.yaml`);
-        for (const id of [...st.items, ...st.actions.map((a) => a.use)]) if (!items.has(id)) problems.push(`sequence ${s.id}: unknown bench item ${id}`);
-        for (const a of st.actions) if (!st.items.includes(a.use)) problems.push(`sequence ${s.id}: bench action uses ${a.use}, which is not on the bench`);
-        for (const a of st.actions) if (a.needs && c.bench.find((x) => x.id === a.needs!.item)?.kind !== "switch") problems.push(`sequence ${s.id}: bench action needs ${a.needs.item}, which is not a switch`);
-        if (st.items.filter((id) => c.bench.find((x) => x.id === id)?.kind === "switch").length > 1) problems.push(`sequence ${s.id}: more than one switch on the bench`);
-        const n = c.microscope.find((m) => m.id === st.scene)?.steps.length ?? 0;
-        if (st.actions.filter((a) => a.advance).length > n) problems.push(`sequence ${s.id}: more advancing bench actions than steps in scene ${st.scene}`);
-      }
+  // work at a computer: one work step per sequence, opened by a `work` station and explained by a `talk` station
+  for (const sq of c.sequences) {
+    const nWork = sq.steps.filter((st) => isWorkStep(st)).length;
+    const mine = c.stations.filter((st) => st.sequence === sq.id);
+    if (nWork > 1) problems.push(`sequence ${sq.id}: more than one step of work at a computer`);
+    if (nWork === 1) {
+      if (mine.filter((st) => st.part === "work").length !== 1) problems.push(`sequence ${sq.id}: needs exactly one station with part: work (the computer)`);
+      if (mine.filter((st) => st.part === "talk").length !== 1) problems.push(`sequence ${sq.id}: needs exactly one station with part: talk (the character who explains)`);
+      if (mine.some((st) => !st.part)) problems.push(`sequence ${sq.id}: every station of a sequence with work at a computer needs a part`);
+    } else if (mine.some((st) => st.part)) problems.push(`sequence ${sq.id}: has no work at a computer, so its stations take no part`);
+  }
   for (const t of c.terminal) {
     for (const m of t.manuals) if (!manuals.has(m)) problems.push(`console ${t.id}: unknown manual ${m}`);
     if (t.guide && !guides.has(t.guide)) problems.push(`console ${t.id}: unknown guide ${t.guide}`);
@@ -353,6 +315,5 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
   }
   if (known.facts) for (const m of c.manuals) for (const f of m.facts) if (!known.facts.has(f)) problems.push(`manual ${m.id}: unknown fact ${f}`);
   if (known.facts) for (const m of c.microscope) for (const f of m.facts) if (!known.facts.has(f)) problems.push(`microscope ${m.id}: unknown fact ${f}`);
-  if (known.facts) for (const card of c.cards) for (const f of card.facts) if (!known.facts.has(f)) problems.push(`card ${card.id}: unknown fact ${f}`);
   return problems;
 }

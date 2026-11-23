@@ -1,6 +1,6 @@
 ---
 name: pedagogy-check
-description: Review or design player-facing learning content for this RNA-seq teaching game against the course's learning outcomes and novice-learner constraints — modals, NPC dialogue, quizzes and distractors, bench procedures, Microscope scenes, terminal tasks, hints, session plans, exit tickets, and debrief material. Use when creating or reviewing anything students will read or do, or when planning a session, freeze-frame, or assessment.
+description: Review or design player-facing learning content for this RNA-seq teaching game against the course's learning outcomes and novice-learner constraints — modals, NPC dialogue, quizzes and distractors, Microscope scenes, terminal tasks, hints, session plans, exit tickets, and debrief material. Use when creating or reviewing anything students will read or do, or when planning a session, freeze-frame, or assessment.
 metadata:
   project: rnaseq-game
   version: "0.1"
@@ -37,14 +37,15 @@ wording matters all the more. They play live in class with the instructor as Sta
 6. Worked example or demonstration comes before independent practice.
 
 **Feedback & decisions**
-7. Feedback explains *why* for both right and wrong answers and links to the Reality Card.
+7. Feedback explains *why* for both right and wrong answers.
 8. Distractors come from real misconceptions
    (`.agents/skills/rnaseq-science-check/references/simplification-rules.md`), not from absurd options.
 9. Decisions are low-stakes: recoverable, no public scores, no time pressure.
 
 **Scaffolding & fading**
-10. Session 2 terminal tasks give full commands; Session 3 uses fill-in-the-blank;
-    the last session (Master Launch Key) is unaided. Hints escalate: nudge → worked example → answer.
+10. Session 2 terminal tasks give full commands. Session 3 uses scripts
+    with blanks. The Master Launch Key page recaps both pipeline launches.
+    Hints escalate from a nudge to a worked example to the answer.
 
 **Bridge to practice**
 11. The item names the real tool, command, file or plot it stands for, and says what a scientist would look for.

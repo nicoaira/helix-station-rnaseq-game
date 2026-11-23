@@ -7,6 +7,49 @@
 # shared/src/samples.ts and tools/dataset-sim/indexes.tsv).
 # `{name}` inside a label is a placeholder filled in by the drawing code.
 
+# BRAF, BRAF V600E and the drug: the first scene of the game, before the puzzle is told (drawing: scenes-braf.tsx).
+- id: braf
+  title: 'BRAF, the stuck switch, and the drug that blocks it'
+  facts:
+  - F-BIO-003
+  - F-SIM-001
+  - F-SIM-002
+  - F-CLIN-001
+  lo:
+  - LO17
+  steps:
+  - title: A growth signal
+    caption: 'A growth signal can tell a healthy cell to divide. A chain of proteins passes it on: RAS, BRAF, MEK, ERK.'
+    detail: Each protein of the chain switches the next one on. ERK, the last one, sets off the steps that make a cell divide.
+  - title: BRAF V600E
+    caption: 'E replaces V at position 600 of BRAF in these melanoma cells. This change lets BRAF stay on without a signal from RAS.'
+    detail: 'V is the amino acid valine and E is glutamic acid. The name says it: V at position 600 became E. The change is common in melanoma.'
+  - title: The pathway is up
+    caption: 'BRAF V600E keeps MEK and ERK switched on all the time. The cells divide again and again: the tumour grows.'
+  - title: The drug binds
+    caption: 'The drug HXS-6014 binds BRAF V600E and blocks it. The changed protein is still there, but it can no longer pass the signal on.'
+    detail: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
+  - title: The pathway goes down
+    caption: 'With BRAF blocked, MEK and ERK are no longer switched on. The cells stop dividing: these cells are sensitive to the drug.'
+  - title: Weeks later
+    caption: 'After some weeks cells divide again, with the drug still bound to BRAF. These cells are resistant. What changed in them?'
+  simplifies: 'Proteins are boxes and arrows are signals: the receptor, the helper proteins before RAS and the cell nucleus are not drawn, and where the drug sits on BRAF is not to scale. The experiment and the drug are invented; BRAF V600E and its blockers are real.'
+  labels:
+    inside: inside one cell
+    signal: growth signal
+    divide: divide!
+    v600e: 'position 600: E instead of V'
+    no_signal: on without a RAS signal
+    'on': 'on'
+    'off': 'off'
+    blocked: BRAF blocked
+    question: what changed?
+    dish: the cells in the dish
+    growing: dividing again and again
+    stopped: 'growth stops: sensitive cells'
+    again: 'new cells: resistant'
+    weeks: weeks later, drug still there
+
 - id: samples
   title: 'The question: which genes change, and by how much?'
   facts:

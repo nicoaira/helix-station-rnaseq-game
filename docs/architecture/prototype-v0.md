@@ -79,6 +79,60 @@ university server). Everything runs client-side; students only need a browser.
 | Class rehearsal trainees | simulated (in-browser bots) |
 | Art | pixel art drawn by code in 3/4 view (16-px tiles, talking portraits); no image files; one bundled OFL pixel font (ADR-0011) |
 
+## Eighth round (2026-11-23): the instructor's second notes
+
+Asked for by the instructor ("Notes for the rnaseq game 2", two pages). Decisions: ADR-0013
+(the instructor's own decisions ACCEPTED, the way they are built PROPOSED). On branch `dev`.
+
+**Try it (10 minutes).**
+1. *New expedition*, talk to Dr. Vega. Her second page is a new Magic Microscope scene: the
+   growth pathway, BRAF V600E stuck on, HXS-6014 binding, the pathway going down, the cells
+   growing again. The Haste Lab hint and the Reality Card are gone.
+2. *Jump to a station → FASTQ downloaded.* At the Lumen there is no bench any more: two pages,
+   the sequencing scene (the strand's P7 end beside a P7 oligo, a polymerase that copies it, a
+   zoom-out to "about 190 million clusters"), demultiplexing, one question. Then the gold
+   marker moves to the **Sequencer workstation**, the desk wired to the Lumen: tick the eight
+   index pairs that are on your tube labels and copy the reads. The data drive appears in your
+   hands and in the top bar.
+3. Walk to the Launch Bay. Press E at the workstation: it is locked, "first talk to Dr. Vega",
+   who stands beside it. After her pages the workstation opens its terminal at once. Type
+   `zcat fastq/HM27_sensitive_rep1_1.fastq.gz`: the output stops after 50 lines and says why.
+4. *Jump → FastQC run by hand.* Phred explains, the console opens the terminal, and back at
+   Phred a new scene shows how to read a FastQC report (the real verdicts and quality boxes of
+   tube 1) before the sixteen real reports.
+5. *Jump → Pipeline automated*, finish the Flow Engine: the courier cart starts and the drive
+   leaves your hands but stays in the top bar ("counts per gene") to the end.
+6. *Class rehearsal*, broadcast a quiz, open the projector (P): while the vote is open only
+   "x of 9 have voted" is shown; the counts per option appear when you close it.
+7. Look at the Conduit on the Flow Deck: it runs through the middle of every door, the
+   Alignment Starfield console sits on it (the line no longer turns back), and in a class the
+   team lanes stay side by side round the bends. The station's windows each show another view.
+
+**What changed, note by note** (the TODO list of the round):
+
+| Note | Done as |
+|---|---|
+| Dr. Vega's explanation with figures; an animation of the drug's mechanism at the start | Scene `braf` (six steps), her second page |
+| "Remove the … A list nobody could repeat" | Vega's page is removed. The Council hologram tells the Haste Lab's story. |
+| No wet-lab "challenges"; only slides and animations | The five bench steps are plain Microscope scenes; `bench.yaml` and the bench view are gone |
+| Remove Reality Cards | Step type, `cards.yaml` and the Notebook section removed. Vega's closing pages connect the fictional study to real research. |
+| Phred: a more visual way to read the QC report | Scene `qc_report` |
+| Computers open the terminal directly; a character explains; the computer is locked until then | Stations in parts (`parts.ts`): character → computer → character |
+| Sequencer: animation only; the pen drive from a computer connected to it | Sequencer workstation (`download` step); checkpoint `fastq` |
+| Many windows look identical | Read as the station's space windows: six different views. **To confirm** (or the computer screens?) |
+| The pen drive must not disappear | In the hands until the pipeline is automated, then in the top bar to the end. Alternatives in ADR-0013 |
+| No per-station disclaimers; one at the start | "About this game" on the title screen |
+| `cat` of a long file | At most 50 lines, then a note (also `zcat`, `less`, `grep`; `head -n`/`tail -n` print what is asked) |
+| Votes: anonymous, x/y live, results on closing | `broadcastView`; Director console and projector |
+| Sequencing animation: DNA ends, the P7 oligo, a polymerase, a zoom-out | Scene `sbs`: seven steps |
+| Optional: each team downloads only the reads with its indexes | The workstation's sixteen index pairs (F-SIM-011) |
+| Pipeline path: no turning back, through the middle of the doors | Conduit route and drawing |
+| Five doc contradictions | Fixed in the README, three skills and the helper's prompt |
+
+The helper documentation index and the instructor's Markdown cheatsheet
+were regenerated from the updated content. The instructor's local print
+copy was refreshed from the same Markdown.
+
 ## Seventh round (2026-11-22): moving by click, rooms that follow the story, a Microscope that waits
 
 Asked for by the instructor ("improve the aesthetics: characters, movements, rooms; review

@@ -5,8 +5,9 @@
  */
 import type { ReactElement } from "react";
 import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION, rng, SingleBar, shade, Tag, Thermo } from "./kit";
-import { ADAPTER_READS, FASTQ_HEADS } from "@ttt/content";
-import { PRACTICE_LIBRARY } from "@ttt/shared";
+import { ADAPTER_READS, FASTQ_HEADS, LIBRARY_FILES } from "@ttt/content";
+import { PRACTICE_LIBRARY, SAMPLES } from "@ttt/shared";
+import { libraryKey } from "../../../libraries";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
 import type { SceneDef } from "./types";
 
@@ -277,7 +278,41 @@ export const pcr: SceneDef = {
 // ------------------------------------------------------------------ sequencing by synthesis
 
 const SURF = 318;
-const CL_X = [190, 214, 238, 262, 286, 310, 334];
+/** The lawn of oligos on the flow cell: two kinds side by side, drawn in the colours of P7 (even) and P5 (odd). */
+const LAWN_X = Array.from({ length: 32 }, (_, k) => 70 + k * 15);
+const OLIGO_H = 18;
+/** The strands of a cluster stand on oligos of the P7 kind (their P7 end is at the surface): every second oligo. */
+const CL_X = [6, 8, 10, 12, 14, 16, 18].map((k) => LAWN_X[k]!);
+/** Where the library strand lands (the middle of the cluster), and the oligo of the other kind its free end bridges to. */
+const LAND_X = CL_X[3]!;
+const BRIDGE_X = LAWN_X[15]!;
+/** A point of the bridge (a cubic curve from the landing oligo over to the bridge oligo), t from 0 to 1. */
+const BRIDGE_TOP = SURF - 150;
+const bridgeAt = (t: number, dx = 0): [number, number] => {
+  const u = 1 - t;
+  const y0 = SURF - OLIGO_H;
+  return [u * u * u * LAND_X + 3 * u * u * t * LAND_X + 3 * u * t * t * BRIDGE_X + t * t * t * BRIDGE_X + dx, u * u * u * y0 + 3 * u * u * t * BRIDGE_TOP + 3 * u * t * t * BRIDGE_TOP + t * t * t * y0];
+};
+const bridgePath = (dx = 0): string => `M${LAND_X + dx},${SURF - OLIGO_H} C${LAND_X + dx},${BRIDGE_TOP} ${BRIDGE_X + dx},${BRIDGE_TOP} ${BRIDGE_X + dx},${SURF - OLIGO_H}`;
+const POL = "#7ad0ff";
+/** The enlarged view of the place where the strand lands. */
+const INSET = { x: LAND_X + 112, y: 246, r: 46 };
+/** The zoom-out illustrates a flow-cell tile. The read-pair count is for the player's eight libraries. */
+const TILE = { x: 52, y: 44, w: 496, h: 250 };
+const DOTS = (() => {
+  const r = rng(41);
+  const out: Array<{ x: number; y: number; b: number }> = [];
+  for (let gy = 0; gy < 12; gy++) for (let gx = 0; gx < 26; gx++) out.push({ x: TILE.x + 14 + gx * 18.6 + (r() - 0.5) * 9, y: TILE.y + 14 + gy * 20 + (r() - 0.5) * 9, b: Math.floor(r() * 4) });
+  return out;
+})();
+const BASES = ["A", "C", "G", "T"] as const;
+/** Read pairs of the eight libraries this class has (libraries.json), in millions; null until the files are in the game. */
+function runMillions(): number | null {
+  if (!LIBRARY_FILES) return null;
+  let n = 0;
+  for (const smp of SAMPLES) n += LIBRARY_FILES.libraries[libraryKey(smp)]?.read_pairs ?? 0;
+  return n > 0 ? Math.round(n / 1e6) : null;
+}
 /** Template order from the surface up: P7, index, Read 2 site, insert, Read 1 site, P5 (free end). */
 const TEMPLATE: Seg[] = [
   { len: 22, color: REGION.p7 },
@@ -304,7 +339,8 @@ function VStrand({ x, className, opacity, segs = TEMPLATE }: { x: number; classN
 export const sbs: SceneDef = {
   legend: (L) => [...regionLegend(L), { color: "#ffffff", label: L("block", "blocked fluorescent base") }],
   render: (L) => {
-    const lawn = Array.from({ length: 32 }, (_, k) => 70 + k * 15);
+    const lawn = LAWN_X;
+    const millions = runMillions();
     const yRd1 = segTop(4) + 11; // middle of the Read 1 site
     const yRd2 = segTop(2) + 11;
     const yRd2b = segTop2(3) + 11; // Read 2 site on the partner strands
@@ -316,24 +352,69 @@ export const sbs: SceneDef = {
           {L("flowcell", "flow cell surface: P5 and P7 oligos")}
         </Label>
         {lawn.map((x, k) => (
-          <line key={x} x1={x} y1={SURF} x2={x} y2={SURF - 18} stroke={k % 2 ? REGION.p5 : REGION.p7} strokeWidth={4} strokeLinecap="round" />
+          <line key={x} x1={x} y1={SURF} x2={x} y2={SURF - OLIGO_H} stroke={k % 2 ? REGION.p5 : REGION.p7} strokeWidth={4} strokeLinecap="round" />
         ))}
+        {/* the library strand lands beside an oligo of the P7 kind: its P7 end pairs with it, base by base */}
         <g className="free">
-          <SingleBar x={CL_X[3]!} y={40} segments={[...TEMPLATE].reverse()} vertical width={5} />
+          <SingleBar x={LAND_X + 7} y={40} segments={[...TEMPLATE].reverse()} vertical width={5} />
         </g>
-        <path className="bridge" d={`M${CL_X[3]},${SURF - 18} C${CL_X[3]},${SURF - 160} ${CL_X[3]! + 60},${SURF - 160} ${CL_X[3]! + 60},${SURF - 18}`} fill="none" stroke={REGION.insert} strokeWidth={5} opacity={0} />
+        <g className="pairs" opacity={0}>
+          {[3, 7, 11, 15].map((dy) => (
+            <line key={dy} x1={LAND_X + 1} y1={SURF - dy} x2={LAND_X + 6} y2={SURF - dy} stroke="#e8ecff" strokeWidth={1.4} />
+          ))}
+        </g>
+        {/* the same place, enlarged: the strand's P7 end lies along an oligo of the P7 kind, paired base by base */}
+        <g className="inset" opacity={0}>
+          <line x1={LAND_X + 13} y1={SURF - 10} x2={INSET.x - INSET.r + 6} y2={INSET.y + 16} stroke="#9aa6d6" strokeWidth={1.4} strokeDasharray="4 3" />
+          <circle cx={INSET.x} cy={INSET.y} r={INSET.r} fill="#0f1730" stroke="#9fd8ff" strokeWidth={1.8} />
+          <rect x={INSET.x - 30} y={INSET.y + 28} width={60} height={7} rx={2} fill="url(#mk-glass)" stroke="#9fd8ff" strokeWidth={1} />
+          <line x1={INSET.x - 9} y1={INSET.y + 28} x2={INSET.x - 9} y2={INSET.y - 12} stroke={REGION.p7} strokeWidth={9} strokeLinecap="round" />
+          <line x1={INSET.x + 9} y1={INSET.y - 10} x2={INSET.x + 9} y2={INSET.y - 36} stroke={REGION.index} strokeWidth={9} />
+          <line x1={INSET.x + 9} y1={INSET.y + 26} x2={INSET.x + 9} y2={INSET.y - 10} stroke={REGION.p7} strokeWidth={9} strokeLinecap="round" />
+          {[20, 12, 4, -4].map((dy) => (
+            <line key={dy} x1={INSET.x - 4} y1={INSET.y + dy} x2={INSET.x + 4} y2={INSET.y + dy} stroke="#e8ecff" strokeWidth={1.8} />
+          ))}
+          <Label x={INSET.x + INSET.r + 10} y={INSET.y - 8} size={11.4} color={REGION.p7} anchor="start">
+            {L("p7_end", "the strand's P7 end,")}
+          </Label>
+          <Label x={INSET.x + INSET.r + 10} y={INSET.y + 10} size={11.4} color={REGION.p7} anchor="start">
+            {L("p7_oligo", "paired with a P7 oligo")}
+          </Label>
+        </g>
+        {/* bridge amplification: the copy bends over to an oligo of the other kind and is copied again */}
+        <g className="bridge" opacity={0}>
+          <path d={bridgePath()} fill="none" stroke={INK} strokeWidth={7.4} opacity={0.75} />
+          <path d={bridgePath()} fill="none" stroke={REGION.insert} strokeWidth={5} />
+          <line x1={LAND_X} y1={SURF - OLIGO_H} x2={LAND_X} y2={SURF - OLIGO_H - 22} stroke={REGION.p7} strokeWidth={5} />
+          <line x1={BRIDGE_X} y1={SURF - OLIGO_H} x2={BRIDGE_X} y2={SURF - OLIGO_H - 22} stroke={REGION.p5} strokeWidth={5} />
+        </g>
+        <path className="bridge-copy" d={`M${bridgeAt(1, 7)[0]},${bridgeAt(1)[1]} C${BRIDGE_X + 7},${BRIDGE_TOP + 8} ${LAND_X + 7},${BRIDGE_TOP + 8} ${LAND_X + 7},${SURF - OLIGO_H}`} fill="none" stroke="#bfeccf" strokeWidth={4} strokeDasharray="420" strokeDashoffset="420" opacity={0} />
         {CL_X.map((x, k) => (
           <VStrand key={k} x={x} className={`cl cl${k}`} opacity={0} />
         ))}
         {CL_X.map((x, k) => (
           <g key={`b${k}`}>
-            <VStrand x={x + 12} segs={TEMPLATE2} className="cl2" opacity={0} />
-            <line className="p3" x1={x + 19} y1={yRd2b - 10} x2={x + 19} y2={yRd2b + 12} stroke={REGION.rd2} strokeWidth={4} opacity={0} />
-            <line className="g3" x1={x + 19} y1={yRd2b + 12} x2={x + 19} y2={yRd2b + 12 + 78} stroke="#ffffff" strokeWidth={3} strokeDasharray="78" strokeDashoffset="78" opacity={0.9} />
+            {/* the partner strands stand on the oligos of the other kind (P5), one step to the right */}
+            <VStrand x={x + 15} segs={TEMPLATE2} className="cl2" opacity={0} />
+            <line className="p3" x1={x + 22} y1={yRd2b - 10} x2={x + 22} y2={yRd2b + 12} stroke={REGION.rd2} strokeWidth={4} opacity={0} />
+            <line className="g3" x1={x + 22} y1={yRd2b + 12} x2={x + 22} y2={yRd2b + 12 + 78} stroke="#ffffff" strokeWidth={3} strokeDasharray="78" strokeDashoffset="78" opacity={0.9} />
           </g>
         ))}
         <g className="cluster-glow">
-          <Glow cx={262} cy={170} r={90} color="#ffffff" className="flash" />
+          <Glow cx={LAND_X} cy={170} r={96} color="#ffffff" className="flash" />
+        </g>
+        {/* the enzyme that copies DNA: it starts at an oligo and builds the new strand along the old one */}
+        <g className="pol" opacity={0}>
+          <Enzyme x={LAND_X} y={SURF - OLIGO_H} r={11} color={POL} seed={6} />
+        </g>
+        <g className="pol-name" opacity={0}>
+          <Enzyme x={CL_X[6]! + 110} y={150} r={11} color={POL} seed={6} />
+          <Label x={CL_X[6]! + 110} y={178} size={11.4} color={POL}>
+            {L("polymerase", "DNA polymerase")}
+          </Label>
+          <Label x={CL_X[6]! + 110} y={195} size={11.4} color="#c3ccd7">
+            {L("copies", "made every copy")}
+          </Label>
         </g>
         {CL_X.map((x, k) => (
           <g key={k}>
@@ -352,6 +433,29 @@ export const sbs: SceneDef = {
           ))}
           <Label x={465} y={186} size={10.5} color="#c3ccd7">
             {L("nucs", "fluorescent bases, each with a removable block")}
+          </Label>
+        </g>
+        <g className="zoom" opacity={0}>
+          <rect x={40} y={20} width={520} height={334} fill="#0b1020" />
+          <rect x={TILE.x} y={TILE.y} width={TILE.w} height={TILE.h} rx={8} fill="#0a1230" stroke="#9fd8ff" strokeWidth={1.4} />
+          {[0, 1, 2].map((f) => (
+            <g key={f} className={`zf zf${f}`} opacity={f === 0 ? 1 : 0}>
+              {DOTS.map((d, i) => (
+                <circle key={i} cx={d.x} cy={d.y} r={3.4} fill={BASE[BASES[(d.b + f * (1 + (i % 3))) % 4]!]} />
+              ))}
+              <Label x={TILE.x + TILE.w - 10} y={TILE.y - 8} size={11.4} color="#c3ccd7" anchor="end">
+                {`${L("cycle", "cycle")} ${f + 1}`}
+              </Label>
+            </g>
+          ))}
+          <Label x={TILE.x + 4} y={TILE.y - 8} size={11.4} color="#9fd8ff" anchor="start">
+            {L("tile", "a small part of the flow cell: each dot is one cluster")}
+          </Label>
+          <Label x={TILE.x + TILE.w / 2} y={TILE.y + TILE.h + 24} size={12.2}>
+            {millions ? L("clusters_n", "this run: about {n} million clusters, all read at the same time").replace("{n}", String(millions)) : L("clusters", "millions of clusters, all read at the same time")}
+          </Label>
+          <Label x={TILE.x + TILE.w / 2} y={TILE.y + TILE.h + 44} size={11.4} color="#c3ccd7">
+            {L("colour", "the colour of a dot in one cycle = the base its cluster just added")}
           </Label>
         </g>
         <Label x={604} y={44} anchor="start" size={12.5} color={REGION.rd1}>
@@ -391,14 +495,32 @@ export const sbs: SceneDef = {
     );
   },
   build: (tl, q) => {
+    // 1: the strand lands beside an oligo of the P7 kind; its P7 end (blue) pairs with it
     tl.addLabel("s0");
-    tl.fromTo(q(".free"), { y: -40, opacity: 0 }, { y: SURF - 18 - T_LEN - 40, opacity: 1, duration: 1.4, ease: "power2.in" }, "s0");
+    tl.fromTo(q(".free"), { y: -40, opacity: 0 }, { y: SURF - 1 - T_LEN - 40, opacity: 1, duration: 1.4, ease: "power2.in" }, "s0");
+    tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, "s0+=1.4");
+    tl.to(q(".inset"), { opacity: 1, duration: 0.5 }, "s0+=1.7");
+    // 2: bridge amplification. A polymerase copies the strand, starting from the oligo: the copy is fixed to the
+    //    surface and the original is washed away. The copy bends over to an oligo of the other kind (a bridge) and is
+    //    copied again; and so on, until a cluster of copies stands where one strand landed.
     tl.addLabel("s1");
-    tl.to(q(".bridge"), { opacity: 1, duration: 0.5 }, "s1");
-    tl.to(q(".free"), { opacity: 0, duration: 0.4 }, "s1+=0.5");
-    tl.to(q(".bridge"), { opacity: 0, duration: 0.4 }, "s1+=1.2");
-    tl.fromTo(q(".cl"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.12, from: "center" } }, "s1+=0.8");
+    tl.to(q(".inset"), { opacity: 0, duration: 0.3 }, "s1");
+    tl.to(q(".pol"), { opacity: 1, duration: 0.3 }, "s1");
+    tl.fromTo(q(".cl3"), { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 1.3, ease: "none" }, "s1+=0.3");
+    tl.to(q(".pol"), { y: -T_LEN, duration: 1.3, ease: "none" }, "s1+=0.3");
+    tl.to(q(".free, .pairs"), { opacity: 0, duration: 0.4 }, "s1+=1.7");
+    tl.to(q(".pol"), { opacity: 0, duration: 0.2 }, "s1+=1.8");
+    tl.to(q(".cl3"), { opacity: 0, duration: 0.3 }, "s1+=2.1");
+    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s1+=2.1");
+    tl.set(q(".pol"), { x: BRIDGE_X - LAND_X, y: 0 }, "s1+=2.5");
+    tl.to(q(".pol, .bridge-copy"), { opacity: 1, duration: 0.2 }, "s1+=2.5");
+    tl.to(q(".pol"), { keyframes: [0.8, 0.6, 0.4, 0.2, 0].map((t) => ({ x: bridgeAt(t)[0] - LAND_X, y: bridgeAt(t)[1] - (SURF - OLIGO_H) })), duration: 1.4, ease: "none" }, "s1+=2.7");
+    tl.to(q(".bridge-copy"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s1+=2.7");
+    tl.to(q(".bridge, .bridge-copy, .pol"), { opacity: 0, duration: 0.4 }, "s1+=4.3");
+    tl.fromTo(q(".cl"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.12, from: "center" } }, "s1+=4.5");
+    tl.to(q(".pol-name"), { opacity: 1, duration: 0.4 }, "s1+=5.2");
     tl.addLabel("s2");
+    tl.to(q(".pol-name"), { opacity: 0, duration: 0.3 }, "s2");
     tl.to(q(".p1"), { opacity: 1, duration: 0.5 }, "s2");
     tl.to(q(".nuc"), { opacity: 1, duration: 0.4 }, "s2+=0.4");
     flash(tl, q, 0, "s2+=1.0");
@@ -406,22 +528,31 @@ export const sbs: SceneDef = {
     for (let k = 1; k < READ1.length; k++) flash(tl, q, k, `s3+=${(k - 1) * 0.32}`, 0.28);
     tl.to(q(".g1"), { strokeDashoffset: 0, duration: (READ1.length - 1) * 0.32, ease: "none" }, "s3");
     tl.to(q(".q1"), { opacity: 1, duration: 0.5 }, `s3+=${READ1.length * 0.32}`);
+    // 5: zoom out: one tile of the flow cell, every dot a cluster, all read in the same cycle
     tl.addLabel("s4");
-    tl.to(q(".p1, .g1, .nuc"), { opacity: 0, duration: 0.4 }, "s4");
-    tl.to(q(".p2"), { opacity: 1, duration: 0.4 }, "s4+=0.4");
-    tl.to(q(".g2"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s4+=0.8");
-    tl.to(q(".ix"), { opacity: 1, duration: 0.2, stagger: 0.22 }, "s4+=0.8");
-    // Read 2 resynthesis: each strand bridges again to a P5 oligo, its partner is rebuilt, the original is cut away
+    tl.to(q(".zoom"), { opacity: 1, duration: 0.6 }, "s4");
+    tl.to(q(".zf0"), { opacity: 0, duration: 0.25 }, "s4+=1.5");
+    tl.to(q(".zf1"), { opacity: 1, duration: 0.25 }, "s4+=1.5");
+    tl.to(q(".zf1"), { opacity: 0, duration: 0.25 }, "s4+=2.6");
+    tl.to(q(".zf2"), { opacity: 1, duration: 0.25 }, "s4+=2.6");
+    // 6: the index read
     tl.addLabel("s5");
-    tl.to(q(".p2, .g2"), { opacity: 0, duration: 0.3 }, "s5");
-    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s5+=0.3");
-    tl.fromTo(q(".cl2"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.08, from: "center" } }, "s5+=0.7");
-    tl.to(q(".bridge"), { opacity: 0, duration: 0.3 }, "s5+=1.1");
-    tl.to(q(".cl"), { opacity: 0, duration: 0.5 }, "s5+=1.6");
-    tl.to(q(".p3"), { opacity: 1, duration: 0.4 }, "s5+=2.2");
-    tl.to(q(".g3"), { strokeDashoffset: 0, duration: 2.0, ease: "none" }, "s5+=2.6");
-    tl.to(q(".r2"), { opacity: 1, duration: 0.18, stagger: 0.15 }, "s5+=2.6");
-    tl.to(q(".files"), { opacity: 1, duration: 0.6 }, "s5+=4.8");
+    tl.to(q(".zoom"), { opacity: 0, duration: 0.5 }, "s5");
+    tl.to(q(".p1, .g1, .nuc"), { opacity: 0, duration: 0.4 }, "s5");
+    tl.to(q(".p2"), { opacity: 1, duration: 0.4 }, "s5+=0.5");
+    tl.to(q(".g2"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s5+=0.9");
+    tl.to(q(".ix"), { opacity: 1, duration: 0.2, stagger: 0.22 }, "s5+=0.9");
+    // 7: Read 2 resynthesis: each strand bridges again to a P5 oligo, its partner is rebuilt, the original is cut away
+    tl.addLabel("s6");
+    tl.to(q(".p2, .g2"), { opacity: 0, duration: 0.3 }, "s6");
+    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s6+=0.3");
+    tl.fromTo(q(".cl2"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.08, from: "center" } }, "s6+=0.7");
+    tl.to(q(".bridge"), { opacity: 0, duration: 0.3 }, "s6+=1.1");
+    tl.to(q(".cl"), { opacity: 0, duration: 0.5 }, "s6+=1.6");
+    tl.to(q(".p3"), { opacity: 1, duration: 0.4 }, "s6+=2.2");
+    tl.to(q(".g3"), { strokeDashoffset: 0, duration: 2.0, ease: "none" }, "s6+=2.6");
+    tl.to(q(".r2"), { opacity: 1, duration: 0.18, stagger: 0.15 }, "s6+=2.6");
+    tl.to(q(".files"), { opacity: 1, duration: 0.6 }, "s6+=4.8");
   },
 };
 

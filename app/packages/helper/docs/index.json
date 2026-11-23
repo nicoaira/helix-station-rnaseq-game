@@ -3675,7 +3675,7 @@
 "id": "R-613",
 "tool": "R",
 "title": "Station script 01_deseq2.R (with its blanks)",
-"text": "# 01_deseq2.R — which genes change with dexamethasone?\n# Replace each ____ . Lines without ____ must stay as they are.\nlibrary(DESeq2)\n\n# the count table: whole numbers, one row per gene, one column per sample.\n# (The pipeline's own salmon.merged.gene_counts.tsv also has a gene_name column\n#  and decimals: drop that column and round() the counts before using it here.)\ncounts  <- as.matrix(read.delim(\"de/gene_counts.tsv\", row.names = 1))\nsamples <- read.csv(\"de/samples.csv\", row.names = 1, stringsAsFactors = TRUE)\nsamples$dex <- relevel(samples$dex, ref = \"untrt\")   # untreated is the baseline group\n\n# design: which columns of samples.csv explain the counts? (a formula, such as ~ dex)\ndds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ____)\ndds <- DESeq(dds)\n\n# contrast: the column to compare, then the group of interest, then the reference group\n# alpha: the false discovery rate we accept (explained at the FDR Gate)\nres <- results(dds, contrast = c(\"dex\", \"____\", \"____\"), alpha = 0.05)\nsummary(res)\nwrite.csv(as.data.frame(res), \"de/deseq2_results.csv\")"
+"text": "# 01_deseq2.R — which genes differ between the resistant and the sensitive cells?\n# Replace each ____ . Lines without ____ must stay as they are.\nlibrary(DESeq2)\n\n# the count table: whole numbers, one row per gene, one column per sample.\n# (The pipeline's own salmon.merged.gene_counts.tsv also has a gene_name column\n#  and decimals: drop that column and round() the counts before using it here.)\ncounts  <- as.matrix(read.delim(\"de/gene_counts.tsv\", row.names = 1))\nsamples <- read.csv(\"de/samples.csv\", row.names = 1, stringsAsFactors = TRUE)\nsamples$condition <- relevel(samples$condition, ref = \"sensitive\")   # the sensitive cells are the baseline group\n\n# design: which columns of samples.csv explain the counts? (a formula, such as ~ condition)\ndds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ____)\ndds <- DESeq(dds)\n\n# contrast: the column to compare, then the group of interest, then the reference group\n# alpha: the false discovery rate we accept (explained at the FDR Gate)\nres <- results(dds, contrast = c(\"condition\", \"____\", \"____\"), alpha = 0.05)\nsummary(res)\nwrite.csv(as.data.frame(res), \"de/deseq2_results.csv\")"
 },
 {
 "id": "R-614",
@@ -3687,13 +3687,13 @@
 "id": "R-615",
 "tool": "R",
 "title": "Station script 03_enrichment.R (with its blanks) (part 1)",
-"text": "# 03_enrichment.R — do the changed genes share a biological process?\n# Over-representation analysis with Gene Ontology (biological process).\n# Replace each ____ . Lines without ____ must stay as they are.\nlibrary(clusterProfiler)\nlibrary(org.Hs.eg.db)\n\nres <- read.csv(\"de/deseq2_results.csv\", row.names = 1)\nres <- res[!is.na(res$padj), ]\n# three lists of genes. Changed = adjusted p below 0.05 and at least doubled or halved, as in your volcano plot\ntested <- rownames(res)             # every gene that got an adjusted p-value\nup     <- rownames(res)[res$padj < 0.05 & res$log2FoldChange >  1]\ndown   <- rownames(res)[res$padj < 0.05 & res$log2FoldChange < -1]\n\n# gene: the list to test. universe: the background to compare it with. pAdjustMethod: how to adjust for many tests\nego <- enrichGO(gene = ____, universe = ____, pAdjustMethod = \"____\",\n                OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\",\n                pvalueCutoff = 0.05, qvalueCutoff = 0.05, minGSSize = 10, maxGSSize = 500)\n\n# From here on: only saving, tidying and printing the table. Nothing to fill in.\nfull <- as.data.frame(ego)[, c(\"ID\", \"Description\", \"GeneRatio\", \"BgRatio\", \"pvalue\", \"p.adjust\", \"Count\")]\nwrite.csv(full, \"de/enrichment.csv\", row.names = FALSE)   # the whole table (a second run replaces it)\nratio <- function(x) vapply(strsplit(x, \"/\"), function(v) as.numeric(v[1]) / as.numeric(v[2]), numeric(1))\nfull$fold <- round(ratio(full$GeneRatio) / ratio(full$BgRatio), 1)   # times more than expected by chance\nfull$term <- substr(full$Description, 1, 44)\ncat(nrow(full), \"GO terms with adjusted p < 0.05\\n\")\ntab <- full[full$Count >= 10, ]     # a term with only a few genes proves little\ntab <- tab[order(-tab$fold), c(\"term\", \"Count\", \"fold\", \"p.adjust\")]\ncat(nrow(tab), \"of them hold at le"
+"text": "# 03_enrichment.R — do the changed genes share a biological process?\n# Over-representation analysis with Gene Ontology (biological process).\n# Replace each ____ . Lines without ____ must stay as they are.\nlibrary(clusterProfiler)\nlibrary(org.Hs.eg.db)\n\nres <- read.csv(\"de/deseq2_results.csv\", row.names = 1)\nres <- res[!is.na(res$padj), ]\n# Gene Ontology lists genes by their Ensembl id without the version number: ENSG00000146648.23 becomes ENSG00000146648\nrownames(res) <- sub(\"\\\\.[0-9]+$\", \"\", rownames(res))\n# three lists of genes. Changed = adjusted p below 0.05 and at least doubled or halved, as in your volcano plot\ntested <- rownames(res)             # every gene that got an adjusted p-value\nup     <- rownames(res)[res$padj < 0.05 & res$log2FoldChange >  1]\ndown   <- rownames(res)[res$padj < 0.05 & res$log2FoldChange < -1]\n\n# gene: the list to test. universe: the background to compare it with. pAdjustMethod: how to adjust for many tests\nego <- enrichGO(gene = ____, universe = ____, pAdjustMethod = \"____\",\n                OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\",\n                pvalueCutoff = 0.05, qvalueCutoff = 0.05, minGSSize = 10, maxGSSize = 500)\n\n# From here on: only saving, tidying and printing the table. Nothing to fill in.\nfull <- as.data.frame(ego)[, c(\"ID\", \"Description\", \"GeneRatio\", \"BgRatio\", \"pvalue\", \"p.adjust\", \"Count\")]\nwrite.csv(full, \"de/enrichment.csv\", row.names = FALSE)   # the whole table (a second run replaces it)\nratio <- function(x) vapply(strsplit(x, \"/\"), function(v) as.numeric(v[1]) / as.numeric(v[2]), numeric(1))\nfull$fold <- round(ratio(full$GeneRatio) / ratio(full$BgRatio), 1)   # times more than expected by chance\nfull$term <- substr(full$Description, 1, 44)\ncat(nrow(full), \"GO terms with adjusted p < 0.05\\n\")\ntab <- full"
 },
 {
 "id": "R-616",
 "tool": "R",
 "title": "Station script 03_enrichment.R (with its blanks) (part 2)",
-"text": "ast 10 of your genes. The 10 most enriched:\\n\")\nprint(head(tab, 10), row.names = FALSE, digits = 2)"
+"text": "[full$Count >= 10, ]     # a term with only a few genes proves little\ntab <- tab[order(-tab$fold), c(\"term\", \"Count\", \"fold\", \"p.adjust\")]\ncat(nrow(tab), \"of them hold at least 10 of your genes. The 10 most enriched:\\n\")\nprint(head(tab, 10), row.names = FALSE, digits = 2)"
 },
 {
 "id": "fastqc-617",
@@ -3729,7 +3729,7 @@
 "id": "salmon-622",
 "tool": "salmon",
 "title": "Game manual: Salmon 2.7.0 (part 2)",
-"text": "ample: salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA\nExample: salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType IU --threads 8 --output counts/sampleA\nExample: salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8\nquant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads.\nThe library type is in lib_format_counts.json (expected_format).\nIn nf-core/rnaseq these are the processes SALMON_INDEX and SALMON_QUANT."
+"text": "ample: salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output counts/sampleA\nExample: salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA\nExample: salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8\nquant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads.\nThe library type is in lib_format_counts.json (expected_format).\nIn nf-core/rnaseq these are the processes SALMON_INDEX and SALMON_QUANT."
 },
 {
 "id": "wget-623",
@@ -3746,839 +3746,899 @@
 {
 "id": "R-625",
 "tool": "R",
-"title": "Game manual: DESeq2 (R) 1.42.1",
-"text": "DESeq2 is an R package. It takes the table of counts and the table of samples, and tests each gene: do its counts differ between two groups by more than the variation between replicates explains? A script is run with Rscript FILE.R.\n\nHow to run it:\ndds <- DESeqDataSetFromMatrix(countData = COUNTS, colData = SAMPLES, design = FORMULA)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"COLUMN\", \"GROUP OF INTEREST\", \"REFERENCE GROUP\"), alpha = FDR)\n\nOptions:\n  design = ~ a + b: A formula made of column names of the sample table: the things that explain the counts. Write the column you want to test last. Example: ~ cell + dex.\n  contrast = c(column, A, B): Which two groups to compare: the column, then the group of interest, then the reference group. A positive fold change means higher in the group of interest.\n  alpha = NUMBER: The false discovery rate you will accept for your list of genes, for example 0.05.\n  summary(res) : Prints how many genes go up and down at that alpha.\n  lfcShrink() : Pulls the fold changes of genes with few reads towards zero, so they do not look like large effects by accident.\n\nExample: dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ batch + condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"treated\", \"control\"), alpha = 0.05)\nsummary(res)\nColumns of the results: baseMean (average count), log2FoldChange, lfcSE, stat, pvalue, padj (the adjusted p-value).\nDESeq2 needs the counts themselves. It works out a size factor for each sample; do not give it TPM.\nIf one column of the design can be worked out from the others (every treated tube used one kit, or both tubes of each donor used the same kit), DESeq2 cannot separate their effects and stops: the model matrix is not full rank."
+"title": "Game manual: DESeq2 (R) 1.42.1 (part 1)",
+"text": "DESeq2 is an R package. It takes the table of counts and the table of samples, and tests each gene: do its counts differ between two groups by more than the variation between replicates explains? A script is run with Rscript FILE.R.\n\nHow to run it:\ndds <- DESeqDataSetFromMatrix(countData = COUNTS, colData = SAMPLES, design = FORMULA)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"COLUMN\", \"GROUP OF INTEREST\", \"REFERENCE GROUP\"), alpha = FDR)\n\nOptions:\n  design = ~ a + b: A formula made of column names of the sample table: the things that explain the counts. Write the column you want to test last. Example: ~ line + condition.\n  contrast = c(column, A, B): Which two groups to compare: the column, then the group of interest, then the reference group. A positive fold change means higher in the group of interest.\n  alpha = NUMBER: The false discovery rate you will accept for your list of genes, for example 0.05.\n  summary(res) : Prints how many genes go up and down at that alpha.\n  lfcShrink() : Pulls the fold changes of genes with few reads towards zero, so they do not look like large effects by accident.\n\nExample: dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ batch + condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"treated\", \"control\"), alpha = 0.05)\nsummary(res)\nColumns of the results: baseMean (average count), log2FoldChange, lfcSE, stat, pvalue, padj (the adjusted p-value).\nDESeq2 needs the counts themselves. It works out a size factor for each sample; do not give it TPM.\nIf one column of the design can be worked out from the others (all resistant tubes used one kit and all sensitive tubes the other, or both tubes of each line used the same kit), DESeq2 cannot separate their effects and stops: the model m"
 },
 {
 "id": "R-626",
+"tool": "R",
+"title": "Game manual: DESeq2 (R) 1.42.1 (part 2)",
+"text": "atrix is not full rank."
+},
+{
+"id": "R-627",
 "tool": "R",
 "title": "Game manual: ggplot2 (R) 4.0.2",
 "text": "ggplot2 is an R package that draws plots from a table. You say which column goes on which axis, then which shape to draw. A volcano plot is a scatter plot of the DESeq2 results: one dot per gene.\n\nHow to run it:\nggplot(TABLE, aes(x = COLUMN, y = COLUMN, colour = COLUMN)) + geom_point()\nggsave(\"FILE.png\", PLOT)\n\nOptions:\n  aes(x = , y = ) : Which columns of the table give the position of each dot.\n  colour = COLUMN: Colour the dots by the values of a column.\n  geom_point() : Draw one dot per row of the table.\n  -log10() : Turns a small p-value into a large number: 0.01 becomes 2, 0.000001 becomes 6. The surest genes end up at the top.\n\nExample: p <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj))) + geom_point()\nggsave(\"volcano.png\", p)\nlog2 fold change: 1 means twice as much, 2 means four times, -1 means half.\nUse the adjusted p-value (padj) on the y axis, so the plot agrees with your list of genes."
 },
 {
-"id": "R-627",
+"id": "R-628",
 "tool": "R",
 "title": "Game manual: clusterProfiler (R) 4.10.1",
 "text": "clusterProfiler is an R package for enrichment analysis. enrichGO asks, for each Gene Ontology term: does my list of genes contain more genes of this term than a list drawn by chance from the background would?\n\nHow to run it:\nego <- enrichGO(gene = LIST, universe = BACKGROUND, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\n\nOptions:\n  gene = LIST: The genes to test: for example the genes that go up. Test the genes that go down in a second run.\n  universe = LIST: The background: every gene that could have been in your list, that is, the genes your experiment tested. Not all human genes.\n  pAdjustMethod = \"BH\": How to adjust the p-values for the thousands of terms tested. \"BH\" is the Benjamini-Hochberg method, the one DESeq2 uses for padj.\n  ont = \"BP\": Which part of Gene Ontology: BP is biological process.\n  minGSSize / maxGSSize N: Skip terms with fewer than 10 or more than 500 genes (defaults): too small to trust, or too broad to mean much.\n\nExample: ego <- enrichGO(gene = up, universe = tested, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\nhead(as.data.frame(ego))\nGeneRatio: genes of your list in the term / genes of your list. BgRatio: the same for the background. Dividing the first by the second gives the fold enrichment: how many times more than chance.\nMany GO terms share genes, so several top terms can be the same signal counted several times.\nAn enriched term is a hypothesis to test in the lab, not a result."
 },
 {
-"id": "nextflow-628",
+"id": "nextflow-629",
 "tool": "nextflow",
 "title": "Game manual: nf-core/differentialabundance 2.0.0 (part 1)",
 "text": "A second pipeline, for the statistics. It takes the count table made by nf-core/rnaseq, runs DESeq2 for each comparison you list, draws the plots, can run an enrichment, and writes a report.\n\nHow to run it:\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml\n\nOptions:\n  -r RELEASE: Which release of the pipeline to run. Pinning it (2.0.0) makes the run repeatable.\n  -profile ANALYSIS,docker: Two profiles joined by a comma: the analysis (rnaseq = DESeq2; rnaseq_deseq2_gprofiler2 = DESeq2, then an over-representation analysis) and docker (every tool in its container).\n  -params-file FILE: The YAML file with the settings.\n  input: FILE: de_params.yaml — the sample table: one row per sample, with the columns that describe it.\n  contrasts: FILE: de_params.yaml — the contrasts file: one row per comparison, with the columns id, variable, reference, target, blocking.\n  matrix: FILE: de_params.yaml — the table of counts. With counts from nf-core/rnaseq, give the gene lengths too (feature_length_matrix).\n  gtf: FILE: de_params.yaml — the annotation the counts were made with (it gives the gene names).\n  deseq2_shrink_lfc: true: de_params.yaml — shrink the fold changes of genes with few reads (default: true).\n  differential_min_fold_change: / differential_max_qval: 2 / 0.05: de_params.yaml — the thresholds the report uses to count changed genes (defaults).\n\nExample: id,variable,reference,target,blocking\ntreated_vs_control,condition,control,treated,batch\nIn the contrasts file the reference group comes before the target group: the opposite order from contrast = c(...) in R.\nblocking lists the other columns of your design, joined with a semicolon (for example replicate;batch). Leave it empty for none.\nThe enrichment s"
 },
 {
-"id": "nextflow-629",
+"id": "nextflow-630",
 "tool": "nextflow",
 "title": "Game manual: nf-core/differentialabundance 2.0.0 (part 2)",
 "text": "tep of this profile uses g:Profiler, a web service, with the genes that passed the pipeline's filter as background."
 },
 {
-"id": "nextflow-630",
+"id": "nextflow-631",
 "tool": "nextflow",
 "title": "Game manual: Nextflow + nf-core/rnaseq 26.04.6 · 3.27.0",
 "text": "Nextflow runs a pipeline: a fixed chain of tools, the same way for every sample. nf-core/rnaseq is the pipeline; you tell it which samples (samplesheet) and which settings (params file).\n\nHow to run it:\nnextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml\n\nOptions:\n  -r RELEASE: Which release of the pipeline to run. Pinning it (3.27.0) makes the run repeatable.\n  -profile docker: Run every tool inside its own container, with a fixed version.\n  -params-file FILE: The YAML file with the pipeline's settings (one name: value per line).\n  -resume : Reuse the tasks that already finished and run only what changed.\n  input: FILE: params.yaml — the samplesheet (.csv): columns sample, fastq_1, fastq_2, strandedness.\n  outdir: FOLDER: params.yaml — where the results go.\n  fasta: / gtf: FILE: params.yaml — the genome sequence and its annotation.\n  trimmer: TOOL: params.yaml — trimgalore (default) or fastp.\n  aligner: ROUTE: params.yaml — star_salmon (default): STAR aligns, Salmon counts.\n  extra_trimgalore_args: TEXT: params.yaml — extra Trim Galore options for every sample, for example \"--quality 30\".\n  star_index: / salmon_index: PATH: params.yaml — reuse indexes that already exist instead of building them again.\n\nOptions with one dash (-r, -profile) belong to Nextflow; the pipeline's own settings go in the params file.\nSamplesheet strandedness: forward, reverse, unstranded, or auto (the pipeline runs Salmon's check for you)."
 },
 {
-"id": "wget-631",
+"id": "wget-632",
 "tool": "wget",
 "title": "Game guide slide: Three files",
 "text": "File | What it holds | Who needs it\nGenome (FASTA) | the DNA sequence of every chromosome | STAR\nAnnotation (GTF) | where each gene and exon lies on the genome | STAR, and the counting\nTranscripts (FASTA) | the sequence of every annotated transcript | Salmon"
 },
 {
-"id": "wget-632",
+"id": "wget-633",
 "tool": "wget",
 "title": "Game guide slide: One release",
-"text": "- Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same.\n- The three files must come from the same release. So must any index built from them.\n- This station uses GENCODE release 48. The website shows a newer release first."
+"text": "- Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same.\n- The three files must come from the same release. So must any index built from them.\n- This station uses GENCODE release 50. When a newer release comes out, this game keeps 50."
 },
 {
-"id": "wget-633",
+"id": "wget-634",
 "tool": "wget",
 "title": "Game guide slide: From link to file",
 "text": "- On the release page, each file is a link. Copy the link address, give it to wget, then unpack the file.\nwget -P FOLDER LINK\ngunzip FOLDER/FILE.gz\n-P FOLDER: save the download into this folder"
 },
 {
-"id": "wget-634",
+"id": "wget-635",
 "tool": "wget",
 "title": "Game guide slide: Which file, exactly?",
 "text": "- CHR: the reference chromosomes only. PRI: chromosomes plus the pieces not yet placed on them. ALL: also alternative copies of some regions, which confuse an aligner.\n- Comprehensive annotation: every annotated transcript. Basic: a chosen subset.\n- nf-core/rnaseq was run here with the primary assembly genome and the comprehensive annotation.\n- The transcript file also holds transcripts from alternative copies of regions. Salmon counts only those named in STAR's alignments."
 },
 {
-"id": "fastqc-635",
+"id": "fastqc-636",
 "tool": "fastqc",
 "title": "Game guide slide: What FastQC does",
 "text": "- It reads one FASTQ file and summarises all its reads.\n- Each check (module) gets a verdict: pass, warning or fail.\n- It only looks. The reads are not changed.\n- One report per file, so a paired-end sample gives two."
 },
 {
-"id": "fastqc-636",
+"id": "fastqc-637",
 "tool": "fastqc",
-"title": "Game guide slide: Three modules to read first",
-"text": "Module | What it shows | What to look for\nPer base sequence quality | Phred quality at each position of the read | Mostly above Q30; a gentle drop at the end is normal\nAdapter Content | Share of reads that contain adapter, by position | A curve rising towards the end means read-through\nOverrepresented sequences | Any sequence above 0.1% of reads | Adapter dimers, rRNA or contamination"
+"title": "Game guide slide: Four modules to read first",
+"text": "Module | What it shows | What to look for\nPer base sequence quality | Phred quality at each position of the read | Mostly above Q30; a gentle drop at the end is normal\nAdapter Content | Share of reads that contain adapter, by position | A curve rising towards the end means read-through\nOverrepresented sequences | Any sequence above 0.1% of reads | Adapter dimers, rRNA or contamination\nSequence Duplication Levels | How many reads have exactly the same sequence | The title: the share of reads left if every repeat were removed"
 },
 {
-"id": "fastqc-637",
+"id": "fastqc-638",
 "tool": "fastqc",
 "title": "Game guide slide: A verdict is not a decision",
 "text": "- FastQC's limits were set for genomic DNA.\n- RNA-seq often fails Per base sequence content at the first 12 bases. Random primers cause that, not bad data.\n- Read each flag in context, then decide."
 },
 {
-"id": "fastqc-638",
+"id": "fastqc-639",
 "tool": "fastqc",
 "title": "Game guide slide: From idea to command",
 "text": "- Name the files to check, one after the other.\n- Say where the reports go.\nfastqc --outdir FOLDER FILE1 FILE2\n--outdir: folder for the reports; it must exist already"
 },
 {
-"id": "trim_galore-639",
+"id": "trim_galore-640",
 "tool": "trim_galore",
 "title": "Game guide slide: Two things to cut",
 "text": "- Low-quality ends: the last bases of a read are the least reliable.\n- Adapter: when the fragment is shorter than the read, the sequencer reads on into the adapter.\n- Neither is part of the RNA, so both would only confuse the aligner."
 },
 {
-"id": "trim_galore-640",
+"id": "trim_galore-641",
 "tool": "trim_galore",
 "title": "Game animation: Adapter read-through",
-"text": "1. When an insert is shorter than the read, the sequencer reads past the insert into the adapter.\n2. The end of such a read is adapter sequence, starting AGATCGGAAGAGC — the Read 2 site (purple).\n3. Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert."
+"text": "1. The sequencer reads 100 bases from every fragment. Most inserts (the cDNA between the adapters) are longer, so the read ends inside the insert.\n2. This insert has only 40 bases. After base 40 the sequencer reads on, into the adapter: AGATCGGAAGAGC… (The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.)\n3. Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert."
 },
 {
-"id": "trim_galore-641",
+"id": "trim_galore-642",
 "tool": "trim_galore",
 "title": "Game guide slide: What Trim Galore does, in order",
 "text": "Step | Rule | Option\n1. Quality | Cut the 3′ end while quality is below 20 | --quality\n2. Adapter | Cut from where the adapter AGATCGGAAGAGC starts | found automatically\n3. Length | Remove the pair if either read is now under 20 bases | --length\n--paired: trim read 1 and read 2 together; pairs stay in step"
 },
 {
-"id": "trim_galore-642",
+"id": "trim_galore-643",
 "tool": "trim_galore",
 "title": "Game guide slide: From idea to command",
 "text": "- The standard settings need no option.\n- You say that the reads are pairs, where the results go, and how many cores to use.\n- Ask for a quality check of the trimmed reads too: did the cut change what the first report showed?\ntrim_galore --paired --cores N --fastqc --output_dir FOLDER READ1 READ2\n--output_dir: folder for trimmed reads and reports\n--cores: number of worker threads\n--fastqc: a quality report in FastQC's format for each trimmed file"
 },
 {
-"id": "trim_galore-643",
+"id": "trim_galore-644",
 "tool": "trim_galore",
 "title": "Game guide slide: Reading the real report",
-"text": "- Practice run: 200,000 read pairs in; 1,818 pairs (0.9%) removed as too short.\n- Reads with adapters: 33.1% of read 1. That sounds alarming, but 46,189 of those 66,194 reads lost a single base.\n- With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance.\n--stringency: bases that must match before adapter is cut (default 1)"
+"text": "- Practice run: 200,000 read pairs in; 7 pairs removed as too short.\n- Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 of those 74,214 reads lost a single base.\n- With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance.\n--stringency: bases that must match before adapter is cut (default 1)"
 },
 {
-"id": "STAR-644",
+"id": "STAR-645",
 "tool": "STAR",
 "title": "Game guide slide: The job",
 "text": "- Each read is a short piece of an mRNA. STAR finds the place in the genome it came from.\n- Two difficulties: the genome is huge, and an mRNA has lost its introns.\n- To search quickly, STAR uses an index: a version of the genome prepared for fast searching, built once and reused for every sample. The station keeps one ready in index/star."
 },
 {
-"id": "STAR-645",
+"id": "STAR-646",
 "tool": "STAR",
 "title": "Game animation: Reads find their place",
-"text": "1. A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.\n2. STAR finds where each read matches the genome. Many reads lie within a single exon.\n3. A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.\n4. In the star_salmon route, Salmon uses STAR's alignments to estimate reads per transcript; the pipeline then sums transcripts into genes."
+"text": "1. A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.\n2. STAR finds where each read matches the genome. Many reads lie within a single exon.\n3. A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.\n4. Then the reads placed on each gene are counted: here, 4. Salmon does this counting at the next station. (In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.)"
 },
 {
-"id": "STAR-646",
+"id": "STAR-647",
 "tool": "STAR",
 "title": "Game animation: How STAR finds a spliced read",
 "text": "1. This 100-letter read comes from a spliced mRNA. In the genome an intron separates its two parts, so it cannot match in one piece.\n   --readFilesIn: Sets the FASTQ files that hold the reads.\n   --readFilesCommand zcat: Sets the command that opens compressed (.gz) read files.\n2. From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2. (With the sorted index this is fast: the halving search simply continues letter by letter until no row agrees any more. Here the match covers genome positions 2,150 to 2,200.)\n3. Letter 52 does not match there: the genome continues into the intron, but the read continues in the next exon.\n4. STAR starts a new search from letter 52. The remaining 49 letters match exactly at position 3,001, the start of exon E3.\n5. STAR stitches both pieces into one alignment, written 51M800N49M. The 800 skipped letters are the intron, which starts with GT and ends with AG. (A mismatch also ends an exact match: STAR starts again after it and stitches the pieces while the alignment stays good enough. Searching this way, STAR also finds splices that are not in the annotation.)"
 },
 {
-"id": "STAR-647",
+"id": "STAR-648",
 "tool": "STAR",
 "title": "Game animation: From genome positions to transcripts",
-"text": "1. STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3.\n2. The annotation says transcript T1 is exons E1 to E4 joined end to end. T1 has no introns and is 2,000 letters long.\n3. STAR translates the alignment: remove the introns and count along T1. Genome position 2,150 becomes T1 position 550; 51M800N49M becomes 100M. (E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550.)\n4. STAR writes one record for every annotated transcript the alignment fits. A read lying in an intron fits none, so Salmon never counts it. (Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2.)\n   --quantMode TranscriptomeSAM: Sets STAR to also write the alignments in transcript positions.\n5. The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found. (In this game's real practice run, STAR mapped 94.22% of 198,182 read pairs to exactly one place and counted 85,971 splices, 85,640 of them at annotated junctions.)\n   --outSAMtype BAM Unsorted: Sets the output format to BAM, not sorted by position.\n   --outFileNamePrefix: Sets the text put before the name of every output file."
+"text": "1. STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3.\n2. The annotation says transcript T1 is exons E1 to E4 joined end to end. T1 has no introns and is 2,000 letters long.\n3. STAR translates the alignment: remove the introns and count along T1. Genome position 2,150 becomes T1 position 550; 51M800N49M becomes 100M. (E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550.)\n4. STAR writes one record for every annotated transcript the alignment fits. A read lying in an intron fits none, so Salmon never counts it. (Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2.)\n   --quantMode TranscriptomeSAM: Sets STAR to also write the alignments in transcript positions.\n5. The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found. (In this game's practice run, STAR placed 98.60% of 199,993 read pairs in exactly one place and counted 115,727 splices, nearly all annotated. Simulated reads come from annotated transcripts, so they map better than real ones (about 70–90%).)\n   --outSAMtype BAM Unsorted: Sets the output format to BAM, not sorted by position.\n   --outFileNamePrefix: Sets the text put before the name of every output file."
 },
 {
-"id": "STAR-648",
+"id": "STAR-649",
 "tool": "STAR",
 "title": "Game guide slide: The command: align one sample",
 "text": "- STAR loads the index, then places every read pair.\n- It writes the alignments (BAM) and a summary, Log.final.out.\nSTAR --genomeDir INDEX --readFilesIn READ1 READ2 --readFilesCommand zcat --outFileNamePrefix PREFIX --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM --runThreadN N\n--genomeDir: the folder of the index\n--readFilesIn: the two read files, read 1 first\n--readFilesCommand zcat: how to unpack .gz read files\n--outSAMtype BAM Unsorted: compact binary alignments, not sorted by position\n--quantMode TranscriptomeSAM: a second BAM, in transcript positions, for Salmon"
 },
 {
-"id": "STAR-649",
+"id": "STAR-650",
 "tool": "STAR",
 "title": "Game guide slide: What nf-core/rnaseq adds to the command",
 "text": "Option | Effect | STAR default\n--twopassMode Basic | Align twice; junctions found in pass 1 help pass 2 | None\n--outFilterMultimapNmax 20 | Report reads that fit up to 20 places | 10\n--alignSJDBoverhangMin 1 | One letter across a known junction is enough | 3\n--outSAMstrandField intronMotif | Strand tag from the intron; odd introns dropped | None\n--quantTranscriptomeSAMoutput BanSingleEnd | Transcript BAM keeps only complete pairs | also bans indels"
 },
 {
-"id": "STAR-650",
+"id": "STAR-651",
 "tool": "STAR",
 "title": "Game guide slide: Reading Log.final.out (the real practice run)",
-"text": "Line | Value | Meaning\nNumber of input reads | 198,182 | read pairs that survived trimming\nUniquely mapped reads % | 94.22% | pairs with exactly one place in the genome\n% of reads mapped to multiple loci | 4.23% | pairs that fit 2 to 10 places\n% of reads unmapped: too short | 1.48% | less than two thirds of the pair could be aligned\nNumber of splices: Total | 85,971 | times a uniquely mapped read was split across an intron; 85,640 at annotated junctions"
+"text": "- Simulated reads come from annotated transcripts, so they map better than real ones: real human libraries map about 70–90%.\nLine | Value | Meaning\nNumber of input reads | 199,993 | read pairs that survived trimming\nUniquely mapped reads % | 98.60% | pairs with exactly one place in the genome\n% of reads mapped to multiple loci | 1.36% | pairs that fit 2 to 10 places\n% of reads unmapped: too short | 0.02% | less than two thirds of the pair could be aligned\nNumber of splices: Total | 115,727 | times a uniquely mapped read was split across an intron; all but 2 at annotated junctions"
 },
 {
-"id": "STAR-651",
+"id": "STAR-652",
 "tool": "STAR",
 "title": "Game guide slide: Why this is extra",
 "text": "- To align reads you only need to know that an index exists and where it is.\n- These pages show what is inside it, and how to build one. Take them at your own pace."
 },
 {
-"id": "STAR-652",
+"id": "STAR-653",
 "tool": "STAR",
 "title": "Game animation: Why aligners need an index",
 "text": "1. The human genome is a text of about 3.1 billion letters. A read is a short piece of sequence from somewhere in it.\n2. Without an index, an aligner would slide the read along the genome one letter at a time, comparing at every position.\n3. 3.1 billion tries per read × 30 million reads ≈ 93 million billion comparisons: about 3 years at an assumed billion comparisons per second. (The speed is an assumption to make the number tangible, not a measured benchmark. 30 million reads is a typical size for one sample. Checking both strands of the genome would double the work.)\n4. The fix works like the index at the back of a book: read the whole text once and note where everything is.\n5. With the index, the aligner looks each read up and goes straight to the place where it fits. No sliding.\n6. Both tools do this: STAR builds an index of the genome, Salmon builds an index of the transcripts. (An index is built once for a genome and its annotation, then reused for every sample and every project with the same reference. In this game's real runs, building took 31 minutes for STAR and 61 seconds for Salmon.)\n   STAR --runMode genomeGenerate: Tells STAR to build its genome index instead of aligning reads.\n   salmon index: The Salmon command that builds the index of the transcripts."
 },
 {
-"id": "STAR-653",
+"id": "STAR-654",
 "tool": "STAR",
 "title": "Game animation: Building STAR's index: sort every position",
-"text": "1. This toy genome has 14 letters. Every letter has a position, counted from 1.\n   --genomeFastaFiles: Sets the FASTA file that holds the genome's letters.\n2. STAR lists every position with all the letters that follow it. Position 1 gives the whole genome; position 14 gives only the last letter.\n   --runMode genomeGenerate: Sets STAR to build an index instead of aligning reads.\n3. Then it sorts the rows alphabetically, like words in a dictionary. Rows that start with the same letters end up together.\n4. STAR keeps only the column of positions, in this sorted order. The letters are not copied: they stay in the genome. (This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.)\n5. The index is saved as files: Genome holds the letters, SA the sorted positions. It is built once and reused for every sample. (This game's real human index (GRCh38 with GENCODE v48, STAR 2.7.11b): Genome 3.2 GB, SA 25.2 GB, SAindex 1.6 GB. Building it took 31 minutes with 12 threads.)\n   --genomeDir: Sets the folder where the index files are written."
+"text": "1. This toy genome has 14 letters. Every letter has a position, counted from 1.\n   --genomeFastaFiles: Sets the FASTA file that holds the genome's letters.\n2. STAR lists every position with all the letters that follow it. Position 1 gives the whole genome; position 14 gives only the last letter.\n   --runMode genomeGenerate: Sets STAR to build an index instead of aligning reads.\n3. Then it sorts the rows alphabetically, like words in a dictionary. Rows that start with the same letters end up together.\n4. STAR keeps only the column of positions, in this sorted order. The letters are not copied: they stay in the genome. (This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.)\n5. The index is saved as files: Genome holds the letters, SA the sorted positions. It is built once and reused for every sample. (This game's real human index (GRCh38 with GENCODE v50, STAR 2.7.11b): Genome 3.3 GB, SA 25.5 GB, SAindex 1.6 GB. nf-core/rnaseq built it in 33 minutes with 16 threads.)\n   --genomeDir: Sets the folder where the index files are written."
 },
 {
-"id": "STAR-654",
+"id": "STAR-655",
 "tool": "STAR",
 "title": "Game animation: Using the index: halve until found",
 "text": "1. A read starts with GATT. To find where it fits, STAR looks it up in the sorted rows, like a word in a dictionary.\n   --genomeDir: Sets the folder of the index that STAR reads.\n2. STAR opens the list in the middle: CAGATTC. GATT comes later in the alphabet, so it keeps only the 7 rows below.\n3. The middle of those 7 rows is TAGATTACAGATTC. GATT comes earlier, so it keeps only the 3 rows above.\n4. The middle of those 3 rows is GATTC. It starts with GATT: the read is found, at position 10.\n5. Rows that start with the same letters sit together. The row above also starts with GATT: the read fits 2 places, positions 3 and 10. (A read that fits several places is a multi-mapper. STAR reports up to --outFilterMultimapNmax places (STAR's default is 10; nf-core sets 20). A read with more places is left unaligned.)\n6. Each step halves the list. The 3.1 billion positions of the human genome need about 32 steps instead of 3.1 billion comparisons. (STAR skips most halvings with the file SAindex: a table of where every possible first 14 letters starts in SA (--genomeSAindexNbases 14). The halving then runs only inside that small block.)"
 },
 {
-"id": "STAR-655",
-"tool": "STAR",
-"title": "Game animation: Known junctions are built into the index",
-"text": "1. This read crosses a junction with only 3 letters in exon E2. Three letters match millions of places, so that piece cannot be placed.\n2. The annotation (a GTF file) lists the exons of every known transcript, so STAR knows which exons are joined: here E2 to E3.\n   --sjdbGTFfile: Sets the annotation file (GTF) that lists the known junctions.\n3. When building the index, STAR joins the last 100 letters of E2 to the first 100 of E3 and adds this sequence.\n   --sjdbOverhang: Sets the letters taken on each side (default 100; ideal: read length − 1).\n4. Now the whole read matches the joined sequence in one piece. STAR places it back on the genome with the splice: 3M800N97M.\n5. STAR does this for every annotated junction. A junction that is not in the annotation needs at least 5 letters on each side. (This game's real index was given 526,983 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.)"
-},
-{
 "id": "STAR-656",
 "tool": "STAR",
-"title": "Game guide slide: The command: build the index",
-"text": "- Done once per genome and annotation, then reused for every sample.\n- The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. The real build took 31 minutes on 12 threads.\nSTAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N\n--runMode genomeGenerate: build an index instead of aligning\n--genomeFastaFiles: the genome to sort and store\n--sjdbGTFfile: the annotation: known junctions go into the index\n--genomeDir: where the index is written"
+"title": "Game animation: Known junctions are built into the index",
+"text": "1. This read crosses a junction with only 3 letters in exon E2. Three letters match millions of places, so that piece cannot be placed.\n2. The annotation (a GTF file) lists the exons of every known transcript, so STAR knows which exons are joined: here E2 to E3.\n   --sjdbGTFfile: Sets the annotation file (GTF) that lists the known junctions.\n3. When building the index, STAR joins the last 100 letters of E2 to the first 100 of E3 and adds this sequence.\n   --sjdbOverhang: Sets the letters taken on each side (default 100; ideal: read length − 1).\n4. Now the whole read matches the joined sequence in one piece. STAR places it back on the genome with the splice: 3M800N97M.\n5. STAR does this for every annotated junction. A junction that is not in the annotation needs at least 5 letters on each side. (This game's real index was given 696,803 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.)"
 },
 {
-"id": "salmon-657",
-"tool": "salmon",
-"title": "Game guide slide: The job",
-"text": "- A gene often has several transcripts that share exons. A read from a shared exon fits all of them.\n- Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly.\n- Here STAR has already done the first part. Salmon still uses its own index of the transcripts (ready in index/salmon) for one check: the library type."
+"id": "STAR-657",
+"tool": "STAR",
+"title": "Game guide slide: The command: build the index",
+"text": "- Done once per genome and annotation, then reused for every sample.\n- The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. nf-core/rnaseq built this game's index in 33 minutes on 16 threads.\nSTAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N\n--runMode genomeGenerate: build an index instead of aligning\n--genomeFastaFiles: the genome to sort and store\n--sjdbGTFfile: the annotation: known junctions go into the index\n--genomeDir: where the index is written"
 },
 {
 "id": "salmon-658",
 "tool": "salmon",
-"title": "Game animation: Which strand? Let Salmon find out",
-"text": "1. Before counting, Salmon must know the library type: does read 1 lie on the gene's sense strand, the opposite strand, or either?\n2. Salmon can find out itself: it maps the read pairs with library type A (automatic), without counting anything yet.\n   --libType A: A = automatic: Salmon works out the library type from the mapped reads.\n   --skipQuant: Maps the reads only and skips the counting step.\n3. It then measures one number: the share of fragments whose read 1 lies on the sense strand.\n   --libType A: A = automatic: Salmon works out the library type from the mapped reads.\n   --skipQuant: Maps the reads only and skips the counting step.\n4. nf-core/rnaseq's rule: 20% or less is reverse-stranded (ISR), 45–55% unstranded (IU), 80% or more forward-stranded (ISF); anything else is undetermined, treated as unstranded. (nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type.)\n5. Practice sample N61311_untrt: 49.9% of fragments have read 1 on the sense strand. The library is unstranded, so the real run uses IU.\n   --libType IU: IU = inward, unstranded: the library type passed to the real counting run."
+"title": "Game guide slide: The job",
+"text": "- A gene often has several transcripts that share exons. A read from a shared exon fits all of them.\n- Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly.\n- Here STAR has already done the first part: Salmon counts from STAR's alignments."
 },
 {
 "id": "salmon-659",
 "tool": "salmon",
-"title": "Game animation: Sharing the reads that fit several transcripts",
-"text": "1. Many fragments fit several transcripts. Salmon sorts them into buckets by the set of transcripts they fit: here, 400 fragments in four buckets.\n2. Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start.\n3. Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage.\n4. Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2.\n5. The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM algorithm.\n6. Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf. (In this game's real practice run, Salmon sorted 175,950 fragments into 51,113 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.)\n   --alignments: The BAM file of reads that STAR aligned to the transcripts.\n   --targets: The transcript sequences (FASTA) that those alignments refer to.\n   --libType IU: The library type found by the strand check: unstranded.\n   --output: The folder where Salmon writes quant.sf."
+"title": "Game animation: Which strand? Let Salmon find out",
+"text": "1. Before counting, Salmon must know the library type: does read 1 lie on the gene's sense strand, the opposite strand, or either?\n2. Salmon can find out itself: it maps the read pairs with library type A (automatic), without counting anything yet.\n   --libType A: A = automatic: Salmon works out the library type from the mapped reads.\n   --skipQuant: Maps the reads only and skips the counting step.\n3. It then measures one number: the share of fragments whose read 1 lies on the sense strand.\n   --libType A: A = automatic: Salmon works out the library type from the mapped reads.\n   --skipQuant: Maps the reads only and skips the counting step.\n4. nf-core/rnaseq's rule: 20% or less is reverse-stranded (ISR), 45–55% unstranded (IU), 80% or more forward-stranded (ISF); anything else is undetermined, treated as unstranded. (nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type.)\n5. Practice sample HM27_sensitive_rep1: 4.6% of fragments have read 1 on the sense strand. The library is reverse-stranded, so the real run uses ISR.\n   --libType ISR: ISR = inward, stranded, read 1 on the opposite strand."
 },
 {
 "id": "salmon-660",
+"tool": "salmon",
+"title": "Game animation: Sharing the reads that fit several transcripts",
+"text": "1. Many fragments fit several transcripts. Salmon sorts them into buckets by the set of transcripts they fit: here, 400 fragments in four buckets.\n2. Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start.\n3. Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage.\n4. Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2.\n5. The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM algorithm.\n6. Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf. (In this game's real practice run, Salmon sorted 195,760 fragments into 70,544 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.)\n   --alignments: The BAM file of reads that STAR aligned to the transcripts.\n   --targets: The transcript sequences (FASTA) that those alignments refer to.\n   --libType A: Salmon detects the library type itself: here ISR.\n   --output: The folder where Salmon writes quant.sf."
+},
+{
+"id": "salmon-661",
 "tool": "salmon",
 "title": "Game animation: Longer genes, more reads",
 "text": "1. Two genes with four RNA copies each — but gene B's transcript is three times longer.\n2. Cut into ~250-base fragments, gene B gives three times more fragments, so three times more reads (48 vs 16).\n3. TPM (transcripts per million) corrects for length to compare genes. DESeq2 compares one gene across samples, where length cancels out, so it uses counts."
 },
 {
-"id": "salmon-661",
+"id": "salmon-662",
 "tool": "salmon",
 "title": "Game guide slide: From idea to command",
-"text": "- Command 1 uses Salmon's index to detect the library type. Command 2 counts from STAR's BAM file.\nsalmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK\nsalmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output COUNTS\n--libType A: let Salmon detect the library type\n--skipQuant: map and report the type only\n--alignments: count from STAR's transcript BAM\n--libType TYPE: the library type your check reported"
+"text": "- One command counts from STAR's BAM file.\n- Salmon must be told what kind of library it reads (the library type). --libType A lets it work this out itself; the detailed route shows how.\nsalmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType A --output COUNTS\n--targets: the transcript sequences the BAM refers to\n--alignments: count from STAR's transcript BAM\n--libType A: let Salmon detect the library type"
 },
 {
-"id": "salmon-662",
+"id": "salmon-663",
+"tool": "salmon",
+"title": "Game guide slide: Checking the library type yourself",
+"text": "- Salmon can map the reads with its own index and report the library type without counting.\n- In the practice run 197,875 fragments had read 1 on the opposite strand and 9,567 on the sense strand: reverse-stranded (ISR).\nsalmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK\n--skipQuant: map and report the type only"
+},
+{
+"id": "salmon-664",
 "tool": "salmon",
 "title": "Game guide slide: What Salmon writes",
 "text": "- quant.sf: one row per transcript.\n- NumReads is the estimated number of read pairs. It has decimals, because shared reads are split.\n- TPM compares transcripts within one sample. DESeq2 needs the counts, not TPM.\nName | Length | EffectiveLength | TPM | NumReads\ntranscript ID | letters | length that can start a fragment | share per million | estimated read pairs"
 },
 {
-"id": "salmon-663",
+"id": "salmon-665",
 "tool": "salmon",
-"title": "Game guide slide: Two details of the pipeline",
-"text": "- Decoys: nf-core/rnaseq puts the whole genome into Salmon's index too. A read that fits the genome better than any transcript is dropped instead of being forced onto a transcript.\n- No alignment score: STAR's transcript BAM carries no AS tag, so Salmon warns and treats every placement of a read as equally good. In the practice run it then sorted 175,950 read pairs into 51,113 groups."
+"title": "Game guide slide: Three details of the pipeline",
+"text": "- Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped.\n- No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 195,760 read pairs in 70,544 groups).\n- Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
 },
 {
-"id": "salmon-664",
+"id": "salmon-666",
 "tool": "salmon",
 "title": "Game animation: Salmon's index: a dictionary of words",
-"text": "1. One gene, three transcripts: T1, T2 and T3. All three contain exon E3, so they share its letters.\n2. Salmon cuts every transcript into overlapping words of k letters, one starting at each letter. Drawn with k = 5; Salmon uses k = 31.\n   --transcripts: The FASTA file of transcript sequences to cut into words.\n   --kmerLen 31: Sets the word length k to 31 letters.\n3. Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3. (This game's real index (GENCODE v48 transcripts, Salmon 2.7.0) holds 395,452 different transcript sequences; 16,592 exact duplicates were removed. Building it took 61 seconds. Letter numbers start at 0.)\n   --index: The folder where Salmon writes the finished dictionary (the index).\n4. To place a read, Salmon looks up the read's words. Here they point to T1, T2 and T3, at places that agree: its candidates.\n5. A word must match exactly, letter for letter. One different letter spoils the words that cover it; the other words still find the place.\n6. The words only say where to look. Salmon then aligns the whole read at each candidate and keeps the places that score well. (When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as \"decoys\". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.)"
+"text": "1. One gene, three transcripts: T1, T2 and T3. All three contain exon E3, so they share its letters.\n2. Salmon cuts every transcript into overlapping words of k letters, one starting at each letter. Drawn with k = 5; Salmon uses k = 31.\n   --transcripts: The FASTA file of transcript sequences to cut into words.\n   --kmerLen 31: Sets the word length k to 31 letters.\n3. Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3. (This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 93 seconds. Letter numbers start at 0.)\n   --index: The folder where Salmon writes the finished dictionary (the index).\n4. To place a read, Salmon looks up the read's words. Here they point to T1, T2 and T3, at places that agree: its candidates.\n5. A word must match exactly, letter for letter. One different letter spoils the words that cover it; the other words still find the place.\n6. The words only say where to look. Salmon then aligns the whole read at each candidate and keeps the places that score well. (When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as \"decoys\". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.)"
 },
 {
-"id": "salmon-665",
+"id": "salmon-667",
 "tool": "salmon",
 "title": "Game guide slide: Two indexes, two questions",
 "text": "| STAR | Salmon\nBuilt from | the genome (+ known junctions) | the transcript sequences\nStores | every genome position, sorted | each different 31-letter word, once\nAnswers | where in the genome is this stretch? | which transcripts contain this word?\nIntrons | must be found | not needed: transcripts are already spliced\nSize (human, this game) | 30 GB | 0.9 GB"
 },
 {
-"id": "salmon-666",
+"id": "salmon-668",
 "tool": "salmon",
 "title": "Game guide slide: The command: build the index",
-"text": "- One command, about a minute for the human transcripts.\nsalmon index --transcripts TRANSCRIPTS.fa --index INDEX --threads N\n--transcripts: the transcript sequences to index\n--index: where the index is written\n--kmerLen 31: the word length (default 31)"
+"text": "- One command, about a minute and a half for the human transcripts.\nsalmon index --transcripts TRANSCRIPTS.fa --index INDEX --threads N\n--transcripts: the transcript sequences to index\n--index: where the index is written\n--kmerLen 31: the word length (default 31)"
 },
 {
-"id": "nextflow-667",
+"id": "nextflow-669",
 "tool": "nextflow",
 "title": "Game guide slide: Why automate",
-"text": "- By hand you ran 5 tool commands for one sample, on a practice file.\n- The experiment has 8 samples: 40 commands, typed without a mistake. And the two indexes must exist first.\n- A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
+"text": "- By hand you ran 5 tool commands for one sample, on a practice file.\n- Seven samples passed QC: 35 commands, typed without a mistake. And the two indexes must exist first.\n- A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
 },
 {
-"id": "nextflow-668",
+"id": "nextflow-670",
 "tool": "nextflow",
 "title": "Game guide slide: Your commands, inside the pipeline",
 "text": "What you ran by hand | Pipeline process | Where the setting lives\nfastqc | FASTQC | on by default\ntrim_galore --paired | TRIMGALORE | trimmer: trimgalore\nsalmon quant --skipQuant | SALMON_QUANT (strand check) | samplesheet: strandedness auto\nSTAR --readFilesIn | STAR_ALIGN | aligner: star_salmon\nsalmon quant --alignments | SALMON_QUANT | aligner: star_salmon\n(the ready indexes) | STAR_GENOMEGENERATE, SALMON_INDEX | built from fasta: and gtf: when no index is given"
 },
 {
-"id": "nextflow-669",
+"id": "nextflow-671",
 "tool": "nextflow",
 "title": "Game guide slide: File 1: the samplesheet",
-"text": "- One row per sample: its name, its two FASTQ files, its strandedness.\n- It replaces typing file names into every command.\n- auto asks the pipeline to run the strand check you ran by hand.\nsample,fastq_1,fastq_2,strandedness\nN61311_untrt,fastq/SRR1039508_1.fastq.gz,fastq/SRR1039508_2.fastq.gz,auto"
+"text": "- One row per sample: its name, its two FASTQ files, its strandedness.\n- It replaces typing file names into every command.\n- auto asks the pipeline to find each sample's library type, as Salmon's type A did for you.\nsample,fastq_1,fastq_2,strandedness\nHM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto"
 },
 {
-"id": "nextflow-670",
+"id": "nextflow-672",
 "tool": "nextflow",
 "title": "Game guide slide: File 2: the params file",
-"text": "- One line per decision: which samples, which genome, which tools.\n- The file is also the record of the run: anyone can read what was done.\ninput: samplesheet.csv\noutdir: results\nfasta: genome/GRCh38.primary_assembly.genome.fa\ngtf: genome/gencode.v48.annotation.gtf\ntrimmer: trimgalore\naligner: star_salmon"
+"text": "- One line per decision: which samples, which genome, which tools.\n- The file is also the record of the run: anyone can read what was done.\ninput: samplesheet.csv\noutdir: results\nfasta: genome/GRCh38.primary_assembly.genome.fa\ngtf: genome/gencode.v50.annotation.gtf\ntrimmer: trimgalore\naligner: star_salmon"
 },
 {
-"id": "nextflow-671",
+"id": "nextflow-673",
 "tool": "nextflow",
 "title": "Game guide slide: The launch command",
 "text": "- One command starts everything, for all samples.\nnextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml\n-r 3.27.0: the pipeline release: pinned, so the run can be repeated\n-profile docker: each tool runs in its own container, fixed version\n-params-file: the settings file you wrote"
 },
 {
-"id": "nextflow-672",
+"id": "nextflow-674",
 "tool": "nextflow",
 "title": "Game guide slide: What the pipeline also does",
 "text": "- Checks every FASTQ file for errors, sorts and indexes the BAM files, marks duplicates.\n- Runs alignment quality checks (RSeQC, Qualimap, dupRadar) and a first PCA of all samples.\n- Joins the per-sample counts into one matrix, and gathers everything in a MultiQC report."
 },
 {
-"id": "nextflow-673",
+"id": "nextflow-675",
 "tool": "nextflow",
 "title": "Game guide slide: Running again: -resume",
 "text": "- Every task's result is kept in the work folder.\n- With -resume, Nextflow reuses a task when its inputs and command are unchanged, and runs only what changed.\n-resume: reuse finished tasks; run only what changed"
 },
 {
-"id": "R-674",
-"tool": "R",
-"title": "Game guide slide: The job",
-"text": "- The pipeline gave one table: a row per gene, a column per sample, a count in each cell.\n- For each gene DESeq2 asks: do the counts differ between treated and untreated by more than the differences between replicates explain?\n- It needs two more things from you: which samples belong to which group, and what else differs between samples."
-},
-{
-"id": "R-675",
-"tool": "R",
-"title": "Game guide slide: Three calls",
-"text": "- Join the counts, the sample table and a design. Fit. Ask for one comparison.\ndds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ dex)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"dex\", \"trt\", \"untrt\"), alpha = 0.05)\ndesign =: the columns of the sample table that explain the counts\ncontrast =: the column, the group of interest, the reference group\nalpha =: the false discovery rate you accept"
-},
-{
 "id": "R-676",
 "tool": "R",
-"title": "Game guide slide: The design formula",
-"text": "- Read ~ cell + dex as: the counts depend on the donor (cell) and on the treatment (dex).\n- Naming the donor lets DESeq2 compare each treated sample with the untreated sample of the same donor. A column added only to account for it, like the donor or the kit, is called a blocking factor.\n- If two columns say the same thing about the samples, their effects cannot be separated, and DESeq2 stops.\nDesign | What DESeq2 takes into account\n~ dex | the treatment only\n~ cell + dex | the donor, then the treatment\n~ batch + dex | the library kit, then the treatment\n~ cell + batch + dex | donor and kit, then the treatment"
+"title": "Game guide slide: The job",
+"text": "- The pipeline gave one table: a row per gene, a column per sample, a count in each cell.\n- For each gene DESeq2 asks: do the counts differ between resistant and sensitive cells by more than the differences between replicates explain?\n- It needs two more things from you: which samples belong to which group, and what else differs between samples."
 },
 {
 "id": "R-677",
+"tool": "R",
+"title": "Game guide slide: Three calls",
+"text": "- Join the counts, the sample table and a design. Fit. Ask for one comparison.\ndds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"resistant\", \"sensitive\"), alpha = 0.05)\ndesign =: the columns of the sample table that explain the counts\ncontrast =: the column, the group of interest, the reference group\nalpha =: the false discovery rate you accept"
+},
+{
+"id": "R-678",
+"tool": "R",
+"title": "Game guide slide: The design formula",
+"text": "- Read ~ line + condition as: the counts depend on the cell line and on the condition.\n- Naming the line lets DESeq2 compare each resistant sample with the sensitive sample of the same line. A column added only to account for it, like the line or the kit, is called a blocking factor.\n- If two columns say the same thing about the samples, their effects cannot be separated, and DESeq2 stops.\nDesign | What DESeq2 takes into account\n~ condition | the condition only\n~ line + condition | the cell line, then the condition\n~ batch + condition | the library kit, then the condition\n~ line + batch + condition | cell line and kit, then the condition"
+},
+{
+"id": "R-679",
 "tool": "R",
 "title": "Game guide slide: Reading summary(res)",
 "text": "- LFC > 0 (up): genes higher in the group of interest, at your alpha.\n- LFC < 0 (down): genes lower in the group of interest.\n- The same data give different numbers with different designs. Nothing in the counts changed: only what the model knows.\n- Words in the output: dispersion is how much a gene varies between replicates. outliers and low counts are genes DESeq2 does not test."
 },
 {
-"id": "R-678",
+"id": "R-680",
 "tool": "R",
 "title": "Game animation: Sequencing depth",
-"text": "1. Two airway libraries were sequenced to different depths: 15.1 M and 30.8 M read pairs counted on genes.\n2. SDHA does not change with treatment, yet its raw count is 1,392 in one sample and 2,838 in the other. That is depth, not biology.\n3. DESeq2 divides each sample by its size factor (0.668 and 1.399): SDHA becomes 2,083 and 2,028 — comparable again."
+"text": "1. Two cultures of the same cells (HM27, resistant) were sequenced to different depths: 26.6 M and 22.9 M read pairs counted on genes.\n2. An unchanged gene has a raw count of 1,429 in one sample and 1,207 in the other. That is mostly depth, not biology.\n3. DESeq2 divides each sample by its size factor (1.035 and 0.897): the counts become about 1,381 and 1,345, comparable again."
 },
 {
-"id": "R-679",
+"id": "R-681",
 "tool": "R",
 "title": "Game guide slide: What DESeq() does, in order",
-"text": "- Size factors: one number per sample that corrects for sequencing depth.\n- Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression.\n- A negative binomial model per gene, then a Wald test of the treatment effect.\n- outliers and low counts in the summary: genes left without an adjusted p-value, because one sample is extreme or the counts are too low to test."
+"text": "- Size factors: one number per sample that corrects for sequencing depth.\n- Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression.\n- A negative binomial model per gene, then a Wald test of the condition's effect.\n- outliers and low counts in the summary: genes left without an adjusted p-value, because one sample is extreme or the counts are too low to test."
 },
 {
-"id": "R-680",
+"id": "R-682",
 "tool": "R",
 "title": "Game guide slide: Two axes, two questions",
 "text": "- Left to right: how much does the gene change? (log2 fold change: 1 is twice as much, -1 is half)\n- Bottom to top: how sure are we? (minus log10 of the adjusted p-value: higher is surer)\n- A gene stands out when it is far from the middle and high up."
 },
 {
-"id": "R-681",
+"id": "R-683",
 "tool": "R",
 "title": "Game guide slide: Two thresholds",
 "text": "- padj below 0.05: on average at most about 5 false discoveries in 100 genes reported.\n- log2 fold change beyond 1: the gene at least doubles or halves.\n- Both together: sure enough and large enough.\nres$change[res$padj < 0.05 & res$log2FoldChange >  1] <- \"up\"\nres$change[res$padj < 0.05 & res$log2FoldChange < -1] <- \"down\""
 },
 {
-"id": "R-682",
+"id": "R-684",
 "tool": "R",
 "title": "Game guide slide: From table to plot",
 "text": "- ggplot takes the results table and two columns: one for each axis.\nggplot(res, aes(x = log2FoldChange, y = -log10(padj), colour = change)) + geom_point()\nx =: the column with the size of the change\ny = -log10( ): the adjusted p-value, turned so that small p is high"
 },
 {
-"id": "R-683",
+"id": "R-685",
 "tool": "R",
 "title": "Game guide slide: Genes that are missing from the plot",
 "text": "- DESeq2 gives no adjusted p-value to genes with very low counts or with an extreme sample. They cannot be placed.\n- Pipelines usually plot shrunken fold changes: genes with few reads are pulled towards the middle."
 },
 {
-"id": "R-684",
+"id": "R-686",
 "tool": "R",
 "title": "Game guide slide: The job",
 "text": "- A list of hundreds of genes is not an answer.\n- Gene Ontology groups genes by biological process. An over-representation test asks: does my list hold more genes of this process than chance would give?"
 },
 {
-"id": "R-685",
+"id": "R-687",
 "tool": "R",
 "title": "Game guide slide: Counting, with an example",
 "text": "- Fold enrichment = share in your list divided by share in the background. Here: 6% / 2% = 3 times more than expected.\n | Genes in the process | All genes | Share\nYour list (up) | 30 | 500 | 6%\nBackground (tested) | 300 | 15,000 | 2%"
 },
 {
-"id": "R-686",
+"id": "R-688",
 "tool": "R",
 "title": "Game guide slide: Four rules",
 "text": "- Background = the genes your experiment tested, not all human genes.\n- Up and down separately.\n- Adjusted p-values: thousands of processes are tested.\n- Report the size of the enrichment, not only p."
 },
 {
-"id": "R-687",
+"id": "R-689",
 "tool": "R",
 "title": "Game guide slide: From idea to code",
 "text": "ego <- enrichGO(gene = up, universe = tested, pAdjustMethod = \"BH\", OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\")\ngene =: the list to test: one direction at a time\nuniverse =: the background: the tested genes\npAdjustMethod =: how to adjust for many tests (BH)"
 },
 {
-"id": "R-688",
+"id": "R-690",
 "tool": "R",
 "title": "Game guide slide: Reading the result with care",
 "text": "- Processes overlap: ten top terms can be the same thirty genes.\n- A term with three genes can have a large fold enrichment and mean little. The script lists terms with at least 10.\n- A term is named after where its genes were first studied (hair follicle, for example). Here it only says those genes changed.\n- Other methods rank all genes and need no cut-off (GSEA). All give hypotheses, not proof."
 },
 {
-"id": "nextflow-689",
-"tool": "nextflow",
-"title": "Game guide slide: The same idea again",
-"text": "- You ran three scripts by hand, for one comparison.\n- nf-core/differentialabundance does this kind of analysis from two small files, and writes a report.\nYour choice by hand | Pipeline process | Where the choice lives now\ndesign = ~ cell + dex | DESEQ2_DIFFERENTIAL | contrasts.csv: variable dex, blocking cell\ncontrast = c(\"dex\", \"trt\", \"untrt\") | DESEQ2_DIFFERENTIAL | contrasts.csv: reference untrt, target trt\npadj_cut, lfc_cut (volcano) | PLOT_DIFFERENTIAL | defaults: q 0.05, fold change 2\nuniverse = tested (enrichment) | GPROFILER2_GOST | automatic: the genes that passed the filter"
-},
-{
-"id": "nextflow-690",
-"tool": "nextflow",
-"title": "Game guide slide: File 1: the contrasts file",
-"text": "- One row per comparison. It holds your design and your contrast.\n- Careful: the reference group comes first here, the group of interest second.\nid,variable,reference,target,blocking\ndex_trt_vs_untrt,dex,untrt,trt,cell\nvariable: the column that holds the condition\nreference / target: the baseline group, then the group of interest\nblocking: the other columns of your design, joined with ;"
-},
-{
 "id": "nextflow-691",
 "tool": "nextflow",
-"title": "Game guide slide: File 2: the params file, and the launch",
-"text": "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v48.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml\n-r 2.0.0: the pipeline release: pinned\n-profile: the analysis (DESeq2 + enrichment), then docker"
+"title": "Game guide slide: The same idea again",
+"text": "- You ran three scripts by hand, for one comparison.\n- nf-core/differentialabundance does this kind of analysis from two small files, and writes a report.\nYour choice by hand | Pipeline process | Where the choice lives now\ndesign = ~ line + condition | DESEQ2_DIFFERENTIAL | contrasts.csv: variable condition, blocking line\ncontrast = c(\"condition\", \"resistant\", \"sensitive\") | DESEQ2_DIFFERENTIAL | contrasts.csv: reference sensitive, target resistant\npadj_cut, lfc_cut (volcano) | PLOT_DIFFERENTIAL | defaults: q 0.05, fold change 2\nuniverse = tested (enrichment) | GPROFILER2_GOST | automatic: the genes that passed the filter"
 },
 {
 "id": "nextflow-692",
+"tool": "nextflow",
+"title": "Game guide slide: File 1: the contrasts file",
+"text": "- One row per comparison. It holds your design and your contrast.\n- Careful: the reference group comes first here, the group of interest second.\nid,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line\nvariable: the column that holds the condition\nreference / target: the baseline group, then the group of interest\nblocking: the other columns of your design, joined with ;"
+},
+{
+"id": "nextflow-693",
+"tool": "nextflow",
+"title": "Game guide slide: File 2: the params file, and the launch",
+"text": "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v50.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml\n-r 2.0.0: the pipeline release: pinned\n-profile: the analysis (DESeq2 + enrichment), then docker"
+},
+{
+"id": "nextflow-694",
 "tool": "nextflow",
 "title": "Game guide slide: Why its numbers differ from yours",
 "text": "- Not measured here: no full run of this pipeline was recorded. From its documentation:\n- It drops genes with no reads, uses Salmon's gene lengths, and shrinks the fold changes of genes with few reads.\n- It reports a gene as changed at fold change 2 and q 0.05. Its DESeq2 alpha is 0.1; yours was 0.05.\n- Its enrichment tests up and down genes together, with another correction and more gene sets."
 },
 {
-"id": "concepts-693",
+"id": "concepts-695",
 "tool": "concepts",
 "title": "Fact F-FASTQ-001: Record structure",
 "text": "Four lines: `@` header, sequence, `+`, quality string of equal length. *Source:* Cock_2009. *Verified:* [lit]."
 },
 {
-"id": "concepts-694",
+"id": "concepts-696",
 "tool": "concepts",
 "title": "Fact F-FASTQ-002: Phred+33",
 "text": "Q = −10·log10(P error); Q20 = 1 in 100, Q30 = 1 in 1,000; the quality character's ASCII code minus 33 gives Q. *Avoid:* \"Q30 = 30% error.\" *Source:* Cock_2009. *Verified:* [lit]. (Instrument-specific quality binning values: [UNVERIFIED].)"
 },
 {
-"id": "concepts-695",
+"id": "concepts-697",
 "tool": "concepts",
 "title": "Fact F-FASTQ-003: Size of the Launch Bay file",
-"text": "- ENA run SRR1039508 (N61311_untrt) holds 22,935,521 read pairs (base_count 2,889,875,646 = 22,935,521 × 126). - Each of its two FASTQ files therefore has 22,935,521 records, that is 91,742,084 lines (4 per record, F-FASTQ-001; derived, not counted). File sizes: 1,243,786,980 and 1,230,997,455 bytes. *Simplify:* \"about 23 million reads in this file\". *Avoid:* \"The number of lines is the number of reads.\" *Source:* ENA portal API, filereport for SRR1039508 (read_count, base_count, fastq_bytes); `app/packages/shared/src/terminal/station.ts`. *Verified:* [run] 2026-11-12 (science reviewer, ENA API)."
+"text": "- The simulated library HM27_sensitive_rep1 (tube 1, always Kit A, ADR-0010) holds 27,760,262 read pairs (`design.json` of the version-3 dataset). - Each of its two FASTQ files therefore has 27,760,262 records, that is 111,041,048 lines (4 per record, F-FASTQ-001). File sizes: 1,391,855,221 and 1,434,655,351 bytes (gzip). FastQC's \"Total Sequences\" for HM27_sensitive_rep1_raw_1 is 27,760,262. *Simplify:* \"about 28 million reads in this file\". *Avoid:* \"The number of lines is the number of reads.\" *Source:* `app/packages/content/data/fastq/libraries.json` (`app/tools/qc-reports/build_qc_assets.py`); the pipeline's FastQC report. *Verified:* [run] 2026-11-13. (Until 2026-11-13 this fact described the airway run SRR1039508: 22,935,521 read pairs.)"
 },
 {
-"id": "concepts-696",
+"id": "concepts-698",
 "tool": "concepts",
 "title": "Fact F-QC-001: Expected FastQC \"fails\"",
 "text": "Random-hexamer priming biases base composition over the first ~12 bases, so FastQC's per-base sequence content module flags nearly all RNA-seq libraries. *Avoid:* \"Any red flag means bad data.\" *Source:* Hansen_2010; FastQC documentation (Andrews_FastQC). *Verified:* [lit]."
 },
 {
-"id": "concepts-697",
+"id": "concepts-699",
 "tool": "concepts",
 "title": "Fact F-QC-002: MultiQC",
 "text": "Aggregates per-sample QC from many tools into one report. *Source:* Ewels_2016. *Verified:* [lit]."
 },
 {
-"id": "concepts-698",
+"id": "concepts-700",
 "tool": "concepts",
 "title": "Fact F-QC-003: Mapping rate",
 "text": "Typical human RNA-seq maps ~70–90% of reads to the genome (including multi-mapping reads). *Source:* Conesa_2016. *Verified:* [lit]."
 },
 {
-"id": "concepts-699",
+"id": "concepts-701",
 "tool": "concepts",
-"title": "Fact F-QC-004: Adapter dimers in the real airway FastQC reports",
-"text": "- FastQC 0.12.1 flags \"Overrepresented sequences\" when one sequence exceeds 0.1% of reads (fail above 1%). \"Adapter Content\" warns above 5% (fail above 10%). - On the first 200,000 reads of each airway file, every module passes except \"Overrepresented sequences\", which warns in two files. In SRR1039508_1, 0.28% of reads are one sequence; in SRR1039509_1 it is 0.81%. FastQC names the source \"TruSeq Adapter, Index 2\" and \"Index 4\" — each sample's own index adapter. - These reads are pure adapter: two adapters joined with no cDNA (adapter dimers). Their adapter start was inside the 12 bases the authors removed (F-LIB-013). So Trim Galore's rules keep 562 of the 563 such reads in SRR1039508_1 (read 1 on its own; in the paired run 377 of these pairs are removed because read 2 falls below 20 bases, F-TRIM-010). *Simplify:* \"A small share of adapter dimers: noted, not a reason to re-sequence.\" *Avoid:* \"Any warning means the run failed.\" *Source:* `packages/content/data/fastq/fastqc_summary.json` and the FastQC data files (`tools/qc-reports/build_qc_assets.py`); FastQC 0.12.1 `Configuration/limits.txt`; Trim Galore check with `trimRead()` (matches Trim Galore 2.3.0 on 48 reads, science review 2026-11-09). *Verified:* [run] 2026-11-09."
+"title": "Fact F-QC-006: What degraded RNA does to a poly(A) library",
+"text": "RNA integrity is measured as a RIN (F-RNA-001). When degraded RNA is selected with oligo-dT (poly-T capture), only the pieces still joined to the poly(A) tail are kept: coverage shifts to the 3' end of the transcripts, long transcripts are under-represented and duplicate reads increase as the RIN falls (Sigurgeirsson_2014). Degradation changes the measured expression in a way that differs between genes, and degraded samples separate from intact ones along the first principal component (Gallego_Romero_2014, which finds that these gene-specific effects are not explained by the distance from the poly(A) tail alone). In the game's simulation the damage also gives short inserts (adapter read-through) and few distinct molecules, as low-input libraries do (F-SIM-010). *Simplify:* \"Broken RNA gives a library of short, repeated 3' ends.\" *Avoid:* \"Low RIN only lowers the number of reads.\" *Source:* Sigurgeirsson_2014 (doi:10.1371/journal.pone.0091851, PMID 24632678); Gallego_Romero_2014 (doi:10.1186/1741-7007-12-42); Illumina TruSeq Stranded mRNA Reference Guide (doc 1000000040498). *Verified:* [lit] DOIs checked on Crossref (2026-11-13, 2026-11-14); Sigurgeirsson_2014 abstract read 2026-11-14 (systematic effects of RIN on gene coverage, false positives in DE and duplicate reads); the 3' bias and long-transcript wording from its full text, per the science review of 2026-11-14."
 },
 {
-"id": "concepts-700",
+"id": "concepts-702",
+"tool": "concepts",
+"title": "Fact F-QC-007: Qualimap's 5'-3' bias",
+"text": "Over the 1,000 most-covered transcripts, the median ratio of the mean coverage of the 5'-most 100 bases to that of the 3'-most 100 bases: 1 = even coverage, below 1 = coverage shifted to the 3' end (as with degraded RNA in poly(A) libraries). In the game's runs RustQC 0.2.1 computed it (`use_rustqc: true`) and MultiQC read it with its Qualimap module: 1.12–1.16 (healthy Kit A), 0.98–1.04 (healthy Kit B), 0.52 / 0.53 (tube 6). *Simplify:* \"Below 1: reads pile up at the 3' end.\" *Avoid:* \"Above 1 means degraded.\" *Source:* Okonechnikov_2016 (doi:10.1093/bioinformatics/btv566); RustQC `rnaseq_qc_results.txt` of the version-3 runs. *Verified:* [run] 2026-11-14 (science review); the Qualimap documentation's wording is not yet quoted."
+},
+{
+"id": "concepts-703",
+"tool": "concepts",
+"title": "Fact F-QC-008: FastQC's duplication and adapter thresholds",
+"text": "Sequence Duplication Levels warns above 20% non-unique reads and fails above 50%; Adapter Content warns when any adapter is in more than 5% of reads at a position and fails above 10%. The version-3 files match (49.4% duplicates warns, 51.0% fails; 6.5% adapter warns, 18% fails). *Simplify:* \"Half the reads repeated: red.\" *Avoid:* \"A duplication fail means a bad library.\" *Source:* FastQC help pages (Andrews_FastQC); the version-3 reports. *Verified:* [run] 2026-11-14 (science review); help-page wording not yet quoted."
+},
+{
+"id": "concepts-704",
+"tool": "concepts",
+"title": "Fact F-QC-009: FastQC's \"Per base sequence quality\" plot",
+"text": "Each box shows the quality distribution at one position or a group of nearby positions. The central red line is the median, the yellow box the inter-quartile range (25–75%), the whiskers the 10% and 90% points, the blue line the mean. The background divides the y axis into very good (green), reasonable (orange) and poor (red) quality; the plots of FastQC 0.12.1 draw the limits at Q28 and Q20. Quality on most platforms falls as the run progresses, so calls in the orange area towards the end of a read are common. The module warns when the lower quartile of any position is below 10 or its median below 25, and fails below 5 or 20. *Simplify:* \"one box per position; boxes in the green are good\". *Avoid:* \"a warning means the file is unusable\". *Source:* FastQC help, \"Per Base Sequence Quality\" (https://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/3%20Analysis%20Modules/2%20Per%20Base%20Sequence%20Quality.html, read 2026-11-23); the band limits from the game's own FastQC 0.12.1 reports (`app/packages/client/public/data/fastqc/`). *Verified:* [doc] 2026-11-23; band limits [run] 2026-11-23."
+},
+{
+"id": "concepts-705",
+"tool": "concepts",
+"title": "Fact F-QC-005: FastQC's \"Per sequence GC content\" warning",
+"text": "The module compares the reads' GC distribution with a normal distribution fitted to the observed data; it warns when the summed deviation exceeds 15% of reads and fails above 30%. In the game's 32 whole files (ADR-0010) it passes in all; in the second-version files it warned in 8 of 16. *Simplify:* \"FastQC expects a bell curve and warns when more than 15% of reads lie off it.\" *Avoid:* \"A GC warning means contamination.\" Why RNA-seq curves deviate is not stated in the game ([UNVERIFIED] for these reads). *Source:* FastQC help, \"Per Sequence GC Content\"; `packages/content/data/fastq/fastqc_summary.json`. *Verified:* [doc][run] 2026-11-13 (science review); version-3 files [run] 2026-11-14."
+},
+{
+"id": "concepts-706",
+"tool": "concepts",
+"title": "Fact F-QC-004: Adapter dimers in the real airway FastQC reports",
+"text": "*Describes the airway data (retired from the game, ADR-0009).* - FastQC 0.12.1 flags \"Overrepresented sequences\" when one sequence exceeds 0.1% of reads (fail above 1%). \"Adapter Content\" warns above 5% (fail above 10%). - On the first 200,000 reads of each airway file, every module passes except \"Overrepresented sequences\", which warns in two files. In SRR1039508_1, 0.28% of reads are one sequence; in SRR1039509_1 it is 0.81%. FastQC names the source \"TruSeq Adapter, Index 2\" and \"Index 4\" — each sample's own index adapter. - These reads are pure adapter: two adapters joined with no cDNA (adapter dimers). Their adapter start was inside the 12 bases the authors removed (F-LIB-013). So Trim Galore's rules keep 562 of the 563 such reads in SRR1039508_1 (read 1 on its own; in the paired run 377 of these pairs are removed because read 2 falls below 20 bases, F-TRIM-010). *Simplify:* \"A small share of adapter dimers: noted, not a reason to re-sequence.\" *Avoid:* \"Any warning means the run failed.\" *Source:* `packages/content/data/fastq/fastqc_summary.json` and the FastQC data files (`tools/qc-reports/build_qc_assets.py`); FastQC 0.12.1 `Configuration/limits.txt`; Trim Galore check with `trimRead()` (matches Trim Galore 2.3.0 on 48 reads, science review 2026-11-09). *Verified:* [run] 2026-11-09."
+},
+{
+"id": "concepts-707",
 "tool": "concepts",
 "title": "Fact F-TRIM-001: Trimmers in nf-core/rnaseq",
 "text": "Default `--trimmer trimgalore` (enum: `trimgalore`, `fastp`). In 3.27.0 Trim Galore is version 2.3.0, a self-contained program (F-TRIM-004). *Source:* vendored 3.27.0 `nextflow_schema.json`; pinned reference (`nfcore-rnaseq-reference.md`). *Verified:* [pipeline][run]."
 },
 {
-"id": "concepts-701",
+"id": "concepts-708",
 "tool": "concepts",
 "title": "Fact F-TRIM-002: Adapter read-through",
 "text": "When the insert is shorter than the read length, the read continues into the adapter; Trim Galore finds and removes it (`AGATCGGAAGAGC`, the Illumina adapter prefix, auto-detected). *Avoid:* \"Adapters in reads mean contamination.\" *Source:* Martin_2011 (concept); captured Trim Galore 2.3.0 report. *Verified:* [lit][run]."
 },
 {
-"id": "concepts-702",
+"id": "concepts-709",
 "tool": "concepts",
 "title": "Fact F-TRIM-003: Stricter trimming discards more data",
 "text": "On the nf-core test data, raising the quality cutoff from 20 to 30 increased WT_REP1 read pairs removed as too short from 0.43% to 5.73%. *Source:* `docs/research/nfcore-resume-experiment.md`. *Verified:* [run]."
 },
 {
-"id": "concepts-703",
+"id": "concepts-710",
 "tool": "concepts",
 "title": "Fact F-TRIM-004: Trim Galore 2.x is self-contained",
 "text": "Trim Galore v2.0 is a Rust rewrite, \"a single binary with zero external dependencies\"; 2.3.0 trims adapters itself and writes a Cutadapt-format report (\"This is cutadapt 4.0 (compatible; for MultiQC backwards compatibility)\"). *Simplify:* \"Trim Galore cuts off adapters and poor-quality ends.\" *Avoid:* \"nf-core/rnaseq 3.27.0 runs Cutadapt.\" *Source:* TrimGalore (README, read 2026-11-08); captured 3.27.0 trimming report. *Verified:* [run] + tool documentation."
 },
 {
-"id": "concepts-704",
+"id": "concepts-711",
 "tool": "concepts",
 "title": "Fact F-TRIM-005: Trim Galore 2.3.0 settings in nf-core/rnaseq 3.27.0",
 "text": "- 3′ quality trimming at `--quality` (default 20; 30 in our q30 run). - Adapter `AGATCGGAAGAGC`, auto-detected, with a maximum error rate of 0.1. - Stringency 1 bp: even a single trailing base matching the adapter start is trimmed. That is why the nf-core test data showed 38.9% of reads \"with adapters\", mostly 1–2 bases. - A pair is removed if either read ends up shorter than 20 bp. *Avoid:* \"Only reads containing the whole adapter are trimmed.\" *Source:* captured Trim Galore 2.3.0 report (`app/tools/nfcore-capture/captured/…/format-exemplars/trimgalore/WT_REP1_trimmed_1.fastq.gz_trimming_report.txt`). *Verified:* [run] 2026-11-09."
 },
 {
-"id": "concepts-705",
+"id": "concepts-712",
 "tool": "concepts",
 "title": "Fact F-TRIM-006: Trimmed read files and their QC",
 "text": "- Trim Galore writes `<sample>_trimmed_1_val_1.fq.gz` and `<sample>_trimmed_2_val_2.fq.gz`. - nf-core/rnaseq publishes them only with `--save_trimmed` (default `false`). - Trim Galore's built-in quality check runs on them (the pipeline passes `--fastqc_args`; F-TRIM-009, F-TRIM-010): `results/fastqc/trim/<sample>_trimmed_1_val_1_fastqc.html`. - The reports are saved as `results/trimgalore/<sample>_trimmed_1.fastq.gz_trimming_report.txt`. *Source:* captured 3.27.0 results tree; vendored `nextflow_schema.json` (`save_trimmed`). *Verified:* [run][pipeline] 2026-11-09."
 },
 {
-"id": "concepts-706",
+"id": "concepts-713",
 "tool": "concepts",
-"title": "Fact F-TRIM-007: Read-through is rare in airway",
-"text": "- 367 of the first 200,000 reads of SRR1039508_1 (0.18%) contain the full `AGATCGGAAGAGC`. - Read-through needs an insert shorter than the 75 bases sequenced (F-LIB-005). - Salmon's fragment-length distribution for SRR1039508 (airway 1.22.0 `extdata/quants/SRR1039508/libParams/flenDist.txt`, estimated from the deposited reads) has a median of 141 bp, with 0.9% below 75 bp. *Simplify:* \"Most inserts are longer than the read.\" *Avoid:* \"Every read ends in adapter.\" *Source:* `packages/content/data/fastq/adapter_reads.json`; airway_pkg. *Verified:* [run] 2026-11-09."
+"title": "Fact F-TRIM-007: How often reads run into the adapter",
+"text": "- 5,659 of the first 200,000 reads of HM27_sensitive_rep1_1 (Kit A; 2.8%) contain the full `AGATCGGAAGAGC`; in the healthy Kit A files 2.8–2.9%, in the healthy Kit B files 6.3–6.5% (Kit B makes shorter inserts), in tube 6's files about 18% (F-SIM-010). - Read-through needs an insert shorter than the 100 bases sequenced. The simulated fragments of the practice run have a mean length of 199 bases (SD 78; Salmon's estimate from the alignments, `meta_info.json`). *Simplify:* \"Most inserts are longer than the read.\" *Avoid:* \"Every read ends in adapter.\" *Source:* `packages/content/data/fastq/adapter_reads.json`; `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-14. (The airway reads of the earlier recording: 0.18%, 75-base reads.)"
 },
 {
-"id": "concepts-707",
+"id": "concepts-714",
 "tool": "concepts",
 "title": "Fact F-TRIM-008: The practice run's trimming report (real)",
-"text": "- Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of SRR1039508 (`practice/N61311_untrt_{1,2}.fastq.gz`). - \"Reads with adapters\": 66,194 of read 1 (33.1%) and 65,398 of read 2 (32.7%). In read 1, 46,189 of them lost 1 base, 14,499 lost 2 and 3,977 lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and about one read in four ends in A by chance (expected 50,000). - 84,714 bp (0.7%) of read 1 were quality-trimmed. - 1,818 pairs (0.9%) were removed because a read fell below 20 bases; 198,182 pairs remain. *Avoid:* \"A third of the reads contained adapter.\" *Source:* `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`, `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-11."
+"text": "- Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of HM27_sensitive_rep1 (`raw_reads/HM27_sensitive_rep1_{1,2}.fastq.gz`). - \"Reads with adapters\": 74,214 of read 1 (37.1%) and 76,010 of read 2 (38.0%). In read 1, 47,066 of them lost 1 base, 13,859 lost 2 and 3,843 lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and about one read in four ends in A by chance (expected 50,000; 53,012 of the 200,000 raw reads end in A). - 22,632 bp (0.1%) of read 1 were quality-trimmed. - 7 pairs (0.004%) were removed because a read fell below 20 bases; 199,993 pairs remain. *Avoid:* \"A third of the reads contained adapter.\" *Source:* `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`, `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14 (recording of 2026-11-13, version-3 practice files)."
 },
 {
-"id": "concepts-708",
+"id": "concepts-715",
 "tool": "concepts",
 "title": "Fact F-TRIM-009: Quality check of the trimmed practice reads (real)",
-"text": "- `trim_galore --fastqc` checks the trimmed files when the trimming is done. Trim Galore 2.3.0 does it with a built-in engine (\"bundled fastqc-rust library; no external Java or FastQC binary needed\") and writes \"FastQC 0.12.1-compatible\" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed file (`trimmed/N61311_untrt_1_val_1_fastqc.html`). - Read 1, before → after trimming: 200,000 → 198,182 sequences; length 63 → 20–63. - \"Overrepresented sequences\": WARN → PASS (before: one sequence, 563 reads, 0.28%, \"TruSeq Adapter, Index 2\"; why: F-TRIM-010). - \"Adapter Content\": PASS before and after (Illumina Universal Adapter 0.19% → 0.00% at the last window). - \"Sequence Length Distribution\": PASS → WARN (the reads now differ in length). - \"Per base sequence content\": PASS → FAIL. At position 63 A is 0.0% (G 26.0, T 36.7, C 37.2); at position 62 A is 19.2%. Before trimming A was 25.3% at position 63. Every read that ended in A lost that base (stringency 1, F-TRIM-005, F-TRIM-008). Read 2 fails the same module. *Simplify:* \"After trimming, the reads that are still full length never end in A, so FastQC flags the base mix of the last position.\" *Avoid:* \"The FAIL means the trimmed reads are bad\"; \"FastQC (the Java program) ran\": the check is Trim Galore's own. *Source:* real run, 2026-11-12 (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` → `fastqc`); `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-12."
+"text": "- `trim_galore --fastqc` checks the trimmed files when the trimming is done. Trim Galore 2.3.0 does it with a built-in engine (\"bundled fastqc-rust library; no external Java or FastQC binary needed\") and writes \"FastQC 0.12.1-compatible\" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed file (`trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html`). - Read 1, before → after trimming: 200,000 → 199,993 sequences; length 100 → 21–100. - Before trimming every module passes except \"Per base sequence content\", which fails for the first bases (random-hexamer bias, F-SIM-009; the whole files also warn or fail on duplication). - \"Sequence Length Distribution\": PASS → WARN (the reads now differ in length). - \"Per base sequence content\" still fails, now also at the last position: at position 100 A is 0.0% (G 23.9, T 39.6, C 36.4); at positions 98–99 A is 22.7%. Before trimming A was 26.5% at position 100. Of the 121,502 trimmed read-1 reads still 100 bases long, none ends in A (T 48,153, C 44,266, G 29,083): every read that ended in A lost that base (stringency 1, F-TRIM-005, F-TRIM-008). Read 2 shows the same. *Simplify:* \"After trimming, the reads that are still full length never end in A, so the base mix of the last position is uneven too.\" *Avoid:* \"The FAIL means the trimmed reads are bad\"; \"FastQC (the Java program) ran\": the check is Trim Galore's own. *Source:* real run, 2026-11-13 (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` → `fastqc`; the trimmed file itself); `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-13."
 },
 {
-"id": "concepts-709",
+"id": "concepts-716",
 "tool": "concepts",
 "title": "Fact F-TRIM-010: Why \"Overrepresented sequences\" passes after trimming; the built-in check equals FastQC",
-"text": "- In the practice run, 377 of the 563 adapter-dimer pairs of read 1 (F-QC-004) are removed by the pair filter because their read 2 is quality-trimmed below 20 bases; none is removed through read 1. 186 remain, 182 of them still sharing the first 50 bases: 0.092% of 198,182 reads, just under FastQC's 0.1% limit, so the module passes. The dimer sequence itself is not cut (its adapter start was removed by the authors, F-LIB-013). - Java FastQC 0.12.1 run on the same trimmed files gives the same 11 verdicts and the same per-base values as Trim Galore 2.3.0's built-in check. - Of the 128,694 trimmed read-1 reads still 63 bases long, none ends in A (C 47,930, T 47,240, G 33,524); 50,615 of the 200,000 raw reads ended in A. - The check is built in since Trim Galore 2.1.0; earlier versions started an external `fastqc`. nf-core/rnaseq 3.27.0 runs TRIMGALORE with `--fastqc_args '-t N'` and publishes its `*.{html,zip}` to `fastqc/trim`: the same built-in check. *Simplify:* \"Most adapter-dimer pairs had an unreadable read 2 and were removed as too short; the few left are below FastQC's limit.\" *Avoid:* \"Trimming cut the adapter dimers out\"; \"PASS means none are left\". *Source:* science-reviewer's re-run of the recorded command and of FastQC 0.12.1 (`quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0`) on its output; Trim Galore CHANGELOG (2.1.0); `conf/modules/trimgalore.config` (3.27.0). *Verified:* [run][pipeline] 2026-11-12 (by the science reviewer; not re-run by the author)."
+"text": "*The first three points describe the airway recording (retired, ADR-0009): the game's simulated reads have no adapter dimers, and their \"Overrepresented sequences\" passes before and after trimming. The last point still holds.* - In the practice run, 377 of the 563 adapter-dimer pairs of read 1 (F-QC-004) are removed by the pair filter because their read 2 is quality-trimmed below 20 bases; none is removed through read 1. 186 remain, 182 of them still sharing the first 50 bases: 0.092% of 198,182 reads, just under FastQC's 0.1% limit, so the module passes. The dimer sequence itself is not cut (its adapter start was removed by the authors, F-LIB-013). - Java FastQC 0.12.1 run on the same trimmed files gives the same 11 verdicts and the same per-base values as Trim Galore 2.3.0's built-in check. - Of the 128,694 trimmed read-1 reads still 63 bases long, none ends in A (C 47,930, T 47,240, G 33,524); 50,615 of the 200,000 raw reads ended in A. - The check is built in since Trim Galore 2.1.0; earlier versions started an external `fastqc`. nf-core/rnaseq 3.27.0 runs TRIMGALORE with `--fastqc_args '-t N'` and publishes its `*.{html,zip}` to `fastqc/trim`: the same built-in check. *Simplify:* \"Most adapter-dimer pairs had an unreadable read 2 and were removed as too short; the few left are below FastQC's limit.\" *Avoid:* \"Trimming cut the adapter dimers out\"; \"PASS means none are left\". *Source:* science-reviewer's re-run of the recorded command and of FastQC 0.12.1 (`quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0`) on its output; Trim Galore CHANGELOG (2.1.0); `conf/modules/trimgalore.config` (3.27.0). *Verified:* [run][pipeline] 2026-11-12 (by the science reviewer; not re-run by the author)."
 },
 {
-"id": "concepts-710",
+"id": "concepts-717",
 "tool": "concepts",
 "title": "Fact F-REF-001: Matching references",
 "text": "Genome FASTA and GTF annotation must come from the same assembly and a compatible release. *Source:* Conesa_2016. *Verified:* [lit]."
 },
 {
-"id": "concepts-711",
+"id": "concepts-718",
 "tool": "concepts",
 "title": "Fact F-REF-002: Where the reference comes from",
-"text": "The game's reference is GENCODE human release 48 (GRCh38.p14, Ensembl 114). Its release page (`gencodegenes.org/human/release_48.html`) lists, with links to `https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/`: \"Comprehensive gene annotation\", region CHR, GTF → `gencode.v48.annotation.gtf.gz` (58,971,717 bytes); \"Genome sequence, primary assembly (GRCh38)\", region PRI → `GRCh38.primary_assembly.genome.fa.gz` (845,635,028 bytes); \"Transcript sequences\" → `gencode.v48.transcripts.fa.gz` (109,374,505 bytes). On 2026-11-12 the newest human release was 50, so release 48 has to be chosen on purpose. *Simplify:* \"Genome, annotation and transcripts come from one release of one provider.\" *Avoid:* \"Take the newest files\": an index built from another release no longer matches. *Source:* GENCODE release page and HTTP headers, read 2026-11-12; Mudge_2025. *Verified:* [run] 2026-11-12."
+"text": "The game's reference is GENCODE human release 50 (GRCh38.p14, Ensembl 116; GTF dated 2026-04-08). Its release page (`gencodegenes.org/human/release_50.html`, title \"GENCODE - Human Release 50\") lists, with links to `https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/`: \"Comprehensive gene annotation\", region CHR, GTF → `gencode.v50.annotation.gtf.gz` (124,527,720 bytes); \"Genome sequence, primary assembly (GRCh38)\", region PRI → `GRCh38.primary_assembly.genome.fa.gz` (845,635,028 bytes); \"Transcript sequences\" → `gencode.v50.transcripts.fa.gz` (183,554,921 bytes). On 2026-11-13 release 50 was the newest human release (the GENCODE human page shows \"Release 50\"; release_51.html does not exist); the game keeps 50 when newer releases appear. *Simplify:* \"Genome, annotation and transcripts come from one release of one provider.\" *Avoid:* \"Take the newest files\": an index built from another release no longer matches. *Source:* GENCODE pages read 2026-11-13; wget's own lines in `app/packages/content/data/manual/refs_runs.json`; Mudge_2025. *Verified:* [web][run] 2026-11-13."
 },
 {
-"id": "concepts-712",
+"id": "concepts-719",
 "tool": "concepts",
 "title": "Fact F-REF-003: wget and gunzip",
 "text": "`wget -P DIR URL` saves the file into `DIR` (\"-P, --directory-prefix=PREFIX save files to PREFIX/..\") and creates the folder; `gunzip FILE.gz` replaces the file by its unpacked version (`-k` keeps the original). Real runs on 2026-11-12 (GNU Wget 1.21.4, one home connection): the durations, the unpacked sizes and the first lines of each unpacked file are recorded in `app/packages/content/data/manual/refs_runs.json` (durations from wget's own first and last lines). The transcript file names each sequence `>ENST…|ENSG…|…|gene type|`. *Source:* `wget --help`, `gunzip --help`; `app/tools/manual-capture/capture_refs.py`. *Verified:* [help][run] 2026-11-12."
 },
 {
-"id": "concepts-713",
+"id": "concepts-720",
 "tool": "concepts",
 "title": "Fact F-REF-004: GENCODE's transcript file covers more than the CHR annotation",
-"text": "- On the release 48 page, \"Transcript sequences\" (`gencode.v48.transcripts.fa.gz`) is region ALL: \"Nucleotide sequences of all transcripts on the reference chromosomes, scaffolds, assembly patches and alternate loci (haplotypes)\". - It holds at least 412,044 sequences (Salmon index: 395,452 kept + 16,592 exact duplicates removed), while the CHR annotation has 385,669 transcripts (GENCODE statistics, release 48; `num_valid_targets` in the recorded `salmon quant`). - In alignment mode Salmon uses only the transcripts named in the BAM (F-TOOL-009). *Simplify:* \"The transcript file holds every annotated transcript, including some on alternative copies of regions.\" *Avoid:* \"The transcript file and the CHR annotation list exactly the same transcripts.\" *Source:* gencodegenes.org/human/release_48.html and stats_48.html, read 2026-11-12; `manual_runs.json` (`salmon.index` info.json, `salmon.quant` meta_info.json). *Verified:* [lit][run] 2026-11-12 (science reviewer)."
+"text": "- \"Transcript sequences\" (`gencode.v50.transcripts.fa.gz`) is region ALL: \"Nucleotide sequences of all transcripts on the reference chromosomes, scaffolds, assembly patches and alternate loci (haplotypes)\". - It holds 670,670 sequences (`grep -c '^>'`; Salmon index: 654,828 kept + 15,842 exact duplicates removed), while the CHR annotation names 644,292 transcripts (`num_valid_targets` of the recorded `salmon quant`: the transcripts in STAR's transcriptome BAM). - In alignment mode Salmon uses only the transcripts named in the BAM (F-TOOL-009). *Simplify:* \"The transcript file holds every annotated transcript, including some on alternative copies of regions.\" *Avoid:* \"The transcript file and the CHR annotation list exactly the same transcripts.\" *Source:* gencodegenes.org/human/release_50.html, read 2026-11-13; `manual_runs.json` (runs `salmon.index`, `salmon.quant`). *Verified:* [web][run] 2026-11-13."
 },
 {
-"id": "concepts-714",
+"id": "concepts-721",
 "tool": "concepts",
 "title": "Fact F-ALIGN-001: Spliced alignment",
 "text": "STAR aligns reads to the genome and can split a read across an intron. *Source:* Dobin_2012. *Verified:* [lit]."
 },
 {
-"id": "concepts-715",
+"id": "concepts-722",
 "tool": "concepts",
 "title": "Fact F-QUANT-001: Salmon",
 "text": "Estimates transcript abundances, sharing multi-mapping reads probabilistically (EM-style inference). *Avoid:* \"Multi-mapping reads are discarded.\" *Source:* Patro_2017. *Verified:* [lit]."
 },
 {
-"id": "concepts-716",
+"id": "concepts-723",
 "tool": "concepts",
 "title": "Fact F-QUANT-002: nf-core/rnaseq quantification outputs",
 "text": "Default `--aligner star_salmon` writes `star_salmon/salmon.merged.gene_counts.tsv`, `…gene_tpm.tsv`, `…gene_counts_length_scaled.tsv`, `…transcript_counts.tsv` and others. *Source:* pinned reference. *Verified:* [pipeline][run]."
 },
 {
-"id": "concepts-717",
+"id": "concepts-724",
 "tool": "concepts",
 "title": "Fact F-QUANT-003: Gene-level summarisation",
 "text": "tximport summarises transcript estimates to genes and supplies length offsets or length-scaled counts for count-based DE tools. *Source:* Soneson_2016. *Verified:* [lit]."
 },
 {
-"id": "concepts-718",
+"id": "concepts-725",
 "tool": "concepts",
 "title": "Fact F-QUANT-004: Salmon counts are estimates",
 "text": "Gene counts from Salmon (`salmon.merged.gene_counts.tsv`) are expected counts and can have decimals (e.g. 298.72 in the captured 3.27.0 output); the pipeline's DESeq2 QC script rounds them (`DESeqDataSetFromMatrix(countData=round(counts), …)`). *Simplify:* \"Estimated counts (they may have decimals).\" *Avoid:* \"Counts are always integers.\" *Source:* captured 3.27.0 outputs; `bin/deseq2_qc.r` l.96. *Verified:* [pipeline][run]."
 },
 {
-"id": "concepts-719",
+"id": "concepts-726",
 "tool": "concepts",
 "title": "Fact F-QUANT-005: Longer transcripts, more reads",
 "text": "- At equal numbers of molecules, a longer transcript is cut into more fragments and so gives more reads. - TPM divides by transcript length (per kilobase) and then scales each sample to one million, to compare genes *within* a sample. - DESeq2 compares the *same* gene *between* samples using counts, so length cancels — as long as the gene's effective length is the same in every sample (nf-core passes Salmon's length estimates on for the rest). *Avoid:* \"More reads always means more molecules.\" *Source:* Wagner_2012; Zhao_2020; Conesa_2016. *Verified:* [lit] 2026-11-09."
 },
 {
-"id": "concepts-720",
+"id": "concepts-727",
 "tool": "concepts",
 "title": "Fact F-IDX-001: Why an index",
 "text": "Comparing each read with every position of the reference is far too slow: the human genome has about 3.1 billion letters and a sample has tens of millions of reads. Aligners therefore build an index of the reference once and then look each read up; the index is reused for every sample aligned to the same reference. *Simplify:* \"Like the index at the back of a book: the slow work is done once.\" *Avoid:* \"The index is a compressed copy of the genome.\" The \"3 years at a billion comparisons per second\" figure used in the game is an illustration, not a benchmark (3.1 × 10⁹ × 3 × 10⁷ comparisons). *Source:* Dobin_2012; Patro_2017. *Verified:* [lit] 2026-11-11."
 },
 {
-"id": "concepts-721",
+"id": "concepts-728",
 "tool": "concepts",
 "title": "Fact F-IDX-002: STAR's index is a sorted list of genome positions",
 "text": "STAR stores every position of the genome sorted by the sequence that follows it (an uncompressed suffix array, file `SA`; the sequence itself is file `Genome`). A read is looked up by binary search: each step halves the candidates, so about 32 steps cover 3.1 billion positions (2³² ≈ 4.3 billion; the real array holds both strands, 5,897,255,510 entries, so 33 steps). A prefix table (`SAindex`, `--genomeSAindexNbases`, default 14) replaces most of the first halvings. *Simplify:* \"Sorted like a dictionary; each step halves the list.\" *Source:* Dobin_2012; STAR 2.7.11b `--help` (`genomeSAindexNbases`). *Verified:* [lit][help] 2026-11-11."
 },
 {
-"id": "concepts-722",
+"id": "concepts-729",
 "tool": "concepts",
 "title": "Fact F-IDX-003: STAR's search",
 "text": "STAR finds the longest stretch from the start of the read that matches the genome exactly (maximal mappable prefix), starts a new search where the match ends, and stitches nearby pieces into one alignment; the skipped genome between two pieces of a spliced read is the intron (`N` in the CIGAR string, e.g. `51M800N49M`). The same mechanism lets STAR find junctions that are not in the annotation. *Source:* Dobin_2012. *Verified:* [lit] 2026-11-11."
 },
 {
-"id": "concepts-723",
+"id": "concepts-730",
 "tool": "concepts",
 "title": "Fact F-IDX-004: Annotated junctions are built into STAR's index",
-"text": "With `--sjdbGTFfile` at index building, STAR inserts the annotated junctions (`--sjdbOverhang` letters on each side; default 100, \"ideally = (mate_length - 1)\"). The GTF gave the game's index (GRCh38 primary assembly + GENCODE v48, built by nf-core/rnaseq 3.27.0) 526,983 annotated junctions, of which STAR inserted 526,957. Minimum overhang for an alignment across an annotated junction: `--alignSJDBoverhangMin`, STAR default 3, nf-core/rnaseq 1; for a new junction `--alignSJoverhangMin` 5. nf-core/rnaseq's `--twopassMode Basic` re-inserts junctions found in a first pass. *Source:* STAR 2.7.11b `--help`; `Log.out` of the index build; `conf/modules/align_star.config` (3.27.0). *Verified:* [help][run][pipeline] 2026-11-11."
+"text": "With `--sjdbGTFfile` at index building, STAR inserts the annotated junctions (`--sjdbOverhang` letters on each side; default 100, \"ideally = (mate_length - 1)\"). The GTF gave the game's index (GRCh38 primary assembly + GENCODE v50, built by nf-core/rnaseq 3.27.0) 696,803 annotated junctions, of which STAR inserted 696,773 (\"number of new junctions\" in `Log.out`). Minimum overhang for an alignment across an annotated junction: `--alignSJDBoverhangMin`, STAR default 3, nf-core/rnaseq 1; for a new junction `--alignSJoverhangMin` 5. nf-core/rnaseq's `--twopassMode Basic` re-inserts junctions found in a first pass. *Source:* STAR 2.7.11b `--help`; `Log.out` of the index build; `conf/modules/align_star.config` (3.27.0). *Verified:* [help][pipeline] 2026-11-11; junction counts [run] 2026-11-13."
 },
 {
-"id": "concepts-724",
+"id": "concepts-731",
 "tool": "concepts",
 "title": "Fact F-IDX-005: Size and cost of the human STAR index (real)",
-"text": "GRCh38 primary assembly + GENCODE v48, STAR 2.7.11b: `Genome` 3.24 GB, `SA` 25.2 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to align); built in 31 min with 12 threads. Loading it for the practice alignment took 39 s; aligning 198,182 read pairs then took 5 s. `--genomeFastaFiles` must be plain text (\"they *cannot* be zipped\"). *Source:* index built by nf-core/rnaseq 3.27.0 (file sizes, `Log.out`); `manual_runs.json` (runs `star.index`, `star.align`). *Verified:* [run] 2026-11-11."
+"text": "GRCh38 primary assembly + GENCODE v50, STAR 2.7.11b: `Genome` 3.28 GB, `SA` 25.5 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to align); nf-core/rnaseq built it in 33 min with 16 threads. Loading it for the practice alignment took 38 s; aligning 199,993 read pairs then took 6 s. `--genomeFastaFiles` must be plain text (\"they *cannot* be zipped\"). *Source:* index built by nf-core/rnaseq 3.27.0 (file sizes, `Log.out`); `manual_runs.json` (runs `star.index`, `star.align`). *Verified:* [run] 2026-11-13."
 },
 {
-"id": "concepts-725",
+"id": "concepts-732",
 "tool": "concepts",
 "title": "Fact F-IDX-006: Salmon's index is a dictionary of words",
-"text": "`salmon index` cuts the transcript sequences into overlapping words of k letters (k-mers; default 31), stores each different word once and records which transcripts contain it and where. A read's words are looked up exactly; the candidate placements are then scored by alignment (selective alignment). The game's index of the GENCODE v48 transcripts (Salmon 2.7.0, no decoys) holds 395,452 sequences after 16,592 exact duplicates were removed, took 61 s with 8 threads and is 0.9 GB on disk. *Simplify:* \"A dictionary of 31-letter words: one lookup says which transcripts contain the word.\" *Source:* Patro_2017; Salmon 2.7.0 `salmon index --help`; `manual_runs.json` (run `salmon.index`). *Verified:* [lit][help][run] 2026-11-11."
+"text": "`salmon index` cuts the transcript sequences into overlapping words of k letters (k-mers; default 31), stores each different word once and records which transcripts contain it and where. A read's words are looked up exactly; the candidate placements are then scored by alignment (selective alignment). The game's index of the GENCODE v50 transcripts (Salmon 2.7.0, no decoys) holds 654,828 sequences after 15,842 exact duplicates were removed, took 93 s with 8 threads and is 2.1 GB on disk. *Simplify:* \"A dictionary of 31-letter words: one lookup says which transcripts contain the word.\" *Source:* Patro_2017; Salmon 2.7.0 `salmon index --help`; `manual_runs.json` (run `salmon.index`). *Verified:* [lit][help] 2026-11-11; [run] 2026-11-13."
 },
 {
-"id": "concepts-726",
+"id": "concepts-733",
 "tool": "concepts",
 "title": "Fact F-IDX-007: Salmon's index in nf-core/rnaseq",
 "text": "When a genome FASTA is given, the pipeline's `SALMON_INDEX` adds the genome as decoys (`-d decoys.txt` on a transcripts + genome file): a read that fits the genome better than any transcript is discarded. In the default `star_salmon` route the Salmon index is built only for the strandedness check of samples marked `auto` (F-NF-004); counting uses STAR's transcriptome BAM. `--star_index` and `--salmon_index` reuse existing indexes. The game's manual station builds the index without decoys (a stated simplification). In the `star_salmon` + `auto` route the index is built inside the strandedness subworkflow. *Source:* `modules/nf-core/salmon/index/main.nf`, `workflows/rnaseq/main.nf` l.200–223, `subworkflows/nf-core/fastq_subsample_fq_salmon/main.nf`, `subworkflows/local/prepare_genome_indices/main.nf`, `nextflow_schema.json` (3.27.0). *Verified:* [pipeline] 2026-11-11."
 },
 {
-"id": "concepts-727",
+"id": "concepts-734",
 "tool": "concepts",
 "title": "Fact F-IDX-008: An index is built once and shared",
 "text": "An index depends only on the reference files and the tool version, not on the samples, so it is built once and reused. nf-core/rnaseq accepts ready-made indexes (`star_index`, `salmon_index`) and builds them itself only when they are missing. In the game the workstation holds ready indexes (`index/star`, `index/salmon`: the recorded builds of F-IDX-005 and F-IDX-006); building one by hand is an optional step. *Simplify:* \"The index is like the index of a book: made once, used by every reader.\" *Source:* pinned pipeline 3.27.0 parameters; F-IDX-005, F-IDX-006. *Verified:* [pipeline] 2026-11-12."
 },
 {
-"id": "concepts-728",
+"id": "concepts-735",
 "tool": "concepts",
 "title": "Fact F-TOOL-001: FastQC on the command line",
 "text": "`fastqc [options] file1 file2 …` writes `<file>_fastqc.html` and `<file>_fastqc.zip` per input. `-o/--outdir`: \"this directory must exist as the program will not create it\" (real error: `Specified output directory 'qc' does not exist`). `-t/--threads`: \"the number of files which can be processed simultaneously\"; 512 MB of memory each by default (`--memory`; the 250 MB in the `-t` help line is outdated: the launcher sets 512). *Source:* FastQC 0.12.1 `--help`; `manual_runs.json` (errors). *Verified:* [help][run] 2026-11-11."
 },
 {
-"id": "concepts-729",
+"id": "concepts-736",
 "tool": "concepts",
 "title": "Fact F-TOOL-002: Trim Galore on the command line",
 "text": "`trim_galore --paired R1 R2` trims pairs together (\"both reads must pass\" the length filter). Defaults: `-q/--quality` 20, `--length` 20, `--stringency` 1, `-e` 0.1, adapter auto-detected (Illumina `AGATCGGAAGAGC`), `-j/--cores` 1; `-o/--output_dir` is created if missing; output compression mirrors the input. Paired outputs: `<R1 stem>_val_1.fq.gz`, `<R2 stem>_val_2.fq.gz`, and `<input>_trimming_report.txt`. The nf-core module adds `--paired --gzip --cores N` and `--fastqc_args`. *Source:* Trim Galore 2.3.0 `--help`; `modules/nf-core/trimgalore/main.nf`, `conf/modules/trimgalore.config` (3.27.0); `manual_runs.json`. *Verified:* [help][pipeline][run] 2026-11-11."
 },
 {
-"id": "concepts-730",
+"id": "concepts-737",
 "tool": "concepts",
 "title": "Fact F-TOOL-003: STAR on the command line",
 "text": "Index: `STAR --runMode genomeGenerate --genomeDir D --genomeFastaFiles F --sjdbGTFfile G --runThreadN N`. Align: `STAR --genomeDir D --readFilesIn R1 R2 --readFilesCommand zcat --outFileNamePrefix P --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM --runThreadN N` (default `--outSAMtype` is SAM). nf-core/rnaseq 3.27.0 (`star_salmon`) also passes `--sjdbGTFfile`, `--outSAMattributes NH HI AS NM MD`, `--twopassMode Basic`, `--runRNGseed 0`, `--outFilterMultimapNmax 20` (STAR default 10), `--alignSJDBoverhangMin 1`, `--outSAMstrandField intronMotif`, `--quantTranscriptomeSAMoutput BanSingleEnd` and a read-group line. Option names are case-sensitive; an unknown one stops STAR with `EXITING: FATAL INPUT ERROR: unrecognized parameter name`. *Source:* STAR 2.7.11b `--help`; `modules/nf-core/star/{genomegenerate,align}/main.nf`, `conf/modules/align_star.config` (3.27.0); `manual_runs.json` (errors). *Verified:* [help][pipeline][run] 2026-11-11."
 },
 {
-"id": "concepts-731",
+"id": "concepts-738",
 "tool": "concepts",
 "title": "Fact F-TOOL-004: STAR's transcriptome BAM",
 "text": "With `--quantMode TranscriptomeSAM` STAR also writes `Aligned.toTranscriptome.out.bam`: each genome alignment translated into the coordinates of every annotated transcript it is compatible with (one record per transcript). Alignments that fit no annotated transcript (for example inside an intron) get no record, so Salmon never counts them. Outputs of an alignment run: `Aligned.out.bam`, `Aligned.toTranscriptome.out.bam`, `Log.final.out`, `Log.out`, `Log.progress.out`, `SJ.out.tab`. *Source:* STAR 2.7.11b `--help` (`quantMode`); `manual_runs.json` (run `star.align`). *Verified:* [help][run] 2026-11-11."
 },
 {
-"id": "concepts-732",
+"id": "concepts-739",
 "tool": "concepts",
 "title": "Fact F-TOOL-005: Salmon on the command line",
 "text": "`salmon index -t/--transcripts F -i/--index D [-k/--kmerLen 31] [-p/--threads N]`. Reads mode: `salmon quant -i D -l TYPE -1 R1 -2 R2 -o OUT`; alignment mode: `salmon quant -t F -a BAM -l TYPE -o OUT` (a BAM of reads aligned to the transcriptome). Library types: `A` = detect; `IU` = paired-end inward, unstranded; `ISR`/`ISF` = stranded. `--skipQuant` maps and reports the library type without counting; the result is in `lib_format_counts.json` (`expected_format`). nf-core/rnaseq runs the strandedness check with `--skipQuant` and no `--libType`, and the main quantification with `--libType=IU|ISR|ISF` from the samplesheet. *Source:* Salmon 2.7.0 `salmon index --help`, `salmon quant --help`; `conf/modules/{strandedness,quantify_pseudo_alignment}.config` (3.27.0). *Verified:* [help][pipeline] 2026-11-11."
 },
 {
-"id": "concepts-733",
+"id": "concepts-740",
 "tool": "concepts",
 "title": "Fact F-TOOL-006: Results of the practice run (real)",
-"text": "First 200,000 read pairs of SRR1039508 (N61311_untrt), default commands of the game, GRCh38 + GENCODE v48. - STAR (`Log.final.out`): 198,182 input pairs; uniquely mapped 186,733 (94.22%); multiple loci 8,393 (4.23%); too many loci 69 (0.03%); unmapped \"too short\" 2,924 (1.48%), \"other\" 63 (0.03%); 85,971 splices (splice events in uniquely mapped reads), 85,640 of them annotated; `SJ.out.tab` lists 33,607 different junctions; mismatch rate 0.09% per base. - Salmon strand check (`lib_format_counts.json`): ISF 93,793, ISR 94,027 (strand_mapping_bias 0.4994), expected_format `IU`: unstranded, as expected for the TruSeq RNA v2 kit (F-LIB-005). - Salmon counting from STAR's BAM: 175,950 fragments quantified in 51,113 equivalence classes; Salmon warns that no alignment carries an `AS` tag, so every placement of a fragment is weighted equally. *Source:* `packages/content/data/manual/manual_runs.json` (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-11."
+"text": "First 200,000 read pairs of the simulated library HM27_sensitive_rep1 (Kit A), default commands of the game, GRCh38 + GENCODE v50. - STAR (`Log.final.out`): 199,993 input pairs; uniquely mapped 197,197 (98.60%); multiple loci 2,728 (1.36%); too many loci 14 (0.01%); unmapped \"too short\" 33 (0.02%), \"other\" 21 (0.01%); 115,727 splices (splice events in uniquely mapped reads), 115,725 of them annotated; `SJ.out.tab` lists 42,752 different junctions; mismatch rate 0.24% per base. The simulated reads come from annotated transcripts only, which is why they map better than real reads (F-QC-003, F-SIM-001). - Salmon strand check (`lib_format_counts.json`): ISF 9,567, ISR 197,875 (strand_mapping_bias 0.046), expected_format `ISR`: reverse-stranded, as simulated (F-LIB-004). - Salmon counting from STAR's BAM with `--libType A`: library type found ISR; 195,760 of 195,798 fragments quantified (99.98%) in 70,544 equivalence classes. Salmon warns that no alignment carries an `AS` tag (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's (F-TOOL-009), and that `-l A` infers the type from the alignments the aligner reported. *Source:* `packages/content/data/manual/manual_runs.json` (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14 (recording of 2026-11-13, version-3 practice files)."
 },
 {
-"id": "concepts-734",
+"id": "concepts-741",
 "tool": "concepts",
 "title": "Fact F-TOOL-007: STAR creates its output folders",
 "text": "STAR 2.7.11b creates the folder(s) named in `--outFileNamePrefix` (nested ones too) and, with `--runMode genomeGenerate`, the `--genomeDir` folder, when they do not exist. FastQC, by contrast, requires `--outdir` to exist (F-TOOL-001). *Simplify:* \"STAR makes its output folder; FastQC does not.\" *Avoid:* \"Every tool needs mkdir first.\" *Source:* runs of STAR 2.7.11b, locally and in the pipeline's container (`--outFileNamePrefix nodir2/sub/x.` finished successfully). *Verified:* [run] 2026-11-11 (science review)."
 },
 {
-"id": "concepts-735",
+"id": "concepts-742",
 "tool": "concepts",
 "title": "Fact F-TOOL-008: STAR's transcriptome BAM carries no alignment score",
 "text": "Records in `Aligned.toTranscriptome.out.bam` carry only the tags NH and HI, with default attributes and also with nf-core/rnaseq's `--outSAMattributes NH HI AS NM MD`; the genome BAM carries AS. Salmon 2.7.0 in alignment mode therefore warns \"no alignment in this BAM carries an AS tag\" and weights every placement of a fragment equally. *Avoid:* \"Salmon re-uses STAR's alignment scores.\" *Source:* STAR 2.7.11b on a toy genome (both attribute settings); `manual_runs.json` (run `salmon.quant`, WARN line). *Verified:* [run] 2026-11-11 (science review)."
 },
 {
-"id": "concepts-736",
+"id": "concepts-743",
 "tool": "concepts",
 "title": "Fact F-TOOL-009: Salmon and GENCODE's long names",
-"text": "GENCODE's transcript FASTA names each sequence `ENST…|ENSG…|…`, while STAR's transcriptome BAM names transcripts by the GTF `transcript_id` (`ENST…`). Salmon 2.7.0 in alignment mode (`salmon quant --targets … --alignments …`) run on the untouched GENCODE release 48 file and the practice BAM gave a `quant.sf` identical, row for row, to the recorded run made with a copy whose names were cut to the transcript ID (385,669 rows, 175,950 fragments, 51,113 equivalence classes). `salmon index` has `--gencode` to cut the names at the first `|`; the recorded optional index build used the copy with cut names. *Source:* run of 2026-11-12 in the pipeline's Salmon container. *Verified:* [run] 2026-11-12."
+"text": "GENCODE's transcript FASTA names each sequence `ENST…|ENSG…|…`, while STAR's transcriptome BAM names transcripts by the GTF `transcript_id` (`ENST…`). Salmon 2.7.0 in alignment mode (`salmon quant --targets … --alignments …`) run on the untouched GENCODE file warns \"none of the … reference(s) in the alignment input were found in … The error and sequence-bias models will contribute nothing\" and still quantifies every fragment; on the release 48 practice BAM the `quant.sf` was identical, row for row, to a run with a copy whose names were cut to the transcript ID (385,669 rows, 175,950 fragments, 51,113 equivalence classes). The game's recording (2026-11-13) uses the untouched release 50 file, as students download it. `salmon index` has `--gencode` to cut the names at the first `|`. *Avoid:* \"The warning means the counts are wrong.\" *Source:* runs of 2026-11-12 and 2026-11-13 in the pipeline's Salmon container (`manual_runs.json`, run `salmon.quant`). *Verified:* [run] 2026-11-12, 2026-11-13."
 },
 {
-"id": "concepts-737",
+"id": "concepts-744",
+"tool": "concepts",
+"title": "Fact F-TOOL-010: Salmon's warnings on the practice BAM leave the counts\n  unchanged (real)",
+"text": "Checked on the second-version practice files (the game's recording is now of HM27_sensitive_rep1, F-TOOL-006; the same warnings appear). Salmon 2.7.0 in alignment mode on `aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam` (GENCODE v50) gives a byte-identical `quant.sf` with `--libType A` and with `--libType ISR`, and with the untouched `gencode.v50.transcripts.fa` and a copy whose names are cut at the first `|` (195,470 fragments, 72,396 equivalence classes). Adding `--errorModel` (cut names) moves 97 of 195,470 fragments between transcripts (largest change 18.5 reads in one transcript). The warning about missing alignment scores (F-TOOL-008) also concerns the pipeline's own runs, which count from the same kind of BAM. *Simplify:* \"These warnings are notes, not errors; here they do not change the counts.\" *Avoid:* \"A WARN line means the counts are wrong.\" *Source:* runs in `community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9` on the recorded practice files. *Verified:* [run] 2026-11-13 (science review)."
+},
+{
+"id": "concepts-745",
 "tool": "concepts",
 "title": "Fact F-DE-001: Counts, not TPM",
 "text": "DESeq2 takes un-normalised counts and estimates its own size factors; TPM/FPKM are not already \"normalised\" for between-sample DE. *Source:* Love_2014; Zhao_2020. *Verified:* [lit]."
 },
 {
-"id": "concepts-738",
+"id": "concepts-746",
 "tool": "concepts",
 "title": "Fact F-DE-002: Size factors",
 "text": "Median-of-ratios size factors correct for sequencing depth and RNA composition. *Source:* Love_2014. *Verified:* [lit]."
 },
 {
-"id": "concepts-739",
+"id": "concepts-747",
 "tool": "concepts",
 "title": "Fact F-DE-003: Negative binomial & dispersion",
 "text": "Counts vary more than Poisson between biological replicates; DESeq2 fits a negative-binomial GLM and shrinks gene-wise dispersions towards a trend. *Source:* Love_2014. *Verified:* [lit]."
 },
 {
-"id": "concepts-740",
+"id": "concepts-748",
 "tool": "concepts",
 "title": "Fact F-DE-004: Multiple testing",
 "text": "20,000 null tests at p < 0.05 give ~1,000 false positives; Benjamini–Hochberg `padj` controls the expected false discovery proportion among genes called significant. *Avoid:* \"padj < 0.05 = 95% chance the gene is DE.\" *Source:* Noble_2009; Bennett_2009. *Verified:* [lit]."
 },
 {
-"id": "concepts-741",
+"id": "concepts-749",
 "tool": "concepts",
 "title": "Fact F-DE-005: Effect size vs significance",
 "text": "p-values do not measure effect size; use (shrunken) log2 fold changes or threshold tests. *Source:* Wasserstein_2016; McCarthy_2009; Zhu_2018. *Verified:* [lit]."
 },
 {
-"id": "concepts-742",
+"id": "concepts-750",
 "tool": "concepts",
 "title": "Fact F-DE-006: Replicates",
 "text": "With 3 replicates tools find only ~20–40% of DE genes; ≥ 6 recommended; beyond ~10 M reads extra replicates help more than extra depth. *Source:* Schurch_2016; Liu_2013. *Verified:* [lit]."
 },
 {
-"id": "concepts-743",
+"id": "concepts-751",
 "tool": "concepts",
 "title": "Fact F-DE-007: airway ground truth",
-"text": "DESeq2 `~ cell + dex` on airway (16,139 filtered genes) gives 4,081 genes at padj < 0.05; DUSP1, KLF15, PER1, TSC22D3, FKBP5, ZBTB16 and CRISPLD2 are strongly up-regulated (log2FC 2.6–7.3). *Source:* `docs/research/batch-effect-spike.md`; Himes_2014. *Verified:* [run][lit]."
+"text": "*Retired 2026-11-13 (the game no longer uses airway, ADR-0009); see F-SIM-004.* DESeq2 `~ cell + dex` on airway (16,139 filtered genes) gives 4,081 genes at padj < 0.05; DUSP1, KLF15, PER1, TSC22D3, FKBP5, ZBTB16 and CRISPLD2 are strongly up-regulated (log2FC 2.6–7.3). *Source:* `docs/research/batch-effect-spike.md`; Himes_2014. *Verified:* [run][lit]."
 },
 {
-"id": "concepts-744",
+"id": "concepts-752",
+"tool": "concepts",
+"title": "Fact F-DE-014: Pairs from the same source",
+"text": "When each source (a donor, a cell line) gives one sample of each condition, comparing within each source accounts for the differences between sources. In DESeq2 the source goes into the design (`~ line + condition`, like `~ cell + dex` in the DESeq2 vignette) and the condition is tested after accounting for it. A good control differs from the treated sample in as few ways as possible. *Simplify:* \"Compare each line with itself.\" *Avoid:* \"Any untreated cells make a good control.\" *Source:* Love_2014; DESeq2 1.42.1 vignette (Bioconductor 3.18), FAQ \"Can I use DESeq2 to analyze paired samples?\": \"you should use a multi-factor design which includes the sample information as a term in the design formula … e.g. ~ subject + condition\"; `~ cell + dex` in the section \"SummarizedExperiment input\". *Verified:* [lit] 2026-11-13 science reviewer (vignette); quotes re-read by the author the same day (added 2026-11-13)."
+},
+{
+"id": "concepts-753",
 "tool": "concepts",
 "title": "Fact F-DE-008: Non-estimable designs",
 "text": "With perfectly confounded factors DESeq2 stops: \"the model matrix is not full rank, so the model cannot be fit as specified…\". *Source:* batch-effect spike (DESeq2 1.42.1). *Verified:* [run]."
 },
 {
-"id": "concepts-745",
+"id": "concepts-754",
 "tool": "concepts",
 "title": "Fact F-DE-009: Intro examples (airway)",
-"text": "Real airway data (`~ cell + dex`, 16,139 genes), means of DESeq2-normalised counts over the 4 donors, untreated → dexamethasone: | Gene | Untreated | Dexamethasone | log2FC | padj | |---|---|---|---|---| | FKBP5 | 315 | 4,818 | 4.04 | 7.4e-26 | | VCAM1 | 943 | 77 | −3.70 | 1.9e-81 | | SDHA | 2,126 | 2,168 | 0.03 | 0.87 (no change) | *Source:* `app/tools/scenario-builder/build_intro.R` (`packages/content/data/intro/airway-intro.json`). *Verified:* [run] 2026-11-09."
+"text": "*Retired 2026-11-13; see F-SIM-005.* Real airway data (`~ cell + dex`, 16,139 genes), means of DESeq2-normalised counts over the 4 donors, untreated → dexamethasone: | Gene | Untreated | Dexamethasone | log2FC | padj | |---|---|---|---|---| | FKBP5 | 315 | 4,818 | 4.04 | 7.4e-26 | | VCAM1 | 943 | 77 | −3.70 | 1.9e-81 | | SDHA | 2,126 | 2,168 | 0.03 | 0.87 (no change) | *Source:* `app/tools/scenario-builder/build_intro.R` (`packages/content/data/intro/airway-intro.json`). *Verified:* [run] 2026-11-09."
 },
 {
-"id": "concepts-746",
+"id": "concepts-755",
 "tool": "concepts",
 "title": "Fact F-DE-010: Sequencing depth in airway",
-"text": "- Read pairs counted on the 16,139 kept genes range from 15.1 M (SRR1039513) to 30.8 M (SRR1039517). airway counts fragments (read pairs: `summarizeOverlaps(…, singleEnd = FALSE, fragments = TRUE)`). DESeq2 size factors range from 0.668 to 1.399. - For SDHA (unchanged), the raw counts in these two dexamethasone-treated libraries are 1,392 vs 2,838. Divided by their size factors they become 2,083 vs 2,028. - Raw counts mix biology with depth; size factors remove depth. *Source:* build_intro.R output; Love_2014. *Verified:* [run][lit] 2026-11-09."
+"text": "*Retired 2026-11-13; see F-SIM-006.* - Read pairs counted on the 16,139 kept genes range from 15.1 M (SRR1039513) to 30.8 M (SRR1039517). airway counts fragments (read pairs: `summarizeOverlaps(…, singleEnd = FALSE, fragments = TRUE)`). DESeq2 size factors range from 0.668 to 1.399. - For SDHA (unchanged), the raw counts in these two dexamethasone-treated libraries are 1,392 vs 2,838. Divided by their size factors they become 2,083 vs 2,028. - Raw counts mix biology with depth; size factors remove depth. *Source:* build_intro.R output; Love_2014. *Verified:* [run][lit] 2026-11-09."
 },
 {
-"id": "concepts-747",
+"id": "concepts-756",
 "tool": "concepts",
 "title": "Fact F-DE-011: DESeq2 in three calls",
 "text": "`DESeqDataSetFromMatrix(countData, colData, design)` joins the count matrix, the sample table and a design formula; `DESeq()` estimates size factors and dispersions and fits the model; `results(dds, contrast = c(factor, numerator, denominator), alpha)` extracts one comparison: \"the name of a factor in the design formula, the name of the numerator level for the fold change, and the name of the denominator level\". `alpha` is \"the significance cutoff used for optimizing the independent filtering (by default 0.1)\" and should equal the FDR cutoff used. *Simplify:* \"Group of interest first, reference last.\" *Avoid:* reading a positive fold change without knowing which group was the reference. *Source:* DESeq2 1.42.1 help page `?results`; Love_2014. *Verified:* [help] 2026-11-12."
 },
 {
-"id": "concepts-748",
+"id": "concepts-757",
 "tool": "concepts",
 "title": "Fact F-DE-012: The by-hand scripts were run for real",
 "text": "The three student scripts (`app/packages/content/data/de/*.R`) were executed with R 4.3.3, DESeq2 1.42.1, ggplot2 4.0.2 and clusterProfiler 4.10.1 for each of the 70 tube splits and each of the four designs; the console output is stored in the scenario packs. For one tube split and one design (`~ cell + dex`, enrichment of the up genes) the builder also runs each script through a real `Rscript` and stops unless the stored lines are exactly the end of what it printed; the lines before them (package start-up messages) are kept and shown before every replay. A design that cannot be fitted gives DESeq2's full-rank error (F-DE-008) followed by \"Execution halted\". The counts are the airway counts with the simulated Kit B effect (ADR-0003). *Source:* `app/tools/scenario-builder/build_scenarios.R`. *Verified:* [run] 2026-11-12."
 },
 {
-"id": "concepts-749",
+"id": "concepts-758",
 "tool": "concepts",
 "title": "Fact F-DE-013: Volcano conventions",
 "text": "x = log2 fold change, y = −log10 of the adjusted p-value; a common rule calls a gene changed at padj < 0.05 and |log2 fold change| > 1 (at least doubled or halved). These are also the reporting defaults of nf-core/differentialabundance 2.0.0 (`differential_min_fold_change` 2, `differential_max_qval` 0.05). Genes without an adjusted p-value (not tested after independent filtering, or flagged as outliers) cannot be placed on the plot. *Source:* F-DE-005; pipeline schema 2.0.0; DESeq2 `?results`. *Verified:* [pipeline-da][help] 2026-11-12."
 },
 {
-"id": "concepts-750",
+"id": "concepts-759",
 "tool": "concepts",
 "title": "Fact F-BATCH-001: Sources and prevalence",
 "text": "Processing date, technician, reagent lot, instrument, lane/flow cell and protocol create technical variation that can dominate top principal components. *Source:* Leek_2010; Gilad_2015; Zhao_2015. *Verified:* [lit]."
 },
 {
-"id": "concepts-751",
+"id": "concepts-760",
 "tool": "concepts",
 "title": "Fact F-BATCH-002: Confounding is fatal",
 "text": "If batch and condition coincide, no method can separate them; design (balance/blocking/randomisation) must prevent it. *Source:* Leek_2010; Conesa_2016; spike. *Verified:* [lit][run]."
 },
 {
-"id": "concepts-752",
+"id": "concepts-761",
 "tool": "concepts",
 "title": "Fact F-BATCH-003: Correction",
 "text": "Prefer a batch term in the design; ComBat-seq returns adjusted counts (use it *or* a batch term, not both); `limma::removeBatchEffect` is for plotting; corrections in unbalanced designs can inflate confidence. *Source:* Zhang_2020; Nygaard_2015; limma documentation. *Verified:* [lit]."
 },
 {
-"id": "concepts-753",
+"id": "concepts-762",
 "tool": "concepts",
 "title": "Fact F-BATCH-004: Hidden batches",
 "text": "Unknown batch structure can be estimated with svaseq or RUV. *Source:* Leek_2014; Risso_2014. *Verified:* [lit]."
 },
 {
-"id": "concepts-754",
+"id": "concepts-763",
 "tool": "concepts",
 "title": "Fact F-BATCH-005: Cautionary cases",
 "text": "Mouse/human ENCODE comparison: samples clustered by species until lane/flow-cell confounding was accounted for (Lin_2014; Gilad_2015). Ancestry differences confounded with array processing date (Spielman_2007; Akey_2007). *Verified:* [lit]."
 },
 {
-"id": "concepts-755",
+"id": "concepts-764",
 "tool": "concepts",
 "title": "Fact F-NF-001: Task cache",
 "text": "A task's hash covers its inputs, script (after parameter interpolation), container and more; `-resume` reuses cached tasks whose hash is unchanged, and re-run tasks propagate new inputs downstream. *Source:* Nextflow documentation; `nfcore-resume-experiment.md`. *Verified:* [run]."
 },
 {
-"id": "concepts-756",
+"id": "concepts-765",
 "tool": "concepts",
 "title": "Fact F-NF-002: Params files",
 "text": "On Nextflow 26.04.6 with nf-core/rnaseq 3.27.0, boolean params typed on the CLI fail validation (`Value is [string] but should be [boolean]`); a YAML `-params-file` works. *Source:* experiment. *Verified:* [run]."
 },
 {
-"id": "concepts-757",
+"id": "concepts-766",
 "tool": "concepts",
 "title": "Fact F-NF-003: Pin the release",
 "text": "Reproducible runs pin the pipeline release (`-r 3.27.0`) and use containers. *Source:* Ewels_2020; Di_Tommaso_2017. *Verified:* [lit]."
 },
 {
-"id": "concepts-758",
+"id": "concepts-767",
 "tool": "concepts",
 "title": "Fact F-NF-004: Strandedness `auto`",
 "text": "nf-core/rnaseq subsamples reads and runs Salmon: ≥ 0.8 of reads on one strand → stranded; forward/reverse difference ≤ 0.1 → unstranded; otherwise \"undetermined\", treated as unstranded. *Source:* pinned pipeline 3.27.0. *Verified:* [pipeline]."
 },
 {
-"id": "concepts-759",
+"id": "concepts-768",
 "tool": "concepts",
 "title": "Fact F-NF-005: The pipeline's two PCA views",
 "text": "`bin/deseq2_qc.r` (3.27.0) runs PCA on VST counts of the 500 most variable genes and of all genes (`ntop <- c(500, Inf)`); `*.pca.vals.txt`, which MultiQC plots, comes from the all-genes run. *Source:* `bin/deseq2_qc.r` l.136–193 (release 3.27.0, commit a1fcddd). *Verified:* [pipeline]."
 },
 {
-"id": "concepts-760",
+"id": "concepts-769",
 "tool": "concepts",
 "title": "Fact F-NF-006: The pipeline runs the same tools",
 "text": "Each manual command of the game is a process of nf-core/rnaseq 3.27.0: `fastqc` → `FASTQC`; `trim_galore --paired` → `TRIMGALORE` (`trimmer: trimgalore`, extra options through `extra_trimgalore_args`); `STAR --runMode genomeGenerate` → `STAR_GENOMEGENERATE`; `STAR --readFilesIn …` → `STAR_ALIGN`; `salmon index` → `SALMON_INDEX`; `salmon quant --skipQuant` → `SALMON_QUANT` of the strandedness subworkflow; `salmon quant -a` → `QUANTIFY_BAM_SALMON:SALMON_QUANT` (`aligner: star_salmon`). The pipeline runs them for every row of the samplesheet and adds steps not run by hand (FASTQ linting, BAM sorting, duplicate marking, RSeQC, Qualimap, dupRadar, DESeq2 QC, MultiQC). *Source:* `workflows/rnaseq/main.nf`, modules and `conf/modules/*.config` (3.27.0); pinned reference §5. *Verified:* [pipeline] 2026-11-11."
 },
 {
-"id": "concepts-761",
+"id": "concepts-770",
+"tool": "concepts",
+"title": "Fact F-NF-007: What a 3.27.0 run creates with the game's parameters",
+"text": "With an unpacked GENCODE v50 GTF, `aligner: star_salmon`, `strandedness: auto` and no `salmon_index`, nf-core/rnaseq 3.27.0 creates 55 processes. Processes that are never invoked (e.g. GUNZIP_GTF, the BBSplit processes, QUANTIFY_PSEUDO_ALIGNMENT) are not created and the log does not list them; created processes without tasks (RNASEQ:SAMTOOLS_INDEX, CAT_FASTQ, PRESEQ_LCEXTRAP, the biotype QC pair) show as `[- ] … -`. In creation order MAKE_TRANSCRIPTS_FASTA comes after EAUTILS_GTF2BED and before SAMTOOLS_FAIDX, and FASTQ_SUBSAMPLE_FQ_SALMON:SALMON_INDEX (tag \"null\") before FQ_SUBSAMPLE. The biotype QC warning is printed only when neither `skip_qc` nor `skip_biotype_qc` is set and the GTF lacks the attribute (`gene_biotype` by default, `gene_type` with `gencode`) on exon rows; it does not depend on alignment. *Simplify:* \"The log lists only the steps the pipeline set up for your settings.\" *Avoid:* \"Every process of the pipeline appears in every run's log.\" *Source:* `dataset-sim/run/nextflow.log` of 2026-11-13 (\"Creating process\" lines; the warning); `main.nf`; `subworkflows/local/utils_nfcore_rnaseq_pipeline/main.nf` (defineQcTools), release 3.27.0; captured ANSI log `passD_ansi-rendered.txt`. *Verified:* [run][pipeline] 2026-11-13 (science review)."
+},
+{
+"id": "concepts-771",
 "tool": "concepts",
 "title": "Fact F-DA-001: The pipeline's inputs",
 "text": "nf-core/differentialabundance 2.0.0 (released 2026-06-23) takes a sample table (`input`), a contrasts file (`contrasts`), an abundance matrix (`matrix`) and, for RNA-seq, a GTF (`gtf`). The CSV contrasts file has the columns `id,variable,reference,target,blocking`: `reference` is \"the base/ reference level for the comparison\", `target` the other level (higher in target = positive fold change), `blocking` \"semicolon-delimited, any additional variables … that should be modelled alongside the contrast variable\". With counts from nf-core/rnaseq the docs ask for the gene lengths too (`matrix: salmon.merged.gene_counts.tsv` with `feature_length_matrix: salmon.merged.gene_lengths.tsv`). The analysis is chosen with a profile: `rnaseq` (DESeq2), `rnaseq_deseq2_gprofiler2` (DESeq2 + g:Profiler over-representation), and others. Defaults relevant to the game: fold changes are shrunk (`deseq2_shrink_lfc` true); `deseq2_alpha` 0.1; reporting thresholds fold change 2 and q 0.05. *Simplify:* \"The contrasts file is the design formula and the contrast, written as a table row.\" *Avoid:* assuming the order of `reference` and `target` is the same as in R's `contrast` (it is the opposite). The schema's help text calls `blocking` \"colon-separated\", while `usage.md` and its example use a semicolon; the game follows `usage.md`. *Source:* `docs/usage.md` and `nextflow_schema.json` at tag 2.0.0; Zenodo 10.5281/zenodo.7568000. *Verified:* [pipeline-da] 2026-11-12."
 },
 {
-"id": "concepts-762",
+"id": "concepts-772",
 "tool": "concepts",
 "title": "Fact F-DA-002: Processes of a run",
 "text": "A stub run of 2.0.0 with `-profile rnaseq_deseq2_gprofiler2` and one contrast submitted, in this order: GTF_TO_TABLE, VALIDATOR, CUSTOM_MATRIXFILTER, DESEQ2_DIFFERENTIAL, DESEQ2_NORM, CUSTOM_FILTERDIFFERENTIALTABLE, CSVTK_JOIN, PLOT_EXPLORATORY, PLOT_DIFFERENTIAL, SHINYNGS_APP, GPROFILER2_GOST, QUARTONOTEBOOK. The stub run stopped at QUARTONOTEBOOK (no Quarto on the capture machine), so any later process was not observed. The process tags of the stub (`contrast1_…`) come from a placeholder contrasts file the stub writes: a real run's tags are not known. No run with containers was made: the game shows no timings and no result files of this pipeline, and its message for a design DESeq2 cannot fit is reconstructed. *Source:* `app/tools/nfcore-capture/captured/differentialabundance-2.0.0_stub/`. *Verified:* [run] (stub) 2026-11-12."
 },
 {
-"id": "concepts-763",
+"id": "concepts-773",
 "tool": "concepts",
 "title": "Fact F-ENRICH-001: Enrichment guardrails",
 "text": "Use adjusted p-values; use the genes the experiment could detect as background, not the whole genome; report an effect size (fold enrichment), not only p; do not rank by p-value alone; keep the gene list neither too large nor too small (a few hundred genes); test up- and down-regulated genes separately; use current gene sets and identifiers; report methods so the analysis can be repeated. *Simplify:* the instructor's four rules (background = tested genes; up and down separately; adjusted p; size of the enrichment). *Avoid:* \"The top term is what the drug does\": an enrichment is a hypothesis. *Source:* Bora_2026 (section headings 1–10 read 2026-11-12); Timmons_2015. *Verified:* [lit] 2026-11-12."
 },
 {
-"id": "concepts-764",
+"id": "concepts-774",
 "tool": "concepts",
 "title": "Fact F-ENRICH-002: Over-representation with clusterProfiler",
 "text": "`enrichGO(gene, universe, OrgDb, keyType, ont, pAdjustMethod, …)` tests each Gene Ontology term with a hypergeometric test: are the genes of the list in the term more often than in the background (`universe`: \"background genes\")? Defaults: `pAdjustMethod = \"BH\"`, `minGSSize = 10`, `maxGSSize = 500`. `GeneRatio` = list genes in the term / list genes with any annotation; `BgRatio` = the same for the background; fold enrichment = GeneRatio / BgRatio. The game's runs use clusterProfiler 4.10.1 with org.Hs.eg.db 3.18.0 (Gene Ontology dated 2023-07-27), biological process, Ensembl gene IDs. The gene lists are the genes at padj < 0.05 that at least double or halve (|log2 fold change| > 1), as in the volcano script; the background is the genes with an adjusted p-value. The script lists terms with at least 10 genes of the list, most enriched first, and saves the whole table. GO terms overlap, so several top terms can be one signal. *Source:* clusterProfiler help page `?enrichGO`; Wu_2021; Ashburner_2000; scenario builder. *Verified:* [help][run] 2026-11-12."

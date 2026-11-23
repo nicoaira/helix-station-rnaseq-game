@@ -5,6 +5,7 @@ import {
   buildStation,
   referenceFiles,
   carriedDrive,
+  driveInHands,
   cleanTeamName,
   CONDUIT,
   createGame,
@@ -72,13 +73,18 @@ describe("splitting the tubes between two partners", () => {
 
 describe("what the trainee carries", () => {
   it("is the output of the last manual station, until the pipeline is automated", () => {
-    expect(carriedDrive(["alloc", "fastq"])).toBeNull();
-    expect(carriedDrive(["reads"])).toBe("raw");
-    expect(carriedDrive(["reads", "qc"])).toBe("raw");
-    expect(carriedDrive(["reads", "qc", "trim"])).toBe("trimmed");
-    expect(carriedDrive(["reads", "qc", "trim", "align"])).toBe("bam");
-    expect(carriedDrive(["reads", "qc", "trim", "align", "quant"])).toBe("counts");
-    expect(carriedDrive([...CONDUIT])).toBeNull(); // the courier cart takes over
+    // the drive is filled at the sequencer's workstation (checkpoint fastq) and is never lost
+    expect(carriedDrive(["alloc"])).toBeNull();
+    expect(carriedDrive(["alloc", "fastq"])).toBe("raw");
+    expect(carriedDrive(["fastq", "reads", "qc"])).toBe("raw");
+    expect(carriedDrive(["fastq", "reads", "qc", "trim"])).toBe("trimmed");
+    expect(carriedDrive(["fastq", "reads", "qc", "trim", "align"])).toBe("bam");
+    expect(carriedDrive(["fastq", "reads", "qc", "trim", "align", "quant"])).toBe("counts");
+    expect(carriedDrive(["fastq", ...CONDUIT])).toBe("counts");
+    // in the hands while the pipeline is run by hand; in the pocket once the courier cart takes over
+    expect(driveInHands(["alloc"])).toBe(false);
+    expect(driveInHands(["fastq", "reads"])).toBe(true);
+    expect(driveInHands(["fastq", ...CONDUIT])).toBe(false);
   });
 });
 

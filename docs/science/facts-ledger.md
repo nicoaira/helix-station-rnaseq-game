@@ -288,6 +288,20 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `app/tools/dataset-sim/indexes.tsv`; Illumina Indexed Sequencing Overview
   (F-SEQ-008). *Verified:* [vendor] 2026-11-12; header [run] 2026-11-13 (first
   record of the simulated HM27_sensitive_rep1 read-1 files, both kits).
+- **F-SIM-011 — The other index pairs of the run.** At the sequencer's
+  workstation a team picks, among sixteen index pairs, the eight on its own
+  tubes (UDI0001–UDI0008, F-SIM-007). The other eight are the next pairs of
+  the same real index set, UDI0009–UDI0016 (i7, then i5 as in the read
+  header, the reverse complement of the adapter's bases): AGTTCAGG+TCTGTTGG,
+  GACCTGAA+CTCACCAA, TCTCTACT+GAACCGCG, CTCTCGTC+AGGTTATA, CCAAGTCT+TCATCCTT,
+  TTGGACTC+CTGCTTCC, GGCTTAAG+GGTCACGA, AATCCGGA+AACTGTAG. No reads were
+  simulated for them: the screen lists index pairs only, with no read counts.
+  *Source:* Illumina Adapter Sequences, document 1000000002694 v22, page "IDT
+  for Illumina–TruSeq DNA and RNA UD Indexes"
+  (https://support-docs.illumina.com/SHARE/AdapterSequences/Content/UDIndexes.htm,
+  columns "i7 Bases in Adapter" and "i5 Bases for Sample Sheet in Reverse
+  Complement Orientation", read 2026-11-23); `OTHER_RUN_INDEXES` in
+  `app/packages/shared/src/samples.ts`. *Verified:* [vendor] 2026-11-23.
 - **F-SIM-008 — The cell-line names are invented.** Cellosaurus
   (api.cellosaurus.org) has no cell line named HM27/HM-27, HM41/HM-41,
   HM58/HM-58 or HM73/HM-73 (0 results on 2026-11-13). A control search found
@@ -770,6 +784,22 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Source:* FastQC help pages (Andrews_FastQC); the version-3 reports.
   *Verified:* [run] 2026-11-14 (science review); help-page wording not yet
   quoted.
+- **F-QC-009 — FastQC's "Per base sequence quality" plot.** Each box shows
+  the quality distribution at one position or a group of nearby positions.
+  The central red line is the median, the yellow box the
+  inter-quartile range (25–75%), the whiskers the 10% and 90% points, the
+  blue line the mean. The background divides the y axis into very good
+  (green), reasonable (orange) and poor (red) quality; the plots of FastQC
+  0.12.1 draw the limits at Q28 and Q20. Quality on most platforms falls as
+  the run progresses, so calls in the orange area towards the end of a read
+  are common. The module warns when the lower quartile of any position is
+  below 10 or its median below 25, and fails below 5 or 20. *Simplify:* "one
+  box per position; boxes in the green are good". *Avoid:* "a warning means
+  the file is unusable". *Source:* FastQC help, "Per Base Sequence Quality"
+  (https://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/3%20Analysis%20Modules/2%20Per%20Base%20Sequence%20Quality.html,
+  read 2026-11-23); the band limits from the game's own FastQC 0.12.1
+  reports (`app/packages/client/public/data/fastqc/`). *Verified:* [doc]
+  2026-11-23; band limits [run] 2026-11-23.
 - **F-QC-005 — FastQC's "Per sequence GC content" warning.** The module
   compares the reads' GC distribution with a normal distribution fitted to
   the observed data; it warns when the summed deviation exceeds 15% of reads

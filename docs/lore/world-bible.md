@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.7** (2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.8** (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -14,10 +14,11 @@ Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
    parameters, or numbers.** `nextflow run nf-core/rnaseq`, `--trimmer`, FASTQ,
    STAR, Salmon, DESeq2, `padj`, Phred+33 appear with their real names and real
    behaviour. The station is fictional; the science is not.
-2. **Every metaphor has a Reality Card** (see §6). If a room exaggerates
-   something (giant shears, a literal volcano), the Reality Card shows the real
-   tool, the real command, the real output file, and what a scientist would look
-   for in it.
+2. **Every metaphor has its reality written down** (the ledger of §6). If a
+   room exaggerates something (giant shears, a literal volcano), the station
+   itself shows the real tool, the real command and the real output file: in
+   its manual, its guide and its terminal. (Until 2026-11-23 a Reality Card
+   carried this; the instructor removed the cards, ADR-0013.)
 3. **No fake mechanisms.** A metaphor may simplify, never contradict. Example:
    the PCR animation may skip polymerase kinetics but must keep the doubling per
    cycle, the primer-binding sites on the adapters, and the plateau.
@@ -48,7 +49,7 @@ The players are a new cohort of **Trainee Analysts**. The **Station Director**
 experiment and the reads are **invented** (a simulated dataset); the genes, the
 pathway and every tool are real.
 
-**The experiment** (card `the-study`; ADR-0010). The Earth team sent two
+**The experiment** (the Docking Bay briefing, ADR-0010). The Earth team sent two
 melanoma cell lines, HM27 and HM41, and from each line four dishes: two of
 the **sensitive** cells and two of the **resistant** cells that grew back
 (biological replicates). All dishes are grown with HXS-6014. Eight tubes, in
@@ -58,9 +59,9 @@ dual indexes UDI0001–UDI0008 and give about 25 million read pairs each.
 **Tube 1** is the practice tube of the by-hand stations and always goes to
 Kit A. **Tube 6** (`HM41_sensitive_rep2`): the Earth team's notes say its
 cells waited a night on a bench on Earth before they were frozen for the trip
-(nobody on the station is at fault). The trainees extract the RNA on the
-Bench Deck, but nobody on the station measures its integrity (RIN): Liga's RIN
-question is a "suppose". Tube 6's library fails QC (duplicates, adapter, half
+(nobody on the station is at fault). On the Bench Deck the trainees see how
+libraries are prepared. Liga's RIN question is hypothetical. Tube 6's library
+fails QC (duplicates, adapter, half
 the reads, 3' bias); the trainees find it at the QC Observatory and leave it
 out; the analysis uses seven samples. *(New canon 2026-11-14, author's
 decision under the instructor's "take the decisions on your own"; to
@@ -90,16 +91,19 @@ question asks which protein a second drug should block. The answer is
 **EGFR**. MEK is acknowledged as a sound idea: both roads pass through it, and
 real melanoma treatment pairs BRAF and MEK blockers (F-BIO-008, F-CLIN-004). A
 higher dose is wrong (the drug still binds BRAF; the signal goes around it),
-and so is SOX10 (losing SOX10 is what raises EGFR, F-BIO-006). A final Reality
-Card, `what-is-real`, says what is invented and what is real (facts
-F-SIM-001…, F-CLIN-001…).
+and so is SOX10 (losing SOX10 is what raises EGFR, F-BIO-006). Vega's closing
+pages explain which parts of the study are fictional and how the hypothesis
+relates to real experiments and treatments (F-SIM-001, F-CLIN-002–004).
 
 **The mystery** *(changed 2026-11-13, instructor's decision)*. Last year the
 *Haste Lab* on a sister station published a "resistance signature" for
-HXS-6014 of thousands of genes. Nobody has reproduced it. In Act I Dr. Vega
-hints at it once: *"The Haste Lab sent the team a 'resistance signature' of
-thousands of genes that nobody has reproduced; I have a guess why, but I would
-rather you find out."* The explanation stays in the Council Chamber: the Haste
+HXS-6014 of thousands of genes. Nobody has reproduced it. Until 2026-11-23
+Dr. Vega hinted at it once in Act I (*"The Haste Lab sent the team a
+'resistance signature' of thousands of genes that nobody has reproduced; I
+have a guess why, but I would rather you find out."*). The instructor's notes
+of 2026-11-23 ask to remove that page ("A list nobody could repeat"). The
+Haste Lab is now first named by its hologram in the Council Chamber. The
+explanation stays in the Council Chamber: the Haste
 Lab prepared all sensitive samples with one kit on one day and all resistant
 samples with another, so the kit and the resistance became one variable:
 their signature mixed real resistance genes with the kit's, and nobody could
@@ -135,10 +139,9 @@ that carried data from station to station — and set the **Hand-Run Rule**:
   console banner plainly says **Nextflow**): a samplesheet for the seven
   samples that passed QC (the console refuses one that lists tube 6, or one
   that leaves out a tube that passed), a params file, one launch. The **courier cart** then carries the
-  data along the Conduit.
-- The Director's closing line: *"You ran every tool by hand, then wrote the
-  two files that let anyone repeat the whole run. That is the Master Launch
-  Key."*
+  data along the Conduit. The trainee pockets the drive and keeps it through the end.
+- The Master Launch Key at the Council names the two input files for each
+  pipeline and the two pinned releases.
 
 **Teams (canon since 2026-11-11).** Trainees work in pairs. A team chooses a
 name and a colour; both wear lab coats in that colour. A trainee who arrives
@@ -194,7 +197,8 @@ side in the same space:
 - the **Library Bench** islands, with the fume hood, fridge, −80 °C freezer
   and sink along the wall;
 - the **PCR Station**, with Polly and the QC instruments;
-- the **Sequencing Core**, with the Lumen.
+- the **Sequencing Core**, with the Lumen and its connected workstation
+  where trainees copy their FASTQ files to the data drive.
 
 A gold marker shows the next station. Blast doors start at the exit to the
 Flow Deck, where the Conduit begins (§3). The Cold Room and QC Bay
@@ -212,8 +216,8 @@ the station keeps no copies of, §9). The Lab Notebook (key N) gained a station
 map and a shelf of the Magic Microscope scenes already seen. The Control Room has a dim floor of its own and is lit by its wall of
 screens; it is the last chamber of the Flow Deck, as the map above says.
 
-**Flow Deck as built (2026-11-11, ADR-0007; updated 2026-11-12):** Launch Bay
-(look at the reads, pick up the data drive) → QC Observatory (FastQC, Phred) →
+**Flow Deck as built (ADR-0007 and ADR-0013):** Launch Bay
+(inspect the reads from the data drive) → QC Observatory (FastQC, Phred) →
 Trimming Mill (Trim Galore, Cutter) → Alignment Starfield (genome and
 annotation download, STAR with the shared index; building the index is
 optional; Nav) → Salmon Run (transcripts download, counting; the strand check
@@ -234,7 +238,7 @@ Act IV.
 
 | Character | Where | Function | Voice |
 |---|---|---|---|
-| **Station Director** | everywhere | Instructor avatar (GM). In solo mode an NPC, *Dr. Vega*, takes this role. | Calm, Socratic |
+| **Station Director** | everywhere | Instructor avatar (GM). In solo mode an NPC, *Dr. Vega*, takes this role. Since 2026-11-23 (ADR-0013, to confirm) she stands beside each station she hosts, one at a time: the Docking Bay, the Launch Bay workstation, the Flow Engine, the Volcano, the Pathway Gardens and the Council console. She explains the task there, and the computer opens its terminal once she has. | Calm, Socratic |
 | **Liga** | Library Bench | Ligation & library-prep mentor | Precise, a little fussy about pipetting |
 | **Polly** | PCR station | Thermocycler robot; counts cycles aloud; warns about over-amplification | Cheerful, exponential enthusiasm |
 | **The Lumen** | Sequencing Core | Talking sequencer; explains clusters, colours, cycles | Ceremonial, speaks in cycles |
@@ -252,14 +256,18 @@ the reference themselves.
 Player avatars: chosen at the Docking Bay. Each trainee carries a rack of four
 tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 
-## 6. Metaphor ↔ reality ledger (Reality Cards)
+## 6. Metaphor ↔ reality ledger
 
-| In-game | Reality (shown on the card) |
+> The station manuals, guides and terminal outputs show how the metaphors
+> connect to practice (ADR-0013).
+
+| In-game | Reality |
 |---|---|
 | Magic Microscope | Schematic molecular animation — not real imaging. States what is simplified. |
-| The study (card `the-study`) | The experiment behind the game: two invented melanoma lines, two cultures each of sensitive and resistant cells, all grown with HXS-6014; eight tubes; reads simulated for each tube with both kits, and the trainees' tube split picks which they get; a simulated dataset (F-SIM-001, ADR-0010). |
+| The BRAF "stuck switch" (scene `braf`) | BRAF V600E can sustain downstream signalling without RAS input (F-BIO-003). |
+| The study (Docking Bay briefing) | The experiment behind the game: two invented melanoma lines, two cultures each of sensitive and resistant cells, all grown with HXS-6014; eight tubes; reads simulated for each tube with both kits, and the trainees' tube split picks which they get; a simulated dataset (F-SIM-001, ADR-0010). |
 | FASTQ cartridges | Demultiplexed `fastq/<sample>_1.fastq.gz` / `fastq/<sample>_2.fastq.gz` files (one pair per sample). |
-| The Conduit, the data drive, the courier cart, the Flow Engine (card `pipeline`) | A workflow manager (Nextflow) running a pipeline (nf-core/rnaseq): the tools run by hand, chained for every sample from a samplesheet and a params file. |
+| The Conduit, the data drive, the courier cart, the Flow Engine | A workflow manager (Nextflow) running a pipeline (nf-core/rnaseq): the tools run by hand, chained for every sample from a samplesheet and a params file. |
 | Quality mountains | FastQC "per base sequence quality" plot, aggregated in MultiQC. |
 | Giant shears | Adapter/quality trimming (Trim Galore or fastp), `--trimmer`. |
 | Reference download (Alignment Starfield, Salmon Run) | Genome FASTA, annotation GTF and transcripts of the *same* GENCODE release (release 50, ADR-0009); the shared STAR and Salmon indexes. |
@@ -272,7 +280,7 @@ tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 | Pathway Gardens | Functional enrichment (ORA/GSEA) — with its caveats. |
 | Haste Lab | Confounded design: batch indistinguishable from condition. |
 | The two roads (Microscope scene `bypass`) | The MAPK pathway: BRAF V600E → MEK → ERK, and EGFR → RAS → CRAF meeting it at MEK (F-BIO-004, F-BIO-008). |
-| The ending (card `what-is-real`) | What is invented (the drug, the lines, the experiment, the reads) and what is real (the genes, the pathway, the tools; F-SIM-001…, F-CLIN-001…). |
+| Vega's closing pages | The fictional study and its links to real genes, pathways and treatments (F-SIM-001, F-CLIN-002–004). |
 
 Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
 "Blast doors" (a stage finishing with exit status 0), "Cache Vault" (`work/`,
@@ -309,8 +317,9 @@ Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
   `fastq/<sample>_1.fastq.gz` / `_2`; the by-hand stations use the first
   200,000 read pairs of HM27_sensitive_rep1 (tube 1, Kit A) in `raw_reads/`.
 - The drug is **HXS-6014** (an invented code, F-SIM-002). Real drug names
-  appear only in Reality Cards about the real world (vemurafenib, encorafenib,
-  cetuximab…).
+  appear only where the game speaks about the real world (vemurafenib,
+  dabrafenib, encorafenib, cetuximab…): the Advanced text of the first
+  Microscope scene and Dr. Vega's last pages at the Council.
 - Kits are fictional but plausible: **Kit A "ClassicPrep"**, **Kit B "QuickPrep"**
   (the latter introduces the simulated technical artefact). Both are
   **stranded poly-A kits** with unique dual indexes (two 8-letter indexes per
@@ -349,9 +358,9 @@ stale and what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
   the steps done for each sample, and an index is made once for everyone.
 - **The cart stops at the Observatory Deck.** The Conduit, once lit, carries
   the reads as far as the count table. Past the Observatory door nothing has
-  been run by hand yet, so the rule applies again: the trainee takes the
-  drive back and runs DESeq2 (with the Oracle), the volcano plot (Dr. Vega)
-  and the enrichment (Pathway Gardens) by hand, as R scripts.
+  been run by hand yet, so the rule applies again. The trainee uses the
+  count table on their drive and runs DESeq2 with the Oracle, the volcano
+  plot with Dr. Vega and enrichment at the Pathway Gardens as R scripts.
 - **The Pathway Gardens** are a planted corner of the Council Chamber. They
   have no keeper yet; Dr. Vega hosts.
 - **A second pipeline.** At the Council console the trainee teaches the Flow

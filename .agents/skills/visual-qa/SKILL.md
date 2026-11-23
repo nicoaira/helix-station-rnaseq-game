@@ -24,7 +24,7 @@ Column *v0* = implemented in prototype v0; the rest is the target contract.
 | `text(): string` | Plain-text description of what is on screen — the canvas is invisible to DOM snapshots, so agents read this. In v0 it includes the area, player tile, `facing`, `anim` (`walk`/`idle`), the nearby station, the `objective` (the station under the gold marker), `markerY` (its screen y in pixels; it must stay below the 60 px HUD), `arrow` (on when the edge arrow shows), door states, checkpoints, the open panel and the simulated trainees' phases. | yes |
 | `state()`, `ui()` | Serialisable snapshots of the game state and of the UI state | yes |
 | `goto(roomId)` | Teleport to a room (for a synthetic save state use the title screen's jump-to-checkpoint) | yes |
-| `open(stationId)` | Open a station's sequence (modal, Reality Card, Microscope scene, terminal task) | yes |
+| `open(stationId)` | Use a station, as pressing E beside it does: a character plays its dialogue, a computer opens its terminal (or says it is locked until its character has explained the task, ADR-0013) | yes |
 | `grant(checkpoint)` | Give the local player a checkpoint (as the GM would) | yes |
 | `window.__TTT_TERM__(text)` | Type a line into the open terminal and run it (target name: `terminal.type`) | yes |
 | `fps(): number` | Frames per second measured by the game loop (headless software rendering is far slower than a real GPU) | yes |

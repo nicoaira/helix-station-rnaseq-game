@@ -59,7 +59,7 @@ export function FastqcReport({ file }: { file: string }) {
         <span className="mono">{sample ? `fastq/${sample.name}_${mate}.fastq.gz` : stem}</span>
         {ar ? ` (${ar.run_read_pairs.toLocaleString("en")} reads)` : ""}
         {r ? `, the library made with Kit ${r.kit}` : ""}, named as the pipeline names it: <span className="mono">results/fastqc/raw/{file}</span>. The
-        reads are simulated (ADR-0009); the two kits made libraries that differ, and these reports show it.
+        two kits made libraries that differ, and these reports show it.
       </div>
       )}
       <div className="report-body">

@@ -25,11 +25,11 @@
 
 ```bash
 nextflow run nf-core/rnaseq -r 3.27.0 -profile docker \
-  -params-file params.yaml -resume
+  -params-file params.yaml
 ```
 
 ```yaml
-# params.yaml — grows one chamber at a time (Checkpoint Protocol)
+# params.yaml — written at the Flow Engine after the by-hand stations
 input: samplesheet.csv          # required, must match ^\S+\.csv$
 outdir: results                 # required
 fasta: genome/GRCh38.primary_assembly.genome.fa.gz
@@ -154,7 +154,10 @@ Realistic failure/warning lines to reuse:
 ≤ 10,000 trimmed reads or < 5% mapped are dropped, listed in MultiQC
 "Sample status checks").
 
-## 7. Caching facts the Checkpoint Protocol relies on
+## 7. Caching facts from the historical Checkpoint Protocol experiment
+
+The Conduit replaced the station-by-station pipeline launches in ADR-0007.
+These measurements document the behaviour of `-resume`.
 
 - Measured: QC+trim-only run (47 tasks) → full run with `-resume` reused **25
   of 47**; read QC and trimming were cached, reference preparation re-ran
@@ -187,22 +190,22 @@ tool's `--help` in the pipeline's containers). Paths are the game's.
 
 ```bash
 mkdir qc
-fastqc --outdir qc raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz
-trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_1.fastq.gz raw_reads/HM27_sensitive_2.fastq.gz
+fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
 STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
      --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12        # optional step; the listing is the pipeline's own build
-STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_1_val_1.fq.gz trimmed/HM27_sensitive_2_val_2.fq.gz \
-     --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive. \
+STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz \
+     --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. \
      --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
-salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8   # optional step
-salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive.Aligned.toTranscriptome.out.bam \
-     --libType A --threads 8 --output quant/HM27_sensitive
-salmon quant --index salmon_index --libType A --mates1 trimmed/HM27_sensitive_1_val_1.fq.gz \
-     --mates2 trimmed/HM27_sensitive_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009)
+salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --threads 8   # optional step
+salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam \
+     --libType A --threads 8 --output quant/HM27_sensitive_rep1
+salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz \
+     --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009)
 ```
 
 The practice reads are the first 200,000 read pairs of the simulated library
-HM27_sensitive (ADR-0009); the station's ready indexes are `index/star` and
+`HM27_sensitive_rep1` (tube 1, Kit A, ADR-0010). The station's ready indexes are `index/star` and
 `index/salmon`. Differences from what the pipeline runs (stated in the
 game's manuals and guides): the pipeline adds `--gzip` to Trim Galore and
 asks for its quality check with `--fastqc_args '-t N'` (the game: `--fastqc`);
@@ -233,6 +236,6 @@ bigWigs are made.
 - Salmon 1.x cannot read a Salmon 2.x index (version pinning matters).
 - Test-profile data (used for the captured logs): *S. cerevisiae* R64-1-1,
   chromosome I + GFP, GSE110004, 50,000 reads/file, samples `WT_REP1/2`,
-  `RAP1_UNINDUCED_REP1/2`, `RAP1_IAA_30M_REP1`. These are format exemplars
-  only; the game's files will come from the one-time harvest run on the airway
-  samples (ADR-0004). The game never executes Nextflow.
+  `RAP1_UNINDUCED_REP1/2`, `RAP1_IAA_30M_REP1`. These are format exemplars.
+  Game files come from two real harvest runs on the simulated reads, one per
+  kit (ADR-0009, ADR-0010). The browser replays captured results.

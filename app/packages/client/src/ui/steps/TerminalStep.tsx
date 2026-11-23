@@ -1038,41 +1038,6 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               )}
             </div>
           )}
-          <div className="task" style={{ fontSize: 12, color: "var(--muted)" }} data-testid="provenance-note">
-            {consoleId === "autode" ? (
-              <>
-                Dummy run: the game never executes Nextflow. Parameter names, the contrasts file and the list of processes come from{" "}
-                {DE_PIPELINE.name} {DE_PIPELINE.release} (its documentation and a stub run). No full run was recorded, so the result files are
-                placeholders. Lines starting with ◆ are the station speaking, not Nextflow.
-              </>
-            ) : needsPack ? (
-              <>
-                The game does not run R: your script is checked against the requirements, then you see what <strong>real R printed for the same
-                script</strong> (DESeq2 {manifest?.versions.DESeq2 ?? ""}, clusterProfiler {manifest?.versions.clusterProfiler ?? ""}). Counts: those
-                the pipeline made from the simulated reads, with the Kit B effect simulated for your class's tube split. Lines starting with ◆ are the station speaking.
-              </>
-            ) : isToolConsole(consoleId) ? (
-              <>
-                The game does not run the tool: your command is checked against the requirements, then you see a <strong>recording of the same
-                command run for real</strong>
-                {MANUAL_RUNS ? ` on the first ${MANUAL_RUNS.read_pairs.toLocaleString("en")} read pairs of sample ${MANUAL_RUNS.sample} (${MANUAL_RUNS.date})` : ""}.
-                {isToolConsole(consoleId) && TOOLS_OF[consoleId].includes("wget") && REFS_CAPTURE
-                  ? ` Nothing is downloaded either: wget replays real downloads from GENCODE made on ${REFS_CAPTURE.date}, at that day's speed.`
-                  : ""}{" "}
-                Lines starting with ◆ are the station speaking, not the tool.
-              </>
-            ) : chamberOf(consoleId) ? (
-              <>
-                Dummy run: the game never executes Nextflow. Commands are checked against the real nf-core/rnaseq 3.27.0 parameter schema; the
-                output is a playback built from real 3.27.0 runs. Lines starting with ◆ are the station speaking, not Nextflow.
-              </>
-            ) : (
-              <>
-                The reads are simulated for this game; you see the first reads of each file. File sizes and line counts are those of the
-                whole files. Lines starting with ◆ are the station speaking.
-              </>
-            )}
-          </div>
           <div className="task" style={{ fontSize: 12 }}>
             <strong>Keys</strong>: ↑/↓ history · Tab completes names · Esc leaves the terminal (for the Next and Close buttons) · Ctrl-V pastes · Ctrl-A / Ctrl-E start / end of line · Ctrl-← / Ctrl-→ jump a word ·
             Alt-Backspace deletes a word · Ctrl-U deletes to the start · Ctrl-K to the end · Ctrl-C cancels

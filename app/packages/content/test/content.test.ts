@@ -67,7 +67,6 @@ describe("game content", () => {
     expect(LOS.size).toBeGreaterThanOrEqual(18);
     const tagged: [string, string[]][] = [
       ...c.sequences.map((s) => [`sequence ${s.id}`, s.lo] as [string, string[]]),
-      ...c.cards.map((k) => [`card ${k.id}`, k.lo] as [string, string[]]),
       ...c.microscope.map((m) => [`scene ${m.id}`, m.lo] as [string, string[]]),
     ];
     for (const [where, los] of tagged) for (const lo of los) expect(LOS.has(lo), `${where}: unknown ${lo}`).toBe(true);

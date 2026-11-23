@@ -99,6 +99,23 @@ export const LIBRARY_INDEXES: Readonly<Record<string, { udi: string; i7: string;
 };
 
 /**
+ * Index pairs of the other libraries that shared the flow cell with a team's eight (the sequencer's workstation:
+ * a team copies only the reads that carry its own index pairs). Real pairs of the same index set, UDI0009 to
+ * UDI0016, written like LIBRARY_INDEXES (F-SIM-011; Illumina Adapter Sequences, document 1000000002694 v22, page
+ * "IDT for Illumina–TruSeq DNA and RNA UD Indexes", read 2026-11-23). No reads were simulated for them.
+ */
+export const OTHER_RUN_INDEXES: ReadonlyArray<{ udi: string; i7: string; i5_rc: string }> = [
+  { udi: "UDI0009", i7: "AGTTCAGG", i5_rc: "TCTGTTGG" },
+  { udi: "UDI0010", i7: "GACCTGAA", i5_rc: "CTCACCAA" },
+  { udi: "UDI0011", i7: "TCTCTACT", i5_rc: "GAACCGCG" },
+  { udi: "UDI0012", i7: "CTCTCGTC", i5_rc: "AGGTTATA" },
+  { udi: "UDI0013", i7: "CCAAGTCT", i5_rc: "TCATCCTT" },
+  { udi: "UDI0014", i7: "TTGGACTC", i5_rc: "CTGCTTCC" },
+  { udi: "UDI0015", i7: "GGCTTAAG", i5_rc: "GGTCACGA" },
+  { udi: "UDI0016", i7: "AATCCGGA", i5_rc: "AACTGTAG" },
+];
+
+/**
  * An adjusted p-value as the game prints it. DESeq2 reports padj = 0 when the value is below the smallest
  * number R can store (about 1e-308): shown as "<1e-300", never as 0.
  */

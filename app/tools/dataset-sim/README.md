@@ -3,8 +3,9 @@
 > Status: **v3** (2026-11-13), in use by the game. Replaces the airway data by
 > the instructor's decision (ADR-0009); version 3 (ADR-0010): two cell lines
 > with two cultures each, every tube made with two kits whose differences are
-> in the reads, and one tube that fails QC. The Reality Cards `the-study` and
-> `what-is-real` tell students what is simulated.
+> in the reads, and one tube that fails QC. The title screen ("About this
+> game") and Dr. Vega's last pages tell students what is simulated (the Reality
+> Cards that did so were removed on 2026-11-23, ADR-0013).
 
 ## The story the data serve (fictitious)
 

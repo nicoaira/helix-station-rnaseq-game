@@ -1,6 +1,6 @@
 ---
 name: terminal-simulation
-description: Build, extend, or debug the game's simulated Linux terminal and nf-core/rnaseq replay — xterm.js line editor, virtual filesystem, command registry (ls, cd, zcat, head, wc, nano-style editor, nextflow), schema validation of `nextflow run` parameters, chamber-scoped Checkpoint Protocol gating, realistic classic/ANSI log replay with cached vs submitted tasks, and result files appearing in the filesystem. Use for any terminal or pipeline-simulation code or terminal-task content.
+description: Build, extend, or debug the game's simulated Linux terminal and nf-core/rnaseq replay — xterm.js line editor, virtual filesystem, command registry (ls, cd, zcat, head, wc, nano-style editor, nextflow), schema validation of `nextflow run` parameters, Conduit station requirements, realistic classic/ANSI log replay with cached vs submitted tasks, and result files appearing in the filesystem. Use for any terminal or pipeline-simulation code or terminal-task content.
 metadata:
   project: rnaseq-game
   version: "0.1"
@@ -8,11 +8,11 @@ metadata:
 
 # Terminal simulation
 
-Decision record: ADR-0004. Ground truth: skill `nfcore-rnaseq-reference`.
-**The game never executes Nextflow**: every run is a dummy run — validated
-against the real schema, then played back from the input/output files of one
-real offline harvest run on the airway samples. The terminal is where the game
-is *most* real — treat every visible string as a scientific claim.
+Decision records: ADR-0004, ADR-0007, ADR-0009 and ADR-0010. Ground truth:
+skill `nfcore-rnaseq-reference`. The browser validates nf-core/rnaseq
+launches against the pinned schema and replays output from offline harvest
+runs on the game's simulated reads, one run per kit. The browser simulates
+Nextflow execution.
 
 ## Architecture (client, `packages/client/src/terminal/`; pure logic in `shared`)
 
@@ -20,17 +20,18 @@ is *most* real — treat every visible string as a scientific claim.
 |---|---|
 | `xterm` view | `@xterm/xterm` 6 + fit/web-links/unicode11 addons; `screenReaderMode` on request |
 | Line editor (own, ~300 lines) | prompt, cursor keys, history, Tab completion against the VFS, Ctrl-C, paste |
-| VFS (pure) | per-act seeded tree: `samplesheet.csv`, FASTQ snippets (real reads), `params.yaml`, `genome/`, later `results/` |
+| VFS (pure) | per-act seeded tree: `samplesheet.csv`, snippets of the simulated libraries, `params.yaml`, `genome/`, later `results/` |
 | Command registry (pure) | `ls cd pwd cat head tail zcat wc grep less clear history help` + `edit <file>` (DOM editor overlay) + `nextflow` |
 | `nextflow run` validator (pure) | parse argv + YAML params file; validate against the **vendored 3.27.0 `nextflow_schema.json`** (JSON Schema 2020-12 via Ajv); emit nf-schema-style errors; reproduce the real CLI-boolean error; apply cross-param rules from the reference |
-| Checkpoint gate (pure) | each chamber's console accepts only its stage's params (allow-list per chamber); otherwise an NPC explains |
+| Station requirements (pure) | each by-hand console checks the typed command against its station's plain-language requirements (`tools.ts`, ADR-0007). The per-chamber allow-list of the retired Checkpoint Protocol is still in `chambers.ts`, but no content uses it |
 | Run planner (pure) | from (previous params, new params) decide which processes are *cached*, *submitted*, or *skipped*, following F-NF-001 (changed inputs propagate; MultiQC always re-runs) |
 | Log renderer | classic lines or ANSI redraw block played back from the harvest run's logs (raw ANSI streams replay directly in xterm.js); seeded realistic hashes `[ab/12cd34]`; GM-adjustable speed + "skip" |
 | Results writer | adds the stage's *real* harvested output files to the VFS (`results_tree.txt` structure); opens viewers, including the real MultiQC report |
 
-Until the airway harvest exists, use the test-profile captures and
-`format-exemplars/` (real yeast files) in `app/tools/nfcore-capture/captured/`
-for formats only — never show yeast content as if it were the airway samples.
+Use the test-profile captures and `format-exemplars/` in
+`app/tools/nfcore-capture/captured/` as format references. The practice
+files for by-hand work start with the first 200,000 read pairs of
+`HM27_sensitive_rep1` (tube 1, Kit A).
 
 ## Realism rules
 

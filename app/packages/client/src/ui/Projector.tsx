@@ -1,6 +1,6 @@
 /** Read-only big-screen class view for the projector (Director toggles with P). */
-import { broadcastTally, CHECKPOINTS, SAMPLES, t } from "@ttt/shared";
-import { QUIZZES } from "../content";
+import { broadcastView, CHECKPOINTS, SAMPLES, t } from "@ttt/shared";
+import { QUIZZES, uiText } from "../content";
 import { useStore } from "../store";
 
 export function Projector({ onClose }: { onClose: () => void }) {
@@ -10,7 +10,8 @@ export function Projector({ onClose }: { onClose: () => void }) {
   const n = Math.max(1, trainees.length);
   const bc = game.broadcast ?? game.broadcastHistory[game.broadcastHistory.length - 1] ?? null;
   const quiz = bc ? QUIZZES.get(bc.quizId) : undefined;
-  const tally = bc && quiz ? broadcastTally(bc, quiz.options.length) : [];
+  // an open vote shows only how many have voted (no bias); the counts per option appear when the Director closes it
+  const view = bc && quiz ? broadcastView(bc, quiz.options.length, trainees.map((p) => p.id)) : null;
   const stuck = trainees.filter((p) => p.needsHelp).length;
   const alloc = game.allocation.locked;
   return (
@@ -43,24 +44,42 @@ export function Projector({ onClose }: { onClose: () => void }) {
           </p>
         </section>
         <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {quiz && bc ? (
-            <div className="stat" style={{ padding: 18 }}>
+          {quiz && bc && view ? (
+            <div className="stat" style={{ padding: 18 }} data-testid="projector-quiz" data-open={view.open ? "yes" : "no"}>
               <div className="muted-big" style={{ color: "var(--muted)" }}>{bc.closed ? "Last quiz" : "Live quiz"}</div>
               <h2 style={{ margin: "6px 0 14px", fontSize: 26 }}>{t(quiz.prompt)}</h2>
+              {view.tally === null && (
+                <div className="tally" style={{ gap: 10, marginBottom: 14 }} data-testid="projector-voted">
+                  <div className="row" style={{ gridTemplateColumns: "1fr 200px 70px", fontSize: 20 }}>
+                    <strong>{uiText("vote_progress", { voted: view.voted, voters: view.voters })}</strong>
+                    <div className="bar" style={{ height: 16 }}>
+                      <div style={{ width: `${view.voters ? (100 * view.voted) / view.voters : 0}%` }} />
+                    </div>
+                    <span>
+                      {view.voted}/{view.voters}
+                    </span>
+                  </div>
+                </div>
+              )}
               <div className="tally" style={{ gap: 10 }}>
                 {quiz.options.map((o, k) => (
-                  <div className="row" key={k} style={{ gridTemplateColumns: "1fr 200px 40px", fontSize: 18 }}>
+                  <div className="row" key={k} style={{ gridTemplateColumns: view.tally ? "1fr 200px 40px" : "1fr", fontSize: 18 }}>
                     <span>
                       {bc.closed && o.correct ? <span className="mk-ok" role="img" aria-label="correct" /> : null}
                       {t(o.text)}
                     </span>
-                    <div className="bar" style={{ height: 16 }}>
-                      <div className={bc.closed && o.correct ? "correct" : ""} style={{ width: `${(100 * (tally[k] ?? 0)) / n}%` }} />
-                    </div>
-                    <span>{tally[k] ?? 0}</span>
+                    {view.tally && (
+                      <>
+                        <div className="bar" style={{ height: 16 }}>
+                          <div className={o.correct ? "correct" : ""} style={{ width: `${(100 * (view.tally[k] ?? 0)) / n}%` }} />
+                        </div>
+                        <span>{view.tally[k] ?? 0}</span>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
+              {view.tally === null && <div style={{ fontSize: 16, color: "var(--muted)", marginTop: 10 }}>{uiText("vote_hidden")}</div>}
               {bc.closed && <div className="feedback" style={{ fontSize: 18 }}>{t(quiz.explain)}</div>}
             </div>
           ) : (

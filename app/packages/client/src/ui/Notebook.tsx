@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { CHECKPOINTS, classifyAllocation, SAMPLES, t, type Card, type SceneId } from "@ttt/shared";
-import { CARDS, CONTENT, GUIDES, MANUALS, SCENES } from "../content";
+import { CHECKPOINTS, classifyAllocation, LIBRARY_INDEXES, SAMPLES, t, type SceneId } from "@ttt/shared";
+import { CONTENT, GUIDES, MANUALS, SCENES, uiText } from "../content";
 import { me, useStore } from "../store";
 import { GuideView } from "./Guide";
 import { ManualView } from "./Manual";
@@ -52,48 +52,14 @@ function StationMap() {
   );
 }
 
-/** Every Microscope scene of a station: in its steps, at its bench, and in the guides it opens. */
+/** Every Microscope scene of a station: in its steps and in the guides it opens. */
 function scenesOfSequence(seq: (typeof CONTENT.sequences)[number]): SceneId[] {
   const out: SceneId[] = [];
   for (const st of seq.steps) {
-    if (st.type === "microscope" || st.type === "bench") out.push(st.scene);
+    if (st.type === "microscope") out.push(st.scene);
     if (st.type === "guide") for (const pg of GUIDES.get(st.guide)?.pages ?? []) if (pg.type === "scene") out.push(pg.scene);
   }
   return out;
-}
-
-export function RealityCard({ card }: { card: Card }) {
-  return (
-    <div className="card" data-testid={`card-${card.id}`}>
-      <span className={`tag ${card.provenance}`}>{card.provenance}</span>
-      <h3 style={{ margin: "8px 0 4px" }}>{t(card.title)}</h3>
-      <p style={{ margin: 0 }}>{t(card.body)}</p>
-      <dl>
-        <dt>Real tool</dt>
-        <dd>{card.real_tool}</dd>
-        {card.real_command && (
-          <>
-            <dt>Command</dt>
-            <dd>
-              <code>{card.real_command}</code>
-            </dd>
-          </>
-        )}
-        {card.real_output && (
-          <>
-            <dt>Output</dt>
-            <dd>
-              <code>{card.real_output}</code>
-            </dd>
-          </>
-        )}
-        <dt>Look for</dt>
-        <dd>{t(card.look_for)}</dd>
-        <dt>Facts</dt>
-        <dd className="mono">{card.facts.join(", ")}</dd>
-      </dl>
-    </div>
-  );
 }
 
 export function Notebook({ onClose }: { onClose: () => void }) {
@@ -139,7 +105,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
   const guides = [...GUIDES.values()];
   // the Microscope shelf: scenes of the stations already done (every scene for the Station Director, who projects them)
   const director = game?.mode === "rehearsal";
-  const started = (p?.checkpoints.length ?? 0) > 0 || (p?.cards.length ?? 0) > 0;
+  const started = (p?.checkpoints.length ?? 0) > 0 || (p?.parts?.length ?? 0) > 0;
   const shelf: Array<{ id: SceneId; open: boolean }> = [];
   for (const seq of CONTENT.sequences)
     for (const id of scenesOfSequence(seq)) {
@@ -182,6 +148,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
                 <th>Cell line</th>
                 <th>Condition</th>
                 <th>Kit</th>
+                <th title={uiText("notebook_index_pair_hint")}>{uiText("notebook_index_pair")}</th>
               </tr>
             </thead>
             <tbody>
@@ -192,6 +159,9 @@ export function Notebook({ onClose }: { onClose: () => void }) {
                   <td>{s.line}</td>
                   <td>{s.condition}</td>
                   <td style={{ color: alloc[s.tube] === "A" ? "var(--kit-a)" : "var(--kit-b)", fontWeight: 700 }}>Kit {alloc[s.tube]}</td>
+                  <td className="mono">
+                    {LIBRARY_INDEXES[s.name]!.i7}+{LIBRARY_INDEXES[s.name]!.i5_rc}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -248,19 +218,6 @@ export function Notebook({ onClose }: { onClose: () => void }) {
               {m.name}
             </button>
           ))}
-        </div>
-        <h3>Reality Cards ({p?.cards.length ?? 0} / {CARDS.size})</h3>
-        <div className="grid2">
-          {[...CARDS.values()].map((c) =>
-            p?.cards.includes(c.id) ? (
-              <RealityCard key={c.id} card={c} />
-            ) : (
-              <div key={c.id} className="card locked">
-                <span className="tag">locked</span>
-                <h3 style={{ margin: "8px 0 0" }}>{t(c.title)}</h3>
-              </div>
-            ),
-          )}
         </div>
       </div>
     </div>

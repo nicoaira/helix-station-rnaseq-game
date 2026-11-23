@@ -18,9 +18,11 @@
       speaker: vega
       title: Your data drive
       body: >-
-        Without the Conduit, results travel on foot. Each chamber puts its
-        output on this drive; you carry it to the next one. When every segment
-        is lit, you will teach the Flow Engine to do all of it for you.
+        Without the Conduit, results travel on foot: on the drive you
+        filled at the sequencer. Each chamber puts its output on it and you
+        carry it to the next one. When every segment is lit, you will teach
+        the Flow Engine to do all of it for you. First see what a FASTQ file
+        looks like inside; then plug the drive into the workstation.
     - type: microscope
       scene: fastq
     - type: terminal
@@ -86,6 +88,14 @@
       guide: guide_fastqc
     - type: terminal
       console: fastqc
+    - type: info
+      speaker: phred
+      title: How to read it
+      body: >-
+        You made your first FastQC report. Through the Magic Microscope,
+        I'll show you the checklist for tube 1 and how to read its quality plot.
+    - type: microscope
+      scene: qc_report
     - type: chart
       advanced: true
       chart: fastqc
@@ -93,11 +103,11 @@
       speaker: phred
       title: Reading a real report
       body: >-
-        You ran FastQC by hand, so the rule lets me repeat it on the whole
-        files: 16 reports, read 1 and read 2 of each tube. The grid shows
-        every verdict: ✔ pass, ! warning, ✖ fail. A flag most files share is
-        usually normal for RNA-seq. A flag only one tube shows, or far fewer
-        reads, is a warning sign. Find that tube.
+        Here are the 16 reports from the whole files, one per tube and read
+        direction. The grid shows pass (✔), warning (!) or fail (✖) for each
+        check. Sequence-content and duplication flags are common in RNA-seq,
+        so compare each check across tubes and look for an unusual quality
+        flag or far fewer reads.
     - type: report
       report: fastqc_raw
       labels:
@@ -139,10 +149,9 @@
         - text: None. FastQC "fails" are expected in RNA-seq.
           misconception: fail-always-expected
           feedback: >-
-            Some are: the base content of the first bases and the duplicates
-            flag every tube. But one tube fails Adapter Content, which no
-            other tube fails. Expected flags appear in every tube; this fail
-            appears in one tube only.
+            Uneven base content at the start of reads and duplication are
+            common in RNA-seq. Here only tube 6 fails Adapter Content, and
+            it also has far fewer reads.
     - type: info
       speaker: phred
       title: What happened to tube 6
@@ -216,24 +225,6 @@
           feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
         - text: Yes — it means reads from another species got in.
           feedback: "Contamination looks different: for example a second peak in the GC-content curve, or overrepresented sequences from another organism. This pattern comes from random priming."
-    - type: card
-      card: fastqc
-
-- id: qc_phred
-  title: Phred's telescope
-  lo: [LO6, LO8]
-  facts: [F-FASTQ-002]
-  steps:
-    - type: info
-      speaker: phred
-      title: Reading quality characters
-      body: >-
-        In FASTQ, each quality character's ASCII code minus 33 is its Q score.
-        'F' is Q37, the colon ':' is Q25 and the comma ',' is Q11. Look at
-        the first read of HM27_sensitive_rep1: most bases carry 'F'; bases 3
-        and 95 carry commas: the machine was less confident there.
-    - type: chart
-      chart: fastqc
 
 - id: trim_console
   title: Trim Galore, by hand
@@ -246,7 +237,7 @@
       speaker: cutter
       title: The bits we glued on ourselves
       body: >-
-        Remember the adapters you ligated? When a fragment is shorter than the
+        Remember the adapters ligated to every fragment? When a fragment is shorter than the
         read, the sequencer reads past its end into the adapter. Those bases
         are not biology, so we cut them off.
     - type: guide
@@ -354,5 +345,3 @@
         - value: q30
           text: 30 (stricter)
           feedback: Defensible for noisier runs, but here you would throw away about 13 times more read pairs for little gain.
-    - type: card
-      card: trimgalore

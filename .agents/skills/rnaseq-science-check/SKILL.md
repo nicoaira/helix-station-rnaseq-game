@@ -1,6 +1,6 @@
 ---
 name: rnaseq-science-check
-description: Verify the scientific accuracy of RNA-seq content in this repo — NPC dialogue, Reality Cards, Magic Microscope storyboards, quiz items and distractors, simulated terminal output, scenario data, and docs/science. Use whenever you write or review anything that states how RNA extraction, library prep, Illumina sequencing, FASTQ/Phred, QC, trimming, alignment, quantification, DESeq2 statistics, enrichment, or batch effects work, or when adding a fact or citation to docs/science/.
+description: Verify the scientific accuracy of RNA-seq content in this repo — NPC dialogue, Magic Microscope storyboards, quiz items and distractors, simulated terminal output, scenario data, and docs/science. Use whenever you write or review anything that states how RNA extraction, library prep, Illumina sequencing, FASTQ/Phred, QC, trimming, alignment, quantification, DESeq2 statistics, enrichment, or batch effects work, or when adding a fact or citation to docs/science/.
 metadata:
   project: rnaseq-game
   version: "0.1"

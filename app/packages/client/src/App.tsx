@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
-import { CHECKPOINTS, t } from "@ttt/shared";
+import { CHECKPOINTS, stationUse, stepsOfParts, t, type Step } from "@ttt/shared";
 import { bus } from "./bus";
-import { ROOMS, SEQUENCES, STATIONS } from "./content";
+import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
 import { createGame } from "./game/WorldScene";
 import { me, useStore } from "./store";
 import { Hud } from "./ui/Hud";
@@ -87,6 +87,10 @@ function GameScreen() {
   const meNow = me(game);
   const lockedBy = nearSeq?.requires && meNow && !meNow.checkpoints.includes(nearSeq.requires) ? CHECKPOINTS.find((c) => c.id === nearSeq.requires) : undefined;
   const lockStation = lockedBy ? [...STATIONS.values()].find((st) => SEQUENCES.get(st.sequence)?.completes === lockedBy.id) : undefined;
+  // a computer stays locked until the character beside it has explained the task
+  const shown = (st: Step) => ui.guideLevel === "advanced" || !("advanced" in st && st.advanced);
+  const nearUse = near && nearSeq && meNow && !lockedBy ? stationUse(near, nearSeq, meNow, shown) : null;
+  const nearTalker = nearSeq ? stationsOf(nearSeq.id).talk : undefined;
   const room = ROOMS.get(ui.room);
 
   return (
@@ -94,16 +98,20 @@ function GameScreen() {
       <div className="game-canvas" ref={host} data-testid="game-canvas" />
       <Hud />
       {near && !ui.panel && (
-        <div className={`prompt ${lockedBy ? "locked" : ""}`} data-testid="interact-prompt">
+        <div className={`prompt ${lockedBy || nearUse?.kind === "locked" ? "locked" : ""}`} data-testid="interact-prompt">
           {lockedBy ? (
             <>
               <span className="lock" aria-hidden />
-              {t(near.name)} — not yet. First: {lockedBy.label}
-              {lockStation ? ` (${t(lockStation.name)})` : ""}.
+              {uiText("prompt_locked_checkpoint", { station: t(near.name), checkpoint: lockedBy.label, where: lockStation ? ` (${t(lockStation.name)})` : "" })}
+            </>
+          ) : nearUse?.kind === "locked" ? (
+            <>
+              <span className="lock" aria-hidden />
+              {uiText("prompt_locked_brief", { station: t(near.name), talker: nearTalker ? t(nearTalker.name) : "" })}
             </>
           ) : (
             <>
-              <span className="kbd">E</span> {near.kind === "npc" || near.kind === "hologram" ? "Talk to" : "Use"} {t(near.name)}
+              <span className="kbd">E</span> {uiText(near.kind === "npc" || near.kind === "hologram" || near.part === "talk" ? "prompt_talk" : "prompt_use", { station: t(near.name) })}
             </>
           )}
         </div>
@@ -116,7 +124,15 @@ function GameScreen() {
       )}
       {ui.gmOpen && game?.mode === "rehearsal" && <GmConsole />}
       {ui.projector && game?.mode === "rehearsal" && <Projector onClose={() => setUi({ projector: false })} />}
-      {ui.panel?.kind === "sequence" && <SequenceView key={ui.panel.sequenceId} sequenceId={ui.panel.sequenceId} onClose={() => setUi({ panel: null })} />}
+      {ui.panel?.kind === "sequence" && (
+        <SequenceView
+          key={`${ui.panel.sequenceId}:${ui.panel.stationId}:${ui.panel.part ?? "revisit"}`}
+          sequenceId={ui.panel.sequenceId}
+          play={ui.panel.play}
+          part={ui.panel.part}
+          onClose={() => setUi({ panel: null })}
+        />
+      )}
       {ui.panel?.kind === "notebook" && (
         <div className="overlay" onClick={() => setUi({ panel: null })}>
           <Notebook onClose={() => setUi({ panel: null })} />
@@ -142,10 +158,18 @@ function GameScreen() {
     const p = me(s.game);
     if (seq.requires && p && !p.checkpoints.includes(seq.requires)) {
       const need = CHECKPOINTS.find((c) => c.id === seq.requires);
-      toast(`Not yet — first: ${need?.label ?? seq.requires}.`);
+      toast(uiText("toast_locked_checkpoint", { checkpoint: need?.label ?? seq.requires }));
       return;
     }
-    setUi({ panel: { kind: "sequence", sequenceId: seq.id, stationId } });
+    // a character explains; the computer opens its work directly, once the task has been explained (ADR-0013)
+    const level = s.ui.guideLevel;
+    const shown = (step: Step) => level === "advanced" || !("advanced" in step && step.advanced);
+    const use = stationUse(st, seq, p ?? { checkpoints: [], parts: [] }, shown);
+    const { talk, work } = stationsOf(seq.id);
+    if (use.kind === "locked") return toast(uiText("toast_locked_brief", { talker: talk ? t(talk.name) : "" }));
+    if (use.kind === "wait") return toast(uiText("toast_wait_work", { talker: t(st.name), computer: work ? t(work.name) : "" }));
+    if (!stepsOfParts(seq, use.play, shown).length) return;
+    setUi({ panel: { kind: "sequence", sequenceId: seq.id, stationId, play: use.play, part: use.part } });
     void dispatch;
   }
 }

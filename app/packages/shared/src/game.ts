@@ -52,7 +52,8 @@ export interface PlayerState {
   room: string;
   checkpoints: string[];
   choices: Record<string, ChoiceValue>;
-  cards: string[];
+  /** Finished parts of sequences ("<sequence>:<brief|work|debrief>", see parts.ts): they unlock a station's computer. */
+  parts: string[];
   params: Record<string, ChoiceValue>;
   lastProgressAt: number;
   needsHelp: boolean;
@@ -97,7 +98,7 @@ export type Action =
   | { type: "reach"; playerId: string; checkpoint: string }
   | { type: "setChoice"; playerId: string; key: string; value: ChoiceValue }
   | { type: "setParams"; playerId: string; params: Record<string, ChoiceValue> }
-  | { type: "collectCard"; playerId: string; card: string }
+  | { type: "finishPart"; playerId: string; part: string }
   | { type: "help"; playerId: string; needsHelp: boolean }
   | { type: "voteAllocation"; playerId: string; allocation: Allocation }
   | { type: "lockAllocation"; allocation: Allocation }
@@ -172,7 +173,7 @@ export function reduce(prev: GameState, action: Action): GameState {
         room: action.room ?? "docking",
         checkpoints: [],
         choices: {},
-        cards: [],
+        parts: [],
         params: {},
         lastProgressAt: s.now,
         needsHelp: false,
@@ -218,10 +219,10 @@ export function reduce(prev: GameState, action: Action): GameState {
       p.params = { ...action.params };
       return s;
     }
-    case "collectCard": {
+    case "finishPart": {
       const p = touch(action.playerId);
-      if (p.cards.includes(action.card)) return prev;
-      p.cards = [...p.cards, action.card];
+      if ((p.parts ?? []).includes(action.part)) return prev;
+      p.parts = [...(p.parts ?? []), action.part];
       return s;
     }
     case "help": {
@@ -326,6 +327,24 @@ export function broadcastTally(b: Broadcast, nOptions: number): number[] {
   const counts = new Array<number>(nOptions).fill(0);
   for (const opt of Object.values(b.answers)) if (opt >= 0 && opt < nOptions) counts[opt] = (counts[opt] ?? 0) + 1;
   return counts;
+}
+
+/**
+ * What a screen may show of a class question (instructor's decision, 2026-11-23). While the vote is open: only how
+ * many have voted, so that nobody is steered by the others' answers. Once the Director closes it: the count of each
+ * option. Always anonymous: counts, never names.
+ */
+export interface BroadcastView {
+  open: boolean;
+  /** Votes cast so far, and how many people can vote. */
+  voted: number;
+  voters: number;
+  /** Votes per option: null while the vote is open. */
+  tally: number[] | null;
+}
+export function broadcastView(b: Broadcast, nOptions: number, voterIds: readonly string[]): BroadcastView {
+  const voted = voterIds.filter((id) => b.answers[id] !== undefined).length;
+  return { open: !b.closed, voted, voters: voterIds.length, tally: b.closed ? broadcastTally(b, nOptions) : null };
 }
 
 /** Majority vote per tube across votes (ties -> kit A). */

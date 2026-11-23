@@ -12,7 +12,7 @@ metadata:
 p-value and fold change a student sees comes from a real DESeq2 run on the
 counts the real nf-core/rnaseq made from the game's simulated reads. The
 simulation (the experiment, the reads, the kit differences, the failed tube)
-is disclosed on Reality Cards and to the instructor.
+is disclosed on the title screen ("About this game", ADR-0013) and to the instructor.
 
 ## The data (ADR-0009, ADR-0010)
 

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, useStation } from "./fixtures";
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
 
@@ -17,6 +17,37 @@ test("title screen → solo expedition renders the station", async ({ page }) =>
   expect(text).toContain("room=docking");
   await shot(page, "02-docking");
   expect(errors).toEqual([]);
+});
+
+test("a v3 solo save resumes its checkpoints and terminal history", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("jump-select").selectOption("qc");
+  await page.getByTestId("btn-jump").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("ttt.solo.v4"))).not.toBeNull();
+  await page.evaluate(() => {
+    // v3 used the same checkpoints and filesystem, but tracked cards instead of station parts.
+    const game = JSON.parse(localStorage.getItem("ttt.solo.v4")!);
+    const player = game.players[game.humanId];
+    delete player.parts;
+    player.cards = [];
+    const terminal = JSON.parse(localStorage.getItem("ttt.solo.terminal.v4")!);
+    terminal.history = ["ls -l raw_reads"];
+    localStorage.setItem("ttt.solo.v3", JSON.stringify(game));
+    localStorage.setItem("ttt.solo.terminal.v3", JSON.stringify(terminal));
+    localStorage.removeItem("ttt.solo.v4");
+    localStorage.removeItem("ttt.solo.terminal.v4");
+  });
+
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  const state = await page.evaluate(() => (window as any).__TTT__.state());
+  expect(state.players[state.humanId].checkpoints).toContain("reads");
+  await useStation(page, "launch_console");
+  const terminal = page.getByTestId("terminal");
+  await expect(terminal).toBeVisible();
+  await terminal.locator(".xterm-helper-textarea").press("ArrowUp");
+  await expect(terminal.locator(".xterm-rows")).toContainText("ls -l raw_reads");
 });
 
 test("Character editor: skin tone, gender, hair and clothes; the look is kept and walks in the station", async ({ page }) => {

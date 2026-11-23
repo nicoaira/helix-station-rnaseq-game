@@ -107,7 +107,7 @@ at each step and tile them (the contact sheets used in the 2026-11-22 review).
 - **Sequencing:** bridge amplification forms clusters (HiSeq 2000-era); each
   cycle adds one reversibly terminated, labelled base; image → base call →
   cleave; Read 1, index read(s), Read 2 from the other end (F-SEQ-001/002/004).
-  Two-colour chemistry belongs on a Reality Card, not in this scene.
+  Two-colour chemistry belongs in the Advanced text (`detail`), not in the picture.
 
 Review: `science-reviewer` (checklist above) and `pedagogy-reviewer`
 (one concept per step, ≤ 25 words per caption) before `review: science-reviewed`.

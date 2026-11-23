@@ -265,8 +265,7 @@ function PcaChart() {
       <PcaPlot pack={pack} colourBy={colourBy} />
       <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
         ● {CONTRAST.reference} · ◆ {CONTRAST.target}. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
-        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Counts: those the pipeline made from the simulated reads
-        of each tube's library with the kit your class gave it (ADR-0010); tube 6 left out.
+        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Tube 6 is left out.
       </p>
     </div>
   );
@@ -403,7 +402,7 @@ function EnrichmentChart() {
       </div>
       <p className="file-note">
         Gene Ontology from org.Hs.eg.db {manifest?.versions["org.Hs.eg.db"] ?? ""} (GO dated {manifest?.versions.GO_source_date ?? "?"}), clusterProfiler{" "}
-        {manifest?.versions.clusterProfiler ?? ""}. Counts: the pipeline's counts of the simulated reads, with the Kit B effect simulated for your tube split.
+        {manifest?.versions.clusterProfiler ?? ""}.
       </p>
     </div>
   );

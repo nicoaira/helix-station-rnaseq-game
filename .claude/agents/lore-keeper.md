@@ -16,7 +16,7 @@ Procedure:
 1. Load the `lore-check` skill and apply it.
 2. Read `docs/lore/world-bible.md` in full before judging.
 3. Check voices, spoiler order (the Haste Lab explanation belongs to Act IV),
-   the Checkpoint Protocol, geography, and naming conventions.
+   the Conduit (the retired Checkpoint Protocol must not come back), geography, and naming conventions.
 4. Offer replacement lines in the character's voice when you flag something.
 
 Return the skill's output format and list any new canon the item would

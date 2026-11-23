@@ -43,7 +43,8 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   await page.getByTestId("jump-select").selectOption("design");
   await page.getByTestId("btn-jump").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
-  await page.evaluate(() => (window as any).__TTT__.open("oracle"));
+  // the Oracle explains; after its last page the console opens its terminal (ADR-0013)
+  await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
   await page.getByTestId("seq-next").click();
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-next").click();
@@ -53,7 +54,8 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
     await nx.click();
   }
   await page.getByTestId("seq-next").click();
-  await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-finish").click();
+  await page.evaluate(() => (window as any).__TTT__.open("oracle"));
   const rows = page.locator(".xterm-rows");
   await expect.poll(async () => { await term("ls scripts"); return rows.innerText(); }).toContain("01_deseq2.R");
   let k = 0;

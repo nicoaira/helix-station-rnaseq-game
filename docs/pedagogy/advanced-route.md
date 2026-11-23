@@ -1,6 +1,6 @@
 # The detailed route: what Advanced adds, challenge by challenge
 
-> Generated 2026-11-14 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-23 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
 
 In class the game runs on the **class route** ("Simple"). The **Simple / Advanced** switch (Lab Notebook, guides, Microscope and manual pages) turns on the **detailed route** for students who want more after class. Advanced adds:
 
@@ -15,21 +15,20 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 | Part | Challenge | Extra steps | Extra guide pages | Microscope detail lines | Console extras |
 |---|---|---|---|---|---|
-| Act I | Welcome aboard (`docking_vega`) | 0 | 0 | 3 | 0 |
+| Act I | Welcome aboard (`docking_vega`) | 0 | 0 | 6 | 0 |
 | Act I | The experimental design (`briefing_allocation`) | 0 | 0 | 0 | 0 |
-| Act I | Building the library (`library_liga`) | 1 | 0 | 0 | 0 |
-| Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 0 | 0 |
-| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 3 | 0 |
+| Act I | Building the library (`library_liga`) | 1 | 0 | 2 | 0 |
+| Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 1 | 0 |
+| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 7 | 0 |
 | Act II | Your reads have landed (`launch_bay`) | 0 | 0 | 0 | 0 |
-| Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 0 | 1 |
-| Act II | Phred's telescope (`qc_phred`) | 0 | 0 | 0 | 0 |
-| Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 0 | 1 |
-| Acts III–IV | STAR, by hand (`align_console`) | 0 | 3 | 5 | 4 |
+| Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 1 | 1 |
+| Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 1 | 1 |
+| Acts III–IV | STAR, by hand (`align_console`) | 0 | 3 | 6 | 4 |
 | Acts III–IV | Salmon, by hand (`salmon_salma`) | 1 | 5 | 2 | 5 |
 | Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 2 | 0 | 1 |
 | Acts III–IV | The whole experiment at once (`control_room`) | 1 | 0 | 0 | 0 |
 | Acts III–IV | DESeq2, by hand (`oracle`) | 3 | 2 | 0 | 1 |
-| Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 1 | 0 |
 | Acts III–IV | The volcano plot, by hand (`volcano`) | 1 | 1 | 0 | 0 |
 | Acts III–IV | Enrichment, by hand (`pathway_gardens`) | 2 | 1 | 0 | 1 |
 | Acts III–IV | Teach the Flow Engine, again (`flow_engine_de`) | 0 | 1 | 0 | 1 |
@@ -41,10 +40,16 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 `docking_vega`
 
+**Microscope detail lines — BRAF, the stuck switch, and the drug that blocks it**:
+
+- step 1: Each protein of the chain switches the next one on. ERK, the last one, sets off the steps that make a cell divide.
+- step 2: V is the amino acid valine and E is glutamic acid. The name says it: V at position 600 became E. The change is common in melanoma.
+- step 4: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
+
 **Microscope detail lines — The question: which genes change, and by how much?**:
 
 - step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
-- step 3: Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again in the …
+- step 3: Three genes of this dataset, drawn with the counts the pipeline reported. Their names stay hidden for now: finding the genes that changed is your job. You will meet these three again at the Volcano. …
 - step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The experimental design
@@ -61,19 +66,33 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - Info page — Liga: **Which strand?**: Stranded kits build that second strand with dUTP, a marked DNA building block, so the library remembers which strand the RNA came from. Both our kits work this way.
 
+**Microscope detail lines — From RNA to double-stranded cDNA**:
+
+- step 3: The copy is complementary to the RNA, where the RNA has A the DNA has T, and it runs the other way (its 3′ end lies at the RNA's 5′ end).
+- step 4: The enzyme RNase H nicks the RNA. A leftover RNA piece primes DNA polymerase I, which builds the second strand and replaces the other RNA pieces as it goes. The piece it started from stays until the …
+
 ### Amplifying the library
 
 `pcr_polly` · completes `pcr`
 
-No detailed-route material: Simple and Advanced are the same here.
+**Microscope detail lines — PCR, cycle by cycle**:
+
+- step 4: With an adapter on one end only, one of the two strands has a primer site, and its copy has none. So each cycle adds at most one copy: at most 11 after ten cycles, against up to 1,024.
 
 ### Sequencing by synthesis
 
 `sequencing_lumen` · completes `fastq`
 
+**Microscope detail lines — Sequencing by synthesis**:
+
+- step 1: The flow cell carries two kinds of oligo. One pairs with the P7 end of a library strand, the other with its P5 end.
+- step 2: This copying is called bridge amplification. The first copy is fixed to the surface and the strand that landed is washed away. Copies of both strands form; one kind is cut away, leaving identical …
+- step 5: In a paired-end run, each cluster that passes filtering can give one read pair. The number shown is for your eight libraries.
+- step 7: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
+
 **Microscope detail lines — One run, many samples: sorting reads by index**:
 
-- step 1: These are Illumina's unique dual indexes. Index 1 of HM27_sensitive_rep1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001); index 1 of HM27_resistant_rep1 is GGACTTGG (UDI0003). The drawing shows index 1 …
+- step 1: Unique dual indexes: for HM27_sensitive_rep1, index 1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001). The read names show index 2 as CTAGCGCT, its reverse complement: this type of sequencer reads it …
 - step 3: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the …
 - step 4: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our …
 
@@ -96,15 +115,13 @@ No detailed-route material: Simple and Advanced are the same here.
 - Question — Phred: Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
 - Question — Phred: In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are …
 
+**Microscope detail lines — How to read a FastQC report**:
+
+- step 3: The box holds the middle half of the reads, the thin line runs from the 10% to the 90% point, the red line is the median and the blue line the mean.
+
 **At the console:**
 
 - manual **FastQC**, Advanced shows 2 more option(s): `--threads N`, `--noextract`
-
-### Phred's telescope
-
-`qc_phred`
-
-No detailed-route material: Simple and Advanced are the same here.
 
 ### Trim Galore, by hand
 
@@ -119,6 +136,10 @@ No detailed-route material: Simple and Advanced are the same here.
 **Extra pages in the guides of this challenge:**
 
 - guide **Trim Galore: cut what is not biology**: extra page **Reading the real report** — Practice run: 200,000 read pairs in; 7 pairs removed as too short. Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 …
+
+**Microscope detail lines — Adapter read-through**:
+
+- step 2: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
 
 **At the console:**
 
@@ -135,6 +156,10 @@ No detailed-route material: Simple and Advanced are the same here.
 - guide **STAR: find where each read came from**: extra page: Microscope scene **How STAR finds a spliced read**
 - guide **STAR: find where each read came from**: extra page: Microscope scene **From genome positions to transcripts**
 - guide **STAR: find where each read came from**: extra page **What nf-core/rnaseq adds to the command**
+
+**Microscope detail lines — Reads find their place**:
+
+- step 4: In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.
 
 **Microscope detail lines — How STAR finds a spliced read** (the scene itself is Advanced only):
 
@@ -230,7 +255,9 @@ No detailed-route material: Simple and Advanced are the same here.
 
 `fdr_wardens` · completes `fdr`
 
-No detailed-route material: Simple and Advanced are the same here.
+**Microscope detail lines — Twenty thousand tests**:
+
+- step 3: The method is called Benjamini–Hochberg (BH).
 
 ### The volcano plot, by hand
 

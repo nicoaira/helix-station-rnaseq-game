@@ -40,7 +40,10 @@ Priorities, in order: **(1) scientific accuracy, (2) classroom reliability,
    tables come from the scenario builder (real DESeq2 on real data plus
    documented, labelled artefacts). See skill `scenario-builder`.
 3. **Every factual claim in player-facing content cites a fact ID** from
-   `docs/science/facts-ledger.md`; every metaphor has a Reality Card.
+   `docs/science/facts-ledger.md`; every metaphor has a row in the world
+   bible's metaphor ↔ reality ledger (§6). The game has no Reality Cards and
+   no bench exercises (ADR-0013): theory is shown in dialogue pages and
+   Microscope scenes.
 4. **Content is data.** Player-facing text lives in `app/packages/content/`
    as data — never hard-coded in TypeScript. The game is in English only
    (instructor's decision, 2026-11-12: no translations).
@@ -94,7 +97,7 @@ pnpm -C app scenarios        # regenerate DESeq2 scenario packs (R; about 20 min
 pnpm -C app intro-data       # real airway numbers for the theory scenes (R)
 pnpm -C app qc-assets        # real FastQC reports + adapter reads from ENA (FastQC 0.12.1)
 pnpm -C app manual-capture   # real runs of the manual tool commands (needs Docker + tools/manual-capture/local.env)
-pnpm -C app refs-capture     # real wget downloads of the three GENCODE release 48 files (0.9 GB, deleted afterwards)
+pnpm -C app refs-capture     # real wget downloads of the three GENCODE release 50 files (0.9 GB, deleted afterwards)
 pnpm -C app helper-docs      # rebuild the helper bot's documentation index
 ```
 

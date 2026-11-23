@@ -58,15 +58,26 @@ export function actOf(reached: readonly string[]): 1 | 2 | 3 | 4 {
 }
 
 /**
- * What the trainee's data drive holds while the pipeline is run by hand: the
- * output of the last manual station. null before the reads are picked up and
- * after the pipeline is automated (the courier cart carries the data then).
+ * What the trainee's data drive holds: the output of the last station run by
+ * hand. null before the reads are copied to it at the sequencer's workstation
+ * (checkpoint `fastq`). The trainee keeps the drive to the end of the game
+ * (instructor's decision, 2026-11-23): see `driveInHands`.
  */
 export type DriveContent = "raw" | "trimmed" | "bam" | "counts";
 export function carriedDrive(reached: readonly string[]): DriveContent | null {
-  if (!reached.includes("reads") || reached.includes("auto")) return null;
+  if (!reached.includes("fastq")) return null;
   if (reached.includes("quant")) return "counts";
   if (reached.includes("align")) return "bam";
   if (reached.includes("trim")) return "trimmed";
   return "raw";
+}
+
+/**
+ * True while the drive is carried in both hands, from station to station: from
+ * the sequencer's workstation until the pipeline is automated. After that the
+ * courier cart moves the data along the Conduit and the drive goes into the
+ * trainee's pocket: it stays in the HUD, with the count table on it.
+ */
+export function driveInHands(reached: readonly string[]): boolean {
+  return reached.includes("fastq") && !reached.includes("auto");
 }

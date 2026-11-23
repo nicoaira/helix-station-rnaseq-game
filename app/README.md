@@ -18,13 +18,18 @@ app/
 ├── packages/
 │   ├── shared/     pure TS: reducer, allocation, checkpoints, bots, content schemas,
 │   │               terminal (VFS, shell, nf-schema validator, run planner), vendored 3.27.0 schemas
-│   ├── content/    player-facing content as YAML + real FASTQ samples; validated against the facts ledger
+│   ├── content/    player-facing content as YAML + the first reads of the simulated libraries; validated against the facts ledger
 │   └── client/     Phaser 4 world + React overlay (dialogue, terminal, Microscope, charts,
 │                   Oracle, Council, Director console), class-rehearsal simulator, test API
 ├── tools/
-│   ├── scenario-builder/  R: real DESeq2 on airway + documented Kit B artefact → 70 packs
-│   ├── nfcore-capture/    real nf-core/rnaseq 3.27.0 runs → log/format fixtures (+ capture.sh)
-│   └── fastq-sampler/     first real reads of each ENA file + per-base quality
+│   ├── dataset-sim/       the simulated dataset (ADR-0009, ADR-0010): 8 tubes, each made with Kit A and with Kit B,
+│   │                      and one real nf-core/rnaseq 3.27.0 run per kit on those reads
+│   ├── scenario-builder/  R: real DESeq2 on the pipeline's counts of the simulated reads → one pack per tube split (35)
+│   ├── nfcore-capture/    real nf-core/rnaseq 3.27.0 test-profile runs → log/format fixtures (+ capture.sh)
+│   ├── qc-reports/        real FastQC reports and adapter reads of the simulated libraries
+│   ├── manual-capture/    real runs of the by-hand commands on the practice reads, and the GENCODE downloads
+│   ├── helper-bot/        the helper bot's documentation index
+│   └── content-report/    the instructor's cheatsheet, generated from the content
 └── e2e/            Playwright flows
 ```
 

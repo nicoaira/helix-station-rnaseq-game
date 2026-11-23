@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, next, test } from "./fixtures";
 
 /** Keyboard escapes (playtest of the pixel restyle, 2026-11-15): nothing traps the keyboard, Esc closes one layer at a time. */
 const api = (page: Page, js: string) => page.evaluate(js);
@@ -9,12 +9,12 @@ test("Esc leaves the terminal for the panel's buttons; a second Esc closes the p
   await page.getByTestId("jump-select").selectOption("trim");
   await page.getByTestId("btn-jump").click();
   await api(page, "window.__TTT__.ready()");
-  await api(page, "window.__TTT__.open('trim_console')");
+  // Cutter explains; after his last page the console opens its terminal (ADR-0013)
+  await api(page, "window.__TTT__.open('npc_cutter')");
   for (let i = 0; i < 12 && !(await page.getByTestId("terminal").count()); i++) {
     const guideNext = page.getByTestId("guide-next");
     if ((await guideNext.count()) && (await guideNext.isEnabled())) await guideNext.click();
-    else if (await page.getByTestId("option-0").count()) await page.getByTestId("option-0").click();
-    else await page.getByTestId("seq-next").click();
+    else await next(page);
   }
   await page.getByTestId("terminal").click();
   await page.keyboard.press("Tab"); // Tab completes names: it stays in the terminal

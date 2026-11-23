@@ -1,6 +1,6 @@
 # Course Map — 3 × 90 min
 
-> Status: **DRAFT v0.4** (2026-11-14: ADR-0010 — two cultures per line and condition, tube 1 in Kit A, the tube that fails QC found at the QC Observatory (+2 min), the RIN decision as a hypothetical, practice numbers of the new recording). v0.3 (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
+> Status: **DRAFT v0.5** (2026-11-23: ADR-0013, dialogue and Microscope scenes on the Bench Deck, index matching at the sequencer's workstation, character briefings at computer stations). v0.4 (2026-11-14: ADR-0010 — two cultures per line and condition, tube 1 in Kit A, the tube that fails QC found at the QC Observatory (+2 min), the RIN decision as a hypothetical, practice numbers of the new recording). v0.3 (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
 > and resistant tubes, `~ condition` then `line`, the seven genes to find, the
 > ending run as the debrief, the strand check moved to the detailed route;
 > LO2 example trimmed and LO17 example changed 2026-11-13, ADR-0009).
@@ -55,7 +55,7 @@ confounded design), and read the real artefacts a scientist would read
 |---|---|---|
 | 0–10 | **Briefing** — recap + mission for today | Director broadcasts the *Mission Briefing* modal; Lab Notebook shows last session's choices |
 | 10–70 | **Play** with 2–3 **freeze-frames** (5–8 min mini-lectures) | GM "Pause all" → projector shows the Magic Microscope / a plot; students' screens show the same view |
-| 70–85 | **Debrief** (where most of the learning consolidates) | Class-wide views: quiz histograms, everyone's choices, the pooled data; Reality Cards reviewed |
+| 70–85 | **Debrief** (where most of the learning consolidates) | Class-wide views: quiz histograms, everyone's choices, the pooled data |
 | 85–90 | **Exit ticket** (3 items) | In-game quiz; results inform the next briefing |
 
 ## 4. Session-by-session plan
@@ -81,9 +81,9 @@ cuts. Freeze-frames have no minutes of their own yet.
 | Session | Station (checkpoint) | Class route | Detail left for after class |
 |---|---|---|---|
 | 1 | Docking Bay + Briefing Corner: the question, the tube split (`alloc`) | 15 | — |
-| 1 | Library Bench: poly-A, cDNA, ligation at the bench (`ligation`) | 25 | Advanced captions of the scenes |
+| 1 | Library Bench: Microscope scenes on poly-A capture, cDNA and ligation (`ligation`) | 25 | Advanced captions of the scenes |
 | 1 | PCR Station (`pcr`) | 8 | — |
-| 1 | Sequencing Core: loading, SBS, demultiplexing (`fastq`) | 10 | — |
+| 1 | Sequencing Core: SBS, demultiplexing and index matching at the workstation (`fastq`) | 10 | — |
 | 1 | Launch Bay: the terminal, a FASTQ record (`reads`) | 12 | — |
 | | **Session 1 total** | **70 + 15** | |
 | 2 | QC Observatory: FastQC by hand; the status grid of the 16 reports; find the tube that failed QC (`qc`) | 14 | pipeline page; the "above Q30" question; the duplication question |
@@ -99,7 +99,7 @@ cuts. Freeze-frames have no minutes of their own yet.
 | 3 | Pathway Gardens: enrichment by hand (`enrich`) | 11 | fold vs p question; redundancy; ranked methods |
 | 3 | Council: nf-core/differentialabundance (`autode`) | 11 | why its numbers differ |
 | 3 | Council: Haste Lab, Master Launch Key (`launchkey`) | 8 | — |
-| 3 | Council: the ending — two-road diagram (`bypass`), second-drug question, card `what-is-real` | run as the debrief (about 12–14) | — |
+| 3 | Council: two-road diagram (`bypass`), second-drug question and Vega's closing pages | run as the debrief (about 12–14) | — |
 | | **Session 3 total** | **70 + 15** (pedagogy review 2026-11-13: about 75 of play) | the ending takes the debrief slot: check in rehearsal |
 
 Session 2 is the tightest. If it runs over, the Flow Engine opens Session 3
@@ -114,14 +114,16 @@ re-recorded 2026-11-13): the practice reads are the first 200,000 read pairs
 of HM27_sensitive_rep1 (tube 1, always Kit A), in `raw_reads/`.
 
 ### Session 1 — Act I and the Launch Bay: from tube to FASTQ
-- Docking Bay: two conditions of cells, zoom into one cell, RNA, "these are
-  our samples". Briefing Corner: each team's table holds 4 sensitive and 4
+- Docking Bay: the BRAF drug-response scene introduces the resistance
+  question revisited under LO17. The following scenes introduce the cells,
+  RNA and the samples. Briefing Corner: each team's table holds 4 sensitive and 4
   resistant tubes (two cultures of each per cell line, all grown with
   HXS-6014); the two partners split them between the kits, tube 1 in Kit A
   (LO5; batch effect hinted, not explained).
-- Library Bench, PCR Station, Sequencing Core: first-person bench steps
-  (reagents and tools dragged onto the tubes) with the Microscope view;
-  all teams load the sequencer; demultiplexing by index.
+- Library Bench, PCR Station and Sequencing Core: dialogue and Microscope
+  scenes explain library prep, PCR, sequencing and demultiplexing
+  (ADR-0013). At the sequencer's workstation each team matches the index
+  pairs on its tube labels and copies the corresponding reads to its data drive.
 - Launch Bay: the terminal (`ls`, `zcat | head`, `zcat … | wc -l`), Phred, the
   practice files and the data drive. The trainee counts the reads of one
   file: the station shows that a read takes four lines but never says to
@@ -182,8 +184,9 @@ of HM27_sensitive_rep1 (tube 1, always Kit A), in `raw_reads/`.
   and a params file; Haste Lab reveal and counterfactual; the **Master
   Launch Key** = the four small files and the two pinned releases.
 - The ending, run as the debrief (about 12–14 min): the two-road diagram
-  (Microscope scene `bypass`), the second-drug question (EGFR; MEK a sound
-  idea), the card `what-is-real` (LO17).
+  (Microscope scene `bypass`), the second-drug question (EGFR, with MEK
+  discussed in the feedback) and Vega's closing pages on the links to
+  experimental evidence and treatment (LO17).
 - Exit ticket / final check: LO14–LO18.
 
 > The instructor's three theory classes (tube → count matrix; counts →
@@ -193,14 +196,14 @@ of HM27_sensitive_rep1 (tube 1, always Kit A), in `raw_reads/`.
 ## 5. Assessment & evidence of learning
 
 - **Formative:** in-game decision logs, exit tickets (auto-collected), freeze-frame polls.
-- **Summative candidates:** (a) Master Launch Key task (write full params + samplesheet; auto-checked against the real schema); (b) short individual write-up interpreting the class's PCA + DE results, including whether the design was confounded.
-- **Transfer check:** a Reality Card quiz using *real* screenshots (MultiQC, IGV, DE table) with no game graphics.
+- **Summative candidates:** (a) the files students write for the two pipeline launches; (b) a short individual write-up interpreting the class's PCA and DE results, including whether the design was confounded.
+- **Transfer check:** a quiz using *real* screenshots (MultiQC, IGV, DE table) with no game graphics.
 
 ## 6. Constructive-alignment check (to be run with `/ts-align`)
 
 | LO | Activity | Evidence |
 |---|---|---|
-| LO3 | RIN (hypothetical) + TapeStation decisions | Decision log; exit ticket |
+| LO3 | Hypothetical RIN decision in the game. Trace reading needs an instructor-led example. | Decision log; exit ticket |
 | LO8/LO3 | Find the tube that failed QC; the samplesheet refuses it | MCQ; samplesheet attempts |
 | LO5/LO15 | Allocation decision → design-formula outcome | Session 3 Council debrief; write-up |
 | LO10 | Reference download from GENCODE release 50 (ADR-0009) | Requirement-checked commands |

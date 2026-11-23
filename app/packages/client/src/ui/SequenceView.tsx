@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
-import { CHECKPOINTS, t, type Step } from "@ttt/shared";
-import { CARDS, ROOMS, SEQUENCES, SPEAKERS } from "../content";
+import { CHECKPOINTS, isLastPart, partKey, stepsOfParts, t, type PartId, type Step } from "@ttt/shared";
+import { ROOMS, SEQUENCES, SPEAKERS, stationsOf, uiText } from "../content";
 import { me, useStore } from "../store";
-import { RealityCard } from "./Notebook";
 import { CrawlContext, CrawlText } from "./crawl";
 import { Portrait } from "./Portrait";
 import type { Mood } from "../game/gfx/portraits";
@@ -15,17 +14,17 @@ import { ControlsStep } from "./steps/Controls";
 import { CouncilStep } from "./steps/Council";
 import { FastqcReportsStep } from "./steps/Reports";
 import { GuideView } from "./Guide";
-import { BenchStep } from "./steps/Bench";
+import { DownloadStep } from "./steps/Download";
 
 /** A step's `labels` (content texts) as plain strings. */
 const textLabels = (labels?: Record<string, Parameters<typeof t>[0]>): Record<string, string> | undefined =>
   labels ? Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, t(v)])) : undefined;
 
 /** Steps that must be completed before "Next" is enabled. */
-const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "bench", "microscope"]);
+const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "download", "microscope"]);
 
 /** Steps shown as a dialogue box at the bottom of the screen (the world stays visible). */
-const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
+const DIALOGUE = new Set(["info", "mcq", "decision"]);
 
 /**
  * Set by the dialogue box: the speaker stands beside it as a large portrait
@@ -34,14 +33,21 @@ const DIALOGUE = new Set(["info", "mcq", "decision", "card"]);
  */
 const StageContext = createContext<{ onTalking: (talking: boolean) => void; onMood: (mood: Mood) => void } | null>(null);
 
-export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onClose: () => void }) {
+/**
+ * Plays some parts of a sequence (`play`): the whole sequence at most stations; where a station has a computer, the
+ * character plays the steps before and after the work and the computer the work alone (parts.ts, ADR-0013).
+ * `part` is what finishing them finishes (null on a revisit).
+ */
+export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: string; play: PartId[]; part: PartId | null; onClose: () => void }) {
   const seq = SEQUENCES.get(sequenceId)!;
   // Class route ("Simple") skips the steps marked advanced; "Advanced" shows every step (for after class).
   const level = useStore((s) => s.ui.guideLevel);
   const isShown = useCallback((st: Step) => level === "advanced" || !("advanced" in st && st.advanced), [level]);
-  const shown = useMemo(() => seq.steps.map((st, k) => (isShown(st) ? k : -1)).filter((k) => k >= 0), [seq, isShown]);
-  const nHidden = seq.steps.length - shown.length;
-  const nAdvanced = seq.steps.filter((st) => "advanced" in st && st.advanced).length;
+  const scope = useMemo(() => stepsOfParts(seq, play), [seq, play]);
+  const shown = useMemo(() => scope.filter((k) => isShown(seq.steps[k]!)), [seq, scope, isShown]);
+  const nHidden = scope.length - shown.length;
+  const nAdvanced = scope.filter((k) => "advanced" in seq.steps[k]! && (seq.steps[k] as { advanced?: boolean }).advanced).length;
+  const { talk, work } = stationsOf(seq.id);
   /** Index into seq.steps (all steps), so progress survives a change of route. */
   const [iRaw, setI] = useState(() => shown[0] ?? 0);
   // if the current step is hidden by a change of route, stand on the next shown one (or the last)
@@ -72,18 +78,23 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
   const finish = () => {
     const s = useStore.getState();
     const g = s.game;
-    if (g && seq.completes && !g.players[g.humanId]?.checkpoints.includes(seq.completes)) {
-      s.dispatch({ type: "reach", playerId: g.humanId, checkpoint: seq.completes });
-      const idx = CHECKPOINTS.findIndex((c) => c.id === seq.completes);
-      const cp = CHECKPOINTS[idx];
-      const nextCp = CHECKPOINTS[idx + 1];
-      const nextRoom = nextCp ? ROOMS.get(nextCp.room) : undefined;
-      let where = "";
-      if (nextRoom && cp && nextCp!.room !== cp.room) {
-        const sameRoom = zone(nextCp!.room).room === zone(cp.room).room;
-        where = sameRoom ? ` Next: ${t(nextRoom.name)} — follow the gold marker.` : ` Next: ${t(nextRoom.name)}, through the open blast door.`;
-      }
-      s.toast(`Checkpoint reached: ${cp?.label ?? seq.completes}.${where}`);
+    if (g && part) {
+      s.dispatch({ type: "finishPart", playerId: g.humanId, part: partKey(seq.id, part) });
+      const lastPart = isLastPart(seq, part, isShown);
+      if (lastPart && seq.completes && !g.players[g.humanId]?.checkpoints.includes(seq.completes)) {
+        s.dispatch({ type: "reach", playerId: g.humanId, checkpoint: seq.completes });
+        const idx = CHECKPOINTS.findIndex((c) => c.id === seq.completes);
+        const cp = CHECKPOINTS[idx];
+        const nextCp = CHECKPOINTS[idx + 1];
+        const nextRoom = nextCp ? ROOMS.get(nextCp.room) : undefined;
+        let where = "";
+        if (nextRoom && cp && nextCp!.room !== cp.room) {
+          const sameRoom = zone(nextCp!.room).room === zone(cp.room).room;
+          where = uiText(sameRoom ? "toast_next_same_room" : "toast_next_door", { room: t(nextRoom.name) });
+        }
+        s.toast(uiText("toast_checkpoint", { checkpoint: cp?.label ?? seq.completes, where }));
+      } else if (!lastPart && part === "brief" && work) s.toast(uiText("toast_brief_done", { computer: t(work.name) }));
+      else if (!lastPart && part === "work" && talk) s.toast(uiText("toast_work_done", { talker: t(talk.name) }));
     }
     onClose();
   };
@@ -150,7 +161,7 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
   };
 
   const dialogue = DIALOGUE.has(step.type);
-  const wide = ["terminal", "chart", "controls", "council", "allocation", "microscope", "report", "guide", "bench"].includes(step.type);
+  const wide = ["terminal", "chart", "controls", "council", "allocation", "microscope", "report", "guide", "download"].includes(step.type);
   // the speaker of a dialogue step stands at the left edge of the box
   const speaker = dialogue && "speaker" in step && step.speaker ? SPEAKERS.get(step.speaker) : undefined;
   const [talking, setTalking] = useState(false);
@@ -190,8 +201,8 @@ export function SequenceView({ sequenceId, onClose }: { sequenceId: string; onCl
             ? "Click the text or press Space to show it all."
             : already
               ? "Checkpoint already reached — feel free to revisit."
-              : step.type === "bench" && !canNext
-                ? "Do the bench actions, then step through the view inside the tube, to continue."
+              : part === "work" && canNext && talk && !isLastPart(seq, "work", isShown)
+                ? uiText("footer_work_done", { talker: t(talk.name) })
                 : step.type === "microscope" && !canNext
                 ? "Step through the scene to its last step to continue."
                 : step.type === "guide" && !canNext
@@ -255,8 +266,6 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
       return <Mcq step={step} onDone={onDone} />;
     case "decision":
       return <Decision step={step} onDone={onDone} />;
-    case "card":
-      return <CardStep id={step.card} />;
     case "microscope":
       return <MicroscopeStep scene={step.scene} onComplete={onDone} />;
     case "allocation":
@@ -273,8 +282,8 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
       return <FastqcReportsStep labels={textLabels(step.labels)} />;
     case "guide":
       return <GuideView id={step.guide} onDone={onDone} />;
-    case "bench":
-      return <BenchStep step={step} onDone={onDone} />;
+    case "download":
+      return <DownloadStep labels={textLabels(step.labels) ?? {}} onDone={onDone} />;
   }
 }
 
@@ -395,22 +404,6 @@ function Decision({ step, onDone }: { step: Extract<Step, { type: "decision" }>;
           <CrawlText text={t(chosen.feedback)} className="inline" />
         </div>
       )}
-    </div>
-  );
-}
-
-function CardStep({ id }: { id: string }) {
-  const game = useStore((s) => s.game);
-  const dispatch = useStore((s) => s.dispatch);
-  useEffect(() => {
-    if (game && !game.players[game.humanId]?.cards.includes(id)) dispatch({ type: "collectCard", playerId: game.humanId, card: id });
-  }, [id, game, dispatch]);
-  const card = CARDS.get(id);
-  if (!card) return null;
-  return (
-    <div>
-      <div style={{ color: "var(--accent)", fontWeight: 700, marginBottom: 8 }}>Reality Card collected — this is what it looks like in a real lab:</div>
-      <RealityCard card={card} />
     </div>
   );
 }

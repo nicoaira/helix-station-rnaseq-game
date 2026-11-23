@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { watch } from "./fixtures";
 
 // Uses the default text speed (no instant-text fixture): dialogue appears letter by letter.
 test("dialogue text crawls letter by letter; Next first completes it, then advances", async ({ page }) => {
@@ -27,16 +28,20 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   await expect(portrait).toHaveAttribute("data-talking", "no");
   await expect(page.locator(".panel header .badge")).toHaveText("1 / 8");
   await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("2 / 8");
-  await page.getByTestId("seq-next").click(); // completes the text of page 2
-  await expect(page.locator(".panel header .badge")).toHaveText("2 / 8");
+  await expect(page.locator(".panel header .badge")).toHaveText("2 / 8"); // the first scene: BRAF, BRAF V600E and the drug
+  await watch(page);
   await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8"); // the opening question
+  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8"); // "The puzzle"
+  await page.getByTestId("seq-next").click(); // completes the text of page 3
+  await expect(crawl).toHaveAttribute("data-done", "true");
+  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8");
+  await page.getByTestId("seq-next").click();
+  await expect(page.locator(".panel header .badge")).toHaveText("4 / 8"); // "Not in the DNA"
   // Space also completes the text
   await expect(crawl).toHaveAttribute("data-done", "false");
   await page.keyboard.press("Space");
   await expect(crawl).toHaveAttribute("data-done", "true");
-  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8");
+  await expect(page.locator(".panel header .badge")).toHaveText("4 / 8");
   expect(errors).toEqual([]);
 });
 
@@ -58,8 +63,10 @@ test("the speaker smiles after a right answer, keeps a neutral face after a wron
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   const portrait = page.getByTestId("stage-portrait").getByTestId("portrait");
-  for (let i = 0; i < 2; i++) await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("3 / 8");
+  await page.getByTestId("seq-next").click();
+  await watch(page); // the first scene
+  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click(); // "The puzzle", "Not in the DNA", the question
+  await expect(page.locator(".panel header .badge")).toHaveText("5 / 8");
   await expect(portrait).toHaveAttribute("data-mood", "neutral");
   await page.getByTestId("option-0").click(); // a wrong answer
   await expect(portrait).toHaveAttribute("data-mood", "neutral");
@@ -67,6 +74,6 @@ test("the speaker smiles after a right answer, keeps a neutral face after a wron
   await expect(portrait).toHaveAttribute("data-mood", "happy");
   await page.screenshot({ path: "e2e/artifacts/07b-happy-portrait.png" });
   await page.getByTestId("seq-next").click();
-  await expect(page.locator(".panel header .badge")).toHaveText("4 / 8");
+  await expect(page.locator(".panel header .badge")).toHaveText("6 / 8");
   await expect(portrait).toHaveAttribute("data-mood", "neutral");
 });

@@ -341,7 +341,7 @@ html.font-plain .speaker p { font-size: 17px; }
   box-shadow: inset calc(var(--px) * 3) 0 0 0 var(--accent); }
 .feedback.bad { box-shadow: inset calc(var(--px) * 3) 0 0 0 var(--bad); }
 
-/* ---------- Reality Cards ---------- */
+/* ---------- cards (paper frames) ---------- */
 .card { padding: 12px 14px; }
 .card .tag {
   display: inline-block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; padding: 0 calc(var(--px) * 3); background: var(--accent); color: #fff;
@@ -663,22 +663,7 @@ table.data .mono { font-size: 14px; }
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line); }
 .helper-note { padding: 2px 6px 4px; font-size: 13px; color: var(--muted); }
 
-/* ---- hands-on bench steps ---- */
-.bench { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 14px; align-items: start; }
-.bench-left { display: flex; flex-direction: column; }
-.bench-tubes { display: flex; align-items: flex-end; gap: 4px; padding: 6px 8px; flex-wrap: wrap; }
-.bench-tubes-key { display: flex; flex-direction: column; font-size: 13px; margin-left: 6px; }
-.bench-task { margin-top: 8px; padding: 8px 10px; background: #e3f2ee; font-size: 16px; box-shadow: 0 0 0 var(--px) var(--accent); }
-.bench-task.done { background: var(--good-l); box-shadow: 0 0 0 var(--px) var(--good); }
-.bench-ask { color: var(--muted); }
-.bench-shelf { margin-top: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.bench-item { display: flex; align-items: center; gap: 6px; text-align: left; background: var(--paper-2); color: var(--text); border: 0; padding: 4px 6px; cursor: pointer; font-size: 14px; line-height: 1.2; margin: var(--px);
-  box-shadow: 0 0 0 var(--px) var(--wood-d); }
-.bench-item:hover:not(:disabled) { background: #fff0cf; }
-.bench-item:disabled { opacity: .55; cursor: default; }
-.bench-item svg { flex: none; }
 .caption-idle { color: var(--muted); }
-@media (max-width: 900px) { .bench { grid-template-columns: 1fr; } }
 
 /* ---- team picker (title screen) ---- */
 .team-pick { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 16px; }
@@ -855,3 +840,32 @@ table.data, .status-grid, .enrich-table, .manual-opts, .slide-table, .card dl, .
 }
 /* keep the dialogue's own text and the answer buttons in the pixel font */
 .panel .body .speaker p, .panel .body .option, .panel .body .feedback .crawl { font-family: var(--font); }
+
+/* ---------- the data drive in the HUD (kept to the end of the game, ADR-0013) ---------- */
+.drive-chip { display: inline-flex; align-items: center; gap: 8px; padding: 2px 10px 2px 6px; white-space: nowrap; background: var(--paper); margin: var(--px);
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink); }
+.drive-chip > span { display: flex; flex-direction: column; line-height: 1.1; }
+.drive-chip .drive-name { font-size: 12.5px; color: var(--muted); }
+.drive-chip .drive-what { font-size: 15px; font-weight: 700; }
+
+/* ---------- the sequencer's workstation: your reads, by index pair ---------- */
+.download h4 { margin: 0 0 2px; }
+.download-intro { margin: 0 0 6px; font-size: 17px; }
+.download-cols { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(320px, 6fr); gap: 18px; align-items: start; }
+.download .file-note { margin: 0 0 8px; }
+.tube-labels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tube-label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 3px 8px; background: var(--paper-2); box-shadow: inset calc(var(--px) * 3) 0 0 0 var(--untrt); }
+.tube-label.resistant { box-shadow: inset calc(var(--px) * 3) 0 0 0 var(--trt); }
+.tube-label .tube-no { font-weight: 700; font-size: 14px; }
+.tube-label .tube-kit { font-weight: 700; font-size: 13px; text-align: right; }
+.tube-label .tube-sample { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.tube-label .tube-index { grid-column: 1 / -1; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+table.data.run-table { font-size: 14px; }
+table.data.run-table td, table.data.run-table th { padding: 1px 8px; line-height: 1.25; }
+.run-table tr.on td { background: var(--good-l); }
+.run-table input[type="checkbox"] { width: 16px; height: 16px; margin: 1px 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
+.download-foot { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+.download-foot .feedback { margin-top: 0; flex: 1; min-height: 1.4em; }
+.download-foot .feedback:empty { visibility: hidden; }
+.download-done { display: inline-flex; align-items: center; gap: 10px; }
+@media (max-width: 900px) { .download-cols { grid-template-columns: 1fr; } }

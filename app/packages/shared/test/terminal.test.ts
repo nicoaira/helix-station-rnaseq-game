@@ -65,6 +65,22 @@ describe("shell", () => {
       expect(r.out).toEqual(["input: samplesheet.csv", "outdir: results"]);
     }
   });
+  it("cuts a long file on the screen after 50 lines and says so; head and tail print what was asked for", () => {
+    const vfs = station();
+    vfs.write("gene_counts.tsv", Array.from({ length: 300 }, (_, i) => `ENSG${i}\t${i}`).join("\n") + "\n");
+    const r = runShell(vfs, "cat gene_counts.tsv");
+    expect(r.out).toHaveLength(52);
+    expect(r.out[49]).toBe("ENSG49\t49");
+    expect(strip(r.out[50]!)).toMatch(/^◆ Output cut after 50 of 300 lines/);
+    expect(strip(r.out[51]!)).toContain("head -n 20 <file>");
+    expect(runShell(vfs, "head -n 120 gene_counts.tsv").out).toHaveLength(120);
+    expect(runShell(vfs, "cat gene_counts.tsv | tail -n 60").out).toHaveLength(60);
+    expect(runShell(vfs, "cat gene_counts.tsv | wc -l").out).toEqual(["300"]);
+    expect(runShell(vfs, "grep ENSG gene_counts.tsv").out).toHaveLength(52);
+    // a short file is printed whole
+    vfs.write("short.txt", "a\nb\n");
+    expect(runShell(vfs, "cat short.txt").out).toEqual(["a", "b"]);
+  });
   it("mimics coreutils errors", () => {
     expect(runShell(station(), "cat nope.txt").err[0]).toBe("cat: nope.txt: No such file or directory");
     expect(runShell(station(), "multiqc .").err[0]).toBe("bash: multiqc: command not found");
