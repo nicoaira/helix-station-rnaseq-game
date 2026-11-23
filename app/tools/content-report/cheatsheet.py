@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""
+The instructor's cheatsheet: every answer and every command that finishes the game, station by station,
+with a short explanation of each part.
+
+Reads the game's content files and the scenario packs and writes docs/pedagogy/cheatsheet.md. Answers,
+commands, bench orders and numbers are read from the content; only the explanations of this file (PART,
+ACTS, DECISIONS, R_ANSWERS and the fixed paragraphs) are written by hand. Rerun after any content change:
+    python3 -I tools/content-report/cheatsheet.py                 (from app/)
+    python3 -I tools/content-report/cheatsheet.py --json out.json (also the commands and files, for a scripted check)
+
+Where the answers come from:
+  - questions: the option marked `correct: true` and its feedback (sequences/*.yaml, quizzes.yaml);
+  - bench procedures: the `use:` of each action, in order (sequences/act1.yaml, bench.yaml);
+  - console commands: the last hint of each step in terminal.yaml (packages/content/test/content.test.ts
+    checks that it meets every requirement), and the commands inside the tasks that have a `match`;
+  - R scripts: packages/content/data/de/*.R with their blanks filled (R_ANSWERS below; each value must be
+    named by the step's last hint, as the content test demands);
+  - tube splits: the real DESeq2 results of packages/client/public/data/scenarios/alloc_<mask>.json.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+APP = Path(__file__).resolve().parents[2]
+DATA = APP / "packages/content/data"
+PACKS = APP / "packages/client/public/data/scenarios"
+OUT = APP.parent / "docs/pedagogy/cheatsheet.md"
+
+# ---------------------------------------------------------------------------------------------------------
+# Written by hand: the explanations. Everything else is read from the content.
+# ---------------------------------------------------------------------------------------------------------
+ACTS = [
+    ("Act I — Bench Deck", "sequences/act1.yaml",
+     "The wet lab: from the question to a pair of FASTQ files per sample. No terminal yet: questions, decisions and bench work."),
+    ("Act II — Flow Deck: reads, quality, trimming", "sequences/act2.yaml",
+     "The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 200,000 read pairs of tube 1)."),
+    ("Acts III–IV — Flow Deck and Observatory Deck", "sequences/act34.yaml",
+     "Alignment and counting by hand, then one pipeline run for all samples; after that the statistics, by hand in R, then a second pipeline."),
+]
+
+# One short explanation per station (the key is the sequence id).
+PART = {
+    "docking_vega": "Sets the question. A drug that blocks BRAF V600E stopped the growth of two melanoma cell lines; after some weeks "
+                    "some cells grew again (resistant). Their DNA shows no new mutation, so the expedition compares the amount of RNA of "
+                    "every gene between sensitive and resistant cells of the same two lines: 2 lines × 2 conditions × 2 replicates = 8 tubes.",
+    "briefing_allocation": "The experimental design. The eight tubes are divided between two people, each with a kit box (Kit A, Kit B). "
+                           "The kit is a batch: a technical difference between the two halves of the samples. The split you lock here "
+                           "decides the numbers of every later station (PCA, DESeq2, the Council).",
+    "library_liga": "RNA becomes a sequencing library in three bench procedures: catch the mRNA by its poly(A) tail, cut it and copy it "
+                    "into double-stranded cDNA, then join the adapters to both ends. At each bench, use the items in the order below. "
+                    "A wrong pick costs nothing: the game says what that item does.",
+    "pcr_polly": "PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. "
+                 "Too few cycles give too little library; too many add bias.",
+    "sequencing_lumen": "The libraries are pooled, bound to the flow cell and read one base per cycle (sequencing by synthesis). "
+                        "The two indexes sort the reads back to their samples (demultiplexing), and every base gets a Phred quality score.",
+    "launch_bay": "A first look inside a FASTQ file, in the terminal: one read takes four lines, and the quality line stores Q + 33 as "
+                  "one character per base. From here on, every tool is run by hand once before anything is automated.",
+    "qc_console": "FastQC by hand on the practice file, then the real reports of all 16 files. The lesson: a flag that most files share "
+                  "is normal for RNA-seq; a flag that only one tube shows is the warning. Tube 6 is that tube and is left out from here on.",
+    "qc_phred": "A side station without a checkpoint: Phred shows how to read quality characters. There is nothing to answer.",
+    "trim_console": "Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. "
+                    "The questions teach how to read its report: most \"reads with adapters\" lost a single base.",
+    "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
+                     "reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made.",
+    "salmon_salma": "Fetch the transcript sequences, then Salmon counts the reads of each transcript from STAR's transcript alignments. "
+                    "The counts (NumReads), not TPM, are what DESeq2 will need.",
+    "flow_engine": "Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params "
+                   "file (which reference files and tools). One `nextflow run` then processes the seven samples that passed QC.",
+    "control_room": "The MultiQC table and the PCA of the seven samples. Look for the factor that separates the samples along PC1: "
+                    "which one it is depends on the tube split you locked at the sample table.",
+    "oracle": "DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. "
+              "Same counts, different model, different number of genes: the design has to describe how the experiment was done.",
+    "fdr_wardens": "One test per gene means many false discoveries at p < 0.05. The adjusted p-value (padj, Benjamini–Hochberg) "
+                   "controls the share of false discoveries in the list of reported genes.",
+    "volcano": "The results table drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. "
+               "The size of a change and the evidence for it are two different things. Then you find the marked genes on your own plot.",
+    "pathway_gardens": "Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than "
+                       "chance would give. One direction at a time, the tested genes as background, adjusted p-values.",
+    "flow_engine_de": "The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file "
+                      "and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.",
+    "council": "The ending. The Haste Lab's gene list could not be reproduced because kit and condition were confounded. "
+               "Your results point to a bypass through EGFR, around the blocked BRAF: a hypothesis for a second drug, not a proof.",
+}
+
+# Decisions have no wrong answer (they are recorded in the Lab Notebook). value = the option to suggest, or None.
+DECISIONS = {
+    "alloc_reason": (None, "Pick the sentence that describes the split you made. With the split suggested above (tubes 1, 3, 5, 7 for you), "
+                           "that is \"Split each line's tubes between us.\""),
+    "rin_choice": ("reextract", "The game calls this the good decision: degraded RNA gives reads piled up at the 3' ends of transcripts."),
+    "pcr_cycles": (12, "Kits usually run 10 to 15 cycles."),
+    "pca_guess": (None, None),  # computed from the scenario pack of the suggested split
+    "trim_quality": ("q20", "A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain."),
+}
+
+# The values of the ____ blanks of each R script, in order (the same values as app/e2e/flows.spec.ts).
+R_ANSWERS = {
+    "deseq.fit": ("01_deseq2.R", ["~ condition", "resistant", "sensitive"]),
+    "deseq.block": ("01_deseq2.R", ["~ line + condition", "resistant", "sensitive"]),
+    "volcano.plot": ("02_volcano.R", ["0.05", "1", "log2FoldChange", "padj"]),
+    "enrich.go": ("03_enrichment.R", ["up", "tested", "BH"]),
+}
+
+# The tube split the cheatsheet suggests, and the other one a team may lock (mask: bit tube-1 set = Kit B).
+SUGGESTED_MASK = 170
+SPLITS = [(170, "crossed (suggested)"), (240, "blocked")]
+DESIGNS = [("condition", "~ condition"), ("line_condition", "~ line + condition"), ("line_batch_condition", "~ line + batch + condition")]
+HANDS = [("allocation", "the tube split"), ("bench", "bench work"), ("terminal", "console commands"), ("controls", "genes to click"),
+         ("decision", "a decision")]
+CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the seven samples",
+               "pca": "the PCA of the seven samples", "enrichment": "the enriched processes, up and down"}
+
+
+# ---------------------------------------------------------------------------------------------------------
+def load(name: str):
+    return yaml.safe_load((DATA / name).read_text())
+
+
+def text(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, dict):
+        v = v.get("en", "")
+    return re.sub(r"\s+", " ", str(v)).strip()
+
+
+def short(v, n: int = 230) -> str:
+    s = text(v)
+    return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + " …"
+
+
+def stop(s: str) -> str:
+    """The text with a full stop, unless it already ends a sentence."""
+    return s if s[-1:] in ".?!…" else s + "."
+
+
+def why(v) -> str:
+    """A correct option's feedback without its opening "Yes." (the cheatsheet already says it is the answer)."""
+    s = re.sub(r"^(Yes|Right|Exactly|Correct)\s*[.:—–-]\s*", "", text(v))
+    return s[:1].upper() + s[1:]
+
+
+def ordinal(k: int) -> str:
+    return ["first", "second", "third", "fourth", "fifth", "sixth"][k]
+
+
+def code(lines: list[str], lang: str = "bash", indent: str = "    ") -> list[str]:
+    return [f"{indent}```{lang}", *[f"{indent}{ln}" for ln in lines], f"{indent}```"]
+
+
+speakers = {s["id"]: text(s.get("name")) for s in load("speakers.yaml")}
+guides = {g["id"]: g for g in load("guides.yaml")}
+consoles = {c["id"]: c for c in load("terminal.yaml")}
+cards = {c["id"]: c for c in load("cards.yaml")}
+bench = {b["id"]: b for b in load("bench.yaml")}
+rooms = {r["id"]: r for r in load("rooms.yaml")}
+stations = {s["sequence"]: s for s in load("stations.yaml")}
+scenes: dict[str, dict] = {}
+for f in sorted(DATA.glob("microscope*.yaml")):
+    for sc in yaml.safe_load(f.read_text()):
+        scenes[sc["id"]] = sc
+DECKS = {"bench": "Bench Deck", "flow": "Flow Deck", "observatory": "Observatory Deck"}
+
+
+def pack(mask: int) -> dict:
+    return json.loads((PACKS / f"alloc_{mask}.json").read_text())
+
+
+# ---- the samples and the tube splits ----------------------------------------------------------------------
+analysed = pack(SUGGESTED_MASK)["samples"]  # the seven samples that passed QC, in tube order
+LINES = sorted({s.split("_")[0] for s in analysed})
+ALL = [f"{line}_{cond}_rep{r}" for line in LINES for cond in ("sensitive", "resistant") for r in (1, 2)]  # tube 1 … tube 8
+assert len(ALL) == 8 and [s for s in ALL if s in analysed] == analysed, "sample names: tube order changed"
+FAILED = [s for s in ALL if s not in analysed]
+assert len(FAILED) == 1
+FAILED_TUBE = ALL.index(FAILED[0]) + 1
+
+
+def kits(mask: int) -> tuple[list[int], list[int]]:
+    a = [t for t in range(1, 9) if not mask >> (t - 1) & 1]
+    b = [t for t in range(1, 9) if mask >> (t - 1) & 1]
+    p = pack(mask)
+    assert [("B" if mask >> ALL.index(s) & 1 else "A") for s in p["samples"]] == p["batch"], f"mask {mask}: kit letters"
+    return a, b
+
+
+def pc1_split(mask: int) -> list[str]:
+    """The factors whose two groups sit on opposite sides of PC1 (no overlap)."""
+    p = pack(mask)
+    pc1 = p["pca"]["pc1"]
+    factors = {"kit": p["batch"], "condition": [s.split("_")[1] for s in p["samples"]], "line": [s.split("_")[0] for s in p["samples"]]}
+    out = []
+    for name, labels in factors.items():
+        g1 = [x for x, lab in zip(pc1, labels) if lab == labels[0]]
+        g2 = [x for x, lab in zip(pc1, labels) if lab != labels[0]]
+        if g2 and (max(g1) < min(g2) or max(g2) < min(g1)):
+            out.append(name)
+    return out
+
+
+def n_sig(mask: int, design: str) -> str:
+    d = pack(mask)["designs"][design]
+    return f"{d['summary']['n_sig']:,}" if d["status"] == "ok" else "DESeq2 stops: the model matrix is not full rank"
+
+
+PC1_WORDS = {"kit": "the kit", "condition": "the condition", "line": "the cell line"}
+PCA_OPTION = {"kit": "kit", "condition": "treatment", "line": "donor"}
+
+
+# ---- console answers -----------------------------------------------------------------------------------------
+def last_hint(step: dict) -> str:
+    return text(step["hints"][-1])
+
+
+def hint_commands(step: dict) -> list[str]:
+    return [c.strip() for c in last_hint(step).split(" — then: ")]
+
+
+def look_command(task: dict) -> str:
+    """The command a task with a `match` asks for: the piece of its text that the pattern accepts."""
+    pieces = [p.strip() for p in re.split(r": | — ", text(task["text"]))]
+    hits = [p for p in pieces if re.search(task["match"], p)]
+    assert len(hits) == 1, f"task command not found: {task['text']}"
+    return hits[0]
+
+
+def look_reason(task: dict) -> str:
+    return text(task["text"]).split(look_command(task))[0].rstrip(": ").strip()
+
+
+def fill_script(name: str, values: list[str], whole: bool = False):
+    """The lines of an R script that had blanks, with the blanks filled in order (comment lines keep theirs).
+    whole=True: the whole script as one text."""
+    k, changed, every = 0, [], []
+    for line in (DATA / "de" / name).read_text().split("\n"):
+        if not line.strip().startswith("#") and "____" in line:
+            while "____" in line:
+                line = line.replace("____", values[k], 1)
+                k += 1
+            changed.append(line)
+        every.append(line)
+    assert k == len(values), f"{name}: {k} blanks, {len(values)} values"
+    return "\n".join(every) if whole else changed
+
+
+def samplesheet() -> list[str]:
+    return ["sample,fastq_1,fastq_2,strandedness", *[f"{s},fastq/{s}_1.fastq.gz,fastq/{s}_2.fastq.gz,auto" for s in analysed]]
+
+
+def from_hint(console: str, prefix: str) -> list[str]:
+    """The lines of a file that a console's hint spells out as `prefix a: 1 · b: 2 (note)`."""
+    hits = [text(h) for h in consoles[console]["hints"] if text(h).startswith(prefix)]
+    assert len(hits) == 1, f"{console}: no hint starts with {prefix!r}"
+    body = re.sub(r"\s*\([^()]*\)\.?$", "", hits[0][len(prefix):]).strip()
+    return [x.strip() for x in body.split(" · ")]
+
+
+def launch_command(console: str) -> str:
+    hits = [text(t) for t in consoles[console]["tasks"] if text(t).startswith("Launch: ")]
+    assert len(hits) == 1
+    return hits[0][len("Launch: "):]
+
+
+auto_hints = " ".join(text(h) for h in consoles["auto"]["hints"])
+assert samplesheet()[1] in auto_hints, "the samplesheet row of the hint changed"
+assert FAILED[0] in auto_hints and analysed[-1] in auto_hints, "the tubes named by the Flow Engine hints changed"
+PARAMS = from_hint("auto", "Complete params.yaml: ")
+DE_PARAMS = from_hint("autode", "Complete de_params.yaml: ")
+CONTRAST_ROW = [text(h) for h in consoles["autode"]["hints"] if "A complete row" in text(h)][0].split(": ", 1)[1]
+for sid, (script, values) in R_ANSWERS.items():
+    step = next(s for c in consoles.values() for s in c.get("steps", []) if s["id"] == sid)
+    for v in values:
+        assert v in last_hint(step), f"{sid}: the last hint no longer names {v}"
+
+CHECKPOINT_OF = {seq["id"]: seq.get("completes") for _, fname, _ in ACTS for seq in load(fname)}
+CHECK: dict[str, dict] = {}  # what a scripted check needs: per console, the commands and the files
+
+
+# ---- one renderer per step type ------------------------------------------------------------------------------
+def who(step) -> str:
+    sp = step.get("speaker")
+    return speakers.get(sp, sp) if sp else ""
+
+
+def r_mcq(step) -> list[str]:
+    opts = step["options"]
+    k = next(i for i, o in enumerate(opts) if o.get("correct"))
+    return [f"**Question** ({who(step)}): {short(step['prompt'])}",
+            f"    - **Answer: {text(opts[k]['text'])}** ({ordinal(k)} of {len(opts)} options)",
+            f"    - Why: {why(opts[k]['feedback'])}"]
+
+
+def r_decision(step, pca_value: str) -> list[str]:
+    value, why = DECISIONS[step["key"]]
+    out = [f"**Decision** ({who(step)}): {short(step['prompt'])}"]
+    if step["key"] == "pca_guess":
+        value = pca_value
+        why = ("With the suggested split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other. "
+               "With another split the picture differs: see the table of tube splits at the sample table.")
+    if value is not None:
+        opt = next(o for o in step["options"] if str(o["value"]) == str(value))
+        out.append(f"    - **Suggested: {text(opt['text'])}**")
+    out.append(f"    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. {why}")
+    return out
+
+
+def r_bench(step) -> list[str]:
+    out = [f"**Bench: {text(step['title'])}.** Drag each item onto your tubes (or click it, then click the tubes), in this order:"]
+    for n, a in enumerate(step["actions"], 1):
+        item = bench[a["use"]]
+        out.append(f"    {n}. **{text(item['name'])}**: {text(a['say'])}")
+    sc = scenes.get(step.get("scene", ""), {})
+    out.append(f"    - The Magic Microscope beside the bench shows what each item did (scene \"{text(sc.get('title'))}\"). "
+               "Press its Step button until the last step: Next waits for it.")
+    others = [text(bench[i]["name"]) for i in step["items"] if i not in {a["use"] for a in step["actions"]}]
+    if others:
+        out.append(f"    - Not needed here: {', '.join(others)}.")
+    return out
+
+
+def r_allocation() -> list[str]:
+    a, b = kits(SUGGESTED_MASK)
+    out = [
+        "**The sample table.** Click a tube once to take it yourself (Kit A), twice to give it to your partner (Kit B).",
+        f"    - **Suggested split: you take tubes {', '.join(map(str, a))}; your partner takes tubes {', '.join(map(str, b))}.** Then lock the split.",
+        "    - The rules the table checks: four tubes each; each person takes sensitive and resistant tubes; tube 1 always goes to Kit A "
+        "(its first reads are the practice files of the later stations).",
+        "    - Why this split: each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or "
+        "to the condition, and DESeq2 can separate the three.",
+        "    - The eight tubes: " + "; ".join(f"{t} = {s.replace('_', ' ')}" for t, s in enumerate(ALL, 1)) + ".",
+        "",
+        "    What the two splits a team can lock give later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube "
+        f"{FAILED_TUBE} left out):",
+        "",
+        "    | Split | Kit A | Kit B | PC1 of the PCA separates | " + " | ".join(f"`{f}`" for _, f in DESIGNS) + " |",
+        "    |---|---|---|---|" + "---|" * len(DESIGNS),
+    ]
+    for mask, name in SPLITS:
+        ka, kb = kits(mask)
+        pcs = pc1_split(mask)
+        sep = " and ".join(PC1_WORDS[x] for x in pcs) + (" (the same thing in this split)" if len(pcs) > 1 else "")
+        out.append(f"    | {name} | {', '.join(map(str, ka))} | {', '.join(map(str, kb))} | {sep} | " + " | ".join(n_sig(mask, d) for d, _ in DESIGNS) + " |")
+    out += ["",
+            "    The class route asks for the first two designs only. A split with all the resistant tubes in one kit (the Haste Lab's "
+            "mistake) is refused by the table."]
+    return out
+
+
+def r_terminal(step, seq_id: str) -> list[str]:
+    cid = step["console"]
+    c = consoles[cid]
+    check = CHECK.setdefault(cid, {"sequence": seq_id, "station": stations[seq_id]["id"], "checkpoint": CHECKPOINT_OF[seq_id],
+                                   "commands": [], "optional": [], "files": {}})
+    out = [f"**Console: {text(c['title'])}.**"]
+    tasks = c.get("tasks", [])
+    looks = [t for t in tasks if isinstance(t, dict) and "match" in t]
+    notes = [text(t) for t in tasks if not (isinstance(t, dict) and "match" in t)]
+    steps = c.get("steps", [])
+
+    if cid == "auto":
+        out += ["    Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in "
+                "a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.",
+                "",
+                f"    `samplesheet.csv`: add the row of the missing tube ({analysed[-1]}), remove the row of the tube that failed QC "
+                f"({FAILED[0]}), and write `auto` at the end of every row. The complete file:",
+                *code(samplesheet(), "csv"),
+                "    - Why: one row per sample tells the pipeline which two FASTQ files belong together. Leaving out a failed sample is "
+                "the scientist's decision, not the pipeline's. `auto` lets the pipeline find the strandedness of the library itself.",
+                "",
+                "    `params.yaml`: replace each `____`. The complete file:",
+                *code(PARAMS, "yaml"),
+                "    - Why: `fasta` and `gtf` are the genome and the annotation downloaded at the Alignment Starfield (same release); "
+                "`trimmer` and `aligner` name the tools run by hand. They are the pipeline's defaults, but the file is the record of what was run.",
+                "",
+                "    Then launch:",
+                *code([launch_command("auto")]),
+                "    - Why: `-r 3.27.0` pins the release of the pipeline, `-profile docker` runs every tool from its container, and "
+                "`-params-file` gives the choices above."]
+        check["files"] = {"samplesheet.csv": "\n".join(samplesheet()) + "\n", "params.yaml": "\n".join(PARAMS) + "\n"}
+        check["commands"] = [launch_command("auto")]
+        return out
+    if cid == "autode":
+        out += ["    Two files to complete, then one command (file box, or `edit contrasts.csv` and `edit de_params.yaml`).",
+                "",
+                "    `contrasts.csv`: replace the four `____` of the row. For the design `~ line + condition`:",
+                *code(["id,variable,reference,target,blocking", CONTRAST_ROW], "csv"),
+                "    - Why: `variable` is the column of the sample table that holds the condition; the reference group (sensitive) comes "
+                "first here, the target (resistant) second; `blocking` lists the other columns of your design. The file must describe "
+                "the last design you ran at the Oracle's console: with `~ condition` the last field stays empty, with "
+                "`~ line + batch + condition` it is `line;batch`.",
+                "",
+                "    `de_params.yaml`: replace the three `____`. The lines to complete:",
+                *code(DE_PARAMS, "yaml"),
+                "    - Why: the contrasts file you just wrote, the gene count table that nf-core/rnaseq made, and the annotation those "
+                "counts were made with. The other lines stay as they are.",
+                "",
+                "    Then launch:",
+                *code([launch_command("autode")]),
+                "    - Why: the release is pinned again (`-r 2.0.0`); the profile `rnaseq_deseq2_gprofiler2` chooses DESeq2 for the "
+                "statistics and g:Profiler for the enrichment. Without `-r` the console asks you to pin the release."]
+        check["files"] = {"contrasts.csv": f"id,variable,reference,target,blocking\n{CONTRAST_ROW}\n", "de_params.yaml": {"replace": DE_PARAMS}}
+        check["commands"] = [launch_command("autode")]
+        return out
+
+    for st in [s for s in steps if not s.get("optional")]:
+        out += ["", f"    **{text(st['goal'])}**"]
+        if st["id"] in R_ANSWERS:
+            script, values = R_ANSWERS[st["id"]]
+            path = f"scripts/{script}"
+            out += [f"    Open the script (`edit {path}`, or the button of the file box), replace each `____`, save, then run it. "
+                    "The lines with blanks become:",
+                    *code(fill_script(script, values), "r"),
+                    *code([f"Rscript {path}"])]
+            check["commands"].append({"edit": path, "content": fill_script(script, values, whole=True), "run": f"Rscript {path}"})
+        else:
+            cmds = hint_commands(st)
+            out += code(cmds)
+            check["commands"] += cmds
+        out.append("    What the blanks have to say:" if st["id"] in R_ANSWERS else "    What the command has to do:")
+        out += [f"    - {text(r['text'])}" for r in st["requirements"]]
+    if looks:
+        out += ["", "    **Also needed: a look at a file.**" if steps else "    Type each command, then Enter:"]
+        for t in looks:
+            cmd = look_command(t)
+            out += ["", f"    {stop(look_reason(t))}", *code([cmd])]
+            check["commands"].append(cmd)
+    if notes:
+        out += ["", "    Worth doing, not needed to finish:"] + [f"    - {x}" for x in notes]
+    optional = [s for s in steps if s.get("optional")]
+    if optional:
+        out += ["", "    Optional commands (detailed route; the station is complete without them):"]
+        for st in optional:
+            out += [f"    - {text(st['goal'])}", *code(hint_commands(st), indent="      ")]
+            check["optional"] += hint_commands(st)
+    if cid == "deseq":
+        out += ["",
+                "    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment "
+                "and the Council console: if you try `~ line + batch + condition`, the contrasts file must say so later "
+                "(blocking `line;batch`), or run `~ line + condition` again.",
+                "    - Any change outside the blanks is refused (\"is no longer as it was\"): restore the file with the file box."]
+    return out
+
+
+def r_controls() -> list[str]:
+    ctl = pack(SUGGESTED_MASK)["designs"]["line_condition"]["summary"]["controls"]
+    up = ", ".join(c["symbol"] for c in ctl if c["lfc"] > 0)
+    down = ", ".join(c["symbol"] for c in ctl if c["lfc"] < 0)
+    return ["**Your own volcano plot.** Seven genes carry a yellow ring. **Click EGFR and at least two more** of them; Next waits for that.",
+            f"    - Higher in the resistant cells (right side): {up}. Lower (left side): {down}.",
+            "    - Why: these are the genes of the story's ending. The growth-signal receptor EGFR and its activators rise; "
+            "the pigment-cell programme falls."]
+
+
+def render(step, seq_id: str, pca_value: str) -> list[str]:
+    t = step["type"]
+    if t == "mcq":
+        return r_mcq(step)
+    if t == "decision":
+        return r_decision(step, pca_value)
+    if t == "bench":
+        return r_bench(step)
+    if t == "allocation":
+        return r_allocation()
+    if t == "terminal":
+        return r_terminal(step, seq_id)
+    if t == "controls":
+        return r_controls()
+    if t == "council":
+        return ["**The Council's two panels**: your tube split beside the Haste Lab's, with the results of each. Nothing to answer."]
+    if t == "microscope":
+        sc = scenes[step["scene"]]
+        return [f"**Magic Microscope: {text(sc['title'])}** ({len(sc['steps'])} steps). Press Step until the last one: Next waits for it."]
+    if t == "guide":
+        g = guides[step["guide"]]
+        return [f"**Guide: {stop(text(g['title']))}** Turn every page (Next page): Next waits for the last page."]
+    if t == "card":
+        return [f"Reality Card \"{text(cards[step['card']]['title'])}\": it goes into the Lab Notebook."]
+    if t == "chart":
+        return [f"Chart: {CHART_NAMES.get(step['chart'], step['chart'])}. Nothing to answer."]
+    if t == "report":
+        return ["**The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, "
+                f"but look for the tube with a flag that no other tube has: the next question asks for it (tube {FAILED_TUBE})."]
+    raise ValueError(t)
+
+
+# ---------------------------------------------------------------------------------------------------------
+pca_factors = pc1_split(SUGGESTED_MASK)
+assert len(pca_factors) == 1, "the suggested split no longer has one factor on PC1"
+pca_value = PCA_OPTION[pca_factors[0]]
+
+overview, body, n_station = [], [], 0
+for act, fname, act_intro in ACTS:
+    body += [f"## {act}", "", act_intro, ""]
+    for seq in load(fname):
+        n_station += 1
+        st = stations[seq["id"]]
+        room = rooms[st["room"]]
+        title = text(seq["title"])
+        assert seq["id"] in PART, f"no explanation for {seq['id']}"
+        types = [s["type"] for s in seq["steps"] if not s.get("advanced")]
+        does = [f"{types.count('mcq')} question{'s' if types.count('mcq') != 1 else ''}"] if "mcq" in types else []
+        does += [label for kind, label in HANDS if kind in types]
+        overview.append(f"| {n_station} | {title} | {text(st['name'])} | {text(room['name'])} ({DECKS[room['deck']]}) | "
+                        f"{('`' + seq['completes'] + '`') if seq.get('completes') else '—'} | {', '.join(does) or 'reading only'} |")
+        body += [f"### {n_station}. {title}", "",
+                 f"Where: **{text(st['name'])}**, {text(room['name'])}."
+                 + (f" Opens after checkpoint `{seq['requires']}`." if seq.get("requires") else "")
+                 + (f" Gives checkpoint `{seq['completes']}`." if seq.get("completes") else " Gives no checkpoint."), "",
+                 f"> {PART[seq['id']]}", ""]
+        k, pending = 0, []
+
+        def flush():
+            global k
+            if pending:
+                k += 1
+                body.append(f"{k}. Read: " + ", ".join(f"\"{p}\"" for p in pending) + ".")
+                pending.clear()
+
+        for step in seq["steps"]:
+            adv = step.get("advanced")
+            if step["type"] == "info" and not adv:
+                pending.append(text(step.get("title")))
+                continue
+            flush()
+            k += 1
+            if step["type"] == "info":
+                lines = [f"Read: \"{text(step.get('title'))}\"."]
+            else:
+                lines = render(step, seq["id"], pca_value)
+            tag = "*(Advanced only: the class route skips this step.)* " if adv else ""
+            body.append(f"{k}. {tag}{lines[0]}")
+            body += lines[1:]
+        flush()
+        body.append("")
+
+quiz = []
+for q in load("quizzes.yaml"):
+    ok = next(o for o in q["options"] if o.get("correct"))
+    quiz += [f"- **{text(q['prompt'])}** → {text(ok['text'])}. {text(q['explain'])}"]
+
+lines = [
+    "# Cheatsheet: every answer and command that finishes the game",
+    "",
+    f"> Generated {dt.date.today().isoformat()} by `app/tools/content-report/cheatsheet.py` from the content files"
+    " (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.",
+    "",
+    "The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.",
+    "Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.",
+    "",
+    "## How the game lets you go on",
+    "",
+    "- A gold marker shows the next station; the Lab Notebook (key N) has the station map. Talk with E or Space, or click.",
+    "- **Next** goes to the next step; on the last step of a station the button reads **Finish**, and the checkpoint is given then.",
+    "- **Info pages, Reality Cards and charts**: nothing to do.",
+    "- **Questions**: the answer below is the correct one. A wrong answer shows why it is wrong and still lets you go on.",
+    "- **Decisions**: no wrong answer; the choice is recorded in the Lab Notebook.",
+    "- **Guides**: turn every page. **Magic Microscope**: press Step until the last step. Next waits for both.",
+    "- **Bench**: use the items in the order given. **Consoles**: Next waits until every listed command has run.",
+    "- At a console: ↑ brings back the last command, Tab completes a file name, `clear` empties the screen, and the hint button"
+    " gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.",
+    "- Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.",
+    "- To start in the middle: the title screen has \"Jump to a station\" (instructor preview), which starts solo with all"
+    " earlier checkpoints done. Its design \"crossed\" is the tube split suggested here.",
+    "",
+    "## The path at a glance",
+    "",
+    "| # | Station | Talk to | Where | Checkpoint | What you do (class route) |",
+    "|---|---|---|---|---|---|",
+    *overview,
+    "",
+    *body,
+    "## Quizzes the Station Director can broadcast",
+    "",
+    "They are not part of the path: the Director sends them to the whole class from the Director console.",
+    "",
+    *quiz,
+]
+OUT.write_text("\n".join(lines).rstrip() + "\n")
+print(f"wrote {OUT.relative_to(APP.parent)} ({n_station} stations)")
+if "--json" in sys.argv:
+    target = Path(sys.argv[sys.argv.index("--json") + 1])
+    target.write_text(json.dumps(CHECK, indent=1))
+    print(f"wrote {target}")
