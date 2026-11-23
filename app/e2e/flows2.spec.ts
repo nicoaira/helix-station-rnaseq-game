@@ -351,6 +351,48 @@ test("Manual pages and guides: man <tool>, the link to the official documentatio
   expect(errors).toEqual([]);
 });
 
+test("A checkpoint granted by the Director brings the files of the skipped stations to the workstation", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await page.goto("/");
+  await page.getByTestId("btn-solo").click();
+  await api(page, "window.__TTT__.ready()");
+  // nothing was run by hand: the Director grants everything up to the alignment
+  await api(page, "window.__TTT__.grant('align')");
+  await api(page, "window.__TTT__.open('salma')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, "ls");
+  for (const dir of ["qc", "trimmed", "genome", "aligned"]) await expect(page.locator(".xterm-rows")).toContainText(dir);
+  await term(page, "clear");
+  await term(page, "ls genome qc");
+  await expect(page.locator(".xterm-rows")).toContainText("GRCh38.primary_assembly.genome.fa");
+  await expect(page.locator(".xterm-rows")).toContainText("gencode.v50.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).toContainText("HM27_sensitive_rep1_1_fastqc.html");
+  // this station's own work is still to do: its file is not there, and Next waits
+  await expect(page.locator(".xterm-rows")).not.toContainText("transcripts.fa");
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  // the station can be done from there: STAR's alignments are on the workstation
+  await term(page, "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz");
+  await term(page, "gunzip genome/*.gz");
+  await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
+  await term(page, "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1");
+  await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  // a later grant: the Flow Engine's run is on the workstation of whoever opens a console after it
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await page.getByTestId("seq-finish").click();
+  await api(page, "window.__TTT__.grant('pca')");
+  await api(page, "window.__TTT__.open('salma')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  await term(page, "ls results/star_salmon");
+  await expect(page.locator(".xterm-rows")).toContainText("salmon.merged.gene_counts.tsv");
+  expect(errors).toEqual([]);
+});
+
 test("Flow Engine: samplesheet and params edited on the computer, then one launch runs everything", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "auto");

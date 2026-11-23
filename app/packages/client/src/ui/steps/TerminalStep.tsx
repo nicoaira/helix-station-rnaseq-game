@@ -54,7 +54,7 @@ import { CONSOLES, GUIDES, MANUALS, ROOMS } from "../../content";
 import { deFixture, prepareDeFiles } from "../../deFixture";
 import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
-import { save, terminal } from "../../terminalState";
+import { prepareUpTo, save, terminal } from "../../terminalState";
 import { TEST_API } from "../../testflag";
 import { GuideView } from "../Guide";
 import { ManualView } from "../Manual";
@@ -110,6 +110,14 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const [deeper, setDeeper] = useState<string | null>(null);
   // Recordings: the tools' real runs; for the R stations, those of this class's tube split (scenario pack).
   const game = useStore((s) => s.game);
+  // A checkpoint given without the work (the Director's grant, a late arrival in class): before the console opens,
+  // the workstation gets the files of the stations the trainee holds, as if they had run them. Stations really
+  // done are left as they are.
+  const caughtUp = useRef(false);
+  if (!caughtUp.current) {
+    caughtUp.current = true;
+    prepareUpTo(me(useStore.getState().game)?.checkpoints ?? []);
+  }
   const needsPack = DE_CONSOLES.includes(consoleId);
   const { pack } = usePack(needsPack ? game?.allocation.lockedMask : null);
   const manifest = useManifest();

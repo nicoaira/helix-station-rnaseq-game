@@ -72,8 +72,9 @@ function restore(): TerminalContext | null {
 
 /**
  * Put the workstation in the state it has after the given checkpoints (instructor
- * preview / class "grant"): the manual stations' real output files, then the
- * automated run. Uses the same playbacks and dummy run as players. The R
+ * preview, and every console when it opens, so a checkpoint the Director granted
+ * brings its files): the manual stations' real output files, then the automated
+ * run. Steps the trainee ran are left alone. Uses the same playbacks and dummy run as players. The R
  * stations prepare their own files when they open (they need the class's
  * scenario pack, which loads later: deFixture.prepareDeFiles).
  */
