@@ -77,7 +77,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — PCR, cycle by cycle**:
 
-- step 4: With an adapter on one end only, one of the two strands has a primer site, and its copy has none. So each cycle adds at most one copy: at most 11 after ten cycles, against up to 1,024.
+- step 5: The drawing starts with the Gene A counts from the sample comparison. In real PCR, different fragments may amplify at different rates.
 
 ### Sequencing by synthesis
 

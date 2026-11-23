@@ -159,7 +159,7 @@
   - F-LIB-014
   - F-LIB-015
   - F-LIB-016
-  - F-LIB-022
+  - F-SIM-005
   lo:
   - LO2
   steps:
@@ -167,32 +167,32 @@
     caption: '98 °C: the two strands of each library molecule separate.'
   - title: Primers bind
     caption: '60 °C: primers bind the adapter ends — one matches P5 (orange), the other P7 (blue).'
-  - title: Copy
+  - title: Copy each strand
     caption: '72 °C: the polymerase extends each primer, copying every part of the strand. One molecule becomes two.'
-  - title: Doubling
-    caption: Each cycle doubles the molecules that have adapters on both ends. A fragment with one adapter falls far behind.
-    detail: 'With an adapter on one end only, one of the two strands has a primer site, and its copy has none. So each cycle adds at most one copy: at most 11 after ten cycles, against up to 1,024.'
-  - title: The plateau
-    caption: When reagents run low, the doubling stops (the plateau). Kits stop earlier, as soon as there is enough library to load the sequencer.
-  simplifies: Real PCR copies millions of molecules at once and the copies are not perfectly uniform; too many cycles add bias. The doubling is drawn as exact; real cycles copy a little less than every molecule.
+  - title: Copies double
+    caption: Follow one library molecule through five ideal PCR cycles. In each cycle, the strands separate and each is copied, doubling the number of molecules.
+  - title: The ratio stays
+    caption: Both samples amplify equally in this example. Gene A has four times as many copies in the resistant sample before and after PCR.
+    detail: The drawing starts with the Gene A counts from the sample comparison. In real PCR, different fragments may amplify at different rates.
+  simplifies: The five cycles assume exact doubling. The Gene A starting amounts come from the illustrative sample scene and both libraries amplify equally in this example.
   labels:
     pol: DNA polymerase
     primer5: P5 primer
     primer7: P7 primer
     x2: 1 molecule → 2 molecules
-    one_end: 'adapter on one end only: not copied exponentially'
-    both_ends: adapters on both ends
-    start: start
-    cycle: cycle
-    up_to: up to
+    cycle: Cycle
+    ideal_pcr: Ideal PCR
+    separating: Strands separate
+    copying: Each strand is copied
+    molecule: molecule
+    molecules: molecules
     copies: copies
-    axis_cycles: PCR cycle
-    plateau: plateau
-    kits_stop: kits stop here
-    too_few: 'too few cycles: not enough library'
-    too_many: 'too many: uneven copies (bias)'
-    rd1_short: Read 1 site
-    rd2_short: Read 2 site
+    gene_a_fragments: Gene A library DNA
+    before_pcr: Before PCR
+    after_cycles: 'After {count} cycles'
+    sensitive: Sensitive sample
+    resistant: Resistant sample
+    ratio: Resistant ÷ sensitive
 - id: sbs
   title: Sequencing by synthesis
   facts:

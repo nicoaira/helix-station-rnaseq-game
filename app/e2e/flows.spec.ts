@@ -215,8 +215,27 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   // Polly: one scene and one decision
   await api(page, "window.__TTT__.open('polly')");
   await next(page);
-  await expect(page.getByTestId("microscope-pcr")).toBeVisible();
-  await watch(page);
+  const pcr = page.getByTestId("microscope-pcr");
+  const pcrStep = pcr.getByTestId("microscope-next");
+  await expect(pcr).toBeVisible();
+  for (const primer of [".prim5", ".prim7"]) await expect(pcr.locator(primer)).toHaveCSS("opacity", "0");
+  await expect(pcr.locator(".pcr-extension").first()).toHaveCSS("opacity", "0");
+  await pcrStep.click();
+  for (const primer of [".prim5", ".prim7"]) await expect(pcr.locator(primer)).toHaveCSS("opacity", "1");
+  await expect(pcr.locator(".pcr-extension").first()).toHaveCSS("opacity", "0");
+  await expect(pcr.locator(".pcr-extension").last()).toHaveCSS("opacity", "0");
+  await pcrStep.click();
+  await pcrStep.click();
+  await expect(pcr.locator(".pcr-total-5")).toHaveCSS("opacity", "1", { timeout: 12_000 });
+  await expect(pcr.locator(".pcr-total-5")).toHaveText("32 molecules");
+  const totals = await pcr.locator(".pcr-population").evaluateAll((populations) => populations.map((population) =>
+    population.querySelectorAll(".pcr-molecule").length));
+  expect(totals).toEqual([1, 2, 4, 8, 16, 32]);
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await pcrStep.click();
+  await expect(pcr.locator(".pcr-ratio").last()).toHaveCSS("opacity", "1");
+  await expect(pcr.locator(".pcr-ratio-value")).toHaveText(["8 ÷ 2 = 4×", "32 ÷ 8 = 4×"]);
+  await expect(pcr.locator(".pcr-gene-count")).toHaveText(["2 copies", "8 copies", "8 copies", "32 copies"]);
   await next(page);
   await page.getByTestId("decision-12").click();
   await page.getByTestId("seq-finish").click();

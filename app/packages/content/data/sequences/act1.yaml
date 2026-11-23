@@ -245,9 +245,8 @@
       speaker: polly
       title: Doubling time!
       body: >-
-        Each PCR cycle roughly doubles the finished library molecules. My
-        primers bind the adapters, so only fragments with adapters on both
-        ends get copied.
+        PCR copies the finished library DNA. My primers bind the adapters at
+        both ends so the molecules can keep doubling through the cycles.
     - type: microscope
       scene: pcr
     - type: decision

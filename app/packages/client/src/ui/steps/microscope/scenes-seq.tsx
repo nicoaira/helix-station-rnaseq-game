@@ -8,6 +8,7 @@ import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION,
 import { ADAPTER_READS, FASTQ_HEADS, LIBRARY_FILES } from "@ttt/content";
 import { PRACTICE_LIBRARY, SAMPLES } from "@ttt/shared";
 import { libraryKey } from "../../../libraries";
+import { animatePcrAmplification, animatePcrProportions, PcrAmplification, PcrProportions } from "./pcr-amplification";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
 import type { SceneDef } from "./types";
 
@@ -59,33 +60,9 @@ const B_COPY = B_TEMPLATE - 16; // new strand built on the bottom template (star
 const P5_LEN = LIBRARY[0]!.len;
 const P7_LEN = LIBRARY[LIBRARY.length - 1]!.len;
 
-/** Small library molecule (both strands) for the doubling picture. */
-function MiniMol({ x, y, k = 9, oneEnd = false }: { x: number; y: number; k?: number; oneEnd?: boolean }): ReactElement {
-  const segs = oneEnd
-    ? [
-        { len: 64 / k, color: REGION.p5 },
-        { len: 64 / k, color: REGION.rd1 },
-        { len: 200 / k, color: REGION.insert },
-        { len: 158 / k, color: "#6b7390" },
-      ]
-    : LIBRARY.map((sg) => ({ ...sg, len: sg.len / k }));
-  return (
-    <g>
-      <SingleBar x={x} y={y} segments={segs} width={5} />
-      <SingleBar x={x} y={y + 7} segments={shadeSegs(segs, -0.25)} width={5} />
-    </g>
-  );
-}
-
-/** Molecules on screen after each cycle of the doubling picture: 1, 2, 4, 8, 16. */
-const DOUBLING = [1, 2, 4, 8, 16];
-const COL_X = [86, 196, 326, 496, 706];
-
 export const pcr: SceneDef = {
   render: (L) => {
     const W = 9;
-    // each column holds the molecules present after that cycle, stacked in up to two sub-columns
-    const cols = DOUBLING.map((n, c) => Array.from({ length: n }, (_, k) => ({ x: COL_X[c]! + Math.floor(k / 8) * 64, y: 96 + (k % 8) * 21 })));
     return (
       <>
         <Defs />
@@ -114,7 +91,20 @@ export const pcr: SceneDef = {
             </g>
             <Rungs x={X0} y0={TOP_Y} y1={BOT_Y} n={Math.floor(TOTAL / 7)} className="rungs" />
           </g>
-          <LibraryTags x={X0} y={108} L={L} className="ptags" />
+          <clipPath id="mk-g1">
+            <rect className="grow1" x={X0} y={B_COPY - 12} width={P5_LEN} height={24} />
+          </clipPath>
+          <g clipPath="url(#mk-g1)" className="pcr-extension" opacity={0}>
+            <SingleBar x={X0} y={B_COPY} segments={LIBRARY} width={W} />
+          </g>
+          <clipPath id="mk-g2">
+            <rect className="grow2" x={X0 + TOTAL - P7_LEN} y={T_COPY - 12} width={P7_LEN} height={24} />
+          </clipPath>
+          <g clipPath="url(#mk-g2)" className="pcr-extension" opacity={0}>
+            <SingleBar x={X0} y={T_COPY} segments={shadeSegs(LIBRARY, -0.25)} width={W} />
+          </g>
+          <Rungs x={X0} y0={T_TEMPLATE} y1={T_COPY} n={Math.floor(TOTAL / 7)} className="newr" opacity={0} />
+          <Rungs x={X0} y0={B_COPY} y1={B_TEMPLATE} n={Math.floor(TOTAL / 7)} className="newr" opacity={0} />
           <Primer x={X0} y={B_COPY} len={P5_LEN - 6} color={REGION.p5} dir={1} className="prim5" opacity={0} />
           <Primer x={X0 + TOTAL} y={T_COPY} len={P7_LEN - 6} color={REGION.p7} dir={-1} className="prim7" opacity={0} />
           <Label x={X0 + 30} y={B_COPY - 18} size={12.5} className="prim-l" opacity={0} color="#ffcf99">
@@ -123,20 +113,6 @@ export const pcr: SceneDef = {
           <Label x={X0 + TOTAL - 30} y={T_COPY + 28} size={12.5} className="prim-l" opacity={0} color="#a8d8ff">
             {L("primer7", "P7 primer")}
           </Label>
-          <clipPath id="mk-g1">
-            <rect className="grow1" x={X0} y={B_COPY - 12} width={P5_LEN} height={24} />
-          </clipPath>
-          <g clipPath="url(#mk-g1)" className="copy">
-            <SingleBar x={X0} y={B_COPY} segments={LIBRARY} width={W} />
-          </g>
-          <clipPath id="mk-g2">
-            <rect className="grow2" x={X0 + TOTAL - P7_LEN} y={T_COPY - 12} width={P7_LEN} height={24} />
-          </clipPath>
-          <g clipPath="url(#mk-g2)" className="copy">
-            <SingleBar x={X0} y={T_COPY} segments={shadeSegs(LIBRARY, -0.25)} width={W} />
-          </g>
-          <Rungs x={X0} y0={T_TEMPLATE} y1={T_COPY} n={Math.floor(TOTAL / 7)} className="newr" opacity={0} />
-          <Rungs x={X0} y0={B_COPY} y1={B_TEMPLATE} n={Math.floor(TOTAL / 7)} className="newr" opacity={0} />
           {/* the two polymerases stay where their copy ended, with their name */}
           <Enzyme x={X0 + P5_LEN} y={B_COPY - 30} r={19} color="#7ad0ff" className="pol1" opacity={0} seed={6} />
           <Enzyme x={X0 + TOTAL - P7_LEN} y={T_COPY + 30} r={19} color="#7ad0ff" className="pol2" opacity={0} seed={8} />
@@ -148,72 +124,14 @@ export const pcr: SceneDef = {
           </Label>
         </g>
 
-        {/* 4: the doubling, cycle by cycle; and a fragment with one adapter that cannot keep up */}
-        <g className="cycles" opacity={0}>
-          <Tag x={150} y={44} text={L("both_ends", "adapters on both ends")} color={REGION.insert} size={13} />
-          {cols.map((col, c) => (
-            <g key={c} className={`col col${c}`} opacity={c === 0 ? 1 : 0}>
-              <Label x={COL_X[c]! + (col.length > 8 ? 60 : 28)} y={78} size={12.5} color="#9aa6d6">
-                {c === 0 ? L("start", "start") : `${L("cycle", "cycle")} ${c}`}
-              </Label>
-              {col.map((m, k) => (
-                <MiniMol key={k} x={m.x} y={m.y} />
-              ))}
-              <Label x={COL_X[c]! + (col.length > 8 ? 60 : 28)} y={292} size={17}>
-                {String(col.length)}
-              </Label>
-            </g>
-          ))}
-          {[0, 1, 2, 3].map((c) => (
-            <Label key={c} x={(COL_X[c]! + COL_X[c + 1]!) / 2 + 26} y={292} size={14} color="#ffd84d" className={`x2s x2s${c}`} opacity={0}>
-              × 2
-            </Label>
-          ))}
-          <g className="counter-words" data-cycle={L("cycle", "cycle")} data-upto={L("up_to", "up to")} data-copies={L("copies", "copies")} />
-          <Label x={900} y={48} size={14} anchor="end" className="counter" opacity={0} color="#ffd84d">
-            …
-          </Label>
-          <g className="lonely" opacity={0}>
-            <line x1={60} y1={312} x2={900} y2={312} stroke="#3a4a86" strokeWidth={1.5} />
-            <MiniMol x={86} y={330} oneEnd />
-            <Label x={170} y={340} anchor="start" size={13} color="#b9c2e6">
-              {L("one_end", "adapter on one end only: not copied exponentially")}
-            </Label>
-          </g>
-        </g>
-
-        {/* 5: the amount of library over the cycles, and where kits stop */}
-        <g className="curvebox" opacity={0}>
-          <rect className="band" x={470} y={60} width={120} height={240} fill="#5fd38d" fillOpacity={0.16} stroke="#5fd38d" strokeOpacity={0.6} strokeDasharray="6 5" />
-          <Label x={530} y={48} size={14} color="#8be0a9" className="band-l">
-            {L("kits_stop", "kits stop here")}
-          </Label>
-          <line x1={180} y1={300} x2={820} y2={300} stroke="#9aa6d6" strokeWidth={2} />
-          <line x1={180} y1={300} x2={180} y2={56} stroke="#9aa6d6" strokeWidth={2} />
-          <path className="curve" d="M180,297 C380,296 470,280 540,190 C590,120 640,92 820,88" stroke="#5ad1c8" strokeWidth={5} fill="none" strokeLinecap="round" />
-          <Label x={500} y={326} size={13.5} color="#9aa6d6">
-            {L("axis_cycles", "PCR cycle")}
-          </Label>
-          <Label x={166} y={180} size={13.5} color="#9aa6d6" anchor="end">
-            {L("copies", "copies")}
-          </Label>
-          <Label x={740} y={72} size={14} color="#5ad1c8">
-            {L("plateau", "plateau")}
-          </Label>
-          <Label x={334} y={250} size={13} color="#b9c2e6" className="early-l">
-            {L("too_few", "too few cycles: not enough library")}
-          </Label>
-          <Label x={640} y={150} size={13} anchor="start" color="#ffb38a" className="late-l">
-            {L("too_many", "too many: reagents run low, bias grows")}
-          </Label>
-        </g>
+        <PcrAmplification L={L} />
+        <PcrProportions L={L} />
       </>
     );
   },
   build: (tl, q) => {
     tl.addLabel("s0");
     tl.to(q(".t98"), { opacity: 1, duration: 0.3 }, "s0");
-    tl.to(q(".ptags"), { opacity: 0, duration: 0.4 }, "s0");
     tl.to(q(".rungs"), { opacity: 0, duration: 0.5 }, "s0+=0.3");
     tl.to(q(".top"), { y: -SEP, duration: 1.1, ease: "power2.inOut" }, "s0+=0.4");
     tl.to(q(".bot"), { y: SEP, duration: 1.1, ease: "power2.inOut" }, "s0+=0.4");
@@ -229,6 +147,8 @@ export const pcr: SceneDef = {
     tl.to(q(".t72"), { opacity: 1, duration: 0.3 }, "s2");
     tl.to(q(".prim-l"), { opacity: 0, duration: 0.3 }, "s2");
     tl.to(q(".pol1, .pol2, .pol-l"), { opacity: 1, duration: 0.3 }, "s2+=0.2");
+    tl.to(q(".pcr-extension"), { opacity: 1, duration: 0.15 }, "s2+=0.4");
+    tl.to(q(".prim5, .prim7"), { opacity: 0, duration: 0.22 }, "s2+=0.43");
     tl.to(q(".grow1"), { attr: { width: TOTAL }, duration: 2.4, ease: "none" }, "s2+=0.4");
     tl.to(q(".grow2"), { attr: { x: X0, width: TOTAL }, duration: 2.4, ease: "none" }, "s2+=0.4");
     tl.to(q(".pol1"), { x: TOTAL - P5_LEN, duration: 2.4, ease: "none" }, "s2+=0.4");
@@ -241,37 +161,10 @@ export const pcr: SceneDef = {
     tl.addLabel("s3");
     tl.to(q(".stage"), { opacity: 0, duration: 0.5 }, "s3");
     tl.to(q(".t72"), { opacity: 0, duration: 0.3 }, "s3");
-    tl.to(q(".cycles"), { opacity: 1, duration: 0.4 }, "s3+=0.4");
-    [1, 2, 3, 4].forEach((c) => {
-      tl.to(q(`.x2s${c - 1}`), { opacity: 1, duration: 0.25 }, `s3+=${(0.5 + c * 0.75).toFixed(2)}`);
-      tl.to(q(`.col${c}`), { opacity: 1, duration: 0.4 }, `s3+=${(0.7 + c * 0.75).toFixed(2)}`);
-    });
-    tl.to(q(".counter"), { opacity: 1, duration: 0.3 }, "s3+=4.1");
-    const counter = { c: 4 };
-    tl.to(
-      counter,
-      {
-        c: 10,
-        duration: 1.6,
-        ease: "none",
-        onUpdate: () => {
-          const c = Math.round(counter.c);
-          const w = (q(".counter-words")[0] as SVGElement | undefined)?.dataset ?? {};
-          for (const el of q(".counter")) el.textContent = `${w.cycle ?? "cycle"} ${c}: ${w.upto ?? "up to"} ${(2 ** c).toLocaleString("en")}`;
-        },
-      },
-      "s3+=4.2",
-    );
-    tl.to(q(".lonely"), { opacity: 1, duration: 0.5 }, "s3+=5.9");
-    // 5: the curve, the plateau, and where kits stop
+    animatePcrAmplification(tl, q);
+    // 5: the Gene A ratio before and after equal amplification
     tl.addLabel("s4");
-    tl.to(q(".cycles"), { opacity: 0, duration: 0.4 }, "s4");
-    tl.to(q(".curvebox"), { opacity: 1, duration: 0.4 }, "s4+=0.3");
-    tl.fromTo(q(".band, .band-l, .early-l, .late-l"), { opacity: 0 }, { opacity: 0, duration: 0.01 }, "s4");
-    tl.fromTo(q(".curve"), { drawSVG: "0%" }, { drawSVG: "100%", duration: 2.6, ease: "none" }, "s4+=0.6");
-    tl.to(q(".early-l"), { opacity: 1, duration: 0.4 }, "s4+=1.4");
-    tl.to(q(".late-l"), { opacity: 1, duration: 0.4 }, "s4+=3.0");
-    tl.to(q(".band, .band-l"), { opacity: 1, duration: 0.5 }, "s4+=3.5");
+    animatePcrProportions(tl, q);
   },
 };
 

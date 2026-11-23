@@ -52,8 +52,7 @@ const shownNames = (L: Lab): Record<string, string> => {
   return Object.fromEntries(ORDER.map((g, i) => [g, names[i]!]));
 };
 /** RNA copies to draw and label for genes A, B and C. */
-const SENSITIVE_RNA = [2, 4, 4];
-const RESISTANT_RNA = [8, 4, 2];
+export const INTRO_RNA_COPIES = { sensitive: [2, 4, 4], resistant: [8, 4, 2] } as const;
 
 const DISH = { cy: 190, R: 112 };
 const CU = { cy: 180, rx: 200, ry: 114 };
@@ -85,8 +84,8 @@ function dishCells(cx: number, cy: number, R: number, seed: number): CellPositio
 }
 
 const SIDES = [
-  { key: "l", cx: 245, color: UNT, seed: 21, counts: SENSITIVE_RNA },
-  { key: "r", cx: 715, color: DEX, seed: 34, counts: RESISTANT_RNA },
+  { key: "l", cx: 245, color: UNT, seed: 21, counts: INTRO_RNA_COPIES.sensitive },
+  { key: "r", cx: 715, color: DEX, seed: 34, counts: INTRO_RNA_COPIES.resistant },
 ].map((s) => {
   const cells = dishCells(s.cx, DISH.cy, DISH.R, s.seed);
   const d = (c: CellPosition) => Math.hypot(c.x - (s.cx + 22), c.y - (DISH.cy - 8));
