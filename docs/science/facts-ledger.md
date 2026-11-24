@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.14** (2026-11-23: F-BIO-003 expanded and F-BIO-010 added for the BRAF Microscope).
+> Status: **v0.16** (2026-11-24: F-QC-009 extended with the colour of FastQC's whiskers, read in its source and by the science reviewer).
+> v0.15 (2026-11-23: F-SEQ-009 added for the bridge-amplification steps of the sequencing Microscope).
+> v0.14 (2026-11-23: F-BIO-003 expanded and F-BIO-010 added for the BRAF Microscope).
 > v0.13 (2026-11-14: version-3 data, ADR-0010 — F-SIM-001/004/005/006/009/010, F-FASTQ-003,
 > F-TRIM-007/008/009, F-TOOL-006, F-IDX-005/006 and F-QC-005 refreshed from the two kit runs and the new practice
 > recording; F-SIM-007/008 for the new tube names; F-TOOL-010 marked as checked on the second-version files).
@@ -722,6 +724,29 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   and "Dual-Indexed Sequencing Overview"; Illumina technical note "MiSeq i100
   Series index-first sequencing" (M-GL-02415 v1.0). *Verified:* [vendor]
   2026-11-13 (pages read by the author).
+- **F-SEQ-009 — Bridge amplification and linearisation before Read 1.** A
+  single library strand anneals by its adapter end to a complementary oligo
+  grafted on the flow cell. A polymerase extends the grafted oligo from its 3′
+  end, making a copy that is fixed to the surface; the original strand is
+  removed by denaturation. The free 3′ adapter end of the copy anneals to a
+  nearby grafted oligo of the other kind (a bridge), and that oligo is
+  extended. Repeated cycles of denaturation, annealing and extension
+  (isothermal) give a cluster that holds both complementary strands, each
+  fixed by its 5′ end. Before Read 1 the cluster is linearised: one strand is
+  cleaved within its adapter sequence and removed. The strands left for Read 1
+  hang from P7 (F-SEQ-007), so the strands removed are those anchored at P5;
+  they are regenerated at the Read 2 resynthesis, after which the P7-anchored
+  strand is cleaved. *Simplify:* "The copy bends over to a P5 oligo and is
+  copied; this repeats. Then the strands on P5 oligos are cut away, and the
+  strands that stay are identical." Drawing a few rounds and about a dozen
+  strands is allowed if labelled. *Avoid:* "The strand that landed stays in
+  the cluster"; "copies float free in solution"; "both strands of the cluster
+  are sequenced in Read 1". *Source:* Bentley_2008, Fig. 1b–c legend
+  (PMC2581791); which strand is removed is derived from F-SEQ-007
+  (Illumina_IndexedSeq) together with Fig. 1c. The cleavage chemistry and the
+  number of copies per cluster are not part of this fact. *Verified:* [lit]
+  2026-11-23 (figure legend read in the Europe PMC full text by the science
+  reviewer, not by the author).
 
 ## FASTQ
 
@@ -803,7 +828,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the quality distribution at one position or a group of nearby positions.
   The central red line is the median, the yellow box the
   inter-quartile range (25–75%), the whiskers the 10% and 90% points, the
-  blue line the mean. The background divides the y axis into very good
+  blue line the mean. FastQC 0.12.1 draws the whiskers and the box outline
+  in black, each whisker with a horizontal end mark
+  (`uk/ac/babraham/FastQC/Graphs/QualityBoxPlot.java`, tag v0.12.1, read
+  2026-11-24). The background divides the y axis into very good
   (green), reasonable (orange) and poor (red) quality; the plots of FastQC
   0.12.1 draw the limits at Q28 and Q20. Quality on most platforms falls as
   the run progresses, so calls in the orange area towards the end of a read

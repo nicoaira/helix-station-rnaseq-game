@@ -202,6 +202,7 @@
   - F-SEQ-005
   - F-SEQ-007
   - F-SEQ-008
+  - F-SEQ-009
   - F-LIB-015
   lo:
   - LO4
@@ -209,9 +210,15 @@
   - title: Strands land
     caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos). The P7 end pairs with a matching oligo.
     detail: The flow cell carries two kinds of oligo. One pairs with the P7 end of a library strand, the other with its P5 end.
+  - title: A bridge forms
+    caption: A DNA polymerase copies the strand, then the original is washed away. The copy bends over to a P5 oligo (orange) and is copied too.
+    detail: The copy is built from the oligo, so it is fixed to the surface. The strand that landed was only paired with its oligo. Repeated copying across such bridges is called bridge amplification.
   - title: Clusters grow
-    caption: 'A DNA polymerase copies the strand from the oligo. The copy bends over, is copied again, and so on: a cluster of identical strands.'
-    detail: This copying is called bridge amplification. The first copy is fixed to the surface and the strand that landed is washed away. Copies of both strands form; one kind is cut away, leaving identical strands.
+    caption: 'The two strands separate. Each bends over to a free oligo and is copied. This repeats: a cluster of copies of one library strand grows.'
+    detail: Every new strand is built from an oligo, so it stays fixed to the surface. Copies of both strands form.
+  - title: Identical strands stay
+    caption: 'The strands on P5 oligos (orange) are cut away. The strands that stay are identical: the whole cluster will be read as one sequence.'
+    detail: The strands that stay are all fixed by their P7 end. The strands that were cut away are rebuilt later, for Read 2.
   - title: One base per cycle
     caption: The Read 1 primer binds the Read 1 site (yellow). Each cycle adds one fluorescent, blocked base, and a camera records its colour.
   - title: Cycle after cycle
@@ -224,7 +231,7 @@
   - title: Read 2
     caption: 'Read 2: the strands are rebuilt in the other direction, and a new primer reads the insert from its other end.'
     detail: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
-  simplifies: 'The drawing shows four dyes and bridge amplification. Some instruments use two colours. Our libraries carry a second index, read in its own short read. The drawing omits that read. The zoomed-out view shows a small part of a flow cell. The number shown counts read pairs from your eight libraries. The letters are the first bases of HM27_sensitive_rep1_1.fastq.gz and HM27_sensitive_rep1_2.fastq.gz (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
+  simplifies: 'The drawing shows four dyes and bridge amplification. Two rounds of bridge amplification are drawn in full; the later rounds are shown only as new strands growing from their oligos. A real cluster holds many more strands than the fourteen drawn. Some instruments use two colours. Our libraries carry a second index, read in its own short read. The drawing omits that read. The zoomed-out view shows a small part of a flow cell. The number shown counts read pairs from your eight libraries. The letters are the first bases of HM27_sensitive_rep1_1.fastq.gz and HM27_sensitive_rep1_2.fastq.gz (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
@@ -507,13 +514,13 @@
   - title: Quality along the read
     caption: 'The first plot shows quality along the read. Across: the position in the read. Up: the Phred score. Green is very good, red is poor.'
   - title: One box per position
-    caption: 'Each yellow box shows the middle half of the quality scores at that position. Here the middle half is flat at Q37.'
-    detail: 'The box holds the middle half of the reads, the thin line runs from the 10% to the 90% point, the red line is the median and the blue line the mean.'
+    caption: 'Each yellow box shows the middle half of the scores at one position. In this file most scores are Q37, so the boxes are flat.'
+    detail: 'The box spans the 25% to 75% points, the white line (black in FastQC''s own report) the 10% to 90% points. Here all four are Q37 at every position, so no line shows. A few lower scores pull the blue mean just below the boxes.'
   - title: A poor run
     caption: 'In a poor run the boxes grow taller and sink into orange and red towards the end of the read. A small drop is normal.'
   - title: A verdict is not a decision
     caption: 'Sequence-content and duplication flags can be expected in RNA-seq. Check which module flagged and compare the files. An unusual flag needs a closer look.'
-  simplifies: 'The verdicts come from tube 1, read 1. The yellow boxes show individual positions from its first 4,000 simulated reads. FastQC can group nearby positions in a full report. The poor run and the comparison table are drawn examples.'
+  simplifies: 'The verdicts come from tube 1, read 1. The yellow boxes show individual positions from its first 4,000 simulated reads; a box of no height is drawn as a thin bar. FastQC can group nearby positions in a full report. The example box, the poor run and the comparison table are drawn examples.'
   labels:
     report: FastQC report
     plot_title: Per base sequence quality
@@ -522,11 +529,14 @@
     band_good: very good
     band_ok: reasonable
     band_poor: poor
-    key_box: 'box: the middle half of the reads'
-    key_whisker: 'line: 10% to 90% of the reads'
-    key_mean: 'blue: the mean; red: the median'
-    yours: 'yellow: this file, flat at Q37'
-    poor: 'white boxes: a poor run (an example)'
+    box_title: an example box (not this file)
+    part_box: 'yellow box: the middle half of the scores'
+    part_line: 'white line: the middle 80% of the scores'
+    part_median: 'red line: the median (the middle score)'
+    part_mean: 'blue line: the mean (the average score)'
+    flat: 'this file: flat boxes at Q37, no white line'
+    yours: this file
+    poor: 'dashed boxes: a poor run (an example)'
     table_title: four files of one run (an example)
     file: file
     m_content: Per base sequence content

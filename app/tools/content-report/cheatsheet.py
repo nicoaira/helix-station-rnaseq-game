@@ -58,7 +58,8 @@ PART = {
     "library_liga": "RNA becomes a sequencing library in three steps, each shown in a Microscope scene: catch the mRNA by its "
                     "poly(A) tail, cut it and copy it into double-stranded cDNA, then join the adapters to both ends.",
     "pcr_polly": "PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. "
-                 "Too few cycles give too little library; too many add bias.",
+                 "In ideal PCR each cycle doubles the copies in every sample, so the ratio of a gene's copies between two samples "
+                 "stays the same. Kits usually run 10 to 15 cycles: too few give too little library; too many add bias.",
     "sequencing_lumen": "The libraries are pooled, bound to the flow cell and read one base per cycle (sequencing by synthesis). "
                         "The two indexes sort the reads back to their samples (demultiplexing), and every base gets a Phred quality score. "
                         "Then, at the workstation beside the Lumen, the team ticks the index pairs of its own tubes and copies their reads "
@@ -97,7 +98,6 @@ DECISIONS = {
     "alloc_reason": (None, "Pick the sentence that describes the split you made. With the split suggested above (tubes 1, 3, 5, 7 for you), "
                            "that is \"Split each line's tubes between us.\""),
     "rin_choice": ("reextract", "The game calls this the good decision: degraded RNA gives reads piled up at the 3' ends of transcripts."),
-    "pcr_cycles": (12, "Kits usually run 10 to 15 cycles."),
     "pca_guess": (None, None),  # computed from the scenario pack of the suggested split
     "trim_quality": ("q20", "A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain."),
 }

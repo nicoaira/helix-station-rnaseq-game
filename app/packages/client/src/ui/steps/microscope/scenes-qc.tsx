@@ -3,7 +3,10 @@
  * shows it after the trainee has run FastQC by hand and before the class's sixteen real reports.
  *  1. one report per file; its list of checks (modules), each with a verdict;
  *  2. the first plot: position in the read across, Phred quality up, on a green / orange / red background;
- *  3. one box per position: median, quartiles, 10% and 90% points, the mean (F-QC-007);
+ *  3. one box per position: median, quartiles, 10% and 90% points, the mean (F-QC-009). In this file all five are
+ *     Q37 at every position, so a box has no height and its line no length: an example box, with its parts named,
+ *     shows what to look for (instructor's note, 2026-11-24: "the boxes are too tiny", "where is the white line?").
+ *     The example sits over the list of modules, not in the plot, where it would read as data (pedagogy review);
  *  4. what a poor run looks like, beside this file;
  *  5. a verdict is not a decision: flags every file shares against a flag only one file has (F-QC-001).
  * Real data: the verdicts are those of the whole read-1 file of tube 1 (the pipeline's FastQC report,
@@ -53,6 +56,20 @@ const BANDS = [
   { from: 28, to: QMAX, color: "#1e6b46" },
   { from: 20, to: 28, color: "#7a5a1c" },
   { from: 0, to: 20, color: "#7a2b33" },
+];
+
+/**
+ * The example box of step 3 (a drawing, not data): its panel covers the list of modules below the highlighted row,
+ * outside the plot, so that its heights are not read on the plot's quality axis.
+ */
+const AN = { x: 22, y: 122, w: 312, h: 216 };
+const AN_BOX = { cx: AN.x + 44, w: 36, p90: AN.y + 38, q3: AN.y + 68, median: AN.y + 90, mean: AN.y + 130, q1: AN.y + 184, p10: AN.y + 204 };
+/** The parts of the example box, in the order they are shown: where the dotted leader starts, and its height. */
+const AN_PARTS = [
+  { key: "part_box", fallback: "yellow box: the middle half of the scores", from: AN_BOX.cx + AN_BOX.w / 2 + 2, y: AN_BOX.q1 - 14, color: "#f7e04a" },
+  { key: "part_line", fallback: "white line: the middle 80% of the scores", from: AN_BOX.cx + 2, y: AN_BOX.p90 + 12, color: "#ffffff" },
+  { key: "part_median", fallback: "red line: the median (the middle score)", from: AN_BOX.cx + AN_BOX.w / 2 + 2, y: AN_BOX.median, color: "#ff9d9d" },
+  { key: "part_mean", fallback: "blue line: the mean (the average score)", from: AN_BOX.cx + 38, y: AN_BOX.mean, color: "#9cc8ff" },
 ];
 
 /** A drawn example of a poor run: the median quality by position (not data of the game). */
@@ -138,13 +155,13 @@ export const qc_report: SceneDef = {
             {L("y_axis", "quality (Phred score)")}
           </text>
           <g className="qc-bands">
-            <Label x={PLOT.x1 - 8} y={qy(34) + 5} size={11.4} color="#a8f0c6" anchor="end">
+            <Label x={PLOT.x0 + 8} y={qy(31) + 5} size={11.4} color="#a8f0c6" anchor="start">
               {L("band_good", "very good")}
             </Label>
-            <Label x={PLOT.x1 - 8} y={qy(24) + 5} size={11.4} color="#ffd591" anchor="end">
+            <Label x={PLOT.x0 + 8} y={qy(24) + 5} size={11.4} color="#ffd591" anchor="start">
               {L("band_ok", "reasonable")}
             </Label>
-            <Label x={PLOT.x1 - 8} y={qy(10) + 5} size={11.4} color="#ffb3b3" anchor="end">
+            <Label x={PLOT.x0 + 8} y={qy(14) + 5} size={11.4} color="#ffb3b3" anchor="start">
               {L("band_poor", "poor")}
             </Label>
           </g>
@@ -156,32 +173,58 @@ export const qc_report: SceneDef = {
             return (
               <g key={i}>
                 <path d={`M${x},${qy(b.p90)} L${x},${qy(b.p10)}`} stroke="#e8ecff" strokeWidth={1} />
-                <rect x={x - bw / 2} y={qy(b.q3) - 1.5} width={bw} height={Math.max(3, qy(b.q1) - qy(b.q3) + 3)} fill="#f7e04a" stroke={INK} strokeWidth={0.5} />
-                <path d={`M${x - bw / 2},${qy(b.median)} L${x + bw / 2},${qy(b.median)}`} stroke="#e23a3a" strokeWidth={1.6} />
+                <rect x={x - bw / 2} y={qy(b.q3) - 2.5} width={bw} height={qy(b.q1) - qy(b.q3) + 5} fill="#f7e04a" stroke={INK} strokeWidth={0.5} />
+                <path d={`M${x - bw / 2},${qy(b.median)} L${x + bw / 2},${qy(b.median)}`} stroke="#e23a3a" strokeWidth={1.4} />
               </g>
             );
           })}
           <path d={boxes.map((b, i) => `${i ? "L" : "M"}${px(i + 1, n)},${qy(b.mean)}`).join(" ")} fill="none" stroke="#62a8ff" strokeWidth={1.8} />
-          <g className="qc-box-key">
-            <rect x={PLOT.x0 + 14} y={qy(13) - 40} width={236} height={86} rx={8} fill={INK} fillOpacity={0.82} stroke={MUTED} strokeWidth={1.2} />
-            <rect x={PLOT.x0 + 26} y={qy(13) - 30} width={10} height={16} fill="#f7e04a" stroke={INK} strokeWidth={0.5} />
-            <path d={`M${PLOT.x0 + 24},${qy(13) - 22} l14,0`} stroke="#e23a3a" strokeWidth={2} />
-            <Label x={PLOT.x0 + 46} y={qy(13) - 17} size={11.4} anchor="start" weight={500}>
-              {L("key_box", "box: the middle half of the reads")}
-            </Label>
-            <path d={`M${PLOT.x0 + 31},${qy(13) - 8} l0,16`} stroke="#e8ecff" strokeWidth={1.4} />
-            <Label x={PLOT.x0 + 46} y={qy(13) + 5} size={11.4} anchor="start" weight={500}>
-              {L("key_whisker", "line: 10% to 90% of the reads")}
-            </Label>
-            <path d={`M${PLOT.x0 + 24},${qy(13) + 23} l14,0`} stroke="#62a8ff" strokeWidth={2.2} />
-            <Label x={PLOT.x0 + 46} y={qy(13) + 28} size={11.4} anchor="start" weight={500}>
-              {L("key_mean", "blue: the mean; red: the median")}
-            </Label>
-          </g>
+        </g>
+        {/* an example box: the name of each part is written beside it (a drawing, not this file's numbers) */}
+        <g className="qc-box-key" opacity={0}>
+          <rect x={AN.x} y={AN.y} width={AN.w} height={AN.h} rx={10} fill={INK} stroke={MUTED} strokeWidth={1.4} />
+          <Label x={AN.x + 14} y={AN.y + 26} size={12.2} anchor="start">
+            {L("box_title", "an example box (not this file)")}
+          </Label>
+          {/* the line from the 10% point to the 90% point, with its end marks */}
+          <path
+            className="qc-an-line"
+            d={`M${AN_BOX.cx},${AN_BOX.p90} L${AN_BOX.cx},${AN_BOX.p10} M${AN_BOX.cx - 8},${AN_BOX.p90} l16,0 M${AN_BOX.cx - 8},${AN_BOX.p10} l16,0`}
+            stroke="#ffffff"
+            strokeWidth={2.2}
+            fill="none"
+          />
+          <rect className="qc-an-box" x={AN_BOX.cx - AN_BOX.w / 2} y={AN_BOX.q3} width={AN_BOX.w} height={AN_BOX.q1 - AN_BOX.q3} fill="#f7e04a" stroke={INK} strokeWidth={1} />
+          <path className="qc-an-median" d={`M${AN_BOX.cx - AN_BOX.w / 2},${AN_BOX.median} l${AN_BOX.w},0`} stroke="#e23a3a" strokeWidth={3.4} />
+          <path className="qc-an-mean" d={`M${AN_BOX.cx - 36},${AN_BOX.mean} l72,0`} stroke="#62a8ff" strokeWidth={3} />
+          {AN_PARTS.map((part) => {
+            // "yellow box: the middle half of the scores" is written on two lines: the part's name, then what it shows
+            const [name, ...rest] = L(part.key, part.fallback).split(": ");
+            return (
+              <g key={part.key} className={`qc-an-part qc-an-${part.key}`}>
+                <path d={`M${part.from},${part.y} L${AN_BOX.cx + 48},${part.y}`} stroke={part.color} strokeWidth={1.2} strokeDasharray="2 3" />
+                <Label x={AN_BOX.cx + 54} y={part.y - 2.5} size={11.6} anchor="start" weight={700} color={part.color}>
+                  {rest.length ? `${name}:` : name}
+                </Label>
+                {rest.length > 0 && (
+                  <Label x={AN_BOX.cx + 54} y={part.y + 12.5} size={11.4} anchor="start" weight={500}>
+                    {rest.join(": ")}
+                  </Label>
+                )}
+              </g>
+            );
+          })}
+        </g>
+        {/* this file, named on its own boxes: step 3 says why nothing but a flat mark shows */}
+        <g className="qc-flat" opacity={0}>
+          <path d={`M${px(55, n)},${qy(37) + 7} L${px(55, n)},${qy(37) + 24}`} stroke="#f7e04a" strokeWidth={1.4} />
+          <Label x={px(55, n)} y={qy(37) + 39} size={12.2} color="#f7e04a">
+            {L("flat", "this file: flat boxes at Q37, no white line")}
+          </Label>
         </g>
         <g className="qc-yours" opacity={0}>
-          <Label x={px(52, n)} y={qy(37) - 12} size={12.2} color="#f7e04a">
-            {L("yours", "yellow: this file, flat at Q37")}
+          <Label x={PLOT.x1 - 8} y={qy(37) - 5.5} size={11.4} color="#f7e04a" anchor="end">
+            {L("yours", "this file")}
           </Label>
         </g>
         {/* a poor run, for comparison (an example) */}
@@ -195,13 +238,13 @@ export const qc_report: SceneDef = {
             return (
               <g key={k}>
                 <path d={`M${x},${qy(med + spread * 1.6)} L${x},${qy(med - spread * 2.2)}`} stroke="#ffffff" strokeWidth={1.2} />
-                <rect x={x - w / 2} y={qy(med + spread)} width={w} height={qy(med - spread) - qy(med + spread)} fill="#ffffff" fillOpacity={0.2} stroke="#ffffff" strokeWidth={1.4} strokeDasharray="4 3" />
-                <path d={`M${x - w / 2},${qy(med)} L${x + w / 2},${qy(med)}`} stroke="#ffffff" strokeWidth={2} />
+                <rect x={x - w / 2} y={qy(med + spread)} width={w} height={qy(med - spread) - qy(med + spread)} fill="#f7e04a" fillOpacity={0.38} stroke="#fff3a0" strokeWidth={1.4} strokeDasharray="4 3" />
+                <path d={`M${x - w / 2},${qy(med)} L${x + w / 2},${qy(med)}`} stroke="#ff4d4d" strokeWidth={2.2} />
               </g>
             );
           })}
           <Label x={px(3, n)} y={qy(5) + 4} size={12.2} color="#ffffff" anchor="start">
-            {L("poor", "white boxes: a poor run (an example)")}
+            {L("poor", "dashed boxes: a poor run (an example)")}
           </Label>
         </g>
         {/* a verdict is not a decision */}
@@ -250,15 +293,17 @@ export const qc_report: SceneDef = {
     tl.to(q(".qc-hl-first"), { opacity: 1, duration: 0.3 }, "s1");
     tl.to(q(".qc-plot"), { opacity: 1, duration: 0.5 }, "s1+=0.3");
     tl.from(q(".qc-xlab, .qc-ylab"), { opacity: 0, duration: 0.4, stagger: 0.4 }, "s1+=0.8");
-    // 3: one box per position
+    // 3: one box per position; an example box beside the plot names its parts, the yellow box first
     tl.addLabel("s2");
-    tl.to(q(".qc-bands"), { opacity: 0, duration: 0.3 }, "s2");
     tl.to(q(".qc-boxes"), { opacity: 1, duration: 0.6 }, "s2+=0.2");
+    tl.to(q(".qc-box-key"), { opacity: 1, duration: 0.4 }, "s2+=0.5");
+    tl.from(q(".qc-an-part"), { opacity: 0, duration: 0.3, stagger: 0.35 }, "s2+=0.9");
+    tl.to(q(".qc-flat"), { opacity: 1, duration: 0.4 }, "s2+=2.5");
     // 4: a poor run beside this file
     tl.addLabel("s3");
-    tl.to(q(".qc-box-key"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".qc-box-key, .qc-flat"), { opacity: 0, duration: 0.3 }, "s3");
     tl.to(q(".qc-yours"), { opacity: 1, duration: 0.4 }, "s3+=0.2");
-    tl.to(q(".qc-poor"), { opacity: 1, duration: 0.6 }, "s3+=0.6");
+    tl.to(q(".qc-poor"), { opacity: 1, duration: 0.6 }, "s3+=0.4");
     // 5: a verdict is not a decision
     tl.addLabel("s4");
     tl.to(q(".qc-plot, .qc-boxes, .qc-yours, .qc-poor, .qc-hl-first"), { opacity: 0, duration: 0.4 }, "s4");

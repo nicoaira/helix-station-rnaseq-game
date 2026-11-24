@@ -771,7 +771,8 @@ const PICK = CLUSTERS.filter((c) => c.s === 0).reduce((best, c) => (Math.hypot(c
 const S3 = { x: 194, y: 78 };
 /** Step 4: the mixed stack, the sorter and the two bins. */
 const STACK = { x: 40, y0: 62, dy: 22, order: [0, 1, 1, 0, 1, 0, 0, 1] as const };
-const SORT = { x: 250, y: 62, w: 300, h: 170, rule: [140, 186] };
+/** Wide enough for a rule with the longest sample name ("sample HM27_sensitive_rep1": instructor's note, 2026-11-23). */
+const SORT = { x: 214, y: 62, w: 372, h: 170, rule: [140, 186] };
 const BIN = { x: 620, w: 316, h: 110, y: [40, 172] };
 const ROWS = (() => {
   const seen = [0, 0];
@@ -964,9 +965,9 @@ export const demux: SceneDef = {
               <ReadRow key={i} x={r.x} y={r.y} sample={SMP[r.s]} />
             ))}
           </g>
-          <Arrow x1={176} y1={147} x2={242} y2={147} />
-          <Arrow x1={556} y1={125} x2={612} y2={100} />
-          <Arrow x1={556} y1={185} x2={612} y2={222} />
+          <Arrow x1={186} y1={147} x2={SORT.x - 6} y2={147} />
+          <Arrow x1={SORT.x + SORT.w + 5} y1={125} x2={BIN.x - 6} y2={104} />
+          <Arrow x1={SORT.x + SORT.w + 5} y1={185} x2={BIN.x - 6} y2={214} />
           {SMP.map((s, i) => (
             <Label key={s.key} x={BIN.x + BIN.w / 2} y={BIN.y[i]! + 19} size={12.5} color={s.color}>
               {`${s.name} · ${cond[i]}`}

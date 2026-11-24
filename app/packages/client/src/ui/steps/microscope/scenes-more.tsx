@@ -17,7 +17,8 @@ import type { SceneDef } from "./types";
 const FASTQ_FILE = `${PRACTICE_LIBRARY.replace(".kitA", "")}_1`;
 const REC = (FASTQ_HEADS[`${PRACTICE_LIBRARY}_1`] ?? "").trim().split("\n").slice(0, 4);
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
-const FX = 70;
+/** Left edge of the record. The row labels end 22 units left of it; the widest ("② sequence") is 80 units wide and must stay on the stage. */
+const FX = 116;
 const FY = [96, 136, 176, 216];
 /** Char width: 8.6 px at 14 px, narrower for long reads so that the record fits (100 bases: 8.0 px). */
 const CHW = Math.min(8.6, 800 / Math.max(1, (REC[1] ?? "").length));

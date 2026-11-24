@@ -249,26 +249,39 @@
         both ends so the molecules can keep doubling through the cycles.
     - type: microscope
       scene: pcr
-    - type: decision
+    - type: mcq
       speaker: polly
-      key: pcr_cycles
-      prompt: How many cycles shall I run?
+      prompt: >-
+        Another gene has 3 times as many copies in the sensitive sample as in
+        the resistant sample. I run 12 cycles on both samples. How do the two
+        samples compare after PCR?
+      facts: [F-LIB-008]
       options:
-        - value: 8
-          text: 8 cycles
+        - text: The sensitive sample has far more than 3 times as many copies.
+          misconception: pcr-widens-ratio
           feedback: >-
-            Gentle — but with modest input this may not give enough library to
-            load the sequencer. Kits usually run 10 to 15.
-        - value: 12
-          text: 12 cycles
+            The difference in copies grows, but the ratio does not. Each cycle
+            doubles both samples: 10 and 30 copies become 20 and 60, and 60 is
+            still 3 times 20.
+        - text: The sensitive sample still has 3 times as many copies.
+          correct: true
           feedback: >-
-            Sensible. Kits scale the cycle number to the input amount, usually
-            between 10 and 15.
-        - value: 18
-          text: 18 cycles
+            In ideal PCR, each cycle doubles the copies in both samples, so
+            both grow by the same factor and the ratio stays the same. There
+            is more DNA to sequence, in the same proportions.
+        - text: Both samples have the same number of copies.
+          misconception: pcr-levels-samples
           feedback: >-
-            Plenty of library, but over-amplification adds bias and can leave
-            a bump of artefacts on the size trace. Kits usually run 10 to 15.
+            PCR does not make the samples equal. While the copies keep
+            doubling, both samples grow by the same factor, so the ratio stays
+            at 3.
+    - type: info
+      speaker: polly
+      title: How many cycles?
+      body: >-
+        Kits match the number of cycles to the amount of input, usually
+        between 10 and 15. With too few cycles there may not be enough library
+        to load the sequencer. Too many cycles add bias, so I stop in time.
 
 - id: sequencing_lumen
   title: Sequencing by synthesis

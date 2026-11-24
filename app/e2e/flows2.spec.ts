@@ -473,8 +473,8 @@ test("Sequencing Core: only the animation at the sequencer; the reads are collec
   await expect(page.getByTestId("microscope-caption")).toContainText("The P7 end pairs with a matching oligo");
   await page.getByTestId("microscope-next").click();
   await expect(page.getByTestId("microscope-caption")).toContainText("A DNA polymerase copies the strand");
-  for (let i = 0; i < 3; i++) await page.getByTestId("microscope-next").click();
-  await expect(page.getByTestId("microscope-caption")).toContainText("5/7.");
+  for (let i = 0; i < 5; i++) await page.getByTestId("microscope-next").click();
+  await expect(page.getByTestId("microscope-caption")).toContainText("7/9.");
   await expect(page.getByTestId("microscope-caption")).toContainText("Many clusters at once");
   await expect(page.getByTestId("microscope-sbs")).toContainText(/about \d+ million read pairs/);
   await page.waitForTimeout(600);

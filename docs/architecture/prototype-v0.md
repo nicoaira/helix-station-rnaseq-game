@@ -124,7 +124,7 @@ Asked for by the instructor ("Notes for the rnaseq game 2", two pages). Decision
 | No per-station disclaimers; one at the start | "About this game" on the title screen |
 | `cat` of a long file | At most 50 lines, then a note (also `zcat`, `less`, `grep`; `head -n`/`tail -n` print what is asked) |
 | Votes: anonymous, x/y live, results on closing | `broadcastView`; Director console and projector |
-| Sequencing animation: DNA ends, the P7 oligo, a polymerase, a zoom-out | Scene `sbs`: seven steps |
+| Sequencing animation: DNA ends, the P7 oligo, a polymerase, a zoom-out | Scene `sbs`: nine steps |
 | Optional: each team downloads only the reads with its indexes | The workstation's sixteen index pairs (F-SIM-011) |
 | Pipeline path: no turning back, through the middle of the doors | Conduit route and drawing |
 | Five doc contradictions | Fixed in the README, three skills and the helper's prompt |
@@ -734,8 +734,7 @@ Corrections worth knowing as the instructor (now in the facts ledger):
    - Charts, Council, Controls, Oracle, Allocation;
    - the dialogue hint and toasts in `SequenceView`;
    - the title-screen settings;
-   - new on 2026-11-09: the file box and its messages (`TerminalStep`), the
-     replay hint ("replaying a real nf-core/rnaseq run…"), the FastQC report
+   - new on 2026-11-09: the file box and its messages (`TerminalStep`), the FastQC report
      panel (`Reports.tsx`) and the PCR cycle counter. The Microscope labels
      and captions themselves already come from `microscope.yaml`.
    Move them to content keys (no translations: the game is English only). Station name tags

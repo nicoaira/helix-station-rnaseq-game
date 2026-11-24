@@ -179,14 +179,6 @@ const CL_X = [6, 8, 10, 12, 14, 16, 18].map((k) => LAWN_X[k]!);
 /** Where the library strand lands (the middle of the cluster), and the oligo of the other kind its free end bridges to. */
 const LAND_X = CL_X[3]!;
 const BRIDGE_X = LAWN_X[15]!;
-/** A point of the bridge (a cubic curve from the landing oligo over to the bridge oligo), t from 0 to 1. */
-const BRIDGE_TOP = SURF - 150;
-const bridgeAt = (t: number, dx = 0): [number, number] => {
-  const u = 1 - t;
-  const y0 = SURF - OLIGO_H;
-  return [u * u * u * LAND_X + 3 * u * u * t * LAND_X + 3 * u * t * t * BRIDGE_X + t * t * t * BRIDGE_X + dx, u * u * u * y0 + 3 * u * u * t * BRIDGE_TOP + 3 * u * t * t * BRIDGE_TOP + t * t * t * y0];
-};
-const bridgePath = (dx = 0): string => `M${LAND_X + dx},${SURF - OLIGO_H} C${LAND_X + dx},${BRIDGE_TOP} ${BRIDGE_X + dx},${BRIDGE_TOP} ${BRIDGE_X + dx},${SURF - OLIGO_H}`;
 const POL = "#7ad0ff";
 /** The enlarged view of the place where the strand lands. */
 const INSET = { x: LAND_X + 112, y: 246, r: 46 };
@@ -216,16 +208,205 @@ const TEMPLATE: Seg[] = [
   { len: 22, color: REGION.p5 },
 ];
 const T_LEN = TEMPLATE.reduce((n, s) => n + s.len, 0);
+/**
+ * A strand's surface end is the oligo it grew from, so every strand is drawn from the surface up, over its oligo:
+ * the copies are as tall as the strand that landed (instructor's note, 2026-11-23).
+ */
+const FOOT = SURF - 1;
+const STRAND_TOP = FOOT - T_LEN;
+/** The clip rectangle of a strand that is being built: shut it shows the oligo end only, open the whole strand. */
+const GROW_SHUT = { y: SURF - OLIGO_H, height: OLIGO_H + 5 };
+const GROW_OPEN = { y: STRAND_TOP - 4, height: SURF + 4 - (STRAND_TOP - 4) };
 /** After Read 2 resynthesis the cluster holds the partner strands, anchored at P5 (free end P7). */
 const TEMPLATE2: Seg[] = [...TEMPLATE].reverse();
-const segTop2 = (i: number) => SURF - 18 - TEMPLATE2.slice(0, i + 1).reduce((n, s) => n + s.len, 0);
-const segTop = (i: number) => SURF - 18 - TEMPLATE.slice(0, i + 1).reduce((n, s) => n + s.len, 0);
+const segTop2 = (i: number) => FOOT - TEMPLATE2.slice(0, i + 1).reduce((n, s) => n + s.len, 0);
+const segTop = (i: number) => FOOT - TEMPLATE.slice(0, i + 1).reduce((n, s) => n + s.len, 0);
 
 function VStrand({ x, className, opacity, segs = TEMPLATE }: { x: number; className?: string; opacity?: number; segs?: Seg[] }): ReactElement {
   return (
     <g className={className} opacity={opacity}>
-      <SingleBar x={x} y={SURF - 18 - T_LEN} segments={[...segs].reverse()} vertical width={5} />
+      <SingleBar x={x} y={STRAND_TOP} segments={[...segs].reverse()} vertical width={5} />
     </g>
+  );
+}
+
+/**
+ * A strand that a polymerase builds from its oligo upwards. A clip rectangle (`clip`) uncovers it, so each region
+ * appears when it is copied and keeps its size; scaling the strand showed every region from the first frame.
+ */
+function GrownStrand({ id, x, className, clip, segs, wrap }: { id: string; x: number; className: string; clip: string; segs?: Seg[]; wrap?: string }): ReactElement {
+  return (
+    <>
+      <clipPath id={id}>
+        <rect className={clip} x={x - 7} y={GROW_SHUT.y} width={14} height={GROW_SHUT.height} />
+      </clipPath>
+      <g className={wrap} clipPath={`url(#${id})`}>
+        <VStrand x={x} className={className} opacity={0} segs={segs} />
+      </g>
+    </>
+  );
+}
+
+type Pt = [number, number];
+const pathOf = (pts: Pt[]): string => `M${pts.map((pt) => pt.map((v) => v.toFixed(1)).join(",")).join(" L")}`;
+/** n + 1 points at equal distances along a line of points, so that what follows them moves at an even pace. */
+function evenPoints(pts: Pt[], n: number): Pt[] {
+  const run = [0];
+  for (let k = 1; k < pts.length; k++) run.push(run[k - 1]! + Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+  const length = run[run.length - 1]!;
+  return Array.from({ length: n + 1 }, (_, j) => {
+    const at = (length * j) / n;
+    const k = Math.min(pts.length - 1, Math.max(1, run.findIndex((r) => r >= at - 1e-6)));
+    const f = (at - run[k - 1]!) / (run[k]! - run[k - 1]! || 1);
+    return [pts[k - 1]![0] + (pts[k]![0] - pts[k - 1]![0]) * f, pts[k - 1]![1] + (pts[k]![1] - pts[k - 1]![1]) * f] as Pt;
+  });
+}
+
+/**
+ * Bridges. A strand bends over to the oligo of the other kind three places away; its free end comes down beside that
+ * oligo (as the strand that landed lay beside its P7 oligo), BEND_W from its foot. The new strand is built from that
+ * oligo along the outside of the bridge, PAIR_GAP away, so it is longer there by PAIR_EXTRA (half a circle).
+ */
+const BEND_W = BRIDGE_X - 7 - LAND_X;
+const PAIR_GAP = 7;
+const PAIR_EXTRA = PAIR_GAP * Math.PI;
+const BEND_N = 60;
+const PIECE = T_LEN / BEND_N;
+/** How much of the half circle each of the BEND_N pieces of a strand turns: spread smoothly over its middle `span` units. */
+function turnShares(span: number): number[] {
+  const turn = Array.from({ length: BEND_N }, (_, i) => {
+    const u = (i + 0.5) * PIECE - T_LEN / 2;
+    return Math.abs(u) < span / 2 ? 1 + Math.cos((2 * Math.PI * u) / span) : 0;
+  });
+  const whole = turn.reduce((n, v) => n + v, 0);
+  return turn.map((v) => v / whole);
+}
+/**
+ * A strand standing on the oligo at x0, s from 0 (upright) to 1 (a bridge towards `side`). It is drawn as short
+ * pieces from the surface, each turned a little further than the one before, so it keeps its length while it bends.
+ * With `gap` it is the strand on the outside of a bridge: each piece is longer by its turn times the gap.
+ */
+function strandPoints(x0: number, side: 1 | -1, s: number, shares: number[], gap = 0): Pt[] {
+  let x = x0;
+  let y = FOOT;
+  let angle = 0; // from straight up
+  const pts: Pt[] = [[x, y]];
+  for (const share of shares) {
+    const step = s * Math.PI * share;
+    const len = PIECE + gap * step;
+    x += side * Math.sin(angle + step / 2) * len;
+    y -= Math.cos(angle + step / 2) * len;
+    angle += step;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+/** The spread of the bend that brings the free end down exactly BEND_W to the side of the foot. */
+const TURN = (() => {
+  let lo = 10;
+  let hi = T_LEN - 2 * OLIGO_H;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (strandPoints(0, 1, 1, turnShares(mid))[BEND_N]![0] < BEND_W) lo = mid;
+    else hi = mid;
+  }
+  return turnShares(lo);
+})();
+const BEND_STEPS = 24;
+/** The shapes of a strand from upright (first) to bridge (last), as paths with the same number of points. */
+const bendPaths = (x0: number, side: 1 | -1, gap = 0): string[] => Array.from({ length: BEND_STEPS + 1 }, (_, k) => pathOf(strandPoints(x0, side, k / BEND_STEPS, TURN, gap)));
+/** A new strand built on a bridge, from the oligo at x0: its shapes (upright to paired), and the way of its polymerase. */
+type Copy = { paths: string[]; pol: Pt[] };
+function copyOn(x0: number, side: 1 | -1): Copy {
+  const line = strandPoints(x0, side, 1, TURN, PAIR_GAP);
+  const fromOligoTop: Pt[] = [[x0, SURF - OLIGO_H], ...line.filter((pt) => Math.abs(pt[0] - x0) > 0.05 || pt[1] < SURF - OLIGO_H - 0.05)];
+  return { paths: bendPaths(x0, side, PAIR_GAP), pol: evenPoints(fromOligoTop, 20) };
+}
+/** The part of a new strand that is its oligo (already there before the polymerase starts), as a share of its length. */
+const OLIGO_SHARE = (OLIGO_H - 1) / (T_LEN + PAIR_EXTRA);
+
+/**
+ * The strands whose making is drawn in full. The first copy (on the P7 oligo where the strand landed) bends right,
+ * then left; its partner (on the P5 oligo three places to the right) is built on the first bridge and then bends
+ * right. Two more strands are built on those two bridges of the second round.
+ */
+const X_LEFT = LAWN_X[9]!;
+const X_RIGHT = LAWN_X[18]!;
+const FIRST_RIGHT = bendPaths(LAND_X, 1);
+const FIRST_LEFT = bendPaths(LAND_X, -1);
+const PARTNER = copyOn(BRIDGE_X, -1);
+const PARTNER_RIGHT = bendPaths(BRIDGE_X, 1);
+const COPY_LEFT = copyOn(X_LEFT, 1);
+const COPY_RIGHT = copyOn(X_RIGHT, -1);
+const BENT = FIRST_RIGHT[BEND_STEPS]!;
+/** The later rounds: which strands of the cluster appear in the third round (w1) and after it (w2). "" = drawn in full above. */
+const WAVE_P7 = ["w2", "w1", "w2", "", "w1", "w2", ""];
+const WAVE_P5 = ["w2", "", "w1", "w2", "", "w1", "w2"];
+
+/**
+ * Where each region lies along a strand, as shares of its length: [start, length]. On the outside of a bridge the
+ * insert takes the extra length, so the regions of the two legs stay level.
+ */
+function regionShares(segs: Seg[], extra = 0): Array<[number, number]> {
+  const total = T_LEN + extra;
+  let at = 0;
+  return segs.map((sg) => {
+    const len = sg.len + (sg.color === REGION.insert ? extra : 0);
+    const part: [number, number] = [at / total, len / total];
+    at += len;
+    return part;
+  });
+}
+/** One dash of that length at that place (the path's length counts as 1; the gap is longer than the path). */
+const dashOf = ([at, len]: [number, number]) => ({ "stroke-dasharray": `${len.toFixed(4)} 2`, "stroke-dashoffset": (len + 2 - at).toFixed(4) });
+
+/**
+ * A strand drawn along a path, with its regions in order from the start of the path: it can bend (the path changes).
+ * It looks like a SingleBar: only the two ends of the strand are rounded (drawn first, so the regions between cover
+ * the inner caps).
+ */
+function PathStrand({ d, segs, extra = 0, className, opacity }: { d: string; segs: Seg[]; extra?: number; className?: string; opacity?: number }): ReactElement {
+  const parts = regionShares(segs, extra);
+  const last = segs.length - 1;
+  const order = [0, last, ...segs.map((_, i) => i).filter((i) => i > 0 && i < last)];
+  return (
+    <g className={className} opacity={opacity}>
+      <path d={d} fill="none" stroke={INK} strokeWidth={7.4} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
+      {order.map((i) => {
+        const dash = dashOf(parts[i]!);
+        return <path key={i} className={`seg${i}`} d={d} pathLength={1} fill="none" stroke={segs[i]!.color} strokeWidth={5} strokeLinejoin="round" strokeLinecap={i === 0 || i === last ? "round" : "butt"} strokeDasharray={dash["stroke-dasharray"]} strokeDashoffset={dash["stroke-dashoffset"]} />;
+      })}
+    </g>
+  );
+}
+
+/**
+ * A strand built on a bridge. A mask uncovers it only as far as its polymerase has come (`-draw`); when the two
+ * strands come apart the mask is opened (`-whole`) and the strand is free to stand up.
+ */
+function NewStrand({ name, kind, copy, segs, wrap }: { name: string; kind: string; copy: Copy; segs: Seg[]; wrap?: string }): ReactElement {
+  const paired = copy.paths[BEND_STEPS]!;
+  return (
+    <>
+      <mask id={`sbs-${name}`} maskUnits="userSpaceOnUse" x={0} y={0} width={960} height={360}>
+        <path className={`${name}-draw`} d={paired} pathLength={1} fill="none" stroke="#ffffff" strokeWidth={12} strokeLinejoin="round" strokeDasharray="1 1" strokeDashoffset={1 - OLIGO_SHARE} />
+        <rect className={`${name}-whole`} x={0} y={0} width={960} height={360} fill="#ffffff" opacity={0} />
+      </mask>
+      <g className={wrap} mask={`url(#sbs-${name})`}>
+        <PathStrand className={`${kind} ${name}`} d={paired} segs={segs} extra={PAIR_EXTRA} opacity={0} />
+      </g>
+    </>
+  );
+}
+
+/** The four short lines that show an end paired with an oligo, between x and x + 5. */
+function PairTicks({ x }: { x: number }): ReactElement {
+  return (
+    <>
+      {[3, 7, 11, 15].map((dy) => (
+        <line key={dy} x1={x} y1={SURF - dy} x2={x + 5} y2={SURF - dy} stroke="#e8ecff" strokeWidth={1.4} />
+      ))}
+    </>
   );
 }
 
@@ -274,21 +455,34 @@ export const sbs: SceneDef = {
             {L("p7_oligo", "paired with a P7 oligo")}
           </Label>
         </g>
-        {/* bridge amplification: the copy bends over to an oligo of the other kind and is copied again */}
-        <g className="bridge" opacity={0}>
-          <path d={bridgePath()} fill="none" stroke={INK} strokeWidth={7.4} opacity={0.75} />
-          <path d={bridgePath()} fill="none" stroke={REGION.insert} strokeWidth={5} />
-          <line x1={LAND_X} y1={SURF - OLIGO_H} x2={LAND_X} y2={SURF - OLIGO_H - 22} stroke={REGION.p7} strokeWidth={5} />
-          <line x1={BRIDGE_X} y1={SURF - OLIGO_H} x2={BRIDGE_X} y2={SURF - OLIGO_H - 22} stroke={REGION.p5} strokeWidth={5} />
+        {/* the cluster of the later rounds: strands of both kinds, each built from its oligo upwards */}
+        {CL_X.map((x, k) => (WAVE_P7[k] ? <GrownStrand key={k} id={`sbs-cl-${k}`} x={x} className={`cl ${WAVE_P7[k]}`} clip={`${WAVE_P7[k]}-clip`} /> : null))}
+        {CL_X.map((x, k) => (WAVE_P5[k] ? <GrownStrand key={k} id={`sbs-clb-${k}`} x={x + 15} segs={TEMPLATE2} className={`clb ${WAVE_P5[k]}`} clip={`${WAVE_P5[k]}-clip`} wrap="clb-wrap" /> : null))}
+        {/* the first copy: built along the strand that landed (same regions at the same heights). Then it bends over
+            until its free P5 end lies along an oligo of the P5 kind: a bridge */}
+        <clipPath id="sbs-copy1">
+          <rect className="copy1-clip" x={LAND_X - 7} y={GROW_SHUT.y} width={14} height={GROW_SHUT.height} />
+        </clipPath>
+        <g clipPath="url(#sbs-copy1)">
+          <PathStrand className="cl copy1" d={FIRST_RIGHT[0]!} segs={TEMPLATE} opacity={0} />
         </g>
-        <path className="bridge-copy" d={`M${bridgeAt(1, 7)[0]},${bridgeAt(1)[1]} C${BRIDGE_X + 7},${BRIDGE_TOP + 8} ${LAND_X + 7},${BRIDGE_TOP + 8} ${LAND_X + 7},${SURF - OLIGO_H}`} fill="none" stroke="#bfeccf" strokeWidth={4} strokeDasharray="420" strokeDashoffset="420" opacity={0} />
-        {CL_X.map((x, k) => (
-          <VStrand key={k} x={x} className={`cl cl${k}`} opacity={0} />
-        ))}
+        {/* its partner, built on that bridge from the P5 oligo; then the two strands built on the bridges of the second round */}
+        <NewStrand name="copy2" kind="clb" copy={PARTNER} segs={TEMPLATE2} wrap="clb-wrap" />
+        <NewStrand name="copy3" kind="clb" copy={COPY_LEFT} segs={TEMPLATE2} wrap="clb-wrap" />
+        <NewStrand name="copy4" kind="cl" copy={COPY_RIGHT} segs={TEMPLATE} />
+        <g className="pairs2" opacity={0}>
+          <PairTicks x={BRIDGE_X - 6} />
+        </g>
+        <g className="pairs3" opacity={0}>
+          <PairTicks x={X_LEFT + 1} />
+          <PairTicks x={X_RIGHT - 6} />
+        </g>
+        {/* Read 2: the strands of the cluster bridge again */}
+        <PathStrand className="bridge" d={BENT} segs={TEMPLATE} opacity={0} />
         {CL_X.map((x, k) => (
           <g key={`b${k}`}>
             {/* the partner strands stand on the oligos of the other kind (P5), one step to the right */}
-            <VStrand x={x + 15} segs={TEMPLATE2} className="cl2" opacity={0} />
+            <GrownStrand id={`sbs-partner-${k}`} x={x + 15} segs={TEMPLATE2} className="partner" clip="partner-clip" />
             <line className="p3" x1={x + 22} y1={yRd2b - 10} x2={x + 22} y2={yRd2b + 12} stroke={REGION.rd2} strokeWidth={4} opacity={0} />
             <line className="g3" x1={x + 22} y1={yRd2b + 12} x2={x + 22} y2={yRd2b + 12 + 78} stroke="#ffffff" strokeWidth={3} strokeDasharray="78" strokeDashoffset="78" opacity={0.9} />
           </g>
@@ -298,6 +492,9 @@ export const sbs: SceneDef = {
         </g>
         {/* the enzyme that copies DNA: it starts at an oligo and builds the new strand along the old one */}
         <g className="pol" opacity={0}>
+          <Enzyme x={LAND_X} y={SURF - OLIGO_H} r={11} color={POL} seed={6} />
+        </g>
+        <g className="pol2" opacity={0}>
           <Enzyme x={LAND_X} y={SURF - OLIGO_H} r={11} color={POL} seed={6} />
         </g>
         <g className="pol-name" opacity={0}>
@@ -390,62 +587,110 @@ export const sbs: SceneDef = {
   build: (tl, q) => {
     // 1: the strand lands beside an oligo of the P7 kind; its P7 end (blue) pairs with it
     tl.addLabel("s0");
-    tl.fromTo(q(".free"), { y: -40, opacity: 0 }, { y: SURF - 1 - T_LEN - 40, opacity: 1, duration: 1.4, ease: "power2.in" }, "s0");
+    tl.fromTo(q(".free"), { y: -40, opacity: 0 }, { y: STRAND_TOP - 40, opacity: 1, duration: 1.4, ease: "power2.in" }, "s0");
     tl.to(q(".pairs"), { opacity: 1, duration: 0.4 }, "s0+=1.4");
     tl.to(q(".inset"), { opacity: 1, duration: 0.5 }, "s0+=1.7");
     // 2: bridge amplification. A polymerase copies the strand, starting from the oligo: the copy is fixed to the
     //    surface and the original is washed away. The copy bends over to an oligo of the other kind (a bridge) and is
     //    copied again; and so on, until a cluster of copies stands where one strand landed.
+    const up = SURF - OLIGO_H;
+    const at = (label: string, t: number) => `${label}+=${t.toFixed(2)}`;
+    /** A strand changes shape through the given paths (bending over, or standing up again). */
+    const morph = (strand: string, paths: string[], label: string, t: number, duration: number) =>
+      tl.to(q(`${strand} path`), { keyframes: paths.slice(1).map((d) => ({ attr: { d }, ease: "none" })), duration, ease: "power1.inOut" }, at(label, t));
+    /** A polymerase builds a new strand on a bridge, from the oligo: the end of the new strand is where the polymerase is. */
+    const copyBridge = (pol: string, name: string, copy: Copy, label: string, t: number, duration: number) => {
+      tl.set(q(pol), { x: copy.pol[0]![0] - LAND_X, y: 0 }, at(label, t));
+      tl.to(q(`${pol}, .${name}`), { opacity: 1, duration: 0.2 }, at(label, t));
+      tl.to(q(pol), { keyframes: copy.pol.slice(1).map(([x, y]) => ({ x: x - LAND_X, y: y - up, ease: "none" })), duration, ease: "none" }, at(label, t + 0.2));
+      // as an attribute: GSAP rounds a CSS length in px to a whole number, and this offset is a share of the path
+      tl.to(q(`.${name}-draw`), { attr: { "stroke-dashoffset": 0 }, duration, ease: "none" }, at(label, t + 0.2));
+      tl.to(q(pol), { opacity: 0, duration: 0.2 }, at(label, t + 0.2 + duration));
+    };
+    /** The two strands of a bridge come apart and stand up. The new one, no longer on the outside, takes its own length and regions. */
+    const comeApart = (template: string, bridge: string[], name: string, copy: Copy, segs: Seg[], label: string, t: number, duration: number) => {
+      tl.set(q(`.${name}-whole`), { opacity: 1 }, at(label, t));
+      morph(template, [...bridge].reverse(), label, t, duration);
+      morph(`.${name}`, [...copy.paths].reverse(), label, t, duration);
+      regionShares(segs).forEach((part, i) => tl.to(q(`.${name} .seg${i}`), { attr: dashOf(part), duration, ease: "power1.inOut" }, at(label, t)));
+    };
+
+    // 2: a bridge forms. A polymerase copies the strand, starting from the oligo: the copy is fixed to the surface
+    //    and the original is washed away. The copy bends over to an oligo of the other kind and is copied in turn.
     tl.addLabel("s1");
     tl.to(q(".inset"), { opacity: 0, duration: 0.3 }, "s1");
-    tl.to(q(".pol"), { opacity: 1, duration: 0.3 }, "s1");
-    tl.fromTo(q(".cl3"), { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 1.3, ease: "none" }, "s1+=0.3");
-    tl.to(q(".pol"), { y: -T_LEN, duration: 1.3, ease: "none" }, "s1+=0.3");
+    tl.to(q(".pol, .copy1"), { opacity: 1, duration: 0.3 }, "s1");
+    // the copy is uncovered from the oligo upwards, just under the polymerase: region after region, up to the template's end
+    tl.to(q(".copy1-clip"), { attr: GROW_OPEN, duration: 1.3, ease: "none" }, "s1+=0.3");
+    tl.to(q(".pol"), { y: STRAND_TOP - up, duration: 1.3, ease: "none" }, "s1+=0.3");
     tl.to(q(".free, .pairs"), { opacity: 0, duration: 0.4 }, "s1+=1.7");
     tl.to(q(".pol"), { opacity: 0, duration: 0.2 }, "s1+=1.8");
-    tl.to(q(".cl3"), { opacity: 0, duration: 0.3 }, "s1+=2.1");
-    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s1+=2.1");
-    tl.set(q(".pol"), { x: BRIDGE_X - LAND_X, y: 0 }, "s1+=2.5");
-    tl.to(q(".pol, .bridge-copy"), { opacity: 1, duration: 0.2 }, "s1+=2.5");
-    tl.to(q(".pol"), { keyframes: [0.8, 0.6, 0.4, 0.2, 0].map((t) => ({ x: bridgeAt(t)[0] - LAND_X, y: bridgeAt(t)[1] - (SURF - OLIGO_H) })), duration: 1.4, ease: "none" }, "s1+=2.7");
-    tl.to(q(".bridge-copy"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s1+=2.7");
-    tl.to(q(".bridge, .bridge-copy, .pol"), { opacity: 0, duration: 0.4 }, "s1+=4.3");
-    tl.fromTo(q(".cl"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.12, from: "center" } }, "s1+=4.5");
-    tl.to(q(".pol-name"), { opacity: 1, duration: 0.4 }, "s1+=5.2");
+    // the copy bends over, slowly enough to follow: its free end swings down beside an oligo of the P5 kind and pairs with it
+    tl.set(q(".copy1-clip"), { attr: { x: 0, y: 0, width: 960, height: 360 } }, "s1+=2.2");
+    morph(".copy1", FIRST_RIGHT, "s1", 2.2, 2.4);
+    tl.to(q(".pairs2"), { opacity: 1, duration: 0.4 }, "s1+=4.6");
+    copyBridge(".pol", "copy2", PARTNER, "s1", 5.2, 2.0);
+    tl.to(q(".pol-name"), { opacity: 1, duration: 0.4 }, "s1+=7.6");
+
+    // 3: clusters grow. The two strands come apart and stand up, each on its own oligo; both bend over again, to
+    //    other oligos, and are copied: four strands. The later rounds are shown as new strands only.
     tl.addLabel("s2");
-    tl.to(q(".pol-name"), { opacity: 0, duration: 0.3 }, "s2");
-    tl.to(q(".p1"), { opacity: 1, duration: 0.5 }, "s2");
-    tl.to(q(".nuc"), { opacity: 1, duration: 0.4 }, "s2+=0.4");
-    flash(tl, q, 0, "s2+=1.0");
+    tl.to(q(".pairs2"), { opacity: 0, duration: 0.3 }, "s2");
+    comeApart(".copy1", FIRST_RIGHT, "copy2", PARTNER, TEMPLATE2, "s2", 0.2, 1.5);
+    morph(".copy1", FIRST_LEFT, "s2", 2.1, 2.0);
+    morph(".copy2", PARTNER_RIGHT, "s2", 2.1, 2.0);
+    tl.to(q(".pairs3"), { opacity: 1, duration: 0.4 }, "s2+=4.1");
+    copyBridge(".pol", "copy3", COPY_LEFT, "s2", 4.6, 1.8);
+    copyBridge(".pol2", "copy4", COPY_RIGHT, "s2", 4.6, 1.8);
+    tl.to(q(".pairs3"), { opacity: 0, duration: 0.3 }, "s2+=6.8");
+    comeApart(".copy1", FIRST_LEFT, "copy3", COPY_LEFT, TEMPLATE2, "s2", 7.0, 1.3);
+    comeApart(".copy2", PARTNER_RIGHT, "copy4", COPY_RIGHT, TEMPLATE, "s2", 7.0, 1.3);
+    // the four strands stand for a moment (one, two, four) before the later rounds fill the cluster
+    for (const [wave, t, each] of [["w1", 9.0, 0.12], ["w2", 10.1, 0.08]] as const) {
+      tl.to(q(`.${wave}`), { opacity: 1, duration: 0.2, stagger: each }, at("s2", t));
+      tl.to(q(`.${wave}-clip`), { attr: GROW_OPEN, duration: 0.7, ease: "none", stagger: each }, at("s2", t));
+    }
+
+    // 4: one kind stays. The strands that stand on oligos of the P5 kind are cut off and washed away.
     tl.addLabel("s3");
-    for (let k = 1; k < READ1.length; k++) flash(tl, q, k, `s3+=${(k - 1) * 0.32}`, 0.28);
-    tl.to(q(".g1"), { strokeDashoffset: 0, duration: (READ1.length - 1) * 0.32, ease: "none" }, "s3");
-    tl.to(q(".q1"), { opacity: 1, duration: 0.5 }, `s3+=${READ1.length * 0.32}`);
-    // 5: zoom out: one tile of the flow cell, every dot a cluster, all read in the same cycle
+    tl.to(q(".pol-name"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".clb-wrap"), { y: -34, opacity: 0, duration: 1.0, ease: "power1.in", stagger: 0.08 }, "s3+=0.5");
+
+    // 5: Read 1, the first base
     tl.addLabel("s4");
-    tl.to(q(".zoom"), { opacity: 1, duration: 0.6 }, "s4");
-    tl.to(q(".zf0"), { opacity: 0, duration: 0.25 }, "s4+=1.5");
-    tl.to(q(".zf1"), { opacity: 1, duration: 0.25 }, "s4+=1.5");
-    tl.to(q(".zf1"), { opacity: 0, duration: 0.25 }, "s4+=2.6");
-    tl.to(q(".zf2"), { opacity: 1, duration: 0.25 }, "s4+=2.6");
-    // 6: the index read
+    tl.to(q(".p1"), { opacity: 1, duration: 0.5 }, "s4");
+    tl.to(q(".nuc"), { opacity: 1, duration: 0.4 }, "s4+=0.4");
+    flash(tl, q, 0, "s4+=1.0");
     tl.addLabel("s5");
-    tl.to(q(".zoom"), { opacity: 0, duration: 0.5 }, "s5");
-    tl.to(q(".p1, .g1, .nuc"), { opacity: 0, duration: 0.4 }, "s5");
-    tl.to(q(".p2"), { opacity: 1, duration: 0.4 }, "s5+=0.5");
-    tl.to(q(".g2"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s5+=0.9");
-    tl.to(q(".ix"), { opacity: 1, duration: 0.2, stagger: 0.22 }, "s5+=0.9");
-    // 7: Read 2 resynthesis: each strand bridges again to a P5 oligo, its partner is rebuilt, the original is cut away
+    for (let k = 1; k < READ1.length; k++) flash(tl, q, k, `s5+=${(k - 1) * 0.32}`, 0.28);
+    tl.to(q(".g1"), { strokeDashoffset: 0, duration: (READ1.length - 1) * 0.32, ease: "none" }, "s5");
+    tl.to(q(".q1"), { opacity: 1, duration: 0.5 }, `s5+=${READ1.length * 0.32}`);
+    // 7: zoom out: one tile of the flow cell, every dot a cluster, all read in the same cycle
     tl.addLabel("s6");
-    tl.to(q(".p2, .g2"), { opacity: 0, duration: 0.3 }, "s6");
-    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s6+=0.3");
-    tl.fromTo(q(".cl2"), { opacity: 0, scaleY: 0.2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: 0.6, stagger: { each: 0.08, from: "center" } }, "s6+=0.7");
-    tl.to(q(".bridge"), { opacity: 0, duration: 0.3 }, "s6+=1.1");
-    tl.to(q(".cl"), { opacity: 0, duration: 0.5 }, "s6+=1.6");
-    tl.to(q(".p3"), { opacity: 1, duration: 0.4 }, "s6+=2.2");
-    tl.to(q(".g3"), { strokeDashoffset: 0, duration: 2.0, ease: "none" }, "s6+=2.6");
-    tl.to(q(".r2"), { opacity: 1, duration: 0.18, stagger: 0.15 }, "s6+=2.6");
-    tl.to(q(".files"), { opacity: 1, duration: 0.6 }, "s6+=4.8");
+    tl.to(q(".zoom"), { opacity: 1, duration: 0.6 }, "s6");
+    tl.to(q(".zf0"), { opacity: 0, duration: 0.25 }, "s6+=1.5");
+    tl.to(q(".zf1"), { opacity: 1, duration: 0.25 }, "s6+=1.5");
+    tl.to(q(".zf1"), { opacity: 0, duration: 0.25 }, "s6+=2.6");
+    tl.to(q(".zf2"), { opacity: 1, duration: 0.25 }, "s6+=2.6");
+    // 8: the index read
+    tl.addLabel("s7");
+    tl.to(q(".zoom"), { opacity: 0, duration: 0.5 }, "s7");
+    tl.to(q(".p1, .g1, .nuc"), { opacity: 0, duration: 0.4 }, "s7");
+    tl.to(q(".p2"), { opacity: 1, duration: 0.4 }, "s7+=0.5");
+    tl.to(q(".g2"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s7+=0.9");
+    tl.to(q(".ix"), { opacity: 1, duration: 0.2, stagger: 0.22 }, "s7+=0.9");
+    // 9: Read 2 resynthesis: each strand bridges again to a P5 oligo, its partner is rebuilt, the original is cut away
+    tl.addLabel("s8");
+    tl.to(q(".p2, .g2"), { opacity: 0, duration: 0.3 }, "s8");
+    tl.to(q(".bridge"), { opacity: 1, duration: 0.4 }, "s8+=0.3");
+    tl.to(q(".partner"), { opacity: 1, duration: 0.2, stagger: { each: 0.08, from: "center" } }, "s8+=0.7");
+    tl.to(q(".partner-clip"), { attr: GROW_OPEN, duration: 0.6, ease: "none", stagger: { each: 0.08, from: "center" } }, "s8+=0.7");
+    tl.to(q(".bridge"), { opacity: 0, duration: 0.3 }, "s8+=1.1");
+    tl.to(q(".cl"), { opacity: 0, duration: 0.5 }, "s8+=1.6");
+    tl.to(q(".p3"), { opacity: 1, duration: 0.4 }, "s8+=2.2");
+    tl.to(q(".g3"), { strokeDashoffset: 0, duration: 2.0, ease: "none" }, "s8+=2.6");
+    tl.to(q(".r2"), { opacity: 1, duration: 0.18, stagger: 0.15 }, "s8+=2.6");
+    tl.to(q(".files"), { opacity: 1, duration: 0.6 }, "s8+=4.8");
   },
 };
 

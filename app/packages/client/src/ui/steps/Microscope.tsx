@@ -228,6 +228,8 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
               const timeline = tl.current;
               if (!timeline) return;
               const v = Number(e.target.value) / 1000;
+              // a step that is still playing is a tween of the timeline's time: stop it, or it goes on moving the picture
+              gsap.killTweensOf(timeline);
               timeline.pause().progress(v);
               setStep(stepAt(timeline, timeline.time()));
               if (v >= 0.995) complete();

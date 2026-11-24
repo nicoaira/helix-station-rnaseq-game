@@ -1,6 +1,6 @@
 # The detailed route: what Advanced adds, challenge by challenge
 
-> Generated 2026-11-23 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-24 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
 
 In class the game runs on the **class route** ("Simple"). The **Simple / Advanced** switch (Lab Notebook, guides, Microscope and manual pages) turns on the **detailed route** for students who want more after class. Advanced adds:
 
@@ -19,7 +19,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Act I | The experimental design (`briefing_allocation`) | 0 | 0 | 0 | 0 |
 | Act I | Building the library (`library_liga`) | 1 | 0 | 2 | 0 |
 | Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 1 | 0 |
-| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 7 | 0 |
+| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 9 | 0 |
 | Act II | Your reads have landed (`launch_bay`) | 0 | 0 | 0 | 0 |
 | Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 1 | 1 |
 | Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 1 | 1 |
@@ -86,9 +86,11 @@ No detailed-route material: Simple and Advanced are the same here.
 **Microscope detail lines — Sequencing by synthesis**:
 
 - step 1: The flow cell carries two kinds of oligo. One pairs with the P7 end of a library strand, the other with its P5 end.
-- step 2: This copying is called bridge amplification. The first copy is fixed to the surface and the strand that landed is washed away. Copies of both strands form; one kind is cut away, leaving identical …
-- step 5: In a paired-end run, each cluster that passes filtering can give one read pair. The number shown is for your eight libraries.
-- step 7: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
+- step 2: The copy is built from the oligo, so it is fixed to the surface. The strand that landed was only paired with its oligo. Repeated copying across such bridges is called bridge amplification.
+- step 3: Every new strand is built from an oligo, so it stays fixed to the surface. Copies of both strands form.
+- step 4: The strands that stay are all fixed by their P7 end. The strands that were cut away are rebuilt later, for Read 2.
+- step 7: In a paired-end run, each cluster that passes filtering can give one read pair. The number shown is for your eight libraries.
+- step 9: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
 
 **Microscope detail lines — One run, many samples: sorting reads by index**:
 
@@ -117,7 +119,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — How to read a FastQC report**:
 
-- step 3: The box holds the middle half of the reads, the thin line runs from the 10% to the 90% point, the red line is the median and the blue line the mean.
+- step 3: The box spans the 25% to 75% points, the white line (black in FastQC's own report) the 10% to 90% points. Here all four are Q37 at every position, so no line shows. A few lower scores pull the blue …
 
 **At the console:**
 

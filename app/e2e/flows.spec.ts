@@ -237,7 +237,14 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await expect(pcr.locator(".pcr-ratio-value")).toHaveText(["8 ÷ 2 = 4×", "32 ÷ 8 = 4×"]);
   await expect(pcr.locator(".pcr-gene-count")).toHaveText(["2 copies", "8 copies", "8 copies", "32 copies"]);
   await next(page);
-  await page.getByTestId("decision-12").click();
+  // the question after the scene: does the ratio between the two samples change during PCR?
+  await page.getByTestId("option-0").click(); // "far more than 3 times": the difference grows, the ratio does not
+  await expect(page.locator(".feedback")).toContainText("still 3 times 20");
+  await page.getByTestId("option-1").click(); // the ratio stays at 3
+  await expect(page.locator(".feedback")).toContainText("the ratio stays the same");
+  await shot(page, "13a-pcr-question");
+  await next(page); // "How many cycles?": what the removed decision used to say
+  await shot(page, "13b-pcr-cycles");
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=alloc,ligation,pcr /);
   expect(errors).toEqual([]);
@@ -281,6 +288,15 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await term(good);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
+  // nothing is added after FastQC's own output (instructor's note, 2026-11-24): the list on the right shows the
+  // station is done, and the Conduit lights up only after Phred's questions
+  await page.waitForTimeout(300);
+  await expect(page.locator(".xterm-rows")).not.toContainText("Every requirement of this station is met");
+  await expect(page.locator(".xterm-rows")).not.toContainText("Conduit lights up");
+  await expect(page.locator(".xterm-rows")).not.toContainText("FastQC wrote two reports");
+  const lastLines = ((await page.locator(".xterm-rows").innerText()) as string).split("\n").map((l) => l.trim()).filter(Boolean).slice(-2);
+  expect(lastLines[0]).toBe("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
+  expect(lastLines[1]).toMatch(/^trainee@helix:~\$/);
   await shot(page, "15-fastqc-by-hand");
   // the work is done: back to Phred, who shows how to read a report before the real ones
   await page.getByTestId("seq-finish").click();

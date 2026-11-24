@@ -49,7 +49,7 @@
 | Docking Bay | Vega introduces BRAF V600E, the drug and the regrowth puzzle in the Microscope. |
 | Briefing Corner | Teams split eight samples between two library-prep kits at the allocation board. |
 | Library Bench | Liga walks through poly(A) capture, cDNA synthesis and adapter ligation in the Microscope and asks a hypothetical RIN question. |
-| PCR Station | Polly shows amplification in the Microscope and asks how many cycles to use. |
+| PCR Station | Polly shows amplification in the Microscope and asks whether the ratio of a gene's copies between two samples changes during PCR, then says how kits choose the number of cycles. |
 | Sequencing Core | Lumen shows sequencing by synthesis and demultiplexing. At the connected workstation, trainees match the index pairs printed on their tube labels and copy their paired FASTQ files to the data drive. |
 
 ## 5. Acts II–III on the Flow Deck

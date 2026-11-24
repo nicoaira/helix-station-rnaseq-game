@@ -26,7 +26,7 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 1 | Welcome aboard | Dr. Vega (Station Director) | Docking Bay (Bench Deck) | — | 1 question |
 | 2 | The experimental design | Sample table | Briefing Corner (Bench Deck) | `alloc` | 1 question, the tube split, a decision |
 | 3 | Building the library | Liga | Library Bench (Bench Deck) | `ligation` | 1 question, a decision |
-| 4 | Amplifying the library | Polly the thermocycler | PCR Station (Bench Deck) | `pcr` | a decision |
+| 4 | Amplifying the library | Polly the thermocycler | PCR Station (Bench Deck) | `pcr` | 1 question |
 | 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 1 question, your index pairs |
 | 6 | Your reads have landed | Dr. Vega | Launch Bay (Flow Deck) | `reads` | 2 questions, console commands |
 | 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 1 question, console commands |
@@ -114,13 +114,14 @@ Where: **Liga**, Library Bench. Opens after checkpoint `alloc`. Gives checkpoint
 
 Where: **Polly the thermocycler**, PCR Station. Opens after checkpoint `ligation`. Gives checkpoint `pcr`.
 
-> PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. Too few cycles give too little library; too many add bias.
+> PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. In ideal PCR each cycle doubles the copies in every sample, so the ratio of a gene's copies between two samples stays the same. Kits usually run 10 to 15 cycles: too few give too little library; too many add bias.
 
 1. Read: "Doubling time!".
 2. **Magic Microscope: PCR, cycle by cycle** (5 steps). Press Step until the last one: Next waits for it.
-3. **Decision** (Polly): How many cycles shall I run?
-    - **Suggested: 12 cycles**
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. Kits usually run 10 to 15 cycles.
+3. **Question** (Polly): Another gene has 3 times as many copies in the sensitive sample as in the resistant sample. I run 12 cycles on both samples. How do the two samples compare after PCR?
+    - **Answer: The sensitive sample still has 3 times as many copies.** (second of 3 options)
+    - Why: In ideal PCR, each cycle doubles the copies in both samples, so both grow by the same factor and the ratio stays the same. There is more DNA to sequence, in the same proportions.
+4. Read: "How many cycles?".
 
 ### 5. Sequencing by synthesis
 
@@ -129,7 +130,7 @@ Where: **The Lumen sequencer** (who explains) and **Sequencer workstation** (the
 > The libraries are pooled, bound to the flow cell and read one base per cycle (sequencing by synthesis). The two indexes sort the reads back to their samples (demultiplexing), and every base gets a Phred quality score. Then, at the workstation beside the Lumen, the team ticks the index pairs of its own tubes and copies their reads to the data drive, which it keeps to the end of the game.
 
 1. Read: "Pool the libraries", "One base per cycle".
-2. **Magic Microscope: Sequencing by synthesis** (7 steps). Press Step until the last one: Next waits for it.
+2. **Magic Microscope: Sequencing by synthesis** (9 steps). Press Step until the last one: Next waits for it.
 3. Read: "Mixed in, sorted out".
 4. **Magic Microscope: One run, many samples: sorting reads by index** (5 steps). Press Step until the last one: Next waits for it.
 5. Read: "Your FASTQ files".
