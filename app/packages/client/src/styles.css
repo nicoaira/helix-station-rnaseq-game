@@ -359,8 +359,9 @@ html.font-plain .speaker p { font-size: 17px; }
 
 /* ---------- Terminal ---------- */
 .term-wrap { display: grid; grid-template-columns: 1fr 280px; gap: 12px; height: min(68vh, 640px); }
-.term { min-height: 0; padding: 2px;
+.term { display: grid; min-width: 0; min-height: 0; overflow: hidden; padding: 2px;
   border: calc(var(--px) * 4) solid var(--ink); border-image: var(--frame-screen) 4 fill / calc(var(--px) * 4) / 0 stretch; image-rendering: pixelated; }
+.term-host { min-width: 0; min-height: 0; overflow: hidden; }
 .term .xterm { image-rendering: auto; }
 .term-side { display: flex; flex-direction: column; gap: 10px; font-size: 15px; overflow: auto; padding-right: 2px; }
 .term-side .task { padding: 8px 10px; }

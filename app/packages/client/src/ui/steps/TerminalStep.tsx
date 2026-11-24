@@ -65,8 +65,6 @@ const isToolConsole = (c: ConsoleId): c is ToolConsoleId => (TOOL_CONSOLE_IDS as
 const chamberOf = (c: ConsoleId): ChamberId | null => (c === "auto" || c === "launchkey" ? c : null);
 /** Consoles whose recordings depend on the class's tube split (loaded with the scenario pack). */
 const DE_CONSOLES: readonly ConsoleId[] = ["deseq", "volcano", "enrich", "autode"];
-/** Tool consoles whose stations sit on the Conduit. */
-const CONDUIT_CONSOLES: readonly ConsoleId[] = ["fastqc", "trimgalore", "star", "salmon"];
 /** Room where each tool lives (for "not installed here" messages). */
 const TOOL_HOME: Record<string, string> = { fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
 const baseName = (p: string): string => p.split("/").pop() ?? p;
@@ -76,7 +74,6 @@ const PROMPT_COLOR = "\u001b[1;32mtrainee@helix\u001b[0m:\u001b[1;34m";
 
 /** How long a replayed tool run takes on screen (ms), whatever its real duration. */
 const replayMs = (realSeconds: number): number => Math.round(Math.min(9, Math.max(2.5, realSeconds)) * 1000);
-const fmtDuration = (s: number): string => (s >= 90 ? `${Math.round(s / 60)} min` : `${s < 10 ? s.toFixed(1) : Math.round(s)} s`);
 const MAX_UPLOAD = 200_000;
 
 /** Turn whatever a text editor saved into plain LF text; null if it is not a text file. */
@@ -250,8 +247,6 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       busy = true;
       skipAhead = fastNext || reducedRef.current;
       fastNext = false;
-      const long = lines.some((l) => l.includes("process >"));
-      if (long && !skipAhead) term.write("\r\n\u001b[2m(replaying a real nf-core/rnaseq run line by line — press any key to skip ahead)\u001b[0m");
       for (const l of lines) {
         term.write(`\r\n${l}`);
         if (!skipAhead) await new Promise((r) => setTimeout(r, playbackDelay(l)));
@@ -407,7 +402,6 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         skipAhead = fastNext || reducedRef.current;
         fastNext = false;
         const real = res.seconds ?? 0;
-        if (!skipAhead && real > 0) term.write(`\r\n\u001b[2m(replaying the real run of this command: ${fmtDuration(real)} in real life — press any key to skip ahead)\u001b[0m`);
         const wait = replayMs(real) / Math.max(1, res.lines.length);
         for (const l of res.lines) {
           // a line that starts with a carriage return redraws the line above it (wget's progress bar)
@@ -421,7 +415,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         setFsTick((n) => n + 1);
         const wasDone = toolConsole ? consoleDone(t.vfs, toolConsole) : false;
         const stepIsDone = !!toolConsole && stepsOf(toolConsole).some((st) => st.id === res.step && stepDone(t.vfs, st));
-        if (stepIsDone) term.write(`\r\n\u001b[1;32m◆ ${stepText ? tr(stepText.done) : "Done."}\u001b[0m`);
+        if (stepIsDone && stepText?.done) term.write(`\r\n\u001b[1;32m◆ ${tr(stepText.done)}\u001b[0m`);
         if (res.note) term.write(`\r\n\u001b[2m◆ ${res.note}\u001b[0m`);
         if (res.step?.startsWith("deseq.") && res.variant) {
           // the last design that ran is the one carried forward to the volcano and the enrichment
@@ -439,12 +433,9 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         }
         const wasOptional = !!toolConsole && !!stepsOf(toolConsole).find((st) => st.id === res.step)?.optional;
         if (toolConsole && wasDone && !wasOptional && !looksDone()) station("The commands are done. One thing is left in the list on the right: look at what you made.");
+        // No line is added after the tool's own output: the list on the right shows that the station's requirements are
+        // met. (The Conduit segment lights up later, when the station's questions are answered.)
         if (toolConsole && wasDone && !wasOptional && looksDone()) {
-          term.write(
-            CONDUIT_CONSOLES.includes(consoleId)
-              ? "\r\n\u001b[1;32m◆ Every requirement of this station is met. Its segment of the Conduit lights up.\u001b[0m"
-              : "\r\n\u001b[1;32m◆ Every requirement of this station is met.\u001b[0m",
-          );
           setSuccess(true);
           onDone();
         }
@@ -791,7 +782,12 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           void loadFile(e.dataTransfer.files[0]);
         }}
       >
-        <div className="term" ref={host} data-testid="terminal" />
+        {/* The frame (border and padding) is on the outer box; xterm lives in a box without either. The fit addon sizes
+            the terminal to its parent's CSS width and height, which with box-sizing: border-box include the frame: fitted
+            to the framed box itself, the terminal was 28 px too wide and too tall, and each fit widened the box again. */}
+        <div className="term" data-testid="terminal">
+          <div className="term-host" ref={host} />
+        </div>
         <div className="term-side">
           {g && g.steps.length > 0 && (
             <div className={`task ${success ? "done" : ""}`} data-testid="terminal-task">

@@ -30,7 +30,6 @@
       text: Check both read files of the practice sample (read 1 and read 2, in raw_reads/).
     - id: fastqc.outdir
       text: Put the reports in a folder called qc. FastQC does not create folders, so make it first.
-    done: 'FastQC wrote two reports in qc/. Look at one: open qc/HM27_sensitive_rep1_1_fastqc.html'
     hints:
     - 'Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the option for the output folder.'
     - 'Shape of the command: fastqc --outdir __ FILE1 FILE2. List the files with: ls raw_reads'

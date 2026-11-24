@@ -172,8 +172,8 @@ export const ToolStepText = z.object({
   goal: Text,
   /** Requirement id (checked in code) -> what the run must achieve, in plain language. */
   requirements: z.array(z.object({ id: z.string(), text: Text })).min(1),
-  /** Shown (◆) when the step succeeds. */
-  done: Text,
+  /** Shown (◆) when the step succeeds. Left out where the tool's own output is the last thing on screen (FastQC). */
+  done: Text.optional(),
   /** Hint ladder for this command: where to look, then its shape with blanks, then the full command. */
   hints: z.array(Text).default([]),
   /** Extra step for the detailed route (must match `optional` of the step in code): never needed to finish the station. */
