@@ -6,7 +6,7 @@
 import type { ReactElement } from "react";
 import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION, rng, SingleBar, shade, Tag, Thermo } from "./kit";
 import { ADAPTER_READS, FASTQ_HEADS, LIBRARY_FILES } from "@ttt/content";
-import { PRACTICE_LIBRARY, SAMPLES } from "@ttt/shared";
+import { LIBRARY_INDEXES, PRACTICE_LIBRARY, SAMPLES } from "@ttt/shared";
 import { libraryKey } from "../../../libraries";
 import { animatePcrAmplification, animatePcrProportions, PcrAmplification, PcrProportions } from "./pcr-amplification";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
@@ -25,6 +25,8 @@ const firstRecord = (mate: 1 | 2) => (FASTQ_HEADS[`${PRACTICE_LIBRARY}_${mate}`]
 const READ1 = firstRecord(1)[1]?.slice(0, 13) || "TGGGCTCAAGCAA";
 const QUAL1 = firstRecord(1)[3]?.slice(0, 13) || "FFFFFFFFFFFFF";
 const READ2 = firstRecord(2)[1]?.slice(0, 13) || "NNNNNNNNNNNNN";
+/** The letters of that library's index read: its first index (i7), as in the header of its FASTQ records (F-SIM-007). */
+const INDEX1 = LIBRARY_INDEXES[FILE]?.i7 ?? "NNNNNNNN";
 
 function Rungs({ x, y0, y1, n, className, opacity }: { x: number; y0: number; y1: number; n: number; className?: string; opacity?: number }): ReactElement {
   return (
@@ -548,7 +550,8 @@ export const sbs: SceneDef = {
             {L("colour", "the colour of a dot in one cycle = the base its cluster just added")}
           </Label>
         </g>
-        <Label x={604} y={44} anchor="start" size={12.5} color={REGION.rd1}>
+        {/* each read's title appears with its own step (instructor's note, 2026-11-24), not all three from the start */}
+        <Label x={604} y={44} anchor="start" size={12.5} color={REGION.rd1} className="rt-read1" opacity={0}>
           {L("read1", "Read 1")}
         </Label>
         {READ1.split("").map((b, k) => (
@@ -561,14 +564,14 @@ export const sbs: SceneDef = {
             </tspan>
           ))}
         </text>
-        <Label x={604} y={132} anchor="start" size={12.5} color={REGION.index}>
+        <Label x={604} y={132} anchor="start" size={12.5} color={REGION.index} className="rt-index" opacity={0}>
           {L("indexread", "Index read: which sample?")}
         </Label>
-        {/* the index read: 8 bases (F-SIM-007) */}
-        {Array.from({ length: 8 }, (_, k) => (
-          <rect key={k} className="ix" x={602 + k * 24} y={142} width={20} height={20} rx={4} fill={REGION.index} fillOpacity={0.25 + ((k * 37) % 5) * 0.12} stroke={REGION.index} strokeWidth={1.6} opacity={0} />
+        {/* the index read: the 8 letters of the library's first index (F-SIM-007), drawn like the bases of the other reads */}
+        {INDEX1.split("").map((b, k) => (
+          <BaseBox key={k} x={612 + k * 24} y={157} b={b} className="ix" opacity={0} />
         ))}
-        <Label x={604} y={196} anchor="start" size={12.5} color={REGION.rd2}>
+        <Label x={604} y={196} anchor="start" size={12.5} color={REGION.rd2} className="rt-read2" opacity={0}>
           {L("read2", "Read 2 (other end)")}
         </Label>
         {READ2.split("").map((b, k) => (
@@ -659,6 +662,7 @@ export const sbs: SceneDef = {
     // 5: Read 1, the first base
     tl.addLabel("s4");
     tl.to(q(".p1"), { opacity: 1, duration: 0.5 }, "s4");
+    tl.to(q(".rt-read1"), { opacity: 1, duration: 0.4 }, "s4");
     tl.to(q(".nuc"), { opacity: 1, duration: 0.4 }, "s4+=0.4");
     flash(tl, q, 0, "s4+=1.0");
     tl.addLabel("s5");
@@ -677,6 +681,7 @@ export const sbs: SceneDef = {
     tl.to(q(".zoom"), { opacity: 0, duration: 0.5 }, "s7");
     tl.to(q(".p1, .g1, .nuc"), { opacity: 0, duration: 0.4 }, "s7");
     tl.to(q(".p2"), { opacity: 1, duration: 0.4 }, "s7+=0.5");
+    tl.to(q(".rt-index"), { opacity: 1, duration: 0.4 }, "s7+=0.5");
     tl.to(q(".g2"), { strokeDashoffset: 0, duration: 1.4, ease: "none" }, "s7+=0.9");
     tl.to(q(".ix"), { opacity: 1, duration: 0.2, stagger: 0.22 }, "s7+=0.9");
     // 9: Read 2 resynthesis: each strand bridges again to a P5 oligo, its partner is rebuilt, the original is cut away
@@ -688,6 +693,7 @@ export const sbs: SceneDef = {
     tl.to(q(".bridge"), { opacity: 0, duration: 0.3 }, "s8+=1.1");
     tl.to(q(".cl"), { opacity: 0, duration: 0.5 }, "s8+=1.6");
     tl.to(q(".p3"), { opacity: 1, duration: 0.4 }, "s8+=2.2");
+    tl.to(q(".rt-read2"), { opacity: 1, duration: 0.4 }, "s8+=2.2");
     tl.to(q(".g3"), { strokeDashoffset: 0, duration: 2.0, ease: "none" }, "s8+=2.6");
     tl.to(q(".r2"), { opacity: 1, duration: 0.18, stagger: 0.15 }, "s8+=2.6");
     tl.to(q(".files"), { opacity: 1, duration: 0.6 }, "s8+=4.8");
@@ -722,25 +728,107 @@ const RT_TOTAL = RT_SEGS.reduce((n, s) => n + s.len, 0);
 const RX0 = (960 - RT_TOTAL) / 2;
 const READ_W = INS_W + AD_W - 4; // Read 1 runs through the insert and on into the adapter
 
-/** The usual case, drawn above the short insert: an insert longer than the 100 bases read. */
-const LONG_SEGS: Seg[] = [
-  { len: 50, color: REGION.p5 },
-  { len: 50, color: REGION.rd1 },
-  { len: 440, color: REGION.insert },
-  { len: 50, color: REGION.rd2 },
-  { len: 24, color: REGION.index },
-  { len: 50, color: REGION.p7 },
+/**
+ * The two drawings at the top, at one scale (2.5 units per base; adapters about as long as in a TruSeq-type library):
+ * the usual case, an insert longer than the 100 bases read, and right below it the same molecule with a short insert
+ * (instructor's note, 2026-11-24). There the 100 bases end in the adapter.
+ */
+const PER_BASE = 2.5;
+const LEFT_AD: Seg[] = [
+  { len: 60, color: REGION.p5 },
+  { len: 85, color: REGION.rd1 },
 ];
+const RIGHT_AD: Seg[] = [
+  { len: 85, color: REGION.rd2 },
+  { len: 20, color: REGION.index },
+  { len: 55, color: REGION.p7 },
+];
+const LEFT_W = LEFT_AD.reduce((n, sg) => n + sg.len, 0);
+const LONG_SEGS: Seg[] = [...LEFT_AD, { len: 440, color: REGION.insert }, ...RIGHT_AD];
+const MID_INS = INSERT_BASES.length * PER_BASE;
+const MID_SEGS: Seg[] = [...LEFT_AD, { len: MID_INS, color: REGION.insert }, ...RIGHT_AD];
 const LONG_TOTAL = LONG_SEGS.reduce((n, sg) => n + sg.len, 0);
 const LX0 = (960 - LONG_TOTAL) / 2;
-const LONG_READ = 250; // the 100 bases read, at this panel's scale
+const LONG_READ = 100 * PER_BASE; // the 100 bases read, at this scale
+/** How far the second drawing sits below the first; it moves up into the first one's place when the close-up comes. */
+const MID_DY = 120;
+
+/** The same read as a FASTQ record, before and after trimming (the last step). */
+const RT_HEADER = RT_READ?.header ?? "@A00001:1:H7SIMDSXX:1:1101:3064:1438 1:N:0:CCGCGGTT+CTAGCGCT";
+const RT_SEQ = RT_READ?.seq ?? INSERT_BASES + ADAPTER;
+const RT_QUAL = RT_READ?.qual ?? "F".repeat(RT_SEQ.length);
+const FQ = { w: 458, h: 132, y: 112, ch: 7.8, font: 13, left: 14, right: 488 };
+/** Characters of a record line that fit in a block; a longer line ends in "…". */
+const FQ_CHARS = Math.floor((FQ.w - 24) / FQ.ch) - 1;
+const ADAPTER_INK = "#d9c2ff"; // the adapter's bases in the raw record: the Read 2 site's purple, lighter
+
+/** One FASTQ record in a box: name, bases, "+", quality characters. Bases and qualities from `cut` on belong to the adapter. */
+function FastqRecord({ x, title, count, seq, qual, cut, className }: { x: number; title: string; count: string; seq: string; qual: string; cut: number; className: string }): ReactElement {
+  const clip = (t: string) => (t.length > FQ_CHARS ? `${t.slice(0, FQ_CHARS)}…` : t);
+  const tx = x + 12;
+  const line = (k: number) => FQ.y + 26 + k * 26;
+  const mono = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: FQ.font } as const;
+  const shown = Math.min(seq.length, FQ_CHARS);
+  const adapterChars = Math.max(0, shown - cut);
+  return (
+    <g className={className} opacity={0}>
+      <Label x={x + 4} y={FQ.y - 12} anchor="start" size={12.5} color="#cfe0ff">
+        {title}
+      </Label>
+      <rect x={x} y={FQ.y} width={FQ.w} height={FQ.h} rx={8} fill="#05070f" stroke="#2c3a6e" strokeWidth={1.4} />
+      {adapterChars > 0 &&
+        [1, 3].map((k) => <rect key={k} className="fq-adapter-bg" x={tx + cut * FQ.ch - 2} y={line(k) - 14} width={(adapterChars + (seq.length > shown ? 1 : 0)) * FQ.ch + 4} height={19} rx={4} fill={REGION.rd2} fillOpacity={0.22} />)}
+      <text x={tx} y={line(0)} fill="#9aa6d6" {...mono}>
+        {clip(RT_HEADER)}
+      </text>
+      <text className="fq-seq" y={line(1)} fontWeight={700} {...mono}>
+        {seq
+          .slice(0, shown)
+          .split("")
+          .map((c, i) => (
+            <tspan key={i} x={tx + i * FQ.ch} fill={i >= cut ? ADAPTER_INK : (BASE[c] ?? "#c8d2e8")} className={i >= cut ? "fq-adapter" : undefined}>
+              {c}
+            </tspan>
+          ))}
+        {seq.length > shown && (
+          <tspan x={tx + shown * FQ.ch} fill={ADAPTER_INK}>
+            …
+          </tspan>
+        )}
+      </text>
+      <text x={tx} y={line(2)} fill="#9aa6d6" {...mono}>
+        +
+      </text>
+      <text className="fq-qual" y={line(3)} {...mono}>
+        {qual
+          .slice(0, shown)
+          .split("")
+          .map((c, i) => (
+            <tspan key={i} x={tx + i * FQ.ch} fill={i >= cut ? ADAPTER_INK : "#c8d2e8"}>
+              {c}
+            </tspan>
+          ))}
+        {qual.length > shown && (
+          <tspan x={tx + shown * FQ.ch} fill={ADAPTER_INK}>
+            …
+          </tspan>
+        )}
+      </text>
+      <Label x={x + 4} y={FQ.y + FQ.h + 22} anchor="start" size={12.5} color={cut < seq.length ? REGION.rd2 : REGION.insert}>
+        {count}
+      </Label>
+    </g>
+  );
+}
 
 export const readthrough: SceneDef = {
   render: (L) => {
     const insertStart = RX0 + 120;
     const letterX = (k: number) => insertStart + 4 + k * LETTER;
-    const longIns = LX0 + 100;
+    const longIns = LX0 + LEFT_W;
     const readEnd = letterX(INSERT_BASES.length + ADAPTER.length) + 2;
+    const cutX = letterX(INSERT_BASES.length) - 4;
+    const nBases = (n: number) => L("n_bases", "{n} bases").replace("{n}", String(n));
     return (
       <>
         <Defs />
@@ -751,7 +839,7 @@ export const readthrough: SceneDef = {
           </Label>
           <SingleBar x={LX0} y={98} segments={LONG_SEGS} width={7} />
           <SingleBar x={LX0} y={110} segments={shadeSegs(LONG_SEGS, -0.25)} width={7} />
-          <Primer x={LX0 + 54} y={82} len={40} color={REGION.rd1} dir={1} className="lp" opacity={0} />
+          <Primer x={longIns - 46} y={82} len={40} color={REGION.rd1} dir={1} className="lp" opacity={0} />
           <line className="longline" x1={longIns} y1={82} x2={longIns + LONG_READ} y2={82} stroke="#ffffff" strokeWidth={3.5} strokeDasharray={LONG_READ} strokeDashoffset={LONG_READ} />
           <g className="ruler" opacity={0}>
             <path d={`M${longIns},66 v-8 h${LONG_READ} v8`} fill="none" stroke="#ffd84d" strokeWidth={1.8} />
@@ -765,49 +853,90 @@ export const readthrough: SceneDef = {
           </g>
         </g>
 
-        {/* the special case: an insert shorter than the read */}
-        <g className="short" opacity={0}>
-          <Label x={RX0} y={154} anchor="start" size={13.5} color="#cfe0ff">
-            {L("special", "this fragment: an insert of only {n} bases").replace("{n}", String(INSERT_BASES.length))}
+        {/* the same drawing with a short insert, right below: the 100 bases read reach into the adapter */}
+        <g className="mid" opacity={0}>
+          <Label x={LX0} y={30 + MID_DY} anchor="start" size={13.5} color="#cfe0ff">
+            {L("shorter", "some fragments: the insert is shorter than the read")}
           </Label>
-          <SingleBar x={RX0} y={254} segments={RT_SEGS} width={7} />
-          <SingleBar x={RX0} y={268} segments={shadeSegs(RT_SEGS, -0.25)} width={7} />
-          <Rungs x={RX0} y0={254} y1={268} n={Math.floor(RT_TOTAL / 7)} />
-          <LibraryTags x={RX0} y={322} L={L} segs={RT_SEGS.map((sg, i) => ({ ...sg, key: LIBRARY[i]!.key }))} />
+          <SingleBar x={LX0} y={98 + MID_DY} segments={MID_SEGS} width={7} />
+          <SingleBar x={LX0} y={110 + MID_DY} segments={shadeSegs(MID_SEGS, -0.25)} width={7} />
+          {/* the part of the read that lies in the adapter */}
+          <rect className="over" x={longIns + MID_INS} y={90 + MID_DY} width={LONG_READ - MID_INS} height={28} rx={5} fill={REGION.rd2} fillOpacity={0.22} stroke={REGION.rd2} strokeWidth={1.8} opacity={0} />
+          <Primer x={longIns - 46} y={82 + MID_DY} len={40} color={REGION.rd1} dir={1} className="mp" opacity={0} />
+          <line className="midline" x1={longIns} y1={82 + MID_DY} x2={longIns + LONG_READ} y2={82 + MID_DY} stroke="#ffffff" strokeWidth={3.5} strokeDasharray={LONG_READ} strokeDashoffset={LONG_READ} />
+          <g className="mruler" opacity={0}>
+            <path d={`M${longIns},${66 + MID_DY} v-8 h${LONG_READ} v8`} fill="none" stroke="#ffd84d" strokeWidth={1.8} />
+            <Label x={longIns + LONG_READ / 2} y={52 + MID_DY} size={13} color="#ffd84d">
+              {L("hundred", "the 100 bases read")}
+            </Label>
+            <line x1={longIns + MID_INS} y1={70 + MID_DY} x2={longIns + MID_INS} y2={124 + MID_DY} stroke={REGION.insert} strokeWidth={1.6} strokeDasharray="4 3" />
+            <Label x={longIns + LONG_READ + 34} y={86 + MID_DY} anchor="start" size={13} color={REGION.rd2}>
+              {L("runs_into", "the read runs on into the adapter")}
+            </Label>
+          </g>
         </g>
-        <Primer x={RX0 + 64} y={238} len={52} color={REGION.rd1} dir={1} className="rp" opacity={0} />
-        <line className="readline" x1={insertStart} y1={238} x2={insertStart + READ_W} y2={238} stroke="#ffffff" strokeWidth={3.5} strokeDasharray={READ_W} strokeDashoffset={READ_W} />
-        {INSERT_BASES.split("").map((b, k) => (
-          <text key={k} className="ib" x={letterX(k)} y={206} fill={BASE[b]} fontSize={13.5} fontWeight={800} fontFamily="ui-monospace, Menlo, monospace" opacity={0}>
-            {b}
-          </text>
-        ))}
-        {ADAPTER.split("").map((b, k) => (
-          <text key={k} className="ab" x={letterX(INSERT_BASES.length + k)} y={206} fill={REGION.rd2} fontSize={13.5} fontWeight={800} fontFamily="ui-monospace, Menlo, monospace" opacity={0}>
-            {b}
-          </text>
-        ))}
-        {/* the read goes on to base 100, further into the adapter: drawn faded */}
-        <g className="onward" opacity={0}>
-          <line x1={readEnd} y1={201} x2={900} y2={201} stroke={REGION.rd2} strokeWidth={3} strokeDasharray="3 6" opacity={0.6} />
-          <Label x={904} y={224} anchor="end" size={12} color={REGION.rd2}>
-            {L("to_100", "… and on, to base 100")}
+
+        {/* the close-up of that short insert, base by base */}
+        <g className="detail">
+          <g className="short" opacity={0}>
+            <Label x={RX0} y={154} anchor="start" size={13.5} color="#cfe0ff">
+              {L("special", "this fragment: an insert of only {n} bases").replace("{n}", String(INSERT_BASES.length))}
+            </Label>
+            <SingleBar x={RX0} y={254} segments={RT_SEGS} width={7} />
+            <SingleBar x={RX0} y={268} segments={shadeSegs(RT_SEGS, -0.25)} width={7} />
+            <Rungs x={RX0} y0={254} y1={268} n={Math.floor(RT_TOTAL / 7)} />
+            <LibraryTags x={RX0} y={322} L={L} segs={RT_SEGS.map((sg, i) => ({ ...sg, key: LIBRARY[i]!.key }))} />
+          </g>
+          <Primer x={RX0 + 64} y={238} len={52} color={REGION.rd1} dir={1} className="rp" opacity={0} />
+          <line className="readline" x1={insertStart} y1={238} x2={insertStart + READ_W} y2={238} stroke="#ffffff" strokeWidth={3.5} strokeDasharray={READ_W} strokeDashoffset={READ_W} />
+          {INSERT_BASES.split("").map((b, k) => (
+            <text key={k} className="ib" x={letterX(k)} y={206} fill={BASE[b]} fontSize={13.5} fontWeight={800} fontFamily="ui-monospace, Menlo, monospace" opacity={0}>
+              {b}
+            </text>
+          ))}
+          {ADAPTER.split("").map((b, k) => (
+            <text key={k} className="ab" x={letterX(INSERT_BASES.length + k)} y={206} fill={REGION.rd2} fontSize={13.5} fontWeight={800} fontFamily="ui-monospace, Menlo, monospace" opacity={0}>
+              {b}
+            </text>
+          ))}
+          {/* the read goes on to base 100, further into the adapter: drawn faded */}
+          <g className="onward" opacity={0}>
+            <line x1={readEnd} y1={201} x2={900} y2={201} stroke={REGION.rd2} strokeWidth={3} strokeDasharray="3 6" opacity={0.6} />
+            <Label x={904} y={224} anchor="end" size={12} color={REGION.rd2}>
+              {L("to_100", "… and on, to base 100")}
+            </Label>
+          </g>
+          <Label x={letterX(0) - 6} y={184} anchor="start" size={12.5} className="rlab" opacity={0}>
+            {L("read1", "Read 1 →")}
           </Label>
+          <rect className="hl" x={cutX} y={190} width={ADAPTER.length * LETTER + 6} height={22} rx={5} fill="none" stroke={REGION.rd2} strokeWidth={2} opacity={0} />
+          <Label x={letterX(INSERT_BASES.length) + ADAPTER.length * (LETTER / 2)} y={184} size={12.5} className="hl" opacity={0} color={REGION.rd2}>
+            {L("adapter_seq", "adapter sequence (Read 2 site)")}
+          </Label>
+          {/* The scissors start above the place of the cut and come down onto the letters. The outer group holds their
+              place; the inner one is animated (animating the placed group itself replaced its place: they flew upwards). */}
+          <g transform={`translate(${cutX} 150)`}>
+            <g className="scissors" opacity={0}>
+              <circle cx={-7} cy={-10} r={6} fill="none" stroke="#e05a5a" strokeWidth={3} />
+              <circle cx={7} cy={-10} r={6} fill="none" stroke="#e05a5a" strokeWidth={3} />
+              <line x1={-4} y1={-5} x2={6} y2={22} stroke="#dfe6ee" strokeWidth={3} />
+              <line x1={4} y1={-5} x2={-6} y2={22} stroke="#dfe6ee" strokeWidth={3} />
+            </g>
+          </g>
+          <Tag x={letterX(INSERT_BASES.length / 2)} y={182} text={L("trimmed", "trimmed read")} color={REGION.insert} className="tr" opacity={0} size={12.5} />
         </g>
-        <Label x={letterX(0) - 6} y={184} anchor="start" size={12.5} className="rlab" opacity={0}>
-          {L("read1", "Read 1 →")}
-        </Label>
-        <rect className="hl" x={letterX(INSERT_BASES.length) - 4} y={190} width={ADAPTER.length * LETTER + 6} height={22} rx={5} fill="none" stroke={REGION.rd2} strokeWidth={2} opacity={0} />
-        <Label x={letterX(INSERT_BASES.length) + ADAPTER.length * (LETTER / 2)} y={184} size={12.5} className="hl" opacity={0} color={REGION.rd2}>
-          {L("adapter_seq", "adapter sequence (Read 2 site)")}
-        </Label>
-        <g className="scissors" opacity={0} transform={`translate(${letterX(INSERT_BASES.length) - 4} 150)`}>
-          <circle cx={-7} cy={-10} r={6} fill="none" stroke="#e05a5a" strokeWidth={3} />
-          <circle cx={7} cy={-10} r={6} fill="none" stroke="#e05a5a" strokeWidth={3} />
-          <line x1={-4} y1={-5} x2={6} y2={22} stroke="#dfe6ee" strokeWidth={3} />
-          <line x1={4} y1={-5} x2={-6} y2={22} stroke="#dfe6ee" strokeWidth={3} />
-        </g>
-        <Tag x={letterX(INSERT_BASES.length / 2)} y={182} text={L("trimmed", "trimmed read")} color={REGION.insert} className="tr" opacity={0} size={12.5} />
+
+        {/* the same read in the two files */}
+        <FastqRecord className="fq fq-raw" x={FQ.left} title={`${L("raw_file", "before trimming")}: ${FILE}_1.fastq.gz`} count={nBases(RT_SEQ.length)} seq={RT_SEQ} qual={RT_QUAL} cut={INSERT_BASES.length} />
+        <FastqRecord
+          className="fq fq-trimmed"
+          x={FQ.right}
+          title={`${L("trimmed_file", "after trimming")}: ${FILE}_1_val_1.fq.gz`}
+          count={nBases(INSERT_BASES.length)}
+          seq={RT_SEQ.slice(0, INSERT_BASES.length)}
+          qual={RT_QUAL.slice(0, INSERT_BASES.length)}
+          cut={INSERT_BASES.length}
+        />
       </>
     );
   },
@@ -817,24 +946,40 @@ export const readthrough: SceneDef = {
     tl.to(q(".lp"), { opacity: 1, duration: 0.4 }, "s0");
     tl.to(q(".longline"), { strokeDashoffset: 0, duration: 1.8, ease: "none" }, "s0+=0.4");
     tl.to(q(".ruler"), { opacity: 1, duration: 0.5 }, "s0+=2.2");
-    // 2: a short insert: the read runs on into the adapter
+    // 2: the same drawing with a short insert: the 100 bases read reach into the adapter
     tl.addLabel("s1");
-    tl.to(q(".long"), { opacity: 0.4, duration: 0.4 }, "s1");
-    tl.to(q(".short"), { opacity: 1, duration: 0.5 }, "s1");
-    tl.to(q(".rp, .rlab"), { opacity: 1, duration: 0.4 }, "s1+=0.5");
-    tl.to(q(".readline"), { strokeDashoffset: 0, duration: 2.4, ease: "none" }, "s1+=0.9");
-    tl.to(q(".ib"), { opacity: 1, duration: 0.1, stagger: 0.045 }, "s1+=0.9");
-    tl.to(q(".ab"), { opacity: 1, duration: 0.1, stagger: 0.06 }, `s1+=${(0.9 + INSERT_BASES.length * 0.045).toFixed(2)}`);
-    tl.to(q(".rlab"), { opacity: 0, duration: 0.2 }, "s1+=3.4");
-    tl.to(q(".hl, .onward"), { opacity: 1, duration: 0.4 }, "s1+=3.5");
-    tl.to(q(".ab"), { y: -3, duration: 0.2, yoyo: true, repeat: 3, stagger: 0.02 }, "s1+=3.9");
-    // 3: Trim Galore cuts the adapter off
+    tl.to(q(".long"), { opacity: 0.5, duration: 0.4 }, "s1");
+    tl.to(q(".mid"), { opacity: 1, duration: 0.5 }, "s1");
+    tl.to(q(".mp"), { opacity: 1, duration: 0.4 }, "s1+=0.5");
+    tl.to(q(".midline"), { strokeDashoffset: 0, duration: 1.8, ease: "none" }, "s1+=0.9");
+    tl.to(q(".mruler"), { opacity: 1, duration: 0.5 }, "s1+=2.7");
+    tl.to(q(".over"), { opacity: 1, duration: 0.4 }, "s1+=3.0");
+    // 3: the close-up. The first drawing leaves, the second moves into its place, and its insert is shown base by base
     tl.addLabel("s2");
-    tl.to(q(".scissors"), { opacity: 1, duration: 0.3 }, "s2");
-    tl.to(q(".scissors"), { y: 30, duration: 0.5, ease: "power2.in" }, "s2+=0.3");
-    tl.to(q(".ab, .hl, .onward"), { y: 60, opacity: 0, duration: 0.8, stagger: 0.03, ease: "power2.in" }, "s2+=0.8");
-    tl.to(q(".scissors"), { opacity: 0, duration: 0.3 }, "s2+=1.2");
-    tl.to(q(".tr"), { opacity: 1, duration: 0.4 }, "s2+=1.4");
+    tl.to(q(".long"), { opacity: 0, duration: 0.4 }, "s2");
+    tl.to(q(".mid"), { y: -MID_DY, opacity: 0.5, duration: 0.6, ease: "power2.inOut" }, "s2");
+    tl.fromTo(q(".detail"), { scale: 0.3, svgOrigin: `${LX0 + LEFT_W + MID_INS / 2} 104` }, { scale: 1, duration: 0.7, ease: "power2.out", immediateRender: false }, "s2+=0.5");
+    tl.to(q(".short"), { opacity: 1, duration: 0.5 }, "s2+=0.5");
+    tl.to(q(".rp, .rlab"), { opacity: 1, duration: 0.4 }, "s2+=1.2");
+    tl.to(q(".readline"), { strokeDashoffset: 0, duration: 2.4, ease: "none" }, "s2+=1.6");
+    tl.to(q(".ib"), { opacity: 1, duration: 0.1, stagger: 0.045 }, "s2+=1.6");
+    tl.to(q(".ab"), { opacity: 1, duration: 0.1, stagger: 0.06 }, `s2+=${(1.6 + INSERT_BASES.length * 0.045).toFixed(2)}`);
+    tl.to(q(".rlab"), { opacity: 0, duration: 0.2 }, "s2+=4.1");
+    tl.to(q(".hl, .onward"), { opacity: 1, duration: 0.4 }, "s2+=4.2");
+    tl.to(q(".ab"), { y: -3, duration: 0.2, yoyo: true, repeat: 3, stagger: 0.02 }, "s2+=4.6");
+    // 4: Trim Galore cuts the adapter off: the scissors come down onto the letters, where the adapter starts
+    tl.addLabel("s3");
+    tl.to(q(".scissors"), { opacity: 1, duration: 0.3 }, "s3");
+    tl.to(q(".scissors"), { y: 46, duration: 0.5, ease: "power2.in" }, "s3+=0.3");
+    tl.to(q(".ab, .hl, .onward"), { y: 60, opacity: 0, duration: 0.8, stagger: 0.03, ease: "power2.in" }, "s3+=0.8");
+    tl.to(q(".scissors"), { opacity: 0, duration: 0.3 }, "s3+=1.2");
+    tl.to(q(".tr"), { opacity: 1, duration: 0.4 }, "s3+=1.4");
+    // 5: the same read in the raw and in the trimmed FASTQ file
+    tl.addLabel("s4");
+    tl.to(q(".mid, .detail"), { opacity: 0, duration: 0.4 }, "s4");
+    tl.to(q(".fq-raw"), { opacity: 1, duration: 0.5 }, "s4+=0.4");
+    tl.to(q(".fq-adapter-bg"), { fillOpacity: 0.5, duration: 0.3, yoyo: true, repeat: 3 }, "s4+=1.0");
+    tl.to(q(".fq-trimmed"), { opacity: 1, duration: 0.5 }, "s4+=1.6");
   },
 };
 

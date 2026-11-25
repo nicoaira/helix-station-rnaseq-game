@@ -99,22 +99,21 @@ test("the gold marker never hides under the HUD (wall-mounted Allocation Board)"
 });
 
 test("keyboard only: Enter reads on, answers the question and continues", async ({ page }) => {
+  // the Oracle's explanation: a page, then a question (the sample table, used here before, is one page since ADR-0014)
   await page.goto("/");
-  await page.getByTestId("btn-solo").click();
+  await page.getByTestId("jump-select").selectOption("design");
+  await page.getByTestId("btn-jump").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
-  await page.evaluate(() => (window as any).__TTT__.goto("briefing"));
-  await page.evaluate(() => (window as any).__TTT__.open("board"));
-  const badge = page.locator(".panel header .badge");
+  await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
+  const badge = page.getByTestId("seq-count");
   await expect(badge).toHaveText(/^1 \//);
   await page.keyboard.press("Enter"); // next page
   await expect(badge).toHaveText(/^2 \//);
-  await page.keyboard.press("Enter");
-  await expect(badge).toHaveText(/^3 \//);
   await expect(page.getByTestId("option-0")).toBeFocused(); // options take focus when they appear
   await page.keyboard.press("Enter"); // pick the (correct) first option
   await expect(page.getByTestId("seq-next")).toBeFocused(); // focus moves on once it can
   await page.keyboard.press("Enter");
-  await expect(badge).toHaveText(/^4 \//);
+  await expect(badge).toHaveText(/^3 \//);
 });
 
 test("teams: a name and a colour chosen on the title screen; the partner follows the trainee", async ({ page }) => {

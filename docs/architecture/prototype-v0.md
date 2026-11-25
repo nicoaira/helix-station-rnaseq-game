@@ -30,10 +30,9 @@ university server). Everything runs client-side; students only need a browser.
    (and an edge arrow when it is off screen) shows the next station.
    - Talk to Dr. Vega (E). The dialogue types out letter by letter: Space or
      Next shows it all.
-   - Briefing Corner: answer the batch question, allocate the 8 tubes to Kit
-     A/B (try the tempting "one condition per kit" split!) and lock.
-   - Library Bench (Liga): the (hypothetical) RIN decision, then the poly-A and
-     adapter-ligation Microscope scenes.
+   - Briefing Corner: one page at the sample table; the tubes are already shared
+     out between Kit A and Kit B (ADR-0014: no batch question, no board).
+   - Library Bench (Liga): the poly-A and adapter-ligation Microscope scenes.
    - Polly (PCR), then the Lumen (sequencing-by-synthesis scene, Phred quiz).
    - Using a station too early says what to finish first. The blast door at
      the Sequencing Core opens to the Flow Deck once the FASTQ files are
@@ -55,8 +54,8 @@ university server). Everything runs client-side; students only need a browser.
    `~ cell + batch + dex`: with the blocked design it gives the real DESeq2 "not
    full rank" error. Then try `~ cell + dex`, the Volcano and the Council comparison.
 4. **Rehearse a class (3 min).** Choose 9 trainees, *Naive* instinct → open the
-   Director console (**G**): speed ×8, broadcast a quiz, watch the tally, walk to
-   the Briefing Room board and lock the design (see the trainee votes), watch
+   Director console (**G**): speed ×8, broadcast a quiz, watch the tally (the
+   console shows the fixed tube split; there is no design to lock, ADR-0014), watch
    trainees wait at the Act II door until you press *Release Act 2*, grant a
    checkpoint to a stuck trainee ("? help"). **P** (or the console's button)
    shows the projector view for the class screen; **Esc** closes any panel.

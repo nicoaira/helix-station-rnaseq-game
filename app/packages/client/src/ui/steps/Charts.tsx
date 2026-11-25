@@ -5,7 +5,7 @@ import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, T
 import { CanvasRenderer } from "echarts/renderers";
 import { LabelLayout } from "echarts/features";
 import { FASTQ_QUALITY, LIBRARY_FILES, QC_METRICS } from "@ttt/content";
-import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND } from "@ttt/shared";
+import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND, SAMPLES } from "@ttt/shared";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 
@@ -45,10 +45,11 @@ export function useEChart(option: echarts.EChartsCoreOption | null, onClick?: (p
   return ref;
 }
 
-export function ChartStep({ chart, labels }: { chart: "fastqc" | "pca" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
+export function ChartStep({ chart, labels }: { chart: "fastqc" | "pca" | "pca8" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
   if (chart === "fastqc") return <FastqcChart />;
   if (chart === "multiqc") return <MultiqcTable labels={labels} />;
   if (chart === "pca") return <PcaChart />;
+  if (chart === "pca8") return <PcaChart eight />;
   if (chart === "enrichment") return <EnrichmentChart />;
   return <VolcanoChart />;
 }
@@ -114,6 +115,8 @@ const MULTIQC_COLUMNS: Array<{ key: string; label: string; digits: number }> = [
   { key: "fastqc_raw-percent_gc", label: "gc", digits: 1 },
   { key: "picard_mark_duplicates-PERCENT_DUPLICATION", label: "dup", digits: 1 },
   { key: "star-uniquely_mapped_percent", label: "mapped", digits: 1 },
+  // where the reads fall along the transcripts: what settles the case of the tube flagged at the QC Observatory (ADR-0015)
+  { key: "qualimap_rnaseq-5_3_bias", label: "bias", digits: 2 },
 ];
 
 function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
@@ -135,7 +138,7 @@ function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
           </tr>
         </thead>
         <tbody>
-          {ANALYSED_SAMPLES.map((s) => {
+          {SAMPLES.map((s) => {
             const kit = alloc?.[s.tube] ?? "A";
             const key = `${s.name}.kit${kit}`;
             const row = QC_METRICS?.libraries[key] ?? {};
@@ -206,15 +209,18 @@ const LINE_COLORS = ["#e0a526", "#3f9a4f", "#d4483c", "#2f7fc1"];
 const lineColor = (line: string): string => LINE_COLORS[(CELL_LINES as readonly string[]).indexOf(line)] ?? "#a8988a";
 const isTarget = (s: { condition: string }): boolean => s.condition === CONTRAST.target;
 
-export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: AllocationPack; small?: boolean; colourBy?: ColourBy }) {
+export function PcaPlot({ pack, small = false, colourBy = "kit", eight = false }: { pack: AllocationPack; small?: boolean; colourBy?: ColourBy; eight?: boolean }) {
   const option = useMemo(() => {
-    // the samples of the pack: the seven that passed QC, in tube order
-    const points = ANALYSED_SAMPLES.map((s, k) => {
-      const kit = pack.batch[k]!;
+    // the seven samples of the analysis, in tube order; or all eight tubes, each with its tube number (ADR-0015)
+    const pca = eight ? pack.pca8 : pack.pca;
+    const batch = eight ? pack.pca8?.batch : pack.batch;
+    if (!pca || !batch) return null;
+    const points = (eight ? SAMPLES : ANALYSED_SAMPLES).map((s, k) => {
+      const kit = batch[k]!;
       const color = colourBy === "none" ? "#a8988a" : colourBy === "kit" ? (kit === "A" ? "#2f7fc1" : "#8a5cd6") : colourBy === "condition" ? (isTarget(s) ? "#ff9f5a" : "#4fd1a5") : lineColor(s.line);
       return {
-        value: [pack.pca.pc1[k], pack.pca.pc2[k]],
-        name: `${s.line} · ${s.condition} · kit ${kit}`,
+        value: [pca.pc1[k], pca.pc2[k]],
+        name: `${eight ? `tube ${s.tube} · ` : ""}${s.line} · ${s.condition} · kit ${kit}`,
         symbol: isTarget(s) ? "diamond" : "circle",
         itemStyle: { color, borderColor: INK, borderWidth: 1.5 },
       };
@@ -222,9 +228,10 @@ export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: Alloc
     return {
       backgroundColor: "transparent",
       tooltip: { ...TOOLTIP, formatter: (p: { name: string }) => p.name },
-      grid: { left: 55, right: 20, top: 20, bottom: 45 },
-      xAxis: { ...AXIS, type: "value", name: `PC1 (${pack.pca.pct[0]}% of variance)`, nameLocation: "middle", nameGap: 28, scale: true },
-      yAxis: { ...AXIS, type: "value", name: `PC2 (${pack.pca.pct[1]}%)`, nameLocation: "middle", nameGap: 36, scale: true },
+      // room at the right for the label of a point that stands far out (tube 6 among the eight)
+      grid: { left: 55, right: eight ? 70 : 20, top: 20, bottom: 45 },
+      xAxis: { ...AXIS, type: "value", name: `PC1 (${pca.pct[0]}% of variance)`, nameLocation: "middle", nameGap: 28, scale: true },
+      yAxis: { ...AXIS, type: "value", name: `PC2 (${pca.pct[1]}%)`, nameLocation: "middle", nameGap: 36, scale: true },
       series: [
         {
           type: "scatter",
@@ -236,21 +243,21 @@ export function PcaPlot({ pack, small = false, colourBy = "kit" }: { pack: Alloc
         },
       ],
     };
-  }, [pack, small, colourBy]);
+  }, [pack, small, colourBy, eight]);
   const ref = useEChart(option);
   return <div className={`chart ${small ? "small" : ""}`} ref={ref} />;
 }
 
-function PcaChart() {
+function PcaChart({ eight = false }: { eight?: boolean }) {
   const game = useStore((s) => s.game);
   const { pack, error } = usePack(game?.allocation.lockedMask);
   const [colourBy, setColourBy] = useState<ColourBy>("none");
   if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
   if (!pack) return <p>Loading the class data…</p>;
   return (
-    <div data-testid="chart-pca">
+    <div data-testid={eight ? "chart-pca8" : "chart-pca"}>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0 }}>DESeq2 QC — PCA of the seven samples</h3>
+        <h3 style={{ margin: 0 }}>{eight ? "DESeq2 QC — PCA of the eight samples" : "DESeq2 QC — PCA of the seven samples"}</h3>
         <span className="badge real">real DESeq2</span>
         <label style={{ fontSize: 14 }}>
           Colour by{" "}
@@ -262,10 +269,11 @@ function PcaChart() {
           </select>
         </label>
       </div>
-      <PcaPlot pack={pack} colourBy={colourBy} />
+      <PcaPlot pack={pack} colourBy={colourBy} eight={eight} />
       <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
         ● {CONTRAST.reference} · ◆ {CONTRAST.target}. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
-        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes). Tube 6 is left out.
+        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes).{" "}
+        {eight ? "All eight tubes, each with its number." : "Tube 6 is left out."}
       </p>
     </div>
   );

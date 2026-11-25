@@ -21,9 +21,6 @@
       arg: N
       what: "How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t"
       advanced: true
-    - flag: "--noextract"
-      what: Leave the .zip of each report zipped.
-      advanced: true
   examples:
     - "mkdir reports\nfastqc --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:
@@ -45,6 +42,9 @@
   options:
     - flag: "--paired"
       what: "The two files are read 1 and read 2 of the same fragments. Pairs are kept in step: if either read ends up too short, both are removed."
+    - flag: "--adapter"
+      arg: SEQ
+      what: "Adapter sequence to cut. Left out, Trim Galore detects it (Illumina: AGATCGGAAGAGC). Short form: -a"
     - flag: "--quality"
       arg: N
       what: "Cut bases with Phred quality below N from the 3′ end. Default: 20. Short form: -q"
@@ -60,10 +60,6 @@
     - flag: "--stringency"
       arg: N
       what: "How many bases must match the adapter before it is cut. Default: 1, so even a single matching base at the read end is removed."
-      advanced: true
-    - flag: "--adapter"
-      arg: SEQ
-      what: "Adapter sequence to cut. Left out, Trim Galore detects it (Illumina: AGATCGGAAGAGC). Short form: -a"
       advanced: true
     - flag: "--fastqc"
       what: "Check the quality of the trimmed files when the trimming is done: one FastQC report (.html and .zip) per trimmed file, written next to it."

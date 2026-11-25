@@ -83,10 +83,12 @@
         blast door opens when you finish the station in front of it.
 
 - id: briefing_allocation
-  title: The experimental design
+  title: The sample tubes
   completes: alloc
-  lo: [LO5]
-  facts: [F-BATCH-001, F-BATCH-002]
+  # The tube split is fixed and the batch effect is left for later in the game (instructor's decision, 2026-11-24,
+  # ADR-0014): no question, no board and no decision here, so no learning outcome is practised at this stop.
+  lo: []
+  facts: [F-SIM-001]
   steps:
     - type: info
       speaker: vega
@@ -94,59 +96,17 @@
       body: >-
         Here are the eight sample tubes: two cell lines, two cultures each of
         sensitive cells (teal) and resistant cells (orange). You work as a
-        team of two. Each of you prepares four tubes with your own kit box:
-        Kit A for one, Kit B for the other. Tube 1 always goes to Kit A: its
-        first reads become the practice files of the later stations.
-    - type: info
-      speaker: vega
-      title: Take some of each
-      body: >-
-        One rule: each of you takes sensitive and resistant tubes. No two
-        people pipette exactly alike. If one of you prepared all the
-        resistant tubes, we could not tell resistance apart from the person
-        who prepared them. Keep that in mind: we will see it again when we
-        analyse the data.
-    - type: mcq
-      speaker: vega
-      prompt: Besides the kit box, what else differs between your tubes and your partner's?
-      facts: [F-BATCH-001]
-      options:
-        - text: The people, the day and the reagent lots.
-          correct: true
-          feedback: >-
-            Exactly. Anything that differs between how two people work becomes
-            a technical "batch" difference between their samples.
-        - text: Nothing that matters — every kit makes the same library.
-          misconception: batch-ignored
-          feedback: >-
-            Small differences in handling, reagents and timing add up. Real
-            studies have found technical factors dominating their data.
-        - text: Only how many reads each person's samples will get.
-          feedback: >-
-            Read numbers can differ, but so can everything about how the
-            libraries were made — people, day, reagents.
-    - type: allocation
-    - type: decision
-      speaker: vega
-      key: alloc_reason
-      prompt: Before we move on — why did you split the tubes this way?
-      options:
-        - value: donor_pairs
-          text: Keep each cell line's tubes with the same person.
-          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
-        - value: one_condition_per_kit
-          text: Split each line's tubes between us.
-          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
-        - value: mixed
-          text: No special plan — each of us simply took some of each.
-          feedback: Recorded in the Lab Notebook. We will come back to it when we analyse the data.
+        team of two, and the tubes are already shared out. One of you
+        prepares tubes 1, 3, 5 and 7 with Kit A; the other prepares tubes 2,
+        4, 6 and 8 with Kit B. Take your tubes to Liga at the Library Bench.
 
 - id: library_liga
   title: Building the library
   completes: ligation
   requires: alloc
-  lo: [LO1, LO2, LO3]
-  facts: [F-RNA-001, F-RNA-002, F-RNA-003, F-LIB-001, F-LIB-002, F-LIB-003, F-LIB-004, F-LIB-006, F-LIB-007, F-LIB-014, F-LIB-015, F-LIB-017, F-LIB-019, F-LIB-020]
+  # LO3 (RNA integrity) is not practised here since the RIN question was removed (instructor's decision, 2026-11-24, ADR-0014)
+  lo: [LO1, LO2]
+  facts: [F-RNA-002, F-RNA-003, F-LIB-001, F-LIB-002, F-LIB-003, F-LIB-004, F-LIB-006, F-LIB-007, F-LIB-014, F-LIB-015, F-LIB-017, F-LIB-019, F-LIB-020]
   steps:
     - type: info
       speaker: liga
@@ -155,27 +115,6 @@
         Illumina sequencers read DNA, not RNA, and only a few hundred bases
         per fragment. So we copy short pieces of the mRNA into DNA (cDNA) and add
         adapters to both ends. The whole collection is called a library.
-    - type: decision
-      speaker: liga
-      key: rin_choice
-      prompt: >-
-        Nobody has measured the RNA integrity of our tubes yet. I would have.
-        Suppose one tube had an RNA integrity number (RIN; 10 = intact, 1 =
-        degraded) of 6.1 and the others were above 9. What would you do?
-      options:
-        - value: proceed
-          text: Proceed anyway — we are short of time.
-          feedback: >-
-            Recorded. Illumina recommends RIN 8 or higher for its stranded
-            mRNA kit. With degraded RNA, poly-A capture over-represents the
-            3' ends of transcripts. Keep an eye on the QC reports later.
-        - value: reextract
-          text: Re-extract the RNA from the backup cells.
-          feedback: >-
-            Good decision. Illumina recommends RIN 8 or higher for its
-            stranded mRNA kit. Re-extraction costs time, but the library will
-            represent whole transcripts. Our real tubes have no RIN, so only
-            the QC reports can tell us.
     - type: info
       speaker: liga
       title: Catching the messenger RNA

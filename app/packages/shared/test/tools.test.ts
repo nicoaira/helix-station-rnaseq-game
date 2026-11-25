@@ -152,17 +152,25 @@ describe("FastQC console", () => {
 });
 
 describe("Trim Galore console", () => {
+  const AD = "--adapter AGATCGGAAGAGC";
   it("needs paired mode with read 1 first, and accepts the defaults left out or spelled out", () => {
     const vfs = station();
-    expect(run(vfs, `trim_galore --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.paired"]);
-    expect(run(vfs, `trim_galore --paired --cores 4 --fastqc -o trimmed ${P.r2} ${P.r1}`, "trimgalore").unmet).toEqual(["trim.paired"]);
-    expect(run(vfs, `trim_galore --paired --quality 30 --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.defaults"]);
-    expect(run(vfs, `trim_galore --paired -q 20 --length 20 -j 4 --fastqc --output_dir trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
+    expect(run(vfs, `trim_galore ${AD} --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.paired"]);
+    expect(run(vfs, `trim_galore --paired ${AD} --cores 4 --fastqc -o trimmed ${P.r2} ${P.r1}`, "trimgalore").unmet).toEqual(["trim.paired"]);
+    expect(run(vfs, `trim_galore --paired ${AD} --quality 30 --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.defaults"]);
+    expect(run(vfs, `trim_galore --paired ${AD} -q 20 --length 20 -j 4 --fastqc --output_dir trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
+  });
+  it("needs the adapter named on the command line: --adapter or -a, the 13 letters (instructor's decision, 2026-11-24)", () => {
+    const vfs = station();
+    expect(run(vfs, `trim_galore --paired --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.adapter"]);
+    expect(run(vfs, `trim_galore --paired -a AGATCGG --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.adapter"]);
+    expect(run(vfs, `trim_galore --paired ${AD} -a2 AGATCGGAAGAGC --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.adapter"]);
+    expect(run(vfs, `trim_galore --paired -a AGATCGGAAGAGC --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
   });
   it("asks for the quality check of the trimmed reads", () => {
     const vfs = station();
-    expect(run(vfs, `trim_galore --paired --cores 4 -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.fastqc"]);
-    expect(run(vfs, `trim_galore --paired --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
+    expect(run(vfs, `trim_galore --paired ${AD} --cores 4 -o trimmed ${P.r1} ${P.r2}`, "trimgalore").unmet).toEqual(["trim.fastqc"]);
+    expect(run(vfs, `trim_galore --paired ${AD} --cores 4 --fastqc -o trimmed ${P.r1} ${P.r2}`, "trimgalore").ok).toBe(true);
   });
 });
 

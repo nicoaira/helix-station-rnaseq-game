@@ -33,7 +33,9 @@ is disclosed on the title screen ("About this game", ADR-0013) and to the instru
   (the practice tube) with Kit A — 35 masks (bit i set = tube i+1 with Kit B)
   × designs `~ condition`, `~ line + condition`, `~ batch + condition`,
   `~ line + batch + condition`. For each split, each analysed tube takes the
-  counts of its kit's library; tube 6 is left out (7 samples). Non-estimable
+  counts of its kit's library; tube 6 is left out (7 samples). Each pack also
+  holds `pca8`, the PCA of all eight tubes, shown at the Control Room before
+  tube 6 is left out (ADR-0015). Non-estimable
   designs store DESeq2's **verbatim** error message.
 - **Reference ("truth"):** every tube with Kit A (no batch), `~ line + condition`.
 - **Students' scripts:** every fit runs the students' own R scripts

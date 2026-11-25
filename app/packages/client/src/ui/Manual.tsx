@@ -4,22 +4,24 @@
  * documentation. Shown beside the terminal (button or `man <tool>`).
  */
 import { t } from "@ttt/shared";
-import { MANUALS } from "../content";
+import { MANUALS, uiText } from "../content";
 import { useStore } from "../store";
 import { LevelToggle } from "./steps/Microscope";
 
-export function ManualView({ id, onClose }: { id: string; onClose?: () => void }) {
+export function ManualView({ id, onClose, mode }: { id: string; onClose?: () => void; mode?: "dock" | "page" }) {
   const m = MANUALS.get(id);
   const level = useStore((s) => s.ui.guideLevel);
   if (!m) return null;
   const options = m.options.filter((o) => level === "advanced" || !o.advanced);
   const hidden = m.options.length - options.length;
+  const Heading = mode === "page" ? "h1" : "h3";
+  const Subheading = mode === "page" ? "h2" : "h4";
   return (
     <div className="manual" data-testid={`manual-page-${id}`}>
       <header className="doc-head">
-        <h3>
-          {m.name} manual <span className="badge">{m.version}</span>
-        </h3>
+        <Heading>
+          {uiText("manual_title", { name: m.name })} <span className="badge">{m.version}</span>
+        </Heading>
         {m.options.some((o) => o.advanced) && <LevelToggle />}
         {onClose && (
           <button className="btn" onClick={onClose} data-testid="manual-close" autoFocus>
@@ -27,11 +29,12 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
           </button>
         )}
       </header>
-      <div className="doc-body">
+      <div className="doc-body" tabIndex={mode === "dock" ? 0 : undefined}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === " ") e.stopPropagation(); }}>
         <p className="manual-summary">{t(m.summary)}</p>
-        <h4>How to run it</h4>
+        <Subheading>How to run it</Subheading>
         <pre className="manual-code">{m.synopsis.join("\n")}</pre>
-        <h4>Options you need here</h4>
+        <Subheading>Options you need here</Subheading>
         <table className="manual-opts">
           <tbody>
             {options.map((o) => (
@@ -48,7 +51,7 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
         {hidden > 0 && <p className="file-note">Advanced shows {hidden} more option{hidden > 1 ? "s" : ""} that nf-core/rnaseq sets for you.</p>}
         {m.examples.length > 0 && (
           <>
-            <h4>Example{m.examples.length > 1 ? "s" : ""} (other files, same pattern)</h4>
+            <Subheading>Example{m.examples.length > 1 ? "s" : ""} (other files, same pattern)</Subheading>
             <pre className="manual-code">{m.examples.join("\n\n")}</pre>
           </>
         )}
@@ -67,5 +70,18 @@ export function ManualView({ id, onClose }: { id: string; onClose?: () => void }
         </p>
       </div>
     </div>
+  );
+}
+
+export function ManualPage({ id }: { id: string }) {
+  return (
+    <main className="standalone-manual" data-testid="standalone-manual">
+      {MANUALS.has(id) ? <ManualView id={id} mode="page" /> : (
+        <div className="manual-not-found">
+          <h1>{uiText("manual_not_found")}</h1>
+          <a href={window.location.pathname} data-testid="manual-back-to-game">{uiText("manual_back_to_game")}</a>
+        </div>
+      )}
+    </main>
   );
 }

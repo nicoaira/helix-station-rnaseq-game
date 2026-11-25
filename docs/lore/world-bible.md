@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.8** (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.10** (2026-11-24, ADR-0015: tube 6 is flagged at the QC Observatory and left out at the Control Room). v0.9 (2026-11-24, ADR-0014: no Allocation Board and no RIN question; the tube split is fixed). v0.8 (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -60,10 +60,11 @@ dual indexes UDI0001–UDI0008 and give about 25 million read pairs each.
 Kit A. **Tube 6** (`HM41_sensitive_rep2`): the Earth team's notes say its
 cells waited a night on a bench on Earth before they were frozen for the trip
 (nobody on the station is at fault). On the Bench Deck the trainees see how
-libraries are prepared. Liga's RIN question is hypothetical. Tube 6's library
+libraries are prepared (Liga asks no RIN question since ADR-0014). Tube 6's library
 fails QC (duplicates, adapter, half
-the reads, 3' bias); the trainees find it at the QC Observatory and leave it
-out; the analysis uses seven samples. *(New canon 2026-11-14, author's
+the reads, 3' bias); the trainees flag it at the QC Observatory, confirm it
+at the Control Room after the automated run and leave it out there
+(ADR-0015); the analysis uses seven samples. *(New canon 2026-11-14, author's
 decision under the instructor's "take the decisions on your own"; to
 confirm.)* The sample table has the columns `line`,
 `condition` (`sensitive` = reference, `resistant`) and `batch` (the kit, from
@@ -135,9 +136,9 @@ that carried data from station to station — and set the **Hand-Run Rule**:
 - Until then, results travel on foot: each station writes its output to the
   trainee's **data drive**, which is carried to the next chamber.
 - When every segment is lit, the trainee teaches **the Flow Engine** (its
-  console banner plainly says **Nextflow**): a samplesheet for the seven
-  samples that passed QC (the console refuses one that lists tube 6, or one
-  that leaves out a tube that passed), a params file, one launch. The **courier cart** then carries the
+  console banner plainly says **Nextflow**): a samplesheet for all eight
+  samples (the console sends back one that leaves a tube out, the flagged tube 6
+  included: ADR-0015), a params file, one launch. The **courier cart** then carries the
   data along the Conduit. The trainee pockets the drive and keeps it through the end.
 - The Master Launch Key at the Council names the two input files for each
   pipeline and the two pinned releases.
@@ -192,7 +193,8 @@ options, outputs and the pipeline's parameters are the real ones.
 side in the same space:
 
 - the **Docking Bay** airlock where trainees arrive;
-- the **Briefing Corner**, with the Allocation Board and the meeting table;
+- the **Briefing Corner**, with the teams' sample tables and the meeting table (no Allocation
+  Board since ADR-0014: the tubes wait there already shared out between the two kits);
 - the **Library Bench** islands, with the fume hood, fridge, −80 °C freezer
   and sink along the wall;
 - the **PCR Station**, with Polly and the QC instruments;

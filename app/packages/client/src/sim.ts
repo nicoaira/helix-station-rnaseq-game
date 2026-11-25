@@ -7,7 +7,6 @@ import {
   botAnswer,
   botGetsStuck,
   botStationSeconds,
-  botVote,
   CHECKPOINTS,
   createRng,
   doorOpen,
@@ -31,7 +30,6 @@ interface BotRuntime {
   phase: "walk" | "work" | "wait" | "stuck" | "idle";
   workUntil: number;
   stuckSince: number;
-  voted: boolean;
   room: string | null;
   retryAt: number;
 }
@@ -93,7 +91,6 @@ class ClassSim {
         phase: "idle",
         workUntil: 0,
         stuckSince: 0,
-        voted: false,
         room: "docking",
         retryAt: 0,
       };
@@ -256,13 +253,6 @@ class ClassSim {
     }
 
     if (b.phase === "work" && nextCp) {
-      if (nextCp === "alloc") {
-        if (!b.voted) {
-          dispatch({ type: "voteAllocation", playerId: b.profile.id, allocation: botVote(b.profile, g.seed) });
-          b.voted = true;
-        }
-        if (!g.allocation.locked) return; // waiting for the Director to lock the design
-      }
       if (now < b.workUntil) return;
       if (botGetsStuck(b.profile, this.rng) && !me.needsHelp) {
         b.phase = "stuck";

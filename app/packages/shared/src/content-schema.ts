@@ -73,10 +73,9 @@ export const Step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("microscope"), scene: SceneId, ...adv }),
   // labels: short UI texts of the step (content as data), keyed by the component's own label ids
   z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw"]), labels: z.record(z.string(), Text).optional() }),
-  z.object({ type: z.literal("allocation") }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
   z.object({ type: z.literal("guide"), guide: z.string(), ...adv }),
-  z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
+  z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
   z.object({ type: z.literal("council") }),
   z.object({ type: z.literal("controls") }),
   // The sequencer's workstation: pick the libraries that carry your team's indexes and copy their reads to the data drive.

@@ -16,6 +16,15 @@ toast_next_same_room: " Next: {room} — follow the gold marker."
 toast_next_door: " Next: {room}, through the open blast door."
 footer_work_done: "Finished here — press Finish, then go back to {talker}."
 
+# --- tool manual beside the terminal or in its own browser tab
+terminal_sidebar: Terminal sidebar
+terminal_task_tab: Task
+terminal_manual_tab: Manual
+manual_new_tab: Open in new tab
+manual_title: "{name} manual"
+manual_not_found: Tool manual not found
+manual_back_to_game: Back to the game
+
 # --- the data drive (kept to the end of the game)
 drive_title: Data drive
 drive_raw: "raw reads (FASTQ)"

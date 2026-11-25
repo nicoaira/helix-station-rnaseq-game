@@ -3,12 +3,12 @@
  * with Kit B; the locked tube split picks one per tube. The read previews, FastQC reports, file sizes and QC
  * metrics are keyed by library ("<sample>.kit<A|B>").
  */
-import { allocationFromMask, BLOCKED_REFERENCE_MASK, SAMPLES, type Allocation, type Kit, type Sample } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, SAMPLES, type Allocation, type Kit, type Sample } from "@ttt/shared";
 import { useStore } from "./store";
 
 /** The class's locked split, or the reference blocked split before one is locked (previews, jumps). */
 export function currentAllocation(): Allocation {
-  return useStore.getState().game?.allocation.locked ?? allocationFromMask(BLOCKED_REFERENCE_MASK);
+  return useStore.getState().game?.allocation.locked ?? allocationFromMask(CLASS_SPLIT_MASK);
 }
 
 export function kitOf(sample: Sample, alloc: Allocation = currentAllocation()): Kit {

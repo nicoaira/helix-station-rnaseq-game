@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { allocationFromMask, CHECKPOINTS, type ClassProfile, DEFAULT_TEAM_NAME, MAX_TEAM_NAME, PARTNER_NAME, TEAM_COLORS } from "@ttt/shared";
+import { allocationFromMask, CHECKPOINTS, CLASS_SPLIT_MASK, type ClassProfile, DEFAULT_TEAM_NAME, MAX_TEAM_NAME, PARTNER_NAME, TEAM_COLORS } from "@ttt/shared";
 import { sim } from "../sim";
 import { clearSave, hasSave, useStore } from "../store";
 import { AVATAR_IDS, loadCustomAvatar, loadFont, saveFont, type AvatarId, type TextSpeed, type UiFont } from "./prefs";
@@ -23,7 +23,7 @@ export function Title() {
   const [bots, setBots] = useState(9);
   const [profile, setProfile] = useState<ClassProfile>("mixed");
   const [jump, setJump] = useState("alloc");
-  const [previewMask, setPreviewMask] = useState(240);
+  const [previewMask, setPreviewMask] = useState<number>(CLASS_SPLIT_MASK);
   // the look made in the character editor: kept while a ready-made look is selected
   const [custom, setCustom] = useState<string>(() => (isCustomAvatar(avatar) ? avatar : loadCustomAvatar() ?? DEFAULT_CUSTOM));
   const [editing, setEditing] = useState(false);
@@ -53,7 +53,8 @@ export function Title() {
     const idx = CHECKPOINTS.findIndex((c) => c.id === jump);
     const granted = CHECKPOINTS.slice(0, idx).map((c) => c.id);
     if (idx > 0) dispatch({ type: "gmGrant", checkpoint: CHECKPOINTS[idx - 1]!.id });
-    if (granted.includes("alloc")) dispatch({ type: "lockAllocation", allocation: allocationFromMask(previewMask) });
+    // every game starts with the game's tube split (ADR-0014); the preview can load another one
+    if (previewMask !== CLASS_SPLIT_MASK) dispatch({ type: "lockAllocation", allocation: allocationFromMask(previewMask) });
     // after the lock: the workstation holds the libraries of the tube split (ADR-0010)
     resetTerminal();
     prepareUpTo(granted);
@@ -230,8 +231,8 @@ export function Title() {
               ))}
             </select>
             <select value={previewMask} onChange={(e) => setPreviewMask(Number(e.target.value))} data-testid="jump-design" aria-label="Design used for the preview">
+              <option value={CLASS_SPLIT_MASK}>Design: crossed (the game's tube split)</option>
               <option value={240}>Design: blocked (each cell line with one kit)</option>
-              <option value={170}>Design: crossed (one culture of each group per kit)</option>
               <option value={204}>Design: confounded (Haste Lab)</option>
             </select>
             <button className="btn" onClick={jumpTo} data-testid="btn-jump">

@@ -52,9 +52,10 @@ PART = {
                     "A drug that blocks BRAF V600E stopped the growth of two melanoma cell lines; after some weeks "
                     "some cells grew again (resistant). Their DNA shows no new mutation, so the expedition compares the amount of RNA of "
                     "every gene between sensitive and resistant cells of the same two lines: 2 lines × 2 conditions × 2 replicates = 8 tubes.",
-    "briefing_allocation": "The experimental design. The eight tubes are divided between two people, each with a kit box (Kit A, Kit B). "
-                           "The kit is a batch: a technical difference between the two halves of the samples. The split you lock here "
-                           "decides the numbers of every later station (PCA, DESeq2, the Council).",
+    "briefing_allocation": "The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, "
+                           "ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the "
+                           "batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the "
+                           "later stations (PCA, DESeq2, the Council); see the table below.",
     "library_liga": "RNA becomes a sequencing library in three steps, each shown in a Microscope scene: catch the mRNA by its "
                     "poly(A) tail, cut it and copy it into double-stranded cDNA, then join the adapters to both ends.",
     "pcr_polly": "PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. "
@@ -68,7 +69,8 @@ PART = {
                   "one character per base. From here on, every tool is run by hand once before anything is automated.",
     "qc_console": "Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. "
                   "Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and "
-                  "look for unusual quality flags or low read counts. Tube 6 is left out from here on.",
+                  "look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the "
+                  "pipeline, and it is left out at the Control Room (ADR-0015).",
     "trim_console": "Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. "
                     "The questions teach how to read its report: most \"reads with adapters\" lost a single base.",
     "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
@@ -76,9 +78,11 @@ PART = {
     "salmon_salma": "Fetch the transcript sequences, then Salmon counts the reads of each transcript from STAR's transcript alignments. "
                     "The counts (NumReads), not TPM, are what DESeq2 will need.",
     "flow_engine": "Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params "
-                   "file (which reference files and tools). One `nextflow run` then processes the seven samples that passed QC.",
-    "control_room": "The MultiQC table and the PCA of the seven samples. Look for the factor that separates the samples along PC1: "
-                    "which one it is depends on the tube split you locked at the sample table.",
+                   "file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.",
+    "control_room": "Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, about two in "
+                    "three of its read pairs are duplicates) and the PCA of the eight samples, then the question that leaves it out. "
+                    "After that, the PCA of the seven samples. Look for the factor that separates them along PC1: "
+                    "with the game's tube split it is the kit (see the sample table, station 2).",
     "oracle": "DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. "
               "Same counts, different model, different number of genes: the design has to describe how the experiment was done.",
     "fdr_wardens": "One test per gene means many false discoveries at p < 0.05. The adjusted p-value (padj, Benjamini–Hochberg) "
@@ -95,10 +99,7 @@ PART = {
 
 # Decisions have no wrong answer (they are recorded in the Lab Notebook). value = the option to suggest, or None.
 DECISIONS = {
-    "alloc_reason": (None, "Pick the sentence that describes the split you made. With the split suggested above (tubes 1, 3, 5, 7 for you), "
-                           "that is \"Split each line's tubes between us.\""),
-    "rin_choice": ("reextract", "The game calls this the good decision: degraded RNA gives reads piled up at the 3' ends of transcripts."),
-    "pca_guess": (None, None),  # computed from the scenario pack of the suggested split
+    "pca_guess": (None, None),  # computed from the scenario pack of the game's split
     "trim_quality": ("q20", "A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain."),
 }
 
@@ -110,14 +111,15 @@ R_ANSWERS = {
     "enrich.go": ("03_enrichment.R", ["up", "tested", "BH"]),
 }
 
-# The tube split the cheatsheet suggests, and the other one a team may lock (mask: bit tube-1 set = Kit B).
+# The tube split of every game (CLASS_SPLIT_MASK in packages/shared/src/allocation.ts; ADR-0014), and the other one the
+# instructor's "Jump to a station" preview can load (mask: bit tube-1 set = Kit B).
 SUGGESTED_MASK = 170
-SPLITS = [(170, "crossed (suggested)"), (240, "blocked")]
+SPLITS = [(170, "crossed (the game's split)"), (240, "blocked (preview only)")]
 DESIGNS = [("condition", "~ condition"), ("line_condition", "~ line + condition"), ("line_batch_condition", "~ line + batch + condition")]
-HANDS = [("allocation", "the tube split"), ("download", "your index pairs"), ("terminal", "console commands"), ("controls", "genes to click"),
+HANDS = [("download", "your index pairs"), ("terminal", "console commands"), ("controls", "genes to click"),
          ("decision", "a decision")]
-CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the seven samples",
-               "pca": "the PCA of the seven samples", "enrichment": "the enriched processes, up and down"}
+CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the eight samples (find the row of tube 6)",
+               "pca": "the PCA of the seven samples", "pca8": "the PCA of all eight samples (tube 6 stands apart)", "enrichment": "the enriched processes, up and down"}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -267,7 +269,7 @@ def fill_script(name: str, values: list[str], whole: bool = False):
 
 
 def samplesheet() -> list[str]:
-    return ["sample,fastq_1,fastq_2,strandedness", *[f"{s},fastq/{s}_1.fastq.gz,fastq/{s}_2.fastq.gz,auto" for s in analysed]]
+    return ["sample,fastq_1,fastq_2,strandedness", *[f"{s},fastq/{s}_1.fastq.gz,fastq/{s}_2.fastq.gz,auto" for s in ALL]]
 
 
 def from_hint(console: str, prefix: str) -> list[str]:
@@ -286,7 +288,7 @@ def launch_command(console: str) -> str:
 
 auto_hints = " ".join(text(h) for h in consoles["auto"]["hints"])
 assert samplesheet()[1] in auto_hints, "the samplesheet row of the hint changed"
-assert FAILED[0] in auto_hints and analysed[-1] in auto_hints, "the tubes named by the Flow Engine hints changed"
+assert ALL[-1] in auto_hints, "the tube named by the Flow Engine hints changed"
 PARAMS = from_hint("auto", "Complete params.yaml: ")
 DE_PARAMS = from_hint("autode", "Complete de_params.yaml: ")
 CONTRAST_ROW = [text(h) for h in consoles["autode"]["hints"] if "A complete row" in text(h)][0].split(": ", 1)[1]
@@ -318,8 +320,8 @@ def r_decision(step, pca_value: str) -> list[str]:
     out = [f"**Decision** ({who(step)}): {short(step['prompt'])}"]
     if step["key"] == "pca_guess":
         value = pca_value
-        why = ("With the suggested split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other. "
-               "With another split the picture differs: see the table of tube splits at the sample table.")
+        why = ("With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other "
+               "(see the table at the sample table, station 2).")
     if value is not None:
         opt = next(o for o in step["options"] if str(o["value"]) == str(value))
         out.append(f"    - **Suggested: {text(opt['text'])}**")
@@ -339,19 +341,18 @@ def r_download(step) -> list[str]:
     return out
 
 
-def r_allocation() -> list[str]:
+def r_split() -> list[str]:
+    """The fixed tube split and what it gives later: printed under the sample table's station (nothing is chosen there)."""
     a, b = kits(SUGGESTED_MASK)
     out = [
-        "**The sample table.** Click a tube once to take it yourself (Kit A), twice to give it to your partner (Kit B).",
-        f"    - **Suggested split: you take tubes {', '.join(map(str, a))}; your partner takes tubes {', '.join(map(str, b))}.** Then lock the split.",
-        "    - The rules the table checks: four tubes each; each person takes sensitive and resistant tubes; tube 1 always goes to Kit A "
-        "(its first reads are the practice files of the later stations).",
-        "    - Why this split: each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or "
-        "to the condition, and DESeq2 can separate the three.",
+        f"**The tube split (fixed).** Kit A: tubes {', '.join(map(str, a))}. Kit B: tubes {', '.join(map(str, b))}. "
+        "In solo play the trainee has Kit A and the partner Kit B.",
+        "    - Each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or to the "
+        "condition, and DESeq2 can separate the three.",
         "    - The eight tubes: " + "; ".join(f"{t} = {s.replace('_', ' ')}" for t, s in enumerate(ALL, 1)) + ".",
         "",
-        "    What the two splits a team can lock give later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube "
-        f"{FAILED_TUBE} left out):",
+        "    What the split gives later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube "
+        f"{FAILED_TUBE} left out). The second row is the other split that \"Jump to a station\" can load:",
         "",
         "    | Split | Kit A | Kit B | PC1 of the PCA separates | " + " | ".join(f"`{f}`" for _, f in DESIGNS) + " |",
         "    |---|---|---|---|" + "---|" * len(DESIGNS),
@@ -361,9 +362,7 @@ def r_allocation() -> list[str]:
         pcs = pc1_split(mask)
         sep = " and ".join(PC1_WORDS[x] for x in pcs) + (" (the same thing in this split)" if len(pcs) > 1 else "")
         out.append(f"    | {name} | {', '.join(map(str, ka))} | {', '.join(map(str, kb))} | {sep} | " + " | ".join(n_sig(mask, d) for d, _ in DESIGNS) + " |")
-    out += ["",
-            "    The class route asks for the first two designs only. A split with all the resistant tubes in one kit (the Haste Lab's "
-            "mistake) is refused by the table."]
+    out += ["", "    The class route asks for the first two designs only."]
     return out
 
 
@@ -382,11 +381,11 @@ def r_terminal(step, seq_id: str) -> list[str]:
         out += ["    Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in "
                 "a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.",
                 "",
-                f"    `samplesheet.csv`: add the row of the missing tube ({analysed[-1]}), remove the row of the tube that failed QC "
-                f"({FAILED[0]}), and write `auto` at the end of every row. The complete file:",
+                f"    `samplesheet.csv`: add the row of the missing tube ({ALL[-1]}) and write `auto` at the end of every row. All "
+                f"eight tubes go in, the flagged one ({FAILED[0]}) too. The complete file:",
                 *code(samplesheet(), "csv"),
-                "    - Why: one row per sample tells the pipeline which two FASTQ files belong together. Leaving out a failed sample is "
-                "the scientist's decision, not the pipeline's. `auto` lets the pipeline find the strandedness of the library itself.",
+                "    - Why: one row per sample tells the pipeline which two FASTQ files belong together. The flagged tube goes through "
+                "too: what the pipeline measures after alignment settles its case. `auto` lets the pipeline find the strandedness of the library itself.",
                 "",
                 "    `params.yaml`: replace each `____`. The complete file:",
                 *code(PARAMS, "yaml"),
@@ -480,8 +479,6 @@ def render(step, seq_id: str, pca_value: str) -> list[str]:
         return r_decision(step, pca_value)
     if t == "download":
         return r_download(step)
-    if t == "allocation":
-        return r_allocation()
     if t == "terminal":
         return r_terminal(step, seq_id)
     if t == "controls":
@@ -504,7 +501,7 @@ def render(step, seq_id: str, pca_value: str) -> list[str]:
 
 # ---------------------------------------------------------------------------------------------------------
 pca_factors = pc1_split(SUGGESTED_MASK)
-assert len(pca_factors) == 1, "the suggested split no longer has one factor on PC1"
+assert len(pca_factors) == 1, "the game's split no longer has one factor on PC1"
 pca_value = PCA_OPTION[pca_factors[0]]
 
 overview, body, n_station = [], [], 0
@@ -561,6 +558,11 @@ for act, fname, act_intro in ACTS:
             body.append(f"{k}. {tag}{lines[0]}")
             body += lines[1:]
         flush()
+        if seq["id"] == "briefing_allocation":  # nothing is chosen at the sample table: the fixed split, for the instructor
+            k += 1
+            lines = r_split()
+            body.append(f"{k}. {lines[0]}")
+            body += lines[1:]
         body.append("")
 
 quiz = []
@@ -594,7 +596,7 @@ lines = [
     " gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.",
     "- Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.",
     "- To start in the middle: the title screen has \"Jump to a station\" (instructor preview), which starts solo with all"
-    " earlier checkpoints done. Its design \"crossed\" is the tube split suggested here.",
+    " earlier checkpoints done. Its design \"crossed\" is the tube split of every game.",
     "",
     "## The path at a glance",
     "",

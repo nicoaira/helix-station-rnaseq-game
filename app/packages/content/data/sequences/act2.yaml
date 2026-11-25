@@ -122,48 +122,48 @@
     - type: mcq
       speaker: phred
       prompt: >-
-        Before anything goes into the analysis: which tube's reads should be
-        left out?
-      facts: [F-SIM-010, F-QC-006, F-LIB-010]
+        Before the reads go on: which tube's reports stand apart from all the
+        others?
+      facts: [F-SIM-010, F-QC-006, F-QC-008, F-LIB-010]
       options:
         - text: "Tube 1 (HM27_sensitive_rep1): its read 1 fails two modules."
           misconception: red-flag-bad
           feedback: >-
             Those two fails (base content at the start of the reads,
             duplicates) appear in most read 1 files. A flag many files share
-            is a prompt to look, not a reason to drop a tube. Look for a fail
-            only one tube has.
+            is a prompt to look, not a sign that one tube differs. Look for a
+            fail only one tube has.
         - text: The tubes made with Kit B, because their reports differ from Kit A's.
           feedback: >-
             The two kits made somewhat different libraries, and the analysis
-            will have to account for that (the batch). Different is not
-            failed: those libraries are complete.
+            will have to account for that (the batch). That is half of the
+            tubes, not one that stands apart.
         - text: "Tube 6 (HM41_sensitive_rep2)."
           correct: true
           feedback: >-
             Yes. Only tube 6 fails Adapter Content, about three in four of its
             reads are duplicates (about half elsewhere), and it holds about 14
-            million read pairs, against 23 to 28 million. Its library was made
-            from damaged RNA. Its reads would blur every comparison it
-            enters, so it stays out.
+            million read pairs, against 23 to 28 million. That makes it a
+            suspect. These reports cannot say what went wrong in the tube.
         - text: None. FastQC "fails" are expected in RNA-seq.
           misconception: fail-always-expected
           feedback: >-
             Uneven base content at the start of reads and duplication are
             common in RNA-seq. Here only tube 6 fails Adapter Content, and
-            it also has far fewer reads.
+            it also has far fewer reads. That is worth a flag.
     - type: info
       speaker: phred
-      title: What happened to tube 6
+      title: A suspect, not a verdict
       body: >-
         The Earth team's notes say tube 6's cells waited a night on a bench
         before they were frozen for the trip. I rate that night Q3: a coin
-        toss, and the coin lost. The RNA broke into pieces. The poly(A) beads
-        keep only pieces still joined to the tail, so reads pile up at the 3'
-        ends of genes. The pieces were short (adapter in the reads), and so
-        little RNA was caught that the library held few different molecules
-        (duplicates) and fewer reads. Remember Liga's RIN question? Nobody
-        measured tube 6. From now on we work with seven samples.
+        toss. If the RNA broke, its pieces would be short (adapter in the
+        reads) and few (duplicates, fewer reads). That fits. But short pieces
+        have other causes, and trimming will cut the adapter off anyway. What
+        trimming cannot do is bring back lost parts of the genes. Only after
+        alignment can we see where the reads fall along each gene. So tube 6
+        goes on with the others, flagged. Look at it again at the Control
+        Room.
     - type: mcq
       advanced: true
       speaker: phred

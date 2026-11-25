@@ -117,7 +117,7 @@
    ]
   },
   "trimgalore.run": {
-   "command": "trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz",
+   "command": "trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz",
    "output": [
     "",
     "Trim Galore v2.3.0",
@@ -129,6 +129,7 @@
     "Using Illumina adapter for trimming (count: 13815). Second best hit was Nextera (count: 0).",
     "Adapter: Illumina (AGATCGGAAGAGC)",
     "",
+    "Scanning for poly-G content...",
     "Poly-G trimming: not enabled (auto-detection found 1 of 200000 reads (0.00%) with poly-G tails — below threshold). To force-enable: --poly_g",
     "Trimming (paired-end):",
     "  R1: raw_reads/HM27_sensitive_rep1_1.fastq.gz",

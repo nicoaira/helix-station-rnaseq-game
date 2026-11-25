@@ -7,7 +7,7 @@
  * timing of the replay is SIMULATED.
  */
 import { hashString } from "../rng";
-import { ANALYSED_SAMPLES as SAMPLES } from "../samples";
+import { SAMPLES } from "../samples"; // all eight tubes go through the pipeline (ADR-0015)
 import { defaultOf, SCHEMA_PARAMS, type Params } from "./params";
 
 export type Layer = "ref" | "qc" | "trim" | "strand" | "align" | "report" | "off";

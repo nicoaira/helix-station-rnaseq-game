@@ -4,7 +4,7 @@
  * (ADR-0009; tools/qc-reports/build_qc_assets.py); file sizes and read counts
  * are those of the real simulated files (content/data/fastq/libraries.json).
  */
-import { ANALYSED_SAMPLES, FAILED_QC_SAMPLE, SAMPLES } from "../samples";
+import { SAMPLES } from "../samples";
 import type { ManualRunFile } from "./tools";
 import { dir, file, HOME, Vfs, type VDir } from "./vfs";
 
@@ -25,8 +25,8 @@ const GTF_HEAD = [
 const FASTA_HEAD = [">chr1 1", ...Array.from({ length: 12 }, () => "N".repeat(60))].join("\n");
 
 /**
- * What students start from (LO7 task): one row per tube except the last one, which they add; the row of the tube
- * that failed QC is still there, and they remove it (ADR-0010).
+ * What students start from (LO7 task): one row per tube except the last one, which they add. All eight tubes go
+ * through the pipeline, the suspect one too (ADR-0015).
  */
 export const SAMPLESHEET_TEMPLATE = [
   "sample,fastq_1,fastq_2,strandedness",
@@ -34,28 +34,25 @@ export const SAMPLESHEET_TEMPLATE = [
   "",
 ].join("\n");
 
-/** A complete, valid samplesheet (previews, tests): the seven tubes that passed QC. */
+/** A complete, valid samplesheet (previews, tests): the eight tubes. */
 export const SAMPLESHEET_COMPLETE = [
   "sample,fastq_1,fastq_2,strandedness",
-  ...ANALYSED_SAMPLES.map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,auto`),
+  ...SAMPLES.map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,auto`),
   "",
 ].join("\n");
 
 /**
- * Which samples a samplesheet lists, against the experiment: the tube that failed QC must not be there (it would
- * go into the analysis), and every tube that passed must. Returns messages in the console's style (empty = fine).
- * The failed tube is not named: the players found it in the QC reports.
+ * Which samples a samplesheet lists, against the experiment: every tube must be there, the suspect one too (its
+ * alignment numbers are what settles its case, ADR-0015). Returns messages in the console's style (empty = fine).
  */
 /** Printed under the sample problems: the rule is the station's, not nf-core/rnaseq's (pedagogy review 2026-11-14). */
 export const SAMPLE_CHECK_HEADER = "nf-core/rnaseq would run this file. The station also checks the experiment:";
-export const SAMPLE_CHECK_NOTE = "Leaving out a failed sample is the scientist's decision, not the pipeline's.";
+export const SAMPLE_CHECK_NOTE = "The suspect tube goes through too: what the pipeline measures after alignment settles whether it stays in the analysis.";
 
 export function samplesheetSampleProblems(names: ReadonlySet<string>): string[] {
   const out: string[] = [];
-  if (names.has(FAILED_QC_SAMPLE))
-    out.push("\t◆ One tube failed QC at the QC Observatory: its reads must not go into the analysis. Remove its row.");
-  const missing = ANALYSED_SAMPLES.filter((s) => !names.has(s.name)).map((s) => s.name);
-  if (missing.length) out.push(`\t◆ ${ANALYSED_SAMPLES.length} tubes passed QC; no row yet for: ${missing.join(", ")}`);
+  const missing = SAMPLES.filter((s) => !names.has(s.name)).map((s) => s.name);
+  if (missing.length) out.push(`\t◆ The run has ${SAMPLES.length} tubes; no row yet for: ${missing.join(", ")}`);
   return out;
 }
 

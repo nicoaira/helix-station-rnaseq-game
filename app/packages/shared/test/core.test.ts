@@ -6,13 +6,13 @@ import {
   BLOCKED_REFERENCE_MASK,
   CELL_LINES,
   classifyAllocation,
+  CLASS_SPLIT_MASK,
   counterfactualMask,
   createGame,
   broadcastView,
   doorOpen,
   HASTE_LAB_MASK,
   GENES_TO_FIND,
-  majorityAllocation,
   reduce,
   SAMPLES,
   ANALYSED_SAMPLES,
@@ -103,14 +103,31 @@ describe("reducer", () => {
     expect(doorOpen(s, "me", "fastq")).toBe(true);
   });
 
-  it("locks only balanced allocations and deals tubes to squads", () => {
+  it("starts every game with the game's tube split and deals tubes to squads as players join (ADR-0014)", () => {
     let s = base();
+    expect(s.allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
+    expect(s.allocation.locked).toEqual(allocationFromMask(CLASS_SPLIT_MASK));
     for (let i = 1; i <= 8; i++) s = reduce(s, { type: "join", id: `b${i}`, name: `B${i}`, kind: "bot" });
-    const unbalanced: Allocation = { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "A", 7: "A", 8: "A" };
-    expect(reduce(s, { type: "lockAllocation", allocation: unbalanced }).allocation.locked).toBeNull();
-    s = reduce(s, { type: "lockAllocation", allocation: allocationFromMask(BLOCKED_REFERENCE_MASK) });
     const tubes = Object.values(s.players).map((p) => p.tube).filter((t) => t !== null);
     expect(new Set(tubes).size).toBe(8);
+    // the instructor's preview can load another split, but never an unbalanced one
+    const unbalanced: Allocation = { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "A", 7: "A", 8: "A" };
+    expect(reduce(s, { type: "lockAllocation", allocation: unbalanced }).allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
+    s = reduce(s, { type: "lockAllocation", allocation: allocationFromMask(BLOCKED_REFERENCE_MASK) });
+    expect(s.allocation.lockedMask).toBe(BLOCKED_REFERENCE_MASK);
+    expect(new Set(Object.values(s.players).map((p) => p.tube).filter((t) => t !== null)).size).toBe(8);
+  });
+
+  it("the game's tube split is playable and crossed: each kit holds one culture of every cell line and condition", () => {
+    const split = allocationFromMask(CLASS_SPLIT_MASK);
+    expect(allValidMasks()).toContain(CLASS_SPLIT_MASK);
+    expect(classifyAllocation(split)).toBe("crossed");
+    for (const kit of ["A", "B"] as const) {
+      const mine = SAMPLES.filter((x) => split[x.tube] === kit);
+      expect(new Set(mine.map((x) => `${x.line} ${x.condition}`)).size).toBe(4);
+    }
+    const solo = createGame({ mode: "solo", seed: 1, humanId: "me", humanName: "Trainee" });
+    expect(solo.allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
   });
 
   it("collects one broadcast answer per player", () => {
@@ -132,12 +149,6 @@ describe("reducer", () => {
     const closed = broadcastView(s.broadcast!, 3, voters);
     expect(closed).toEqual({ open: false, voted: 2, voters: 3, tally: [1, 0, 1] });
     expect(JSON.stringify(closed)).not.toMatch(/b1|b3/);
-  });
-
-  it("majority vote keeps per-tube majorities", () => {
-    const a = allocationFromMask(HASTE_LAB_MASK);
-    const b = allocationFromMask(BLOCKED_REFERENCE_MASK);
-    expect(majorityAllocation({ x: a, y: a, z: b })).toEqual(a);
   });
 });
 

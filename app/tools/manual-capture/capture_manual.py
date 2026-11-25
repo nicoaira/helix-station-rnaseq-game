@@ -74,7 +74,9 @@ QC_ZIPS = [f"qc/{SAMPLE}_1_fastqc.zip", f"qc/{SAMPLE}_2_fastqc.zip", T1.replace(
 COMMANDS = {
     "fastqc.run": f"fastqc --outdir qc {R1} {R2}",
     # --fastqc: Trim Galore 2.3.0 checks the trimmed reads itself (built-in engine, FastQC 0.12.1 report format)
-    "trimgalore.run": f"trim_galore --paired --cores 4 --fastqc --output_dir trimmed {R1} {R2}",
+    # the adapter is named on the command line (instructor's decision, 2026-11-24): AGATCGGAAGAGC, the sequence the
+    # trainees saw in the read-through scene; without --adapter Trim Galore detects the same one
+    "trimgalore.run": f"trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed {R1} {R2}",
     "star.index": f"STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles {FA} --sjdbGTFfile {GTF} --runThreadN 12",
     "star.align": f"STAR --genomeDir star_index --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "salmon.index": f"salmon index --transcripts {TX} --index salmon_index --kmerLen 31 --threads 8",

@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-11-23 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-24 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -17,15 +17,15 @@ Stations are listed in the order of the path. Each one starts with a short expla
 - **Consoles**: Finish waits until every listed command has run.
 - At a console: ↑ brings back the last command, Tab completes a file name, `clear` empties the screen, and the hint button gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.
 - Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.
-- To start in the middle: the title screen has "Jump to a station" (instructor preview), which starts solo with all earlier checkpoints done. Its design "crossed" is the tube split suggested here.
+- To start in the middle: the title screen has "Jump to a station" (instructor preview), which starts solo with all earlier checkpoints done. Its design "crossed" is the tube split of every game.
 
 ## The path at a glance
 
 | # | Station | Talk to | Where | Checkpoint | What you do (class route) |
 |---|---|---|---|---|---|
 | 1 | Welcome aboard | Dr. Vega (Station Director) | Docking Bay (Bench Deck) | — | 1 question |
-| 2 | The experimental design | Sample table | Briefing Corner (Bench Deck) | `alloc` | 1 question, the tube split, a decision |
-| 3 | Building the library | Liga | Library Bench (Bench Deck) | `ligation` | 1 question, a decision |
+| 2 | The sample tubes | Sample table | Briefing Corner (Bench Deck) | `alloc` | reading only |
+| 3 | Building the library | Liga | Library Bench (Bench Deck) | `ligation` | 1 question |
 | 4 | Amplifying the library | Polly the thermocycler | PCR Station (Bench Deck) | `pcr` | 1 question |
 | 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 1 question, your index pairs |
 | 6 | Your reads have landed | Dr. Vega | Launch Bay (Flow Deck) | `reads` | 2 questions, console commands |
@@ -34,7 +34,7 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
 | 11 | Teach the Flow Engine | Dr. Vega | Control Room (Flow Deck) | `auto` | 1 question, console commands |
-| 12 | The whole experiment at once | The MultiQC wall | Control Room (Flow Deck) | `pca` | a decision |
+| 12 | The whole experiment at once | The MultiQC wall | Control Room (Flow Deck) | `pca` | 2 questions, a decision |
 | 13 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
 | 14 | The FDR Gate | The Twin Wardens | FDR Gate (Observatory Deck) | `fdr` | 2 questions |
 | 15 | The volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 1 question, console commands, genes to click |
@@ -62,32 +62,25 @@ Where: **Dr. Vega (Station Director)**, Docking Bay. Gives no checkpoint.
 6. **Magic Microscope: The question: which genes change, and by how much?** (7 steps). Press Step until the last one: Next waits for it.
 7. Read: "How to move".
 
-### 2. The experimental design
+### 2. The sample tubes
 
 Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
-> The experimental design. The eight tubes are divided between two people, each with a kit box (Kit A, Kit B). The kit is a batch: a technical difference between the two halves of the samples. The split you lock here decides the numbers of every later station (PCA, DESeq2, the Council).
+> The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the later stations (PCA, DESeq2, the Council); see the table below.
 
-1. Read: "Eight tubes, two pairs of hands", "Take some of each".
-2. **Question** (Dr. Vega): Besides the kit box, what else differs between your tubes and your partner's?
-    - **Answer: The people, the day and the reagent lots.** (first of 3 options)
-    - Why: Anything that differs between how two people work becomes a technical "batch" difference between their samples.
-3. **The sample table.** Click a tube once to take it yourself (Kit A), twice to give it to your partner (Kit B).
-    - **Suggested split: you take tubes 1, 3, 5, 7; your partner takes tubes 2, 4, 6, 8.** Then lock the split.
-    - The rules the table checks: four tubes each; each person takes sensitive and resistant tubes; tube 1 always goes to Kit A (its first reads are the practice files of the later stations).
-    - Why this split: each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or to the condition, and DESeq2 can separate the three.
+1. Read: "Eight tubes, two pairs of hands".
+2. **The tube split (fixed).** Kit A: tubes 1, 3, 5, 7. Kit B: tubes 2, 4, 6, 8. In solo play the trainee has Kit A and the partner Kit B.
+    - Each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or to the condition, and DESeq2 can separate the three.
     - The eight tubes: 1 = HM27 sensitive rep1; 2 = HM27 sensitive rep2; 3 = HM27 resistant rep1; 4 = HM27 resistant rep2; 5 = HM41 sensitive rep1; 6 = HM41 sensitive rep2; 7 = HM41 resistant rep1; 8 = HM41 resistant rep2.
 
-    What the two splits a team can lock give later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube 6 left out):
+    What the split gives later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube 6 left out). The second row is the other split that "Jump to a station" can load:
 
     | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ line + batch + condition` |
     |---|---|---|---|---|---|---|
-    | crossed (suggested) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 317 | 631 | 2,529 |
-    | blocked | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 589 | 2,736 | DESeq2 stops: the model matrix is not full rank |
+    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 317 | 631 | 2,529 |
+    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 589 | 2,736 | DESeq2 stops: the model matrix is not full rank |
 
-    The class route asks for the first two designs only. A split with all the resistant tubes in one kit (the Haste Lab's mistake) is refused by the table.
-4. **Decision** (Dr. Vega): Before we move on — why did you split the tubes this way?
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. Pick the sentence that describes the split you made. With the split suggested above (tubes 1, 3, 5, 7 for you), that is "Split each line's tubes between us."
+    The class route asks for the first two designs only.
 
 ### 3. Building the library
 
@@ -95,18 +88,14 @@ Where: **Liga**, Library Bench. Opens after checkpoint `alloc`. Gives checkpoint
 
 > RNA becomes a sequencing library in three steps, each shown in a Microscope scene: catch the mRNA by its poly(A) tail, cut it and copy it into double-stranded cDNA, then join the adapters to both ends.
 
-1. Read: "Copies, not conversions".
-2. **Decision** (Liga): Nobody has measured the RNA integrity of our tubes yet. I would have. Suppose one tube had an RNA integrity number (RIN; 10 = intact, 1 = degraded) of 6.1 and the others were above 9. What would you do?
-    - **Suggested: Re-extract the RNA from the backup cells.**
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. The game calls this the good decision: degraded RNA gives reads piled up at the 3' ends of transcripts.
-3. Read: "Catching the messenger RNA".
-4. **Magic Microscope: Catching messenger RNA** (5 steps). Press Step until the last one: Next waits for it.
-5. Read: "Fragment and copy".
-6. **Magic Microscope: From RNA to double-stranded cDNA** (5 steps). Press Step until the last one: Next waits for it.
-7. *(Advanced only: the class route skips this step.)* Read: "Which strand?".
-8. Read: "A meets T".
-9. **Magic Microscope: Adapters meet the fragment** (5 steps). Press Step until the last one: Next waits for it.
-10. **Question** (Liga): What do the adapters carry?
+1. Read: "Copies, not conversions", "Catching the messenger RNA".
+2. **Magic Microscope: Catching messenger RNA** (5 steps). Press Step until the last one: Next waits for it.
+3. Read: "Fragment and copy".
+4. **Magic Microscope: From RNA to double-stranded cDNA** (5 steps). Press Step until the last one: Next waits for it.
+5. *(Advanced only: the class route skips this step.)* Read: "Which strand?".
+6. Read: "A meets T".
+7. **Magic Microscope: Adapters meet the fragment** (5 steps). Press Step until the last one: Next waits for it.
+8. **Question** (Liga): What do the adapters carry?
     - **Answer: Flow-cell binding sites, primer sites and the sample's indexes.** (first of 3 options)
     - Why: The indexes, one in each adapter, are how reads from different tubes can be pooled and sorted back out after sequencing.
 
@@ -172,6 +161,11 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
 
     Type each command, then Enter:
 
+    List the files the sequencer delivered, two per sample.
+    ```bash
+    ls -l fastq
+    ```
+
     Look at one read.
     ```bash
     zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4
@@ -180,11 +174,6 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
     How many reads does that file hold? This counts its lines.
     ```bash
     zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l
-    ```
-
-    Find the practice files you will use by hand.
-    ```bash
-    ls -l raw_reads
     ```
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
@@ -201,7 +190,7 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
 
 Where: **Phred** (who explains) and **QC Observatory console** (the computer), QC Observatory. Opens after checkpoint `reads`. Gives checkpoint `qc`.
 
-> Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is left out from here on.
+> Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the Control Room (ADR-0015).
 
 1. Read: "I only ever pressed the button".
 2. **Guide: FastQC: look before you analyse.** Turn every page (Next page): Next waits for the last page.
@@ -226,10 +215,10 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 6. *(Advanced only: the class route skips this step.)* Chart: the per-base quality of the practice file. Nothing to answer.
 7. Read: "Reading a real report".
 8. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
-9. **Question** (Phred): Before anything goes into the analysis: which tube's reads should be left out?
+9. **Question** (Phred): Before the reads go on: which tube's reports stand apart from all the others?
     - **Answer: Tube 6 (HM41_sensitive_rep2).** (third of 4 options)
-    - Why: Only tube 6 fails Adapter Content, about three in four of its reads are duplicates (about half elsewhere), and it holds about 14 million read pairs, against 23 to 28 million. Its library was made from damaged RNA. Its reads would blur every comparison it enters, so it stays out.
-10. Read: "What happened to tube 6".
+    - Why: Only tube 6 fails Adapter Content, about three in four of its reads are duplicates (about half elsewhere), and it holds about 14 million read pairs, against 23 to 28 million. That makes it a suspect. These reports cannot say what went wrong in the tube.
+10. Read: "A suspect, not a verdict".
 11. *(Advanced only: the class route skips this step.)* **Question** (Phred): Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
     - **Answer: A few genes make a large share of the mRNA, so their reads often repeat.** (first of 3 options)
     - Why: FastQC was designed for DNA, where each place in the genome is read about equally often. In RNA-seq, highly expressed genes give many identical reads, and the more reads a file holds, the more often a sequence comes back. That is why your 200,000-read practice file passes and the 25-million-read files do not.
@@ -256,11 +245,12 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 
     **Trim the practice reads with Trim Galore.**
     ```bash
-    trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+    trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
     ```
     What the command has to do:
     - Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.
-    - Add no quality or length option: the standard settings (quality 20, length 20, adapter found automatically) are what we want.
+    - Tell Trim Galore which adapter to cut: AGATCGGAAGAGC, the letters you saw where the read ran on into the adapter.
+    - Add no quality or length option: the default settings (quality 20, length 20) are what we want.
     - Write the results into a folder called trimmed.
     - Use 4 cores (4 processor cores work at once: faster).
     - Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
@@ -443,9 +433,9 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 
 Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), Control Room. Opens after checkpoint `quant`. Gives checkpoint `auto`.
 
-> Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes the seven samples that passed QC.
+> Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.
 
-1. Read: "One practice file is done. Seven samples wait.".
+1. Read: "One practice file is done. Eight samples wait.".
 2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Flow Engine console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
@@ -453,7 +443,7 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), C
 3. **Console: Flow Engine console.**
     Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.
 
-    `samplesheet.csv`: add the row of the missing tube (HM41_resistant_rep2), remove the row of the tube that failed QC (HM41_sensitive_rep2), and write `auto` at the end of every row. The complete file:
+    `samplesheet.csv`: add the row of the missing tube (HM41_resistant_rep2) and write `auto` at the end of every row. All eight tubes go in, the flagged one (HM41_sensitive_rep2) too. The complete file:
     ```csv
     sample,fastq_1,fastq_2,strandedness
     HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto
@@ -461,10 +451,11 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), C
     HM27_resistant_rep1,fastq/HM27_resistant_rep1_1.fastq.gz,fastq/HM27_resistant_rep1_2.fastq.gz,auto
     HM27_resistant_rep2,fastq/HM27_resistant_rep2_1.fastq.gz,fastq/HM27_resistant_rep2_2.fastq.gz,auto
     HM41_sensitive_rep1,fastq/HM41_sensitive_rep1_1.fastq.gz,fastq/HM41_sensitive_rep1_2.fastq.gz,auto
+    HM41_sensitive_rep2,fastq/HM41_sensitive_rep2_1.fastq.gz,fastq/HM41_sensitive_rep2_2.fastq.gz,auto
     HM41_resistant_rep1,fastq/HM41_resistant_rep1_1.fastq.gz,fastq/HM41_resistant_rep1_2.fastq.gz,auto
     HM41_resistant_rep2,fastq/HM41_resistant_rep2_1.fastq.gz,fastq/HM41_resistant_rep2_2.fastq.gz,auto
     ```
-    - Why: one row per sample tells the pipeline which two FASTQ files belong together. Leaving out a failed sample is the scientist's decision, not the pipeline's. `auto` lets the pipeline find the strandedness of the library itself.
+    - Why: one row per sample tells the pipeline which two FASTQ files belong together. The flagged tube goes through too: what the pipeline measures after alignment settles its case. `auto` lets the pipeline find the strandedness of the library itself.
 
     `params.yaml`: replace each `____`. The complete file:
     ```yaml
@@ -485,7 +476,7 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), C
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
 
-4. **Question** (Dr. Vega): By hand, Trim Galore used its default quality cutoff of 20. You want 30 for all seven samples in the automated run. What do you change?
+4. **Question** (Dr. Vega): By hand, Trim Galore used its default quality cutoff of 20. You want 30 for all eight samples in the automated run. What do you change?
     - **Answer: One line in params.yaml: extra_trimgalore_args: "--quality 30"** (first of 3 options)
     - Why: The pipeline passes that text to Trim Galore for every sample, and the params file keeps a record of it.
 
@@ -493,18 +484,26 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), C
 
 Where: **The MultiQC wall**, Control Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
 
-> The MultiQC table and the PCA of the seven samples. Look for the factor that separates the samples along PC1: which one it is depends on the tube split you locked at the sample table.
+> Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, about two in three of its read pairs are duplicates) and the PCA of the eight samples, then the question that leaves it out. After that, the PCA of the seven samples. Look for the factor that separates them along PC1: with the game's tube split it is the kit (see the sample table, station 2).
 
 1. Read: "The MultiQC wall".
-2. Chart: the MultiQC table of the seven samples. Nothing to answer.
-3. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Kit B samples show more duplicate reads. A colleague blames too many PCR cycles. What mainly drives duplication in RNA-seq?
+2. Chart: the MultiQC table of the eight samples (find the row of tube 6). Nothing to answer.
+3. **Question** (Dr. Vega): Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other tubes are near 1. What does that tell you?
+    - **Answer: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.** (first of 3 options)
+    - Why: The poly(A) beads keep only pieces still joined to the tail, so broken RNA leaves mostly the 3' ends. About two in three of its read pairs are duplicates too: few different molecules were caught.
+4. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Kit B samples show more duplicate reads. A colleague blames too many PCR cycles. What mainly drives duplication in RNA-seq?
     - **Answer: How many unique molecules went in, and how deeply we sequenced.** (first of 3 options)
     - Why: Highly expressed genes also produce many identical reads naturally, so RNA-seq duplicates are usually kept.
-4. Read: "A map of the seven samples".
-5. Chart: the PCA of the seven samples. Nothing to answer.
-6. **Decision** (Dr. Vega): Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
+5. Read: "A map of the eight samples".
+6. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
+7. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
+    - **Answer: Leave it out and compare the other seven samples.** (first of 3 options)
+    - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you look at any result, and write down why.
+8. Read: "A map of the seven samples".
+9. Chart: the PCA of the seven samples. Nothing to answer.
+10. **Decision** (Dr. Vega): Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
     - **Suggested: The library kit (Kit A vs Kit B)**
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the suggested split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other. With another split the picture differs: see the table of tube splits at the sample table.
+    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other (see the table at the sample table, station 2).
 
 ### 13. DESeq2, by hand
 

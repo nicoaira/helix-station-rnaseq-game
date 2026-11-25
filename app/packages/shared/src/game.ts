@@ -3,7 +3,7 @@
  * rehearsal (simulated trainees) and — later — the Durable Object server
  * (ADR-0002). No DOM, no Phaser, no Node APIs here.
  */
-import { allocationMask, isComplete, isPlayable, type Allocation } from "./allocation";
+import { allocationFromMask, allocationMask, CLASS_SPLIT_MASK, isComplete, isPlayable, type Allocation } from "./allocation";
 import { CHECKPOINTS, CHECKPOINT_IDS, checkpointIndex } from "./checkpoints";
 import { PRACTICE_TUBE, SAMPLES } from "./samples";
 
@@ -80,7 +80,8 @@ export interface GameState {
   players: Record<string, PlayerState>;
   teams: Team[];
   humanId: string;
-  allocation: { votes: Record<string, Allocation>; locked: Allocation | null; lockedMask: number | null };
+  /** The tube split: fixed when the game is created (ADR-0014). Null only in a save made before 2026-11-24. */
+  allocation: { locked: Allocation | null; lockedMask: number | null };
   /** Class sessions the Director has opened (three 90-minute sessions; checkpoints carry their session). */
   releasedSession: 1 | 2 | 3;
   broadcast: Broadcast | null;
@@ -100,7 +101,6 @@ export type Action =
   | { type: "setParams"; playerId: string; params: Record<string, ChoiceValue> }
   | { type: "finishPart"; playerId: string; part: string }
   | { type: "help"; playerId: string; needsHelp: boolean }
-  | { type: "voteAllocation"; playerId: string; allocation: Allocation }
   | { type: "lockAllocation"; allocation: Allocation }
   | { type: "gmPause"; paused: boolean }
   | { type: "gmReleaseSession"; session: 1 | 2 | 3 }
@@ -128,7 +128,7 @@ export function createGame(opts: { mode: Mode; seed: number; humanId: string; hu
     players: {},
     teams: ownTeam ? [ownTeam] : [],
     humanId: opts.humanId,
-    allocation: { votes: {}, locked: null, lockedMask: null },
+    allocation: { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK },
     releasedSession: opts.mode === "solo" ? 3 : 1,
     broadcast: null,
     broadcastHistory: [],
@@ -179,6 +179,8 @@ export function reduce(prev: GameState, action: Action): GameState {
         needsHelp: false,
       };
       log(s, `${action.name} joined`, action.id);
+      // the split is known from the start: whoever joins a class gets a squad and a tube at once
+      if (s.allocation.locked) assignSquads(s, s.allocation.locked);
       return s;
     }
     case "addTeam": {
@@ -229,11 +231,6 @@ export function reduce(prev: GameState, action: Action): GameState {
       const p = touch(action.playerId);
       p.needsHelp = action.needsHelp;
       if (action.needsHelp) log(s, `${p.name} asked for help`, p.id);
-      return s;
-    }
-    case "voteAllocation": {
-      if (s.allocation.locked) return prev;
-      s.allocation = { ...s.allocation, votes: { ...s.allocation.votes, [action.playerId]: action.allocation } };
       return s;
     }
     case "lockAllocation": {
@@ -345,22 +342,6 @@ export interface BroadcastView {
 export function broadcastView(b: Broadcast, nOptions: number, voterIds: readonly string[]): BroadcastView {
   const voted = voterIds.filter((id) => b.answers[id] !== undefined).length;
   return { open: !b.closed, voted, voters: voterIds.length, tally: b.closed ? broadcastTally(b, nOptions) : null };
-}
-
-/** Majority vote per tube across votes (ties -> kit A). */
-export function majorityAllocation(votes: Record<string, Allocation>): Allocation {
-  const out: Allocation = {};
-  for (const smp of SAMPLES) {
-    let b = 0;
-    let n = 0;
-    for (const v of Object.values(votes)) {
-      if (v[smp.tube] === "B") b++;
-      n++;
-    }
-    out[smp.tube] = n > 0 && b > n / 2 ? "B" : "A";
-  }
-  out[PRACTICE_TUBE] = "A"; // always made with Kit A (allocation.ts)
-  return out;
 }
 
 export function teamOf(s: GameState, playerId: string): Team | null {

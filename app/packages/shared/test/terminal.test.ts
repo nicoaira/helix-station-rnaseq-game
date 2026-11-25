@@ -128,7 +128,7 @@ describe("Checkpoint Protocol dummy runs", () => {
     expect(r.ok).toBe(true);
     expect(r.reached).toBe("qc");
     const text = strip(r.lines.join("\n"));
-    expect(text).toContain("FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (HM41_resistant_rep2) [100%] 7 of 7");
+    expect(text).toContain("FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC (HM41_resistant_rep2) [100%] 8 of 8");
     expect(text).toContain("[-        ] process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN -");
   });
 
@@ -150,8 +150,8 @@ describe("Checkpoint Protocol dummy runs", () => {
     const r = executeNextflow(vfs, [...CMD, "-resume"], ctx({ chamber: "trim", lastParams: qc.params!, cache: qc.plan!.cache, runIndex: 1 }));
     expect(r.ok).toBe(true);
     const text = strip(r.lines.join("\n"));
-    expect(text).toMatch(/FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC \(HM41_resistant_rep2\) \[100%\] 7 of 7, cached: 7/);
-    expect(text).toMatch(/TRIMGALORE \(HM41_resistant_rep2\) \[100%\] 7 of 7 /);
+    expect(text).toMatch(/FASTQ_FASTQC_UMITOOLS_TRIMGALORE:FASTQC \(HM41_resistant_rep2\) \[100%\] 8 of 8, cached: 8/);
+    expect(text).toMatch(/TRIMGALORE \(HM41_resistant_rep2\) \[100%\] 8 of 8 /);
     expect(text).toMatch(/MULTIQC \(multiqc_report\) \[100%\] 1 of 1 /); // never cached
   });
 

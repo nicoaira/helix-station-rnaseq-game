@@ -1,6 +1,6 @@
 # Game Design — *Tube to Truth*
 
-> Status: **DRAFT v0.2** (2026-11-23: Act I, station visits, and data drive
+> Status: **DRAFT v0.3** (2026-11-24: Briefing Corner and Library Bench updated for ADR-0014). v0.2 (2026-11-23: Act I, station visits, and data drive
 > updated for ADR-0013). v0.1 (2026-11-08; 2026-11-13: airway-specific statements
 > replaced for the simulated dataset, ADR-0009, ADR-0010; other parts are still partly
 > stale, see `docs/lore/lore-review-2026-11-12.md` §6). Companion docs: lore (`docs/lore/world-bible.md`),
@@ -47,8 +47,8 @@
 | Station | Activity |
 |---|---|
 | Docking Bay | Vega introduces BRAF V600E, the drug and the regrowth puzzle in the Microscope. |
-| Briefing Corner | Teams split eight samples between two library-prep kits at the allocation board. |
-| Library Bench | Liga walks through poly(A) capture, cDNA synthesis and adapter ligation in the Microscope and asks a hypothetical RIN question. |
+| Briefing Corner | Dr. Vega hands out the eight tubes, already shared out between the two library-prep kits (ADR-0014: no allocation board, no batch question). |
+| Library Bench | Liga walks through poly(A) capture, cDNA synthesis and adapter ligation in the Microscope. |
 | PCR Station | Polly shows amplification in the Microscope and asks whether the ratio of a gene's copies between two samples changes during PCR, then says how kits choose the number of cycles. |
 | Sequencing Core | Lumen shows sequencing by synthesis and demultiplexing. At the connected workstation, trainees match the index pairs printed on their tube labels and copy their paired FASTQ files to the data drive. |
 

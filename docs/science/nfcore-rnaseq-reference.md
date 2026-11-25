@@ -191,7 +191,7 @@ tool's `--help` in the pipeline's containers). Paths are the game's.
 ```bash
 mkdir qc
 fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
-trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz   # the pipeline's TRIMGALORE leaves --adapter out: Trim Galore detects the same adapter (F-TOOL-002)
 STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
      --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12        # optional step; the listing is the pipeline's own build
 STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz \

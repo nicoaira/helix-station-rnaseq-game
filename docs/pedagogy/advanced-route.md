@@ -1,6 +1,6 @@
 # The detailed route: what Advanced adds, challenge by challenge
 
-> Generated 2026-11-24 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-25 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
 
 In class the game runs on the **class route** ("Simple"). The **Simple / Advanced** switch (Lab Notebook, guides, Microscope and manual pages) turns on the **detailed route** for students who want more after class. Advanced adds:
 
@@ -15,11 +15,11 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 | Part | Challenge | Extra steps | Extra guide pages | Microscope detail lines | Console extras |
 |---|---|---|---|---|---|
-| Act I | Welcome aboard (`docking_vega`) | 0 | 0 | 6 | 0 |
-| Act I | The experimental design (`briefing_allocation`) | 0 | 0 | 0 | 0 |
+| Act I | Welcome aboard (`docking_vega`) | 0 | 0 | 3 | 0 |
+| Act I | The sample tubes (`briefing_allocation`) | 0 | 0 | 0 | 0 |
 | Act I | Building the library (`library_liga`) | 1 | 0 | 2 | 0 |
-| Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 1 | 0 |
-| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 9 | 0 |
+| Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 0 | 0 |
+| Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 5 | 0 |
 | Act II | Your reads have landed (`launch_bay`) | 0 | 0 | 0 | 0 |
 | Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 1 | 1 |
 | Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 1 | 1 |
@@ -28,7 +28,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 2 | 0 | 1 |
 | Acts III–IV | The whole experiment at once (`control_room`) | 1 | 0 | 0 | 0 |
 | Acts III–IV | DESeq2, by hand (`oracle`) | 3 | 2 | 0 | 1 |
-| Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 1 | 0 |
+| Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | The volcano plot, by hand (`volcano`) | 1 | 1 | 0 | 0 |
 | Acts III–IV | Enrichment, by hand (`pathway_gardens`) | 2 | 1 | 0 | 1 |
 | Acts III–IV | Teach the Flow Engine, again (`flow_engine_de`) | 0 | 1 | 0 | 1 |
@@ -40,19 +40,13 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 `docking_vega`
 
-**Microscope detail lines — BRAF, the stuck switch, and the drug that blocks it**:
-
-- step 1: Active ERK can signal to proteins in the nucleus that regulate how much RNA these genes make.
-- step 2: The outline represents how the mutation favours an active form of BRAF.
-- step 4: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
-
 **Microscope detail lines — The question: which genes change, and by how much?**:
 
 - step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
 - step 3: The copy counts in the drawing illustrate the pattern in the simulated dataset. You will learn the names of Genes A, B and C at the Volcano.
 - step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
-### The experimental design
+### The sample tubes
 
 `briefing_allocation` · completes `alloc`
 
@@ -75,9 +69,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 `pcr_polly` · completes `pcr`
 
-**Microscope detail lines — PCR, cycle by cycle**:
-
-- step 5: The drawing starts with the Gene A counts from the sample comparison. In real PCR, different fragments may amplify at different rates.
+No detailed-route material: Simple and Advanced are the same here.
 
 ### Sequencing by synthesis
 
@@ -85,12 +77,8 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — Sequencing by synthesis**:
 
-- step 1: The flow cell carries two kinds of oligo. One pairs with the P7 end of a library strand, the other with its P5 end.
 - step 2: The copy is built from the oligo, so it is fixed to the surface. The strand that landed was only paired with its oligo. Repeated copying across such bridges is called bridge amplification.
-- step 3: Every new strand is built from an oligo, so it stays fixed to the surface. Copies of both strands form.
-- step 4: The strands that stay are all fixed by their P7 end. The strands that were cut away are rebuilt later, for Read 2.
 - step 7: In a paired-end run, each cluster that passes filtering can give one read pair. The number shown is for your eight libraries.
-- step 9: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
 
 **Microscope detail lines — One run, many samples: sorting reads by index**:
 
@@ -123,7 +111,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **At the console:**
 
-- manual **FastQC**, Advanced shows 2 more option(s): `--threads N`, `--noextract`
+- manual **FastQC**, Advanced shows 1 more option(s): `--threads N`
 
 ### Trim Galore, by hand
 
@@ -141,11 +129,11 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **Microscope detail lines — Adapter read-through**:
 
-- step 2: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
+- step 3: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
 
 **At the console:**
 
-- manual **Trim Galore**, Advanced shows 2 more option(s): `--stringency N`, `--adapter SEQ`
+- manual **Trim Galore**, Advanced shows 1 more option(s): `--stringency N`
 
 ## Acts III–IV — Flow Deck and Observatory Deck
 
@@ -257,9 +245,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 `fdr_wardens` · completes `fdr`
 
-**Microscope detail lines — Twenty thousand tests**:
-
-- step 3: The method is called Benjamini–Hochberg (BH).
+No detailed-route material: Simple and Advanced are the same here.
 
 ### The volcano plot, by hand
 

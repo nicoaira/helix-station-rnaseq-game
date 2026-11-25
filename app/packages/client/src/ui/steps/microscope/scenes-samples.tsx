@@ -51,6 +51,8 @@ const shownNames = (L: Lab): Record<string, string> => {
   const names = [L("gene_a", "Gene A"), L("gene_b", "Gene B"), L("gene_c", "Gene C")];
   return Object.fromEntries(ORDER.map((g, i) => [g, names[i]!]));
 };
+/** Distance between two entries of the tally under a cell ("Gene A: 2 copies"), in stage units. */
+const TALLY_PITCH = 152;
 /** RNA copies to draw and label for genes A, B and C. */
 export const INTRO_RNA_COPIES = { sensitive: [2, 4, 4], resistant: [8, 4, 2] } as const;
 
@@ -394,14 +396,15 @@ export const samples: SceneDef = {
         <g className="sm-tally" opacity={0}>
           {SIDES.map((s) =>
             ORDER.map((g, gi) => {
-              const x = s.cx - 166 + gi * 120;
+              // "Gene A: 2 copies" (instructor's note, 2026-11-24): a bare "Gene A 2" did not say what the number counts
+              const x = s.cx - TALLY_PITCH - 70 + gi * TALLY_PITCH;
               return (
                 <g key={`${s.key}${g}`}>
                   <g transform={`translate(${x + 14} 312)`}>
                     <MiniRna gene={g} seed={gi} len={24} />
                   </g>
-                  <Label x={x + 34} y={317} anchor="start" size={12.5} color={shade(geneColor(g), 0.3)} className="sm-copy-count">
-                    {`${names[g]} ${s.counts[gi]}`}
+                  <Label x={x + 34} y={317} anchor="start" size={11.5} color={shade(geneColor(g), 0.3)} className="sm-copy-count">
+                    {`${names[g]}: ${s.counts[gi]} ${L("copies", "copies")}`}
                   </Label>
                 </g>
               );

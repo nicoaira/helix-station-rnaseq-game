@@ -1,7 +1,8 @@
 /**
  * Allocation of the 8 tubes to the two library-prep kits (= squads = batches).
- * The class's allocation is the experimental design; it selects the
- * precomputed scenario pack. Every tube was made into a library with each kit
+ * The allocation is the experimental design; it selects the precomputed
+ * scenario pack. Since ADR-0014 every game starts with CLASS_SPLIT_MASK; the
+ * instructor's "Jump to a station" preview can still load another split. Every tube was made into a library with each kit
  * (ADR-0010): the allocation picks, tube by tube, which library the players
  * get. Tube 1, the practice tube of the by-hand stations, is always made with
  * Kit A.
@@ -82,6 +83,13 @@ export function classifyAllocation(a: Allocation): DesignClass {
   if (targetB === 2 && referenceB === 2) return "crossed";
   return "partial";
 }
+
+/**
+ * The tube split of every game (instructor's decision, 2026-11-24, ADR-0014: the trainees no longer choose it at a
+ * board). Crossed: culture 1 of each cell line and condition with Kit A (tubes 1, 3, 5, 7), culture 2 with Kit B
+ * (tubes 2, 4, 6, 8). It is the split the instructor's cheatsheet suggested while the board existed.
+ */
+export const CLASS_SPLIT_MASK = 170;
 
 /** The allocation the Haste Lab used: every tube of the condition of interest with kit B. */
 export const HASTE_LAB_MASK = allocationMask(

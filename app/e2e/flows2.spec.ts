@@ -5,8 +5,8 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifact
 const api = (page: Page, expr: string) => page.evaluate(expr);
 const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
 
-// the seven tubes that passed QC (tube 6, HM41_sensitive_rep2, is left out; ADR-0010)
-const SAMPLES = ["HM27", "HM41"].flatMap((line) => ["sensitive", "resistant"].flatMap((c) => [1, 2].map((r) => `${line}_${c}_rep${r}`))).filter((s) => s !== "HM41_sensitive_rep2");
+// all eight tubes go through the pipeline, the flagged tube 6 (HM41_sensitive_rep2) too: it is left out at the Control Room (ADR-0015)
+const SAMPLES = ["HM27", "HM41"].flatMap((line) => ["sensitive", "resistant"].flatMap((c) => [1, 2].map((r) => `${line}_${c}_rep${r}`)));
 const SHEET = ["sample,fastq_1,fastq_2,strandedness", ...SAMPLES.map((n) => `${n},fastq/${n}_1.fastq.gz,fastq/${n}_2.fastq.gz,auto`)].join("\n");
 const PARAMS = ["input: samplesheet.csv", "outdir: results", "fasta: genome/GRCh38.primary_assembly.genome.fa", "gtf: genome/gencode.v50.annotation.gtf", "trimmer: trimgalore", "aligner: star_salmon"];
 const R1 = "raw_reads/HM27_sensitive_rep1_1.fastq.gz";
@@ -58,12 +58,15 @@ test("Launch Bay: Dr. Vega explains, then the workstation opens its terminal; th
   await watch(page); // inside a FASTQ file
   await next(page); // the explanation is over: on to the workstation, which opens its terminal at once
   await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
+  // the three tasks: list the fastq folder (not raw_reads: instructor's note, 2026-11-24), look at one read, count the lines
+  await expect(page.getByTestId("terminal-task")).toContainText("ls -l fastq");
+  await expect(page.getByTestId("terminal-task")).not.toContainText("raw_reads");
+  await term(page, "ls -l fastq");
+  await expect(page.locator(".xterm-rows")).toContainText("HM41_resistant_rep2_2.fastq.gz");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4");
+  await expect(page.getByTestId("terminal-task")).not.toContainText("Done");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
   await expect(page.locator(".xterm-rows")).toContainText("111041048");
-  await expect(page.getByTestId("terminal-task")).not.toContainText("Done");
-  await term(page, "ls -l raw_reads");
-  await expect(page.locator(".xterm-rows")).toContainText("HM27_sensitive_rep1_1.fastq.gz");
   await expect(page.getByTestId("terminal-task")).toContainText("Done");
   // tools are installed at their own station only
   await term(page, "fastqc --help");
@@ -91,6 +94,98 @@ test("Launch Bay: Dr. Vega explains, then the workstation opens its terminal; th
   expect(errors).toEqual([]);
 });
 
+test("Trimming Mill: use the docked manual and open a separate reference tab without losing a draft", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "trim");
+  await api(page, "window.__TTT__.open('npc_cutter')");
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  const terminal = page.getByTestId("terminal");
+  const input = terminal.locator(".xterm-helper-textarea");
+  const rows = terminal.locator(".xterm-rows");
+  const dock = page.getByTestId("manual-viewer");
+  const screenWidth = () => terminal.locator(".xterm-screen").evaluate((el) => el.clientWidth);
+  const normalWidth = await screenWidth();
+
+  await term(page, "ls raw_reads");
+  await input.focus();
+  await page.keyboard.type("trim_ga");
+  await page.keyboard.press("Tab"); // xterm still owns Tab completion
+  await page.keyboard.type("--paired");
+  const args = ` --cores 4 --output_dir trimmed ${R1} ${R2}`;
+  const draft = `trim_galore --paired --adapter AGATCGGAAGAGC${args}`;
+  // xterm shows wrapped rows in separate elements; join them to spot truncation or duplication.
+  const rendered = async () => ((await rows.textContent()) ?? "").replaceAll(" ", " ");
+  await page.keyboard.type(` --adapter AGATCGGAAGAGC${args}`);
+  await expect.poll(rendered).toContain(draft);
+  await page.keyboard.press("Escape"); // let keyboard users leave xterm without losing their draft
+  await expect(page.getByTestId("seq-close")).toBeFocused();
+  const manualButton = page.getByTestId("manual-trimgalore");
+  for (let i = 0; i < 8 && !(await manualButton.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(manualButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await expect(dock.getByText("--adapter", { exact: true })).toBeVisible();
+  await expect.poll(screenWidth).toBeLessThan(normalWidth);
+  const termBox = (await terminal.boundingBox())!;
+  const dockBox = (await dock.boundingBox())!;
+  expect(termBox.x + termBox.width).toBeLessThan(dockBox.x);
+  expect(dockBox.width).toBeGreaterThan(400);
+  expect(dockBox.x + dockBox.width).toBeLessThan(page.viewportSize()!.width);
+  const body = dock.locator(".doc-body");
+  expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+
+  await expect.poll(rendered).toContain(draft);
+  await page.keyboard.press("Home");
+  await page.keyboard.type("#");
+  await expect.poll(rendered).toContain(`#${draft}`);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("End");
+  await shot(page, "terminal-manual-laptop");
+  const [reference] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("manual-new-tab").click()]);
+  reference.on("pageerror", (e) => errors.push(String(e)));
+  await expect(reference).toHaveURL(/\?manual=trimgalore$/);
+  await expect(reference).toHaveTitle("Trim Galore manual");
+  await expect(reference.getByRole("main").getByText("--adapter", { exact: true })).toBeVisible();
+  await expect(reference.locator("canvas")).toHaveCount(0);
+  await shot(reference, "terminal-manual-new-tab");
+  await reference.keyboard.press("PageDown");
+  await expect.poll(() => reference.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await reference.close();
+
+  // Read with the keyboard, then switch the sidebar without clearing the command or history.
+  await body.focus();
+  await page.keyboard.press("Space");
+  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.getByTestId("terminal-show-task").click();
+  await expect(page.getByTestId("terminal-task")).toBeVisible();
+  await expect.poll(screenWidth).toBe(normalWidth);
+  await expect.poll(rendered).toContain(draft);
+  await page.getByTestId("terminal-show-manual").click();
+  await expect.poll(screenWidth).toBeLessThan(normalWidth);
+  await expect.poll(rendered).toContain(draft);
+  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await input.focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.type("#");
+  await expect.poll(rendered).toContain(`#${draft}`);
+  expect((await rendered()).split(draft)).toHaveLength(2);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Enter");
+  await page.getByTestId("terminal-show-task").click();
+  await expect(page.getByTestId("req-trim.fastqc")).toHaveClass(/bad/);
+  await expect(page.getByTestId("req-trim.adapter")).toHaveClass(/ok/);
+  await input.focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Home");
+  await page.keyboard.type("#");
+  await expect(rows).toContainText("#trim_galore --paired --adapter AGATCGGAAGAGC");
+  expect(errors).toEqual([]);
+});
+
 test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "trim");
@@ -98,16 +193,27 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await next(page);
   await readGuide(page);
   await next(page, 2);
-  await term(page, `trim_galore --cores 4 --output_dir trimmed ${R1} ${R2}`);
+  await term(page, `trim_galore --adapter AGATCGGAAGAGC --cores 4 --output_dir trimmed ${R1} ${R2}`);
   await expect(page.getByTestId("req-trim.paired")).toHaveClass(/bad/);
   await expect(page.getByTestId("req-trim.cores")).toHaveClass(/ok/);
-  await term(page, `trim_galore --paired --cores 4 --output_dir trimmed ${R1} ${R2}`);
+  await term(page, `trim_galore --paired --adapter AGATCGGAAGAGC --cores 4 --output_dir trimmed ${R1} ${R2}`);
   await expect(page.getByTestId("req-trim.fastqc")).toHaveClass(/bad/); // the quality check of the trimmed reads was not asked for
+  // the adapter must be named (instructor's decision, 2026-11-24): without --adapter the command is not run
   await term(page, `trim_galore --paired --cores 4 --fastqc --output_dir trimmed ${R1} ${R2}`);
+  await expect(page.getByTestId("req-trim.adapter")).toHaveClass(/bad/);
+  await term(page, "clear");
+  await term(page, `trim_galore --paired --cores 4 --fastqc -a AGATCGGAAGAGC --output_dir trimmed ${R1} ${R2}`);
   await expect(page.locator(".xterm-rows")).toContainText("Running FastQC on trimmed/HM27_sensitive_rep1_1_val_1.fq.gz", { timeout: 20000 });
   await expect(page.locator(".xterm-rows")).toContainText("Pairs removed:");
   // the station is not done until the trainee has looked at the report of the trimmed reads
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
+  // the texts beside the terminal stay inside their boxes: file paths have no spaces and must wrap
+  // (instructor's screenshot, 2026-11-24)
+  const spill = await page.locator(".term-side").evaluate((side) =>
+    [side, ...Array.from(side.querySelectorAll<HTMLElement>(".task, .task *"))].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map((el) => `${el.className}: ${(el.textContent ?? "").slice(0, 40)}`),
+  );
+  expect(spill).toEqual([]);
+  await expect(page.locator(".term-side")).toContainText("HM27_sensitive_rep1_1_val_1_fastqc.html");
   await term(page, "open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html");
   await expect(page.getByTestId("report-viewer")).toBeVisible();
   await expect(page.getByTestId("report-frame")).toHaveAttribute("src", "data/fastqc/manual/HM27_sensitive_rep1_1_val_1_fastqc.html");
@@ -342,7 +448,7 @@ test("Manual pages and guides: man <tool>, the link to the official documentatio
   await expect(page.getByTestId("manual-page-star")).toContainText("--twopassMode");
   await shot(page, "35-star-manual");
   await page.getByTestId("level-simple").click();
-  await page.getByTestId("manual-close").click();
+  await page.getByTestId("terminal-show-task").click();
   // the guide can be reopened beside the terminal; scenes link each idea to its option
   await page.getByTestId("guide-open").click();
   await expect(page.getByTestId("guide-viewer")).toBeVisible();
@@ -415,7 +521,14 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   // the corrected file (Windows line endings + BOM are fine)
   await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet (1).csv", mimeType: "text/csv", buffer: Buffer.from("\ufeff" + SHEET.replaceAll("\n", "\r\n") + "\r\n") });
   await expect(page.getByTestId("file-msg")).toContainText("as samplesheet.csv");
-  await expect(page.locator(".xterm-rows")).toContainText("Samplesheet valid");
+  await expect(page.locator(".xterm-rows")).toContainText("Samplesheet valid: 8 samples");
+  // all eight tubes go through the pipeline (ADR-0015): a sheet without the flagged tube is sent back
+  await term(page, "clear");
+  await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet.csv", mimeType: "text/csv", buffer: Buffer.from(SHEET.split("\n").filter((l) => !l.startsWith("HM41_sensitive_rep2")).join("\n")) });
+  await expect(page.locator(".xterm-rows")).toContainText("no row yet for: HM41_sensitive_rep2");
+  await expect(page.locator(".xterm-rows")).toContainText("The suspect tube goes through too");
+  await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet.csv", mimeType: "text/csv", buffer: Buffer.from(SHEET) });
+  await expect(page.locator(".xterm-rows")).toContainText("Samplesheet valid: 8 samples");
   // ---- params.yaml: the template has blanks
   await page.getByTestId("file-tab-params.yaml").click();
   await term(page, LAUNCH);
@@ -454,6 +567,52 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   await api(page, "window.__TTT__.goto('qc')");
   await page.waitForTimeout(2500);
   await shot(page, "40-courier-cart");
+  expect(errors).toEqual([]);
+});
+
+test("Control Room: the table and the map of the eight samples confirm tube 6, and the trainee leaves it out", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "pca");
+  await api(page, "window.__TTT__.open('wall')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("The automated run processed all eight samples");
+  await next(page);
+  // MultiQC: eight rows; tube 6 stands apart in duplicates and in the 5'-3' bias (real numbers of the run, Kit B library)
+  const table = page.getByTestId("chart-multiqc");
+  await expect(table.locator("tbody tr")).toHaveCount(8);
+  await expect(table.locator("thead")).toContainText("5'-3' bias");
+  const cells = (sample: string) => table.locator(`tr[data-sample="${sample}"] td`).allTextContents();
+  const [six, five] = [await cells("HM41_sensitive_rep2"), await cells("HM41_sensitive_rep1")];
+  expect(six.slice(1)).toEqual(["B", "13,855,153", "41.5", "68.1", "96.2", "0.53"]);
+  expect(five.slice(1, 2).concat(five.slice(4))).toEqual(["A", "10.1", "97.7", "1.16"]);
+  await shot(page, "43-control-room-multiqc");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("5'-3' bias near 0.5");
+  await page.getByTestId("option-1").click(); // "not trimmed well": trimming does not change where reads fall
+  await expect(page.locator(".feedback")).toContainText("trimming does not change that");
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("3' ends");
+  await next(page, 2); // "A map of the eight samples", then the map
+  const map8 = page.getByTestId("chart-pca8");
+  await expect(map8).toBeVisible();
+  await expect(map8).toContainText("PCA of the eight samples");
+  await expect(map8.locator("canvas")).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "44-control-room-pca8");
+  await next(page);
+  // the decision the trainee takes after seeing both: tube 6 stays out of the analysis
+  await expect(page.getByTestId("sequence-panel")).toContainText("What do you do with it in the analysis?");
+  await page.getByTestId("option-2").click(); // "trim its reads harder"
+  await expect(page.locator(".feedback")).toContainText("cannot bring back");
+  await page.getByTestId("option-0").click();
+  await expect(page.locator(".feedback")).toContainText("Leaving a sample out is a decision");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("Tube 6 is out: from here on the analysis uses seven samples");
+  await next(page);
+  await expect(page.getByTestId("chart-pca")).toContainText("PCA of the seven samples");
+  await next(page);
+  await page.getByTestId("decision-kit").click();
+  await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*pca/);
   expect(errors).toEqual([]);
 });
 
@@ -531,28 +690,16 @@ test("Sequencing Core: only the animation at the sequencer; the reads are collec
   expect(errors).toEqual([]);
 });
 
-test("Rehearsal: the Director locks the design and gates Act II", async ({ page }) => {
+test("Rehearsal: the tube split is fixed, the trainees go on without the Director, who gates Act II", async ({ page }) => {
   const errors = await trackErrors(page);
   await page.goto("/");
   await page.getByTestId("btn-rehearse").click();
   await api(page, "window.__TTT__.ready()");
+  // no design to lock (ADR-0014): the Director's console shows the split of every game
+  await expect(page.getByTestId("gm-split")).toHaveText("Kit A: tubes 1, 3, 5, 7 · Kit B: tubes 2, 4, 6, 8");
   await page.getByTestId("gm-speed").selectOption("8");
+  await shot(page, "36-rehearsal-gm-console");
   await page.waitForTimeout(6000);
-  await api(page, "window.__TTT__.goto('briefing')");
-  await api(page, "window.__TTT__.open('board')");
-  await next(page, 2);
-  await page.getByTestId("option-0").click();
-  await next(page);
-  for (const tube of [2, 3, 4]) await page.getByTestId(`tube-${tube}`).click(); // tube 1 is always Kit A
-  for (const tube of [5, 6, 7, 8]) {
-    await page.getByTestId(`tube-${tube}`).click();
-    await page.getByTestId(`tube-${tube}`).click();
-  }
-  await shot(page, "36-rehearsal-board-votes");
-  await page.getByTestId("lock-allocation").click();
-  await next(page);
-  await page.getByTestId("decision-donor_pairs").click();
-  await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(25000);
   const text = (await api(page, "window.__TTT__.text()")) as string;
   await shot(page, "37-rehearsal-gate");
@@ -591,20 +738,38 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   // the status grid: 16 files; only tube 6 fails Adapter Content
   await expect(page.getByTestId("fastqc-grid").locator("tbody tr")).toHaveCount(16);
   await expect(page.getByTestId("grid-6-1")).toContainText("FAIL");
+  // scrolled down, the column headers stay on top of the rows: no verdict mark shows through them
+  // (instructor's screenshot, 2026-11-24)
+  const covered = await page.getByTestId("fastqc-grid").evaluate((grid) => {
+    const wrap = grid.parentElement!;
+    wrap.scrollTop = 34; // a row and a half: marks sit right under the header
+    const scrolled = wrap.scrollTop;
+    const hits = Array.from(grid.querySelectorAll("thead th"), (th) => {
+      const b = th.getBoundingClientRect();
+      // the left end of the header cell, where the marks of that column pass
+      return [0.5, 0.8].map((fy) => document.elementFromPoint(b.left + 14, b.top + b.height * fy) === th);
+    }).flat();
+    wrap.scrollTop = 0;
+    return { scrolled, hits };
+  });
+  expect(covered.scrolled).toBeGreaterThan(0);
+  expect(covered.hits.every(Boolean)).toBe(true);
   await page.getByTestId("grid-6-1").click();
   await expect(page.getByTestId("report-frame")).toHaveAttribute("src", /HM41_sensitive_rep2_raw_1_fastqc\.html$/);
   await page.getByTestId("report-select").selectOption("HM41_resistant_rep2_raw_2_fastqc.html");
   await expect(page.getByTestId("report-download")).toHaveAttribute("download", "HM41_resistant_rep2_raw_2_fastqc.html");
   await shot(page, "42-fastqc-report");
   await next(page);
-  // the tube that failed QC (ADR-0010): found from the reports, left out of the analysis
-  await expect(page.getByTestId("sequence-panel")).toContainText("which tube's reads should be left out?");
+  // flag early, confirm later (ADR-0015): the reports make tube 6 a suspect, they do not convict it
+  await expect(page.getByTestId("sequence-panel")).toContainText("which tube's reports stand apart from all the others?");
   await page.getByTestId("option-0").click(); // tube 1: its fails are shared by most files
   await expect(page.locator(".feedback")).toContainText("Look for a fail only one tube has");
   await page.getByTestId("option-2").click();
-  await expect(page.locator(".feedback")).toContainText("damaged RNA");
+  await expect(page.locator(".feedback")).toContainText("These reports cannot say what went wrong");
   await next(page);
-  await expect(page.getByTestId("sequence-panel")).toContainText("What happened to tube 6");
+  await expect(page.getByTestId("sequence-panel")).toContainText("A suspect, not a verdict");
+  await expect(page.getByTestId("sequence-panel")).toContainText("goes on with the others, flagged");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText(/seven samples|left out/);
   expect(errors).toEqual([]);
 });
 

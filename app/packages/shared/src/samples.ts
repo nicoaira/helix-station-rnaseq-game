@@ -48,11 +48,12 @@ export const SAMPLES: readonly Sample[] = CELL_LINES.flatMap((line, i) =>
 
 /**
  * The tube whose RNA was degraded: its libraries fail QC (strong 3' bias, short inserts, many duplicates, fewer
- * reads; ADR-0010). Players find it in the QC reports and leave it out: the samplesheet of the automated run
- * must not list it, and the analysis uses the other seven.
+ * reads; ADR-0010). Flag early, confirm later (instructor's decision, 2026-11-24, ADR-0015): FastQC only makes it
+ * suspect, so it goes through the pipeline with the other seven; the MultiQC table and the PCA of the eight
+ * samples confirm it at the Control Room, where the players leave it out. The analysis uses the other seven.
  */
 export const FAILED_QC_SAMPLE = "HM41_sensitive_rep2";
-/** The samples that go into the pipeline and the analysis. */
+/** The samples of the differential-expression analysis (all eight go through the pipeline). */
 export const ANALYSED_SAMPLES: readonly Sample[] = SAMPLES.filter((s) => s.name !== FAILED_QC_SAMPLE);
 /** The tube whose first reads are the practice files of the by-hand stations; it is always made with Kit A. */
 export const PRACTICE_TUBE = 1;

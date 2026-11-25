@@ -8,12 +8,12 @@
 - id: launch
   title: Launch Bay workstation
   tasks:
+  - text: 'List the files the sequencer delivered, two per sample: ls -l fastq'
+    match: '^ls( -\S+)* fastq/?$'
   - text: 'Look at one read: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4'
     match: '^zcat \S+\.fastq\.gz \| head'
   - text: 'How many reads does that file hold? This counts its lines: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l'
     match: '^zcat \S+\.fastq\.gz \| wc -l$'
-  - text: 'Find the practice files you will use by hand: ls -l raw_reads'
-    match: '^ls( -\S+)* raw_reads/?$'
   hints:
   - Type each command exactly as written, then press Enter. The ↑ key brings back your last command.
   - The | sign (a pipe) sends the output of the first command into the second one.
@@ -46,8 +46,10 @@
     requirements:
     - id: trim.paired
       text: Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.
+    - id: trim.adapter
+      text: 'Tell Trim Galore which adapter to cut: AGATCGGAAGAGC, the letters you saw where the read ran on into the adapter.'
     - id: trim.defaults
-      text: 'Add no quality or length option: the standard settings (quality 20, length 20, adapter found automatically) are what we want.'
+      text: 'Add no quality or length option: the default settings (quality 20, length 20) are what we want.'
     - id: trim.outdir
       text: Write the results into a folder called trimmed.
     - id: trim.cores
@@ -56,9 +58,9 @@
       text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
     done: 'Trimmed reads and their two quality reports are in trimmed/. Open the report of read 1 (see the list on the right).'
     hints:
-    - 'Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.'
-    - 'Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2'
-    - trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+    - 'Default settings need no option at all: leave them out. Look in the manual for paired reads, the adapter, the output folder, the number of cores and the quality check of the trimmed reads.'
+    - 'Shape of the command: trim_galore --paired --cores __ --fastqc --adapter __ --output_dir __ READ1 READ2'
+    - trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
   tasks:
   - text: 'Open the quality report of the trimmed read 1: open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/HM27_sensitive_rep1_1_fastqc.html)'
     match: '^open (\./)?trimmed/HM27_sensitive_rep1_1_val_1_fastqc\.html$'
@@ -229,7 +231,7 @@
     - id: strand.reads
       text: Map the two trimmed read files (read 1 and read 2).
     - id: strand.auto
-      text: Let Salmon detect the library type automatically (its standard behaviour).
+      text: Let Salmon detect the library type automatically (its default behaviour).
     - id: strand.skip
       text: Only map the reads and report the library type. Skip the counting.
     - id: strand.out
@@ -248,7 +250,7 @@
     - id: sidx.dir
       text: Store your index in a folder called salmon_index.
     - id: sidx.k
-      text: 'Keep Salmon''s standard word length (31 letters): no option is needed for it.'
+      text: 'Keep Salmon''s default word length (31 letters): no option is needed for it.'
     - id: sidx.threads
       text: Use 8 threads.
     done: 'Your own index is in salmon_index/ (ls -l salmon_index). Compare its size with STAR''s: ls -l index/star'
@@ -266,12 +268,12 @@
   - samplesheet.csv
   - params.yaml
   tasks:
-  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. One tube failed QC at the QC Observatory: remove its row. Set strandedness to auto on every row. Load the file back.'
+  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. All eight tubes go in, the flagged one too. Set strandedness to auto on every row. Load the file back.'
   - 'params.yaml: replace each ____ with the files and tools of the earlier stations. Load the file back.'
   - 'Launch: nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml'
   hints:
-  - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Which tube did you leave out at the QC Observatory? Its row must go.'
-  - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2; the tube that failed QC is HM41_sensitive_rep2.'
+  - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Every tube needs a row, the one Phred flagged too.'
+  - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2.'
   - 'params.yaml: input is the samplesheet; fasta and gtf are the genome and the annotation you downloaded into genome/; trimmer is trimgalore; aligner is star_salmon.'
   - 'Complete params.yaml: input: samplesheet.csv · outdir: results · fasta: genome/GRCh38.primary_assembly.genome.fa · gtf: genome/gencode.v50.annotation.gtf · trimmer: trimgalore · aligner: star_salmon (one per line).'
 # ---- Observatory Deck (ADR-0007 §7): the same pattern for the statistics. Each

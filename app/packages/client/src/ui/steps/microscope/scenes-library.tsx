@@ -4,7 +4,7 @@
  * Adapter regions keep the same colours here, in PCR and in sequencing (F-LIB-015).
  */
 import type { ReactElement } from "react";
-import { BASE, complement, Defs, DNA_BACKBONE, Duplex, Enzyme, Glow, Helix, INK, Label, REGION, type Region, RRNA, rng, seq, shade, smooth, Strand, Tag, Thermo, wavePts } from "./kit";
+import { BASE, complement, Defs, tagWidth, DNA_BACKBONE, RNA_BACKBONE, Duplex, Enzyme, Glow, Helix, INK, Label, REGION, type Region, RRNA, rng, seq, shade, smooth, Strand, Tag, Thermo, wavePts } from "./kit";
 import type { L, SceneDef } from "./types";
 
 type Pt = [number, number];
@@ -42,30 +42,73 @@ function StraightStrand({ x0, x1, y, bases, side, backbone, className, spacing =
 
 // ------------------------------------------------------------------ poly(A) capture
 
-const BEAD = { cx: 480, cy: 288, r: 54 };
-const CAPTURE = { body: 112, tail: 42, oligo: 52, spacing: 8, gap: 15, peg: 6 };
-const OLIGO_X = [444, 480, 516];
+const BEAD = { cx: 480, cy: 288, r: 70 };
+/**
+ * The poly(A) tail and the oligo-dT are written in letters (A, T), not drawn as coloured pegs (instructor's note,
+ * 2026-11-24: "put the As, and put the Ts in the beads"). Letters are 13 units high, so the rows are 13 apart:
+ * `pairs` rows, the first one `start` below the oligo's free tip. `gap` is the distance between the two backbones
+ * when a tail is docked, `letter` the distance of a letter's centre from its backbone.
+ */
+const CAPTURE = { body: 84, tail: 66, oligo: 72, spacing: 13, start: 8, pairs: 5, gap: 36, letter: 9 };
+const OLIGO_X = [422, 480, 538];
 const surfaceY = (x: number) => BEAD.cy - Math.sqrt(BEAD.r ** 2 - (x - BEAD.cx) ** 2);
-const oligoTipY = (x: number) => surfaceY(x) - CAPTURE.oligo;
-const PAIR_OFFSETS = Array.from(
-  { length: 1 + Math.floor(Math.min(CAPTURE.tail, CAPTURE.oligo) / CAPTURE.spacing) },
-  (_, i) => i * CAPTURE.spacing,
-);
+/**
+ * The free tips of the three catching oligos are level (the outer two are longer): a docked tail hangs beside its
+ * oligo, towards the middle of the bead, and must end above the bead's surface there.
+ */
+const oligoTipY = (_x: number) => BEAD.cy - BEAD.r - CAPTURE.oligo;
+/** Where the letters sit along a tail or an oligo, measured from the oligo's free tip (= the start of a docked tail). */
+const ROWS = Array.from({ length: CAPTURE.pairs }, (_, i) => CAPTURE.start + i * CAPTURE.spacing);
+/** The bead's other oligo-dT strands, which catch nothing in the drawing: angles (degrees) kept clear of the three that do. */
+const SPARE_OLIGOS = [-170, 170, 150, -10, 10, 30];
 
-/** Vertical mRNA: 5′ cap at the top, coding body, then a straight poly(A) tail. */
+/** One base written as its letter, in the base's colour. */
+function BaseLetter({ x, y, b }: { x: number; y: number; b: string }): ReactElement {
+  return (
+    <text x={x} y={y + 4.7} fontSize={13} fontWeight={800} fontFamily="ui-monospace, Menlo, Consolas, monospace" textAnchor="middle" fill={BASE[b] ?? "#ccc"} stroke={INK} strokeWidth={2.6} paintOrder="stroke">
+      {b}
+    </text>
+  );
+}
+
+/** A straight stretch of one base, its letters beside the backbone: the poly(A) tail, and the oligo-dT of the bead. */
+function CaptureStrand({ from, to, b, side, backbone, rows, className }: { from: Pt; to: Pt; b: string; side: 1 | -1; backbone: string; rows: number[]; className?: string }): ReactElement {
+  const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const tx = (to[0] - from[0]) / len;
+  const ty = (to[1] - from[1]) / len;
+  const nx = -ty * side;
+  const ny = tx * side;
+  return (
+    <g className={className}>
+      <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={INK} strokeWidth={6.2} strokeLinecap="round" />
+      <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={backbone} strokeWidth={3.6} strokeLinecap="round" />
+      {rows
+        .filter((d) => d <= len)
+        .map((d) => (
+          <BaseLetter key={d} x={from[0] + tx * d + nx * CAPTURE.letter} y={from[1] + ty * d + ny * CAPTURE.letter} b={b} />
+        ))}
+    </g>
+  );
+}
+
+/** Vertical mRNA: 5′ cap at the top, coding body, then a straight poly(A) tail: one molecule, one backbone. */
 function VerticalMrna({ seed }: { seed: number }): ReactElement {
-  const body = wavePts(0, 0, CAPTURE.body, 7, 70, seed, true);
+  // the wave of the body dies out over its last third, so the backbone runs straight into the tail (it used to end
+  // beside the tail, which then looked like a separate strand facing the other way)
+  const body: Pt[] = wavePts(0, 0, CAPTURE.body, 7, 70, seed, true).map(([x, y]) => [x * Math.min(1, (CAPTURE.body - y) / 36), y]);
+  const join: Pt[] = [...body.slice(-4), [0, CAPTURE.body + 6]];
   return (
     <g>
+      <CaptureStrand className="polya-tail" from={[0, CAPTURE.body]} to={[0, CAPTURE.body + CAPTURE.tail]} b="A" side={-1} backbone={RNA_BACKBONE} rows={ROWS} />
       <Strand pts={body} bases={seq(20, seed * 5, true)} side={-1} spacing={9} peg={7} cap />
-      <Strand className="polya-tail" pts={[[0, CAPTURE.body], [0, CAPTURE.body + CAPTURE.tail]]}
-        bases="A" side={-1} spacing={CAPTURE.spacing} peg={CAPTURE.peg} />
+      {/* the backbone drawn once more across the join, over the two outlines */}
+      <path className="polya-join" d={join.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${y}`).join(" ")} fill="none" stroke={RNA_BACKBONE} strokeWidth={3.6} />
     </g>
   );
 }
 
 /** How far the magnet pulls the bead (and the mRNAs on it): up to the wall of the tube. */
-const PULL = 212;
+const PULL = 196; // the bead's outermost oligo ends just short of the wall
 const WALL_X = 790;
 /** Three cells of the sample; lysis bursts them and their RNA spills out. */
 const CELLS: Pt[] = [
@@ -81,7 +124,7 @@ const RRNAS: Array<{ x: number; y: number; k: number; seed: number; cell: number
   { x: 690, y: 118, k: 2, seed: 4, cell: 2, right: true },
 ];
 const MRNA_STARTS: Array<{ at: Pt; cell: number }> = [
-  { at: [150, 40], cell: 0 },
+  { at: [108, 40], cell: 0 },
   { at: [610, 20], cell: 1 },
   { at: [820, 60], cell: 2 },
 ];
@@ -145,7 +188,7 @@ export const polya: SceneDef = {
         {/* the wall of the tube and the magnet outside it: shown when the magnet is switched on */}
         <g className="wall" opacity={0}>
           <rect x={WALL_X} y={-10} width={9} height={380} fill="#dfe8ff" fillOpacity={0.55} stroke={INK} strokeWidth={1.5} />
-          <Label x={WALL_X - 52} y={24} size={11}>
+          <Label x={WALL_X + 60} y={24} size={11}>
             {L("wall", "wall of the tube")}
           </Label>
         </g>
@@ -168,18 +211,15 @@ export const polya: SceneDef = {
           </g>
         ))}
         <g className="bead">
-          {[-160, -140, -40, -20, 15, 165].map((a) => {
+          {SPARE_OLIGOS.map((a) => {
             const ar = (a * Math.PI) / 180;
-            const x0 = BEAD.cx + Math.cos(ar) * BEAD.r;
-            const y0 = BEAD.cy + Math.sin(ar) * BEAD.r;
-            const pts: Pt[] = [];
-            for (let d = 0; d <= 40; d += 2) pts.push([x0 + Math.cos(ar) * d, y0 + Math.sin(ar) * d]);
-            return <Strand key={a} pts={pts} bases="T" backbone={DNA_BACKBONE} side={1} spacing={8} peg={7} />;
+            const from: Pt = [BEAD.cx + Math.cos(ar) * BEAD.r, BEAD.cy + Math.sin(ar) * BEAD.r];
+            const to: Pt = [from[0] + Math.cos(ar) * 40, from[1] + Math.sin(ar) * 40];
+            return <CaptureStrand key={a} from={from} to={to} b="T" side={1} backbone={DNA_BACKBONE} rows={[9, 22, 35]} />;
           })}
-          {/* Draw pegs from the free tip, so both strands start on the same row when docked. */}
+          {/* The letters are counted from the free tip, so the As and the Ts stand on the same rows when a tail is docked. */}
           {OLIGO_X.map((x) => (
-            <Strand key={x} className="polya-oligo" pts={[[x, oligoTipY(x)], [x, surfaceY(x)]]}
-              bases="T" backbone={DNA_BACKBONE} side={1} spacing={CAPTURE.spacing} peg={CAPTURE.peg} />
+            <CaptureStrand key={x} className="polya-oligo" from={[x, oligoTipY(x)]} to={[x, surfaceY(x)]} b="T" side={1} backbone={DNA_BACKBONE} rows={ROWS} />
           ))}
           <circle cx={BEAD.cx} cy={BEAD.cy} r={BEAD.r} fill="url(#mk-bead)" stroke="#2a1a0e" strokeWidth={2} filter="url(#mk-shadow)" />
           <ellipse cx={BEAD.cx - 18} cy={BEAD.cy - 22} rx={16} ry={9} fill="#fff" opacity={0.3} />
@@ -201,18 +241,18 @@ export const polya: SceneDef = {
           </g>
         ))}
         <g className="pairs" opacity={0}>
+          {/* one short bond between each A and its T */}
           {OLIGO_X.map((x) =>
-            PAIR_OFFSETS.map((d) => {
+            ROWS.map((d) => {
               const y = oligoTipY(x) + d;
-              return <line key={`${x}-${d}`} x1={x - CAPTURE.gap + CAPTURE.peg} y1={y}
-                x2={x - CAPTURE.peg} y2={y} stroke="#ffffff" strokeWidth={1.8} />;
+              return <line key={`${x}-${d}`} x1={x - CAPTURE.gap + CAPTURE.letter + 6} y1={y} x2={x - CAPTURE.letter - 6} y2={y} stroke="#ffffff" strokeWidth={1.8} strokeLinecap="round" />;
             }),
           )}
         </g>
         {CELLS.map(([cx, cy], i) => (
           <Cell key={i} cx={cx} cy={cy} label={i === 0 ? L("cell", "cell") : undefined} />
         ))}
-        <Label x={150 + 18} y={30} size={12} className="lbl-m" opacity={0}>
+        <Label x={MRNA_STARTS[0]!.at[0] + 22} y={30} size={12} className="lbl-m" opacity={0}>
           {L("mrna", "mRNA")}
         </Label>
         <Label x={190} y={292} size={12} className="lbl-r" opacity={0}>
@@ -262,7 +302,8 @@ export const polya: SceneDef = {
     tl.addLabel("s4");
     tl.to(q(".heat, .thermo"), { opacity: 1, duration: 0.6 }, "s4");
     tl.to(q(".pairs"), { opacity: 0, duration: 0.2 }, "s4+=0.6");
-    tl.to(q(".mrna"), { y: "-=86", duration: 1.2, ease: "power2.out", stagger: 0.15 }, "s4+=0.8");
+    // the tails rise clear of the Ts (the last A ends above the first T) and the 5′ caps stay on the stage
+    tl.to(q(".mrna"), { y: "-=56", duration: 1.2, ease: "power2.out", stagger: 0.15 }, "s4+=0.8");
     tl.to(q(".bead, .magnet, .wall"), { opacity: 0.4, duration: 0.6 }, "s4+=0.9");
   },
 };
@@ -535,9 +576,10 @@ export const cdna: SceneDef = {
 // ------------------------------------------------------------------ adapter ligation
 
 type Seg = { len: number; color: string; key?: Region };
+type Side = "left" | "right";
 
 /** One single-stranded adapter arm from (x,y) along an angle, coloured by region. */
-function Arm({ x, y, angle, segs, className }: { x: number; y: number; angle: number; segs: Seg[]; className?: string }): ReactElement {
+function Arm({ x, y, angle, segs, className, side }: { x: number; y: number; angle: number; segs: Seg[]; className?: string; side?: Side }): ReactElement {
   const a = (angle * Math.PI) / 180;
   let d = 0;
   return (
@@ -549,7 +591,7 @@ function Arm({ x, y, angle, segs, className }: { x: number; y: number; angle: nu
         const x1 = x + Math.cos(a) * d;
         const y1 = y + Math.sin(a) * d;
         return (
-          <g key={i}>
+          <g key={i} className={s.key ? "arm-seg" : undefined} data-region={s.key} data-side={side}>
             <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={INK} strokeWidth={8.5} strokeLinecap="round" />
             <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={s.color} strokeWidth={5.6} strokeLinecap={i === segs.length - 1 ? "round" : "butt"} />
           </g>
@@ -561,28 +603,68 @@ function Arm({ x, y, angle, segs, className }: { x: number; y: number; angle: nu
 
 const INS = { x0: 360, x1: 600, y: 180 };
 const STEM = 70;
-/** Y-adapter on the left: universal strand on top (P5 + Read 1 site, 3′ T), index strand below. */
-function YAdapter({ side, className }: { side: "left" | "right"; className?: string }): ReactElement {
+/** The two single-stranded arms of a Y-adapter, from the stem outwards. */
+const UNIVERSAL_ARM: Seg[] = [
+  { len: 46, color: REGION.rd1, key: "rd1" },
+  { len: 70, color: REGION.p5, key: "p5" },
+];
+const INDEX_ARM: Seg[] = [
+  { len: 36, color: REGION.rd2, key: "rd2" },
+  { len: 26, color: REGION.index, key: "index" },
+  { len: 60, color: REGION.p7, key: "p7" },
+];
+
+/** A Y-adapter joined to the insert: the two ends of its stem, and where its two arms start and point. */
+function yGeometry(side: Side) {
   const left = side === "left";
-  const s = left ? -1 : 1;
   const xJ = left ? INS.x0 - 12 : INS.x1 + 12; // stem end facing the insert
-  const xS = xJ + s * STEM; // stem end facing away
+  const xS = xJ + (left ? -1 : 1) * STEM; // stem end facing away
   const yTop = INS.y - 9;
   const yBot = INS.y + 9;
+  const arms = [
+    { y: yTop, angle: left ? 214 : -34, segs: left ? UNIVERSAL_ARM : INDEX_ARM },
+    { y: yBot, angle: left ? 146 : 34, segs: left ? INDEX_ARM : UNIVERSAL_ARM },
+  ];
+  return { left, xJ, xS, yTop, yBot, arms };
+}
+
+/** The middle of a region's segment on the arms of a joined adapter: where the leader of its name starts. */
+function armRegionMid(side: Side, key: Region): { x: number; y: number } {
+  const g = yGeometry(side);
+  for (const arm of g.arms) {
+    let d = 0;
+    for (const seg of arm.segs) {
+      if (seg.key === key) {
+        const a = (arm.angle * Math.PI) / 180;
+        return { x: g.xS + Math.cos(a) * (d + seg.len / 2), y: arm.y + Math.sin(a) * (d + seg.len / 2) };
+      }
+      d += seg.len;
+    }
+  }
+  throw new Error(`no ${key} on the arms of the ${side} adapter`);
+}
+
+/**
+ * Where each region's name sits once the adapters are joined: the centre of its pill, beside its own segment
+ * (instructor's note, 2026-11-24: the names were shifted one region outwards). The index is a short stretch between
+ * two longer ones, so its name goes inside the Y, where nothing else is near.
+ */
+const ADAPTER_TAGS: Array<{ side: Side; key: Region; x: number; y: number }> = [
+  { side: "left", key: "p5", x: 228, y: 100 },
+  { side: "left", key: "rd1", x: 318, y: 146 },
+  { side: "left", key: "rd2", x: 318, y: 214 },
+  { side: "left", key: "index", x: 205, y: 196 },
+  { side: "left", key: "p7", x: 222, y: 268 },
+  { side: "right", key: "p7", x: 741, y: 94 },
+  { side: "right", key: "p5", x: 732, y: 260 },
+];
+
+/** Y-adapter on the left: universal strand on top (P5 + Read 1 site, 3′ T), index strand below. */
+function YAdapter({ side, className }: { side: Side; className?: string }): ReactElement {
+  const { left, xJ, xS, yTop, yBot, arms } = yGeometry(side);
   // stem colours: the Read 1 site pairs with the start of the Read 2/index site
   const topStem = left ? REGION.rd1 : REGION.rd2;
   const botStem = left ? REGION.rd2 : REGION.rd1;
-  const universalArm: Seg[] = [
-    { len: 46, color: REGION.rd1, key: "rd1" },
-    { len: 70, color: REGION.p5, key: "p5" },
-  ];
-  const indexArm: Seg[] = [
-    { len: 36, color: REGION.rd2, key: "rd2" },
-    { len: 26, color: REGION.index, key: "index" },
-    { len: 60, color: REGION.p7, key: "p7" },
-  ];
-  const up = left ? 214 : -34; // arm angles (degrees)
-  const down = left ? 146 : 34;
   const tX = left ? xJ + 6 : xJ - 6; // the 3′ T overhang, on the universal strand
   const tY = left ? yTop : yBot;
   return (
@@ -597,8 +679,9 @@ function YAdapter({ side, className }: { side: "left" | "right"; className?: str
         const x = Math.min(xS, xJ) + 5 + k * 7.5;
         return <line key={k} x1={x} y1={yTop + 3} x2={x} y2={yBot - 3} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2.4} />;
       })}
-      <Arm x={xS} y={yTop} angle={up} segs={left ? universalArm : indexArm} />
-      <Arm x={xS} y={yBot} angle={down} segs={left ? indexArm : universalArm} />
+      {arms.map((arm, i) => (
+        <Arm key={i} x={xS} y={arm.y} angle={arm.angle} segs={arm.segs} side={side} />
+      ))}
       <g className="tover">
         <circle cx={tX} cy={tY} r={8.5} fill={BASE.T} stroke={INK} strokeWidth={1.6} />
         <text x={tX} y={tY + 4.5} fontSize={11.5} fontWeight={800} fill={INK} textAnchor="middle" fontFamily="system-ui">
@@ -677,13 +760,20 @@ export const ligation: SceneDef = {
         {L("ligase", "DNA ligase")}
       </Label>
       <g className="tags" opacity={0}>
-        <Tag x={150} y={86} text={regionLabel(L, "p5")} color={REGION.p5} />
-        <Tag x={250} y={112} text={L("rd1_short", "Read 1 site")} color={REGION.rd1} />
-        <Tag x={265} y={250} text={L("rd2_short", "Read 2 site")} color={REGION.rd2} />
-        <Tag x={196} y={282} text={regionLabel(L, "index")} color={REGION.index} />
-        <Tag x={128} y={318} text={regionLabel(L, "p7")} color={REGION.p7} />
-        <Tag x={812} y={86} text={regionLabel(L, "p7")} color={REGION.p7} />
-        <Tag x={818} y={318} text={regionLabel(L, "p5")} color={REGION.p5} />
+        {ADAPTER_TAGS.map((tg) => {
+          const text = tg.key === "rd1" ? L("rd1_short", "Read 1 site") : tg.key === "rd2" ? L("rd2_short", "Read 2 site") : regionLabel(L, tg.key);
+          const mid = armRegionMid(tg.side, tg.key);
+          // a short leader from the region to the nearest edge of its name
+          const half = tagWidth(text) / 2 - 8;
+          const ex = Math.max(tg.x - half, Math.min(tg.x + half, mid.x));
+          const ey = tg.y + (mid.y > tg.y ? 11 : -11);
+          return (
+            <g key={`${tg.side}-${tg.key}`} data-side={tg.side} data-region={tg.key}>
+              <line x1={mid.x} y1={mid.y} x2={ex} y2={ey} stroke={REGION[tg.key]} strokeWidth={1.6} strokeLinecap="round" />
+              <Tag x={tg.x} y={tg.y + 5} text={text} color={REGION[tg.key]} />
+            </g>
+          );
+        })}
       </g>
       <g className="samples" opacity={0}>
         {[0, 1, 2].map((k) => {
