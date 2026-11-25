@@ -63,16 +63,6 @@ export function FastqcReport({ file }: { file: string }) {
       </div>
       )}
       <div className="report-body">
-        <ul className="report-modules" aria-label="FastQC module verdicts">
-          {summary.modules.map((m) => (
-            <li key={m.module} className={m.status.toLowerCase()}>
-              <span className="mk" aria-hidden>
-                <Mark st={m.status} />
-              </span>
-              {m.module} <span className="st">{m.status}</span>
-            </li>
-          ))}
-        </ul>
         <iframe className="report-frame" src={reportUrl(file)} title={`FastQC report ${file}`} sandbox="" loading="lazy" data-testid="report-frame" />
       </div>
       <div className="report-actions">

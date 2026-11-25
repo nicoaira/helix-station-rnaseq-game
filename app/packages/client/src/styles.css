@@ -417,15 +417,8 @@ table.data .mono { font-size: 14px; }
 .report-select { background: var(--paper-hi); color: var(--text); border: 0; padding: 3px 6px; max-width: 100%; margin: var(--px);
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line); }
 .report-note { font-size: 15px; color: var(--muted); margin: 8px 0; }
-.report-body { display: grid; grid-template-columns: 240px 1fr; gap: 12px; }
-.report-modules { list-style: none; margin: 0; padding: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-.report-modules li { display: flex; align-items: center; gap: 6px; padding: 2px 6px; background: var(--paper-2); }
-.report-modules .mk { width: 18px; height: 18px; display: inline-grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; font-family: var(--font); }
-.report-modules .pass .mk { background: var(--good); }
-.report-modules .warn .mk { background: var(--warn); }
-.report-modules .fail .mk { background: var(--bad); }
-.report-modules .st { margin-left: auto; font-size: 12px; color: var(--muted); }
-.report-frame { width: 100%; height: min(56vh, 520px); border: 0; background: #fff; box-shadow: 0 0 0 var(--px) var(--ink); }
+.report-body { display: block; }
+.report-frame { width: 100%; height: min(62vh, 580px); border: 0; background: #fff; box-shadow: 0 0 0 var(--px) var(--ink); }
 .report-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .status-grid-wrap { max-height: min(430px, 58vh); overflow: auto; box-shadow: inset 0 0 0 var(--px) var(--line); }
 .status-grid { font-size: 13px; width: 100%; }
@@ -438,7 +431,6 @@ table.data .mono { font-size: 14px; }
 .status-grid td.st-warn { color: var(--warn); font-weight: 700; }
 .status-grid td.st-fail { color: var(--bad); font-weight: 700; }
 .report-actions a { text-decoration: none; }
-@media (max-width: 900px) { .report-body { grid-template-columns: 1fr; } }
 
 /* ---------- Microscope: a dark eyepiece in a wooden bezel ---------- */
 /*
