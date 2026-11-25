@@ -26,9 +26,9 @@
   blurb: The Lumen reads the libraries one base at a time.
   makes: "reads: a pair of FASTQ files per sample"
 - id: launch
-  name: Launch Bay
+  name: FASTQ Intake
   deck: flow
-  blurb: Your reads arrive on the workstation. The Conduit starts here.
+  blurb: Inspect the raw reads. The Launch Bay door opens after you review the practice MultiQC report.
   makes: a first look inside a FASTQ file
 - id: qc
   name: QC Observatory
@@ -51,10 +51,15 @@
   blurb: Reads are counted, gene by gene.
   makes: "quant.sf: estimated reads per transcript, later summed per gene"
 - id: control
-  name: Control Room
+  name: MultiQC Room
   deck: flow
-  blurb: The Flow Engine console, and the first look at the whole experiment.
-  makes: "the whole pipeline in one run: count matrix, MultiQC, PCA"
+  blurb: Review the practice run before launch. Return here to inspect the whole experiment.
+  makes: "MultiQC and PCA: is there evidence to exclude a sample?"
+- id: launch_bay
+  name: Launch Bay
+  deck: command
+  blurb: The Flow Engine brings the steps you ran by hand together into one Nextflow run.
+  makes: one pipeline run for all eight samples
 - id: oracle
   name: Oracle of Dispersion
   deck: observatory

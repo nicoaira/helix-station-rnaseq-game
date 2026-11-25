@@ -7,7 +7,8 @@
  *   progress, the HUD and the Director console work unchanged. Stations in
  *   the lab are gated by checkpoints (sequence `requires`), not doors.
  * - The pipeline chambers (Flow Deck) and the Observatory keep blast doors:
- *   each door carries the checkpoint id that opens it (Checkpoint Protocol).
+ *   each door carries the checkpoint id that opens it. The Command Deck
+ *   has its own floor grid, with a hatch at FASTQ Intake.
  *
  * Coordinates are tiles (TILE world units). A room is its interior floor
  * rectangle; its top wall is a cap row plus a 2-row wall face above the
@@ -15,13 +16,19 @@
  */
 export const TILE = 32;
 export const MAP_W = 40;
-export const MAP_H = 61;
+const STATION_FLOOR = { top: 0, height: 61 };
+const LAUNCH_FLOOR = { top: 78, height: 18 };
+export const MAP_FLOORS = [STATION_FLOOR, LAUNCH_FLOOR];
+export const MAP_H = LAUNCH_FLOOR.top + LAUNCH_FLOOR.height;
+const LAUNCH_Y = LAUNCH_FLOOR.top + 4;
+
+export const mapFloorAt = (ty: number) => ty >= LAUNCH_FLOOR.top ? LAUNCH_FLOOR : STATION_FLOOR;
 
 export const Cell = { VOID: 0, FLOOR: 1, WALL: 2, DOOR: 3, PROP: 4, WATER: 5 } as const;
 export type CellType = (typeof Cell)[keyof typeof Cell];
 
 export type Theme = "lab" | "flow" | "obs";
-export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council" | "control";
+export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council" | "control" | "command";
 export type Dir = "down" | "up" | "left" | "right";
 
 export interface Rect {
@@ -50,12 +57,12 @@ export const ROOMS: RoomDef[] = [
   { id: "launch", theme: "flow", floor: "flow", rect: { x0: 27, y0: 22, x1: 38, y1: 28 } },
   { id: "align", theme: "flow", floor: "stars", rect: { x0: 1, y0: 32, x1: 12, y1: 38 } },
   { id: "salmon", theme: "flow", floor: "flow", rect: { x0: 14, y0: 32, x1: 25, y1: 38 } },
-  // the Control Room is the last chamber of the Flow Deck (world bible §4): the Conduit ends at its Flow Engine console
   { id: "control", theme: "flow", floor: "control", rect: { x0: 27, y0: 32, x1: 38, y1: 38 } },
   { id: "volcano", theme: "obs", floor: "obs", rect: { x0: 1, y0: 42, x1: 12, y1: 48 } },
   { id: "fdr", theme: "obs", floor: "obs", rect: { x0: 14, y0: 42, x1: 25, y1: 48 } },
   { id: "oracle", theme: "obs", floor: "obs", rect: { x0: 27, y0: 42, x1: 38, y1: 48 } },
   { id: "council", theme: "obs", floor: "council", rect: { x0: 1, y0: 52, x1: 25, y1: 59 } },
+  { id: "launch_bay", theme: "flow", floor: "command", rect: { x0: 9, y0: LAUNCH_Y, x1: 30, y1: LAUNCH_Y + 8 } },
 ];
 
 /** Arrival tiles of the single-area rooms. */
@@ -70,6 +77,7 @@ const SPAWNS: Record<string, Tile> = {
   fdr: { tx: 20, ty: 46 },
   volcano: { tx: 7, ty: 45 },
   council: { tx: 7, ty: 54 },
+  launch_bay: { tx: 20, ty: LAUNCH_Y + 7 },
 };
 
 export interface ZoneDef {
@@ -106,6 +114,28 @@ export interface DoorDef {
   len: number;
 }
 
+interface Hatch extends DoorDef {
+  id: "launch_hatch" | "launch_exit";
+  landing: Tile;
+  sign: Tile;
+}
+
+const LAUNCH_HATCH: Hatch = {
+  id: "launch_hatch", cp: "manual_qc", kind: "side", x: 39, y: 26, len: 2,
+  landing: SPAWNS.launch_bay!, sign: { tx: 35, ty: 26 },
+};
+const LAUNCH_EXIT: Hatch = {
+  id: "launch_exit", cp: null, kind: "bottom", x: 19, y: LAUNCH_Y + 9, len: 2,
+  landing: { tx: 37, ty: 26 }, sign: { tx: 19.5, ty: LAUNCH_Y + 9 },
+};
+export const HATCHES = [LAUNCH_HATCH, LAUNCH_EXIT];
+export const MULTIQC_PASSAGE: DoorDef = { cp: "manual_qc", kind: "bottom", x: 27, y: 29, len: 2 };
+
+export function hatchToward(fromY: number, toY: number): Hatch | undefined {
+  if (mapFloorAt(fromY) === mapFloorAt(toY)) return undefined;
+  return mapFloorAt(fromY) === STATION_FLOOR ? LAUNCH_HATCH : LAUNCH_EXIT;
+}
+
 export const DOORS: DoorDef[] = [
   { cp: "fastq", kind: "bottom", x: 32, y: 19, len: 2 },
   { cp: "reads", kind: "side", x: 26, y: 24, len: 2 },
@@ -113,10 +143,12 @@ export const DOORS: DoorDef[] = [
   { cp: "trim", kind: "bottom", x: 6, y: 29, len: 2 },
   { cp: "align", kind: "side", x: 13, y: 34, len: 2 },
   { cp: "quant", kind: "side", x: 26, y: 34, len: 2 },
+  MULTIQC_PASSAGE,
   { cp: "pca", kind: "bottom", x: 32, y: 39, len: 2 },
   { cp: "design", kind: "side", x: 26, y: 44, len: 2 },
   { cp: "fdr", kind: "side", x: 13, y: 44, len: 2 },
   { cp: "volcano", kind: "bottom", x: 6, y: 49, len: 2 },
+  ...HATCHES,
 ];
 
 /** Cells covered by a door (bottom doors span the cap row and the 2-row wall face below it). */
@@ -125,6 +157,11 @@ export function doorCells(d: DoorDef): Tile[] {
   if (d.kind === "side") for (let i = 0; i < d.len; i++) out.push({ tx: d.x, ty: d.y + i });
   else for (let i = 0; i < d.len; i++) for (let j = 0; j < 3; j++) out.push({ tx: d.x + i, ty: d.y + j });
   return out;
+}
+
+export function hatchAt({ tx, ty }: Tile): Hatch | undefined {
+  return HATCHES.find((d) => tx >= d.x && ty >= d.y
+    && tx < d.x + (d.kind === "side" ? 1 : d.len) && ty < d.y + (d.kind === "side" ? d.len : 3));
 }
 
 /** Footprints (tiles) and blocking of every prop kind. Visuals live in gfx/props.ts. */
@@ -164,6 +201,9 @@ export const PROP_KINDS = {
   genome_globe: { w: 2, d: 2, block: true },
   river: { w: 12, d: 2, block: true },
   control_desk: { w: 2, d: 1, block: true },
+  telemetry_bank: { w: 3, d: 1, block: true },
+  hologram_table: { w: 3, d: 2, block: true },
+  compute_core: { w: 2, d: 2, block: true },
   pillar: { w: 1, d: 1, block: true },
   volcano_model: { w: 3, d: 3, block: true },
   council_table: { w: 7, d: 3, block: true },
@@ -214,10 +254,10 @@ export const PROPS: PropPlace[] = [
   { kind: "bin", tx: 28, ty: 17 },
   { kind: "plant", tx: 38, ty: 17 },
   // ---- Flow Deck
-  // Launch Bay: the dock where the sixteen FASTQ cartridges land (two per sample)
+  // FASTQ Intake: the dock where the sixteen FASTQ cartridges land (two per sample)
   { kind: "cartridge_rack", tx: 35, ty: 22 },
-  { kind: "crates", tx: 37, ty: 27 },
-  { kind: "plant", tx: 27, ty: 28 },
+  { kind: "crates", tx: 35, ty: 27 },
+  { kind: "plant", tx: 30, ty: 28 },
   { kind: "telescope", tx: 23, ty: 22 },
   { kind: "plant", tx: 14, ty: 28 },
   { kind: "shears", tx: 8, ty: 22 },
@@ -242,10 +282,22 @@ export const PROPS: PropPlace[] = [
   { kind: "plant", tx: 5, ty: 52 },
   { kind: "plant", tx: 1, ty: 56 },
   { kind: "plant_tall", tx: 5, ty: 58 },
+  // ---- Command Deck
+  { kind: "server_rack", tx: 9, ty: LAUNCH_Y },
+  { kind: "server_rack", tx: 10, ty: LAUNCH_Y },
+  { kind: "server_rack", tx: 29, ty: LAUNCH_Y },
+  { kind: "server_rack", tx: 30, ty: LAUNCH_Y },
+  { kind: "telemetry_bank", tx: 12, ty: LAUNCH_Y + 1 },
+  { kind: "telemetry_bank", tx: 25, ty: LAUNCH_Y + 1 },
+  { kind: "control_desk", tx: 13, ty: LAUNCH_Y + 3 },
+  { kind: "control_desk", tx: 25, ty: LAUNCH_Y + 3 },
+  { kind: "hologram_table", tx: 10, ty: LAUNCH_Y + 5 },
+  { kind: "compute_core", tx: 28, ty: LAUNCH_Y + 5 },
 ];
 
 /** Things painted on a wall face (no collision). x/y are tiles; y is the first face row. */
 export type WallDecorKind =
+  | "command_panels"
   | "airlock" | "window" | "window_earth" | "poster_dogma" | "poster_pcr" | "poster_safety" | "clock" | "eyewash"
   | "pipes" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board"
   // small fittings that bring the walls to life
@@ -307,6 +359,9 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "lamp_brass", tx: 15, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 20, ty: 50, w: 1 },
   { kind: "frame_pic", tx: 24, ty: 50, w: 2 },
+  { kind: "command_panels", tx: 9, ty: LAUNCH_Y - 2, w: 7 },
+  { kind: "window", tx: 16, ty: LAUNCH_Y - 2, w: 8, sight: "ringed" },
+  { kind: "command_panels", tx: 24, ty: LAUNCH_Y - 2, w: 7 },
 ];
 
 /** Top-left tile of each console (the same tiles as STATION_SPOTS, which is declared further down; the layout test compares them). */
@@ -316,7 +371,7 @@ export const STATION_SPOTS_XY: Record<string, readonly [number, number]> = {
   trim_console: [2, 22],
   align_console: [8, 32],
   salma: [18, 32],
-  flow_console: [27, 32],
+  flow_console: [18, LAUNCH_Y + 3],
   oracle: [29, 44],
   volcano_screen: [2, 42],
   pathways: [2, 52],
@@ -328,7 +383,7 @@ export const STATION_SPOTS_XY: Record<string, readonly [number, number]> = {
 export type DecalKind =
   | "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad"
   // wear and fittings that make the floors feel used
-  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab" | "lamp_glow";
+  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab" | "lamp_glow" | "command_dais" | "command_bus";
 export interface Decal {
   kind: DecalKind;
   tx: number;
@@ -365,7 +420,19 @@ export const DECALS: Decal[] = [
   { kind: "puddle", tx: 16, ty: 36, w: 2, d: 1 },
   { kind: "puddle", tx: 23, ty: 36, w: 1, d: 1 },
   // Observatory
-  { kind: "screen_glow", tx: 31, ty: 32, w: 8, d: 2 },
+  { kind: "screen_glow", tx: 29, ty: 32, w: 4, d: 2 },
+  { kind: "screen_glow", tx: 34, ty: 32, w: 5, d: 2 },
+  // ---- Command Deck
+  { kind: "command_dais", tx: 16, ty: LAUNCH_Y + 2, w: 8, d: 6 },
+  { kind: "window_light", tx: 16, ty: LAUNCH_Y, w: 8, d: 2 },
+  { kind: "command_bus", tx: 9, ty: LAUNCH_Y + 1, w: 1, d: 7 },
+  { kind: "command_bus", tx: 30, ty: LAUNCH_Y + 1, w: 1, d: 7 },
+  { kind: "screen_glow", tx: 12, ty: LAUNCH_Y + 2, w: 3, d: 1 },
+  { kind: "screen_glow", tx: 25, ty: LAUNCH_Y + 2, w: 3, d: 1 },
+  { kind: "screen_glow", tx: 13, ty: LAUNCH_Y + 4, w: 2, d: 2 },
+  { kind: "screen_glow", tx: 25, ty: LAUNCH_Y + 4, w: 2, d: 2 },
+  { kind: "screen_glow", tx: 9, ty: LAUNCH_Y + 6, w: 5, d: 3 },
+  { kind: "screen_glow", tx: 27, ty: LAUNCH_Y + 6, w: 4, d: 3 },
   { kind: "runner", tx: 2, ty: 43, w: 3, d: 1 },
   { kind: "window_light", tx: 1, ty: 42, w: 1, d: 2 },
   { kind: "runner", tx: 19, ty: 44, w: 2, d: 5 },
@@ -378,7 +445,7 @@ export const DECALS: Decal[] = [
   { kind: "garden", tx: 1, ty: 54, w: 5, d: 6 },
   // ---- light on the floor: the glow of every console's screens (the dark decks only) …
   ...(["launch_console", "qc_console", "trim_console", "align_console", "salma", "flow_console", "oracle", "volcano_screen", "pathways", "de_console"] as const).map(
-    (id): Decal => ({ kind: "screen_glow", tx: STATION_SPOTS_XY[id]![0], ty: STATION_SPOTS_XY[id]![1] + 1, w: 3, d: 2 }),
+    (id): Decal => ({ kind: "screen_glow", tx: STATION_SPOTS_XY[id]![0], ty: STATION_SPOTS_XY[id]![1] + 1, w: id === "flow_console" ? 4 : 3, d: 2 }),
   ),
   // … and a warm pool under each brass lamp of the Observatory Deck
   ...WALL_DECOR.filter((w) => w.kind === "lamp_brass").map((w): Decal => ({ kind: "lamp_glow", tx: w.tx - 1, ty: w.ty + 2, w: 3, d: 2 })),
@@ -428,9 +495,10 @@ export const STATION_SPOTS: Record<string, StationSpot> = {
   npc_nav: { tx: 11, ty: 33, w: 1, d: 1, use: { tx: 11, ty: 34 }, look: "npc", sprite: "nav" },
   salma: { tx: 18, ty: 32, w: 3, d: 1, use: { tx: 19, ty: 33 }, look: "console" },
   npc_salma: { tx: 22, ty: 33, w: 1, d: 1, use: { tx: 22, ty: 34 }, look: "npc", sprite: "salma" },
-  flow_console: { tx: 27, ty: 32, w: 3, d: 1, use: { tx: 28, ty: 33 }, look: "console" },
-  npc_vega_control: { tx: 30, ty: 33, w: 1, d: 1, use: { tx: 30, ty: 34 }, look: "npc", sprite: "vega", roams: "vega" },
-  wall: { tx: 34, ty: 32, w: 0, d: 0, use: { tx: 34, ty: 33 }, look: "screen_wall", wall: { tx: 31, w: 8 } },
+  practice_wall: { tx: 30, ty: 32, w: 0, d: 0, use: { tx: 30, ty: 33 }, look: "screen_wall", wall: { tx: 29, w: 4 } },
+  wall: { tx: 36, ty: 32, w: 0, d: 0, use: { tx: 36, ty: 33 }, look: "screen_wall", wall: { tx: 34, w: 5 } },
+  flow_console: { tx: 18, ty: LAUNCH_Y + 3, w: 4, d: 1, use: { tx: 19, ty: LAUNCH_Y + 4 }, look: "console" },
+  npc_vega_control: { tx: 23, ty: LAUNCH_Y + 4, w: 1, d: 1, use: { tx: 23, ty: LAUNCH_Y + 5 }, look: "npc", sprite: "vega", roams: "vega" },
   oracle: { tx: 29, ty: 44, w: 3, d: 1, use: { tx: 30, ty: 45 }, look: "console" },
   npc_oracle: { tx: 35, ty: 44, w: 1, d: 1, use: { tx: 35, ty: 45 }, look: "oracle", sprite: "oracle" },
   wardens: { tx: 19, ty: 43, w: 2, d: 1, use: { tx: 19, ty: 44 }, look: "wardens" },
@@ -494,7 +562,7 @@ export const CONDUIT_NODES: ConduitNode[] = [
   { cp: "trim", x: 3.5, y: 25, via: [] },
   { cp: "align", x: 9.5, y: 35, via: [[3.5, 27.5], [7, 27.5], [7, 35]] },
   { cp: "quant", x: 19.5, y: 35, via: [] },
-  { cp: "auto", x: 28.5, y: 35, via: [] },
+  { cp: "auto", x: 28.5, y: 35, via: [] }, // the cart delivers the automated run's results to MultiQC
 ];
 
 /** Points of segment `i` (from node i-1, or the entry point, to node i), in tile units. */

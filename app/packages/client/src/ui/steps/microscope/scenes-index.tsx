@@ -10,7 +10,7 @@
  * the real ones of the practice sample and live in the YAML labels.
  */
 import type { ReactElement, ReactNode } from "react";
-import { Arrow, BASE, Defs, FileIcon, INK, Label, REGION, shade, Tag } from "./kit";
+import { Arrow, BASE, Defs, FileIcon, INK, Label, REGION, shade, Tag, textSize } from "./kit";
 import type { SceneDef } from "./types";
 
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
@@ -814,11 +814,12 @@ export const salmon_strand: SceneDef = {
             <Label x={c.x + 176} y={134} anchor="start" size={12.5}>
               {c.what}
             </Label>
+            {/* one text run, so the unit follows the number whatever its width (a 6-digit count overlapped it) */}
             <Label x={c.x + 176} y={160} anchor="start" size={17}>
               {fmt(c.n)}
-            </Label>
-            <Label x={c.x + 244} y={160} anchor="start" size={12} color={MUTED}>
-              {L("fragments", "fragments")}
+              <tspan dx={8} fontSize={textSize(12)} fill={MUTED}>
+                {L("fragments", "fragments")}
+              </tspan>
             </Label>
           </g>
         ))}
@@ -844,7 +845,8 @@ export const salmon_strand: SceneDef = {
               </Label>
             </g>
           ))}
-          <Label x={SC0} y={303} anchor="start" size={11} color={MUTED}>
+          {/* centred under the scale, unless the sample's marker arrow would cross it there */}
+          <Label x={Math.abs(mx - pct(50)) > 120 ? pct(50) : SC0} y={303} anchor={Math.abs(mx - pct(50)) > 120 ? "middle" : "start"} size={11} color={MUTED}>
             {L("rule", "thresholds used by nf-core/rnaseq")}
           </Label>
           <Label x={SC0 + SCW} y={303} anchor="end" size={11} color={MUTED}>

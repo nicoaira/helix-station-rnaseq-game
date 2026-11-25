@@ -1,8 +1,8 @@
 # Illustrated guides: classroom-style slides mixed with Magic Microscope
 # animations (ADR-0007). "Simple" shows pages without `advanced: true`;
 # "Advanced" shows all pages. `params` names the real option that sets the idea.
-# Guides with `deeper: true` hold detail beyond the class route (three 90-minute
-# sessions): they are offered beside the console as "after class" reading.
+# Guides with `deeper: true` hold detail beyond the class route: they are
+# offered beside the console as "after class" reading.
 - id: guide_refs
   deeper: true
   title: "The reference: three files from one release"
@@ -30,14 +30,6 @@
       code: "wget -P FOLDER LINK\ngunzip FOLDER/FILE.gz"
       params:
         - { flag: "-P FOLDER", note: "save the download into this folder" }
-    - type: slide
-      advanced: true
-      title: Which file, exactly?
-      bullets:
-        - "CHR: the reference chromosomes only. PRI: chromosomes plus the pieces not yet placed on them. ALL: also alternative copies of some regions, which confuse an aligner."
-        - "Comprehensive annotation: every annotated transcript. Basic: a chosen subset."
-        - "nf-core/rnaseq was run here with the primary assembly genome and the comprehensive annotation."
-        - "The transcript file also holds transcripts from alternative copies of regions. Salmon counts only those named in STAR's alignments."
 
 - id: guide_fastqc
   title: "FastQC: look before you analyse"
@@ -111,11 +103,10 @@
         - { flag: "--cores", note: "number of worker threads" }
         - { flag: "--fastqc", note: "a quality report in FastQC's format for each trimmed file" }
     - type: slide
-      advanced: true
       title: Reading the real report
       bullets:
-        - "Practice run: 200,000 read pairs in; 7 pairs removed as too short."
-        - "Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 of those 74,214 reads lost a single base."
+        - "Practice run: 200,000 read pairs in; 509 pairs (0.25%) removed as too short."
+        - "Reads with adapters: 39.6% of read 1. That sounds alarming, but 44,761 of those 79,238 reads lost a single base."
         - "With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance."
       params:
         - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
@@ -135,10 +126,8 @@
       scene: align
     - type: scene
       scene: star_mmp
-      advanced: true
     - type: scene
       scene: star_translate
-      advanced: true
     - type: slide
       title: "The command: align one sample"
       bullets:
@@ -152,28 +141,17 @@
         - { flag: "--outSAMtype BAM Unsorted", note: "compact binary alignments, not sorted by position" }
         - { flag: "--quantMode TranscriptomeSAM", note: "a second BAM, in transcript positions, for Salmon" }
     - type: slide
-      advanced: true
-      title: What nf-core/rnaseq adds to the command
-      table:
-        head: [Option, Effect, STAR default]
-        rows:
-          - ["--twopassMode Basic", "Align twice; junctions found in pass 1 help pass 2", "None"]
-          - ["--outFilterMultimapNmax 20", "Report reads that fit up to 20 places", "10"]
-          - ["--alignSJDBoverhangMin 1", "One letter across a known junction is enough", "3"]
-          - ["--outSAMstrandField intronMotif", "Strand tag from the intron; odd introns dropped", "None"]
-          - ["--quantTranscriptomeSAMoutput BanSingleEnd", "Transcript BAM keeps only complete pairs", "also bans indels"]
-    - type: slide
       title: Reading Log.final.out (the real practice run)
       bullets:
-        - "Simulated reads come from annotated transcripts, so they map better than real ones: real human libraries map about 70–90%."
+        - "These reads are simulated from annotated transcripts. Real human libraries also map about 70–90%."
       table:
         head: [Line, Value, Meaning]
         rows:
-          - [Number of input reads, "199,993", "read pairs that survived trimming"]
-          - [Uniquely mapped reads %, "98.60%", "pairs with exactly one place in the genome"]
-          - ["% of reads mapped to multiple loci", "1.36%", "pairs that fit 2 to 10 places"]
-          - ["% of reads unmapped: too short", "0.02%", "less than two thirds of the pair could be aligned"]
-          - ["Number of splices: Total", "115,727", "times a uniquely mapped read was split across an intron; all but 2 at annotated junctions"]
+          - [Number of input reads, "199,491", "read pairs that survived trimming"]
+          - [Uniquely mapped reads %, "82.75%", "pairs with exactly one place in the genome"]
+          - ["% of reads mapped to multiple loci", "8.12%", "pairs that fit 2 to 10 places"]
+          - ["% of reads unmapped: too short", "8.97%", "less than two thirds of the pair could be aligned"]
+          - ["Number of splices: Total", "89,444", "times a uniquely mapped read was split across an intron; all but 19 at annotated junctions"]
 
 - id: guide_star_index
   title: "Going deeper: how STAR's index is built and used"
@@ -209,39 +187,40 @@
 - id: guide_salmon
   title: "Salmon: from alignments to counts"
   lo: [LO11, LO12]
-  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-005, F-NF-004, F-TOOL-008, F-TOOL-009, F-TOOL-010]
+  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-005, F-QUANT-006, F-NF-004, F-TOOL-008, F-TOOL-009, F-TOOL-010]
   pages:
+    - type: slide
+      title: "Isoforms: one gene, several transcripts"
+      bullets:
+        - "A gene's exons can be joined in different ways (alternative splicing), and its transcripts can start or end at different places. Each version is one transcript, also called an isoform."
+        - "The toy gene in the next scenes has three isoforms, T1–T3. They share some exons; one is only in T1."
+        - "A read from a shared exon fits several isoforms; a read from T1's own exon fits T1 only."
     - type: slide
       title: The job
       bullets:
-        - "A gene often has several transcripts that share exons. A read from a shared exon fits all of them."
         - "Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly."
         - "Here STAR has already done the first part: Salmon counts from STAR's alignments."
     - type: scene
       scene: salmon_strand
-      advanced: true
     - type: scene
       scene: salmon_em
-      advanced: true
     - type: scene
       scene: length
-      advanced: true
     - type: slide
       title: "From idea to command"
       bullets:
         - "One command counts from STAR's BAM file."
-        - "Salmon must be told what kind of library it reads (the library type). --libType A lets it work this out itself; the detailed route shows how."
+        - "Salmon must be told what kind of library it reads (the library type). --libType A lets it work this out itself, as in the strand scene."
       code: "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType A --output COUNTS"
       params:
         - { flag: "--targets", note: "the transcript sequences the BAM refers to" }
         - { flag: "--alignments", note: "count from STAR's transcript BAM" }
         - { flag: "--libType A", note: "let Salmon detect the library type" }
     - type: slide
-      advanced: true
       title: "Checking the library type yourself"
       bullets:
         - "Salmon can map the reads with its own index and report the library type without counting."
-        - "In the practice run 197,875 fragments had read 1 on the opposite strand and 9,567 on the sense strand: reverse-stranded (ISR)."
+        - "In the practice run 174,524 fragments had read 1 on the opposite strand and 9,246 on the sense strand: reverse-stranded (ISR)."
       code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
       params:
         - { flag: "--skipQuant", note: "map and report the type only" }
@@ -256,11 +235,21 @@
         rows:
           - ["transcript ID", "letters", "length that can start a fragment", "share per million", "estimated read pairs"]
     - type: slide
-      advanced: true
+      title: Transcript counts or gene counts
+      bullets:
+        - "quant.sf has one row per transcript (isoform)."
+        - "For all samples, nf-core/rnaseq joins these into one table, and also adds up the transcripts of each gene into gene counts."
+        - "This course compares genes, so DESeq2 gets the gene counts. The transcript counts stay available for questions about isoforms."
+      table:
+        head: [Table from nf-core/rnaseq, One row per]
+        rows:
+          - ["results/star_salmon/salmon.merged.transcript_counts.tsv", "transcript"]
+          - ["results/star_salmon/salmon.merged.gene_counts.tsv", "gene"]
+    - type: slide
       title: Three details of the pipeline
       bullets:
         - "Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped."
-        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 195,760 read pairs in 70,544 groups)."
+        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 177,324 read pairs in 65,305 groups)."
         - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
 
 - id: guide_salmon_index
@@ -336,14 +325,12 @@
         - { flag: "-profile docker", note: "each tool runs in its own container, fixed version" }
         - { flag: "-params-file", note: "the settings file you wrote" }
     - type: slide
-      advanced: true
       title: What the pipeline also does
       bullets:
-        - "Checks every FASTQ file for errors, sorts and indexes the BAM files, marks duplicates."
+        - "Checks every FASTQ file for errors, sorts and indexes the BAM files, marks duplicates (Picard)."
         - "Runs alignment quality checks (RSeQC, Qualimap, dupRadar) and a first PCA of all samples."
         - "Joins the per-sample counts into one matrix, and gathers everything in a MultiQC report."
     - type: slide
-      advanced: true
       title: "Running again: -resume"
       bullets:
         - "Every task's result is kept in the work folder."

@@ -226,7 +226,7 @@ export function Title() {
             <select value={jump} onChange={(e) => setJump(e.target.value)} data-testid="jump-select">
               {CHECKPOINTS.map((c) => (
                 <option key={c.id} value={c.id}>
-                  Session {c.session} · {c.label}
+                  {c.label}
                 </option>
               ))}
             </select>

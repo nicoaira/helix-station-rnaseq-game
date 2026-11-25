@@ -60,7 +60,6 @@
     - flag: "--stringency"
       arg: N
       what: "How many bases must match the adapter before it is cut. Default: 1, so even a single matching base at the read end is removed."
-      advanced: true
     - flag: "--fastqc"
       what: "Check the quality of the trimmed files when the trimming is done: one FastQC report (.html and .zip) per trimmed file, written next to it."
   examples:
@@ -124,19 +123,15 @@
     - flag: "--twopassMode"
       arg: Basic
       what: "Align twice: junctions discovered in the first pass are added to the index for the second. nf-core/rnaseq sets Basic."
-      advanced: true
     - flag: "--outFilterMultimapNmax"
       arg: N
       what: "A read that fits more than N places is not reported (too many loci). STAR default 10; nf-core/rnaseq sets 20."
-      advanced: true
     - flag: "--alignSJDBoverhangMin"
       arg: N
       what: "Fewest letters a read needs on one side of an annotated junction. STAR default 3; nf-core/rnaseq sets 1."
-      advanced: true
     - flag: "--outSAMstrandField"
       arg: intronMotif
       what: "Adds a strand tag from the intron's letters and drops reads with inconsistent or unusual introns. Set by nf-core/rnaseq."
-      advanced: true
   examples:
     - "STAR --genomeDir my_index --readFilesIn sampleA_1.fq.gz sampleA_2.fq.gz --readFilesCommand zcat --runThreadN 8 --outFileNamePrefix out/sampleA. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     - "STAR --runMode genomeGenerate --genomeDir my_index --genomeFastaFiles genome.fa --sjdbGTFfile genes.gtf --runThreadN 8"
@@ -193,11 +188,9 @@
     - flag: "--decoys"
       arg: FILE
       what: "salmon index: names of extra sequences (the genome) that compete with the transcripts; reads that fit them better are dropped. nf-core/rnaseq adds them."
-      advanced: true
     - flag: "--geneMap"
       arg: FILE
       what: "A GTF that says which transcripts belong to which gene; also writes gene-level estimates. Passed by nf-core/rnaseq."
-      advanced: true
   examples:
     - "salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output counts/sampleA"
     - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
@@ -440,11 +433,9 @@
     - flag: "extra_trimgalore_args:"
       arg: TEXT
       what: "params.yaml — extra Trim Galore options for every sample, for example \"--quality 30\"."
-      advanced: true
     - flag: "star_index: / salmon_index:"
       arg: PATH
       what: "params.yaml — reuse indexes that already exist instead of building them again."
-      advanced: true
   notes:
     - "Options with one dash (-r, -profile) belong to Nextflow; the pipeline's own settings go in the params file."
     - "Samplesheet strandedness: forward, reverse, unstranded, or auto (the pipeline runs Salmon's check for you)."

@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 /**
- * Adapter read-through (the Trim Galore guide), instructor's notes of 2026-11-24:
+ * Read-through and trimming (the Trim Galore guide), instructor's notes of 2026-11-24:
  * - before the close-up, the usual drawing is repeated right below with a short insert, and the 100 bases read are
  *   marked: they reach into the adapter;
  * - the scissors come down onto the letters where the adapter starts (they flew upwards);
@@ -18,12 +18,12 @@ test("Read-through scene: a short insert at the same scale, scissors that come d
   const scene = page.getByTestId("microscope-readthrough");
   const caption = scene.getByTestId("microscope-caption");
   const nextStep = scene.getByTestId("microscope-next");
-  await expect(caption).toHaveText(/^1\/5\./);
+  await expect(caption).toHaveText(/^1\/10\./);
   await expect(scene.locator(".ruler")).toHaveCSS("opacity", "1");
 
   // step 2: the second drawing, with the part of the read that lies in the adapter marked
   await nextStep.click();
-  await expect(caption).toHaveText(/^2\/5\. A shorter insert\./);
+  await expect(caption).toHaveText(/^2\/10\. A shorter insert\./);
   await expect(scene.locator(".over")).toHaveCSS("opacity", "1");
   const mid = await scene.evaluate((root) => {
     const svg = root.querySelector("svg")!;
@@ -42,7 +42,7 @@ test("Read-through scene: a short insert at the same scale, scissors that come d
 
   // step 3: the close-up, base by base
   await nextStep.click();
-  await expect(caption).toHaveText(/^3\/5\. Seen up close\./);
+  await expect(caption).toHaveText(/^3\/10\. Seen up close\./);
   await expect(scene.locator("rect.hl")).toHaveCSS("opacity", "1", { timeout: 10_000 });
   await expect(scene.locator(".long")).toHaveCSS("opacity", "0");
 
@@ -66,7 +66,7 @@ test("Read-through scene: a short insert at the same scale, scissors that come d
     return { stop: () => ((running = false), frames), letters };
   });
   await nextStep.click();
-  await expect(caption).toHaveText(/^4\/5\. The cut\./);
+  await expect(caption).toHaveText(/^4\/10\. The cut\./);
   await expect(scene.locator(".tr")).toHaveCSS("opacity", "1", { timeout: 10_000 });
   const { frames, letters } = await sampler.evaluate((s) => ({ frames: s.stop(), letters: s.letters }));
   const seen = frames.filter((f) => f.shown > 0.5);
@@ -79,7 +79,7 @@ test("Read-through scene: a short insert at the same scale, scissors that come d
 
   // step 5: the same read in the raw and in the trimmed file
   await nextStep.click();
-  await expect(caption).toHaveText(/^5\/5\. In the two files\./);
+  await expect(caption).toHaveText(/^5\/10\. In the two files\./);
   await expect(scene.locator(".fq-trimmed")).toHaveCSS("opacity", "1", { timeout: 10_000 });
   await expect(scene.locator(".detail")).toHaveCSS("opacity", "0");
   const raw = (await scene.locator(".fq-raw .fq-seq").textContent())!;
@@ -93,5 +93,58 @@ test("Read-through scene: a short insert at the same scale, scissors that come d
   await expect(scene.locator(".fq-raw")).toContainText("100 bases");
   await expect(scene.locator(".fq-trimmed")).toContainText("40 bases");
   await expect(scene.locator(".fq-trimmed")).toContainText("HM27_sensitive_rep1_1_val_1.fq.gz");
+
+  // steps 6–10 (instructor's note on the single route, 2026-11-25): six made-up reads, trimmed in Trim Galore's order
+  await nextStep.click();
+  await expect(caption).toHaveText(/^6\/10\. Many reads at once\./);
+  await expect(scene.locator(".multi")).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  await expect(scene.locator(".fq-trimmed")).toHaveCSS("opacity", "0");
+  await expect(scene.locator(".tr-row")).toHaveCount(6);
+
+  await expect(scene.locator(".tr-row").first()).toContainText("#1");
+
+  // step 7: quality first: reads #2, #4 and #6 lose their poor 3′ ends, which stay as faded, struck-through
+  // ghosts (pedagogy review, 2026-11-25); the adapters are still there
+  await nextStep.click();
+  await expect(caption).toHaveText(/^7\/10\. First: quality\./);
+  await expect(scene.locator(".tr-lq")).toHaveCount(3);
+  for (const i of [1, 3, 5]) {
+    await expect(scene.locator(`.tr-lq${i}`)).toHaveCSS("opacity", "0.3", { timeout: 10_000 });
+    await expect(scene.locator(`.tr-lqx${i}`)).toHaveCSS("opacity", "1");
+  }
+  for (const i of [2, 3, 4, 5]) await expect(scene.locator(`.tr-ad${i}`)).toHaveCSS("opacity", "1");
+
+  // step 8: then the adapter, in reads 3–6 (read 5: one final A)
+  await nextStep.click();
+  await expect(caption).toHaveText(/^8\/10\. Then: adapter\./);
+  for (const i of [2, 3, 4, 5]) {
+    await expect(scene.locator(`.tr-ad${i}`)).toHaveCSS("opacity", "0.3", { timeout: 10_000 });
+    await expect(scene.locator(`.tr-adx${i}`)).toHaveCSS("opacity", "1");
+  }
+  await expect(scene.locator(".tr-ad4 tspan")).toHaveCount(1);
+  await expect(scene.locator(".tr-ad4 tspan")).toHaveText("A");
+
+  // step 9: last the length: read 6 keeps 16 bases and is removed
+  await nextStep.click();
+  await expect(caption).toHaveText(/^9\/10\. Last: length\./);
+  await expect(scene.locator(".tr-short")).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  await expect(scene.locator(".tr-short")).toContainText("16 bases left");
+  // read #6's ghosts are cleared first, so the label is not written over them (screenshot check, 2026-11-25)
+  for (const sel of [".tr-lq5", ".tr-lqx5", ".tr-ad5", ".tr-adx5"]) await expect(scene.locator(sel)).toHaveCSS("opacity", "0");
+
+  // step 10: the new files hold only the kept bases: read #6 and the ghosts are gone
+  await nextStep.click();
+  await expect(caption).toHaveText(/^10\/10\. The new files\./);
+  await expect(scene.locator(".tr-files")).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  await expect(scene.locator(".tr-row5")).toHaveCSS("opacity", "0");
+  for (const i of [1, 3]) await expect(scene.locator(`.tr-lq${i}`)).toHaveCSS("opacity", "0");
+  await expect(scene.locator(".tr-ad2")).toHaveCSS("opacity", "0");
+  await expect(scene.locator(".tr-files")).toContainText("_1_val_1.fq.gz");
+  // the option is plain text (a copied caption pastes as typed: no invisible characters) and is kept on one line
+  // by the caption renderer, not by joiners in the content (instructor, 2026-11-25)
+  expect(await caption.textContent()).toContain("With --fastqc, Trim Galore");
+  await expect(caption.locator(".opt-nowrap")).toHaveText("--fastqc");
+  await expect(caption.locator(".opt-nowrap")).toHaveCSS("white-space", "nowrap");
+  await page.screenshot({ path: "e2e/artifacts/sbs-copy-pass/readthrough-step10-caption.png" });
   expect(errors).toEqual([]);
 });

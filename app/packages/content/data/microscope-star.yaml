@@ -4,7 +4,7 @@
 # E1 1,001–1,400, E2 2,001–2,200, E3 3,001–3,500, E4 4,001–4,900 (T1 = all
 # four, 2,000 letters). Real-index and real-run numbers are those of
 # data/manual/manual_runs.json (star.index, star.align).
-# `detail` is shown only in the Advanced view; `params` link a step to the
+# `detail` is shown only in the Advanced view, `note` to everyone; `params` link a step to the
 # real STAR option that sets it. Drawings: client/src/ui/steps/microscope/scenes-star.tsx.
 
 - id: star_sa
@@ -96,11 +96,11 @@
         - flag: --readFilesCommand zcat
           note: Sets the command that opens compressed (.gz) read files.
     - caption: "From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2."
-      detail: "With the sorted index this is fast: the halving search simply continues letter by letter until no row agrees any more. Here the match covers genome positions 2,150 to 2,200."
+      note: "STAR's index makes this search fast. Here the match covers genome positions 2,150 to 2,200."
     - caption: "Letter 52 does not match there: the genome continues into the intron, but the read continues in the next exon."
     - caption: STAR starts a new search from letter 52. The remaining 49 letters match exactly at position 3,001, the start of exon E3.
     - caption: STAR stitches both pieces into one alignment, written 51M800N49M. The 800 skipped letters are the intron, which starts with GT and ends with AG.
-      detail: "A mismatch also ends an exact match: STAR starts again after it and stitches the pieces while the alignment stays good enough. Searching this way, STAR also finds splices that are not in the annotation."
+      note: "A mismatch also ends an exact match: STAR starts again after it and stitches the pieces while the alignment stays good enough. Searching this way, STAR also finds splices that are not in the annotation."
   simplifies: "Not drawn to scale: the exons are cut off and the intron is shortened. STAR also gives every stitched alignment a score; this toy read matches without any mismatch."
   labels:
     genome: genome
@@ -171,14 +171,14 @@
     - caption: "STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3."
     - caption: The annotation says transcript T1 is exons E1 to E4 joined end to end. T1 has no introns and is 2,000 letters long.
     - caption: "STAR translates the alignment: remove the introns and count along T1. Genome position 2,150 becomes T1 position 550; 51M800N49M becomes 100M."
-      detail: "E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550."
+      note: "E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550."
     - caption: STAR writes one record for every annotated transcript the alignment fits. A read lying in an intron fits none, so Salmon never counts it.
-      detail: "Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2."
+      note: "Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2."
       params:
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      detail: In this game's practice run, STAR placed 98.60% of 199,993 read pairs in exactly one place and counted 115,727 splices, nearly all annotated. Simulated reads come from annotated transcripts, so they map better than real ones (about 70–90%).
+      note: In this game's practice run, STAR placed 82.75% of 199,491 read pairs in exactly one place and 8.12% in several, and counted 89,444 splices, nearly all annotated. Real human libraries also map about 70–90%.
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

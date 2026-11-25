@@ -2,6 +2,7 @@
 - id: launch_bay
   title: Your reads have landed
   completes: reads
+  debriefAtComputer: true
   lo: [LO6]
   facts: [F-FASTQ-001, F-FASTQ-002, F-FASTQ-003, F-LIB-013, F-NF-006]
   steps:
@@ -19,10 +20,9 @@
       title: Your data drive
       body: >-
         Without the Conduit, results travel on foot: on the drive you
-        filled at the sequencer. Each chamber puts its output on it and you
-        carry it to the next one. When every segment is lit, you will teach
-        the Flow Engine to do all of it for you. First see what a FASTQ file
-        looks like inside; then plug the drive into the workstation.
+        filled at the sequencer. Each chamber puts its output on it so you
+        can carry it to the next one. First look inside a FASTQ file, then use
+        the FASTQ inspection computer.
     - type: microscope
       scene: fastq
     - type: terminal
@@ -193,7 +193,6 @@
             Most of them are real reads from highly expressed genes. Removing
             them would lower the counts of exactly those genes.
     - type: mcq
-      advanced: true
       speaker: phred
       prompt: >-
         Most positions stay above Q30, with a small drop towards the end of the
@@ -251,21 +250,18 @@
         is on the console. Help me write the command.
     - type: terminal
       console: trimgalore
-    - type: microscope
-      advanced: true
-      scene: trimming
     - type: mcq
       speaker: cutter
       prompt: >-
-        A read from HM27_sensitive_rep1_1 (its first 66 of 100 bases):
-        ATTTTCAACCAGTAAATAGTTGCCACTGAGAAACTGACAGCCAGGAGTCTGTCAGATCGGAAGAGC…
-        Bases 54 to 66 are AGATCGGAAGAGC. What does Trim Galore do with it?
+        A read from HM27_sensitive_rep1_1 (its first 63 of 100 bases):
+        ACCGGAAGGTCTCAGACTTCATATTCCAGCATAAACACAGTGCTCCCCTCAGATCGGAAGAGC…
+        Bases 51 to 63 are AGATCGGAAGAGC. What does Trim Galore do with it?
       facts: [F-TRIM-002, F-TRIM-005]
       options:
-        - text: It keeps the first 53 bases, and the read pair stays in the data.
+        - text: It keeps the first 50 bases, and the read pair stays in the data.
           correct: true
           feedback: >-
-            Yes. Everything from the adapter start (base 54) on is cut. 53
+            Yes. Everything from the adapter start (base 51) on is cut. 50
             bases is well above the 20-base minimum, so the pair is kept. The
             insert was shorter than the read, so the sequencer read on into the
             adapter.
@@ -273,65 +269,14 @@
           misconception: adapters-are-gene
           feedback: >-
             Adapter sequence is synthetic: we ligated it at the Library Bench.
-            Trim Galore cuts from base 54 on.
+            Trim Galore cuts from base 51 on.
         - text: It removes the read pair, because the read contains adapter.
           feedback: >-
-            Only reads left shorter than 20 bases are removed. After the cut, 53
+            Only reads left shorter than 20 bases are removed. After the cut, 50
             good bases remain, so the pair stays.
-    - type: mcq
-      advanced: true
-      speaker: cutter
-      prompt: >-
-        Your report says "Reads with adapters: 74,214 (37.1%)". Yet only 5,659
-        of the 200,000 reads (2.8%) contain the full adapter start. Why does
-        Trim Galore report so many?
-      facts: [F-TRIM-005, F-TRIM-007, F-TRIM-008]
-      options:
-        - text: It cuts even one base that matches the adapter's first letter, and 47,066 reads lost just one base.
-          correct: true
-          feedback: >-
-            Yes. With stringency 1, a read ending in A (the adapter's first
-            letter) loses that base. About one read in four ends in A by
-            chance, so the count is high and the loss is tiny.
-        - text: Almost 40% of the library is adapter dimers, so the run failed.
-          misconception: red-flag-bad
-          feedback: >-
-            Look at the table in the report: most of those reads lost 1 to 3
-            bases. Real adapter needs many matching bases in a row.
-        - text: The report counts read pairs twice.
-          feedback: >-
-            The count is of single reads in one file. It is high because a
-            single matching base already counts as "adapter".
-    - type: mcq
-      speaker: cutter
-      prompt: >-
-        Compare the two reports of read 1. "Per base sequence content" fails
-        in both, for the first bases. After trimming there is something new:
-        at the last position (100) not one read has an A. The adapter is
-        AGATCGGAAGAGC. What happened?
-      facts: [F-TRIM-005, F-TRIM-008, F-TRIM-009]
-      options:
-        - text: Trim Galore cut the last base of every read that ended in A, so the reads that are still 100 bases long never end in A.
-          correct: true
-          feedback: >-
-            Yes. The adapter starts with A, and Trim Galore cuts even one
-            matching base at the read end. The red mark describes what the
-            trimmer did, not a problem in the sample.
-        - text: Trimming damaged the reads. Align the untrimmed files instead.
-          misconception: red-flag-bad
-          feedback: >-
-            A red mark is a prompt to look, not a decision. Here the cause is
-            known and harmless: single As at the read end that could not be
-            told apart from the adapter's first base. The trimmed reads are
-            the ones to align.
-        - text: It is the random-primer effect that FastQC flags in RNA-seq. It can be ignored.
-          misconception: fail-always-expected
-          feedback: >-
-            That effect sits at the start of the read, before and after
-            trimming. Here the change is at the last position and appeared
-            after trimming, so the trimmer caused it.
+    # The question on why the report counts 39.6% "reads with adapters" was removed (instructor, 2026-11-25):
+    # the guide's "Reading the real report" slide just before it gives the answer.
     - type: decision
-      advanced: true
       speaker: cutter
       key: trim_quality
       prompt: >-

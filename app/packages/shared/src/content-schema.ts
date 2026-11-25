@@ -9,7 +9,7 @@ export const Text = z.union([z.string(), z.object({ en: z.string(), es: z.string
 
 /** Magic Microscope scenes (client: ui/steps/microscope/). */
 export const SCENE_IDS = [
-  "bypass", "overview", "polya", "cdna", "ligation", "pcr", "sbs", "fastq", "readthrough", "trimming", "align", "length", "depth", "fdr", "volcano",
+  "bypass", "overview", "polya", "cdna", "ligation", "pcr", "sbs", "fastq", "readthrough", "align", "length", "depth", "fdr", "volcano",
   // index and aligner guides (round 3: manual-first pipeline)
   "why_index", "star_sa", "star_lookup", "star_mmp", "star_sjdb", "star_translate", "salmon_words", "salmon_strand", "salmon_em",
   // the question (cells → RNA → samples) and demultiplexing (round 4)
@@ -54,7 +54,7 @@ export type Option = z.infer<typeof Option>;
 
 /**
  * `advanced: true` marks a step of the detailed route: it is skipped in the
- * class route (three 90-minute sessions) and shown when the player switches to
+ * class route (what is played in class) and shown when the player switches to
  * "Detailed", for example at home after class.
  */
 const adv = { advanced: z.boolean().default(false) };
@@ -72,7 +72,7 @@ export const Step = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("microscope"), scene: SceneId, ...adv }),
   // labels: short UI texts of the step (content as data), keyed by the component's own label ids
-  z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw"]), labels: z.record(z.string(), Text).optional() }),
+  z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw", "multiqc_practice"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
   z.object({ type: z.literal("guide"), guide: z.string(), ...adv }),
   z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
@@ -90,7 +90,7 @@ export const isWorkStep = (st: Step): boolean => WORK_STEP_TYPES.includes(st.typ
 export const Room = z.object({
   id: z.string(),
   name: Text,
-  deck: z.enum(["bench", "flow", "observatory"]),
+  deck: z.enum(["bench", "flow", "command", "observatory"]),
   blurb: Text,
   /** What the trainee leaves this place with (a file, a table, a decision): shown on the station map of the Lab Notebook. */
   makes: Text.optional(),
@@ -120,6 +120,8 @@ export const Sequence = z.object({
   title: Text,
   completes: z.string().optional(),
   requires: z.string().optional(),
+  /** Keep the questions and feedback after the work at the same computer. */
+  debriefAtComputer: z.boolean().optional(),
   lo: Ids,
   facts: Ids,
   review: z.enum(["draft", "science-reviewed", "pedagogy-reviewed", "classroom-tested"]).default("draft"),
@@ -153,6 +155,8 @@ export const MicroscopeScene = z.object({
         caption: Text,
         /** Extra explanation shown in the Advanced view. */
         detail: Text.optional(),
+        /** Extra explanation shown to everyone, under the caption (single-route material; docs/pedagogy/single-route-review.md). */
+        note: Text.optional(),
         /** Options of the real tool that control what this step shows. */
         params: z.array(ParamLink).default([]),
       }),

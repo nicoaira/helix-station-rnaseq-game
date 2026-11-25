@@ -11,7 +11,7 @@ import { TerminalStep } from "./steps/TerminalStep";
 import { ChartStep } from "./steps/Charts";
 import { ControlsStep } from "./steps/Controls";
 import { CouncilStep } from "./steps/Council";
-import { FastqcReportsStep } from "./steps/Reports";
+import { FastqcReportsStep, PracticeMultiqcReport } from "./steps/Reports";
 import { GuideView } from "./Guide";
 import { DownloadStep } from "./steps/Download";
 
@@ -276,7 +276,9 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
     case "council":
       return <CouncilStep />;
     case "report":
-      return <FastqcReportsStep labels={textLabels(step.labels)} />;
+      return step.report === "multiqc_practice"
+        ? <PracticeMultiqcReport labels={textLabels(step.labels) ?? {}} />
+        : <FastqcReportsStep labels={textLabels(step.labels)} />;
     case "guide":
       return <GuideView id={step.guide} onDone={onDone} />;
     case "download":

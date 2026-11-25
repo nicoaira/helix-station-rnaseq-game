@@ -93,6 +93,14 @@ describe("game content", () => {
       });
   });
 
+  it("has no invisible characters in its text: a command copied from the game must work when pasted (2026-11-25)", () => {
+    // soft hyphen, zero-width space / non-joiner / joiner, word joiner, byte-order mark
+    const found = [...JSON.stringify(c).matchAll(/[­​-‍⁠﻿]/gu)].map((m) =>
+      JSON.stringify(c).slice(Math.max(0, m.index! - 30), m.index! + 30),
+    );
+    expect(found).toEqual([]);
+  });
+
   it("tags content with learning outcomes that exist in the course map", () => {
     expect(LOS.size).toBeGreaterThanOrEqual(18);
     const tagged: [string, string[]][] = [
@@ -112,10 +120,11 @@ describe("game content", () => {
         }
   });
 
-  it("keeps the Advanced text of Microscope steps short (≤ 45 words) and parameter notes shorter (≤ 14)", () => {
+  it("keeps the extra text of Microscope steps (detail, note) short (≤ 45 words) and parameter notes shorter (≤ 14)", () => {
     for (const m of c.microscope)
       m.steps.forEach((st, i) => {
         if (st.detail !== undefined) expect(words(typeof st.detail === "string" ? st.detail : st.detail.en), `${m.id} step ${i + 1} detail`).toBeLessThanOrEqual(45);
+        if (st.note !== undefined) expect(words(typeof st.note === "string" ? st.note : st.note.en), `${m.id} step ${i + 1} note`).toBeLessThanOrEqual(45);
         for (const p of st.params) expect(words(typeof p.note === "string" ? p.note : p.note.en), `${m.id} step ${i + 1} ${p.flag}`).toBeLessThanOrEqual(14);
       });
   });

@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.10** (2026-11-24, ADR-0015: tube 6 is flagged at the QC Observatory and left out at the Control Room). v0.9 (2026-11-24, ADR-0014: no Allocation Board and no RIN question; the tube split is fixed). v0.8 (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.12** (2026-11-25, ADR-0016: Launch Bay moves to its own Command Deck and MultiQC stays on the Flow Deck). v0.11 (2026-11-25, ADR-0017: no session plan; the Director sets live how far teams may go; §4 and §9 edits approved by the instructor, 2026-11-25). v0.10 (2026-11-24, ADR-0015: tube 6 is flagged at the QC Observatory and left out at the Control Room). v0.9 (2026-11-24, ADR-0014: no Allocation Board and no RIN question; the tube split is fixed). v0.8 (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -63,7 +63,7 @@ cells waited a night on a bench on Earth before they were frozen for the trip
 libraries are prepared (Liga asks no RIN question since ADR-0014). Tube 6's library
 fails QC (duplicates, adapter, half
 the reads, 3' bias); the trainees flag it at the QC Observatory, confirm it
-at the Control Room after the automated run and leave it out there
+at the MultiQC Room after the automated run and leave it out there
 (ADR-0015); the analysis uses seven samples. *(New canon 2026-11-14, author's
 decision under the instructor's "take the decisions on your own"; to
 confirm.)* The sample table has the columns `line`,
@@ -111,7 +111,7 @@ tell them apart (a confounded design; cf. the mouse/human ENCODE re-analysis
 debate, Lin et al. 2014 vs. Gilad & Mizrahi-Man 2015). The hologram adds:
 *"Some of our genes were surely real. We could never say which."* (confounding
 hides real effects, too). Whether the trainees repeat that mistake depends on
-the tube split they make in Act I; the PCA in the Control Room is their first
+the tube split they make in Act I; the PCA in the MultiQC Room is their first
 clue.
 
 ## 3. The Conduit (why every tool is run by hand before the pipeline)
@@ -135,11 +135,13 @@ that carried data from station to station — and set the **Hand-Run Rule**:
   green, up to the node on the chamber floor.
 - Until then, results travel on foot: each station writes its output to the
   trainee's **data drive**, which is carried to the next chamber.
-- When every segment is lit, the trainee teaches **the Flow Engine** (its
-  console banner plainly says **Nextflow**): a samplesheet for all eight
+- The trainee reviews the practice MultiQC report after Salmon Run to unlock
+  the **Launch Bay** door at FASTQ Intake. At the **Flow Engine** on the Command
+  Deck, the trainee prepares a samplesheet for all eight
   samples (the console sends back one that leaves a tube out, the flagged tube 6
   included: ADR-0015), a params file, one launch. The **courier cart** then carries the
-  data along the Conduit. The trainee pockets the drive and keeps it through the end.
+  data along the Conduit. The trainee pockets the drive, then returns to the
+  MultiQC Room to inspect the eight-sample run.
 - The Master Launch Key at the Council names the two input files for each
   pipeline and the two pinned releases.
 
@@ -160,7 +162,7 @@ where its eight tubes wait.
 a small test file, then a pipeline — and nothing in it is false: the tools,
 options, outputs and the pipeline's parameters are the real ones.
 
-## 4. Map & acts (acts are story units; the class plays in three sessions, §9)
+## 4. Map & acts (acts are story units, §9)
 
 ```
                  ┌──────────────────── BENCH DECK (Act I) ────────────────────┐
@@ -170,15 +172,13 @@ options, outputs and the pipeline's parameters are the real ones.
                                               PCR, cleanup)    pooling)      FASTQ cartridges)
                  └──────────────────────────────────────────────────────────────┘
                  ┌──────────── FLOW DECK (Acts II–III: the pipeline chambers) ───────────┐
- Launch Bay ─▶ QC Observatory ─▶ Trimming Mill ─▶ Alignment Starfield
- (terminal,    (FastQC: quality   (adapter & qual.  (genome + GTF download;
-  FASTQ,        mountains)         trimming: giant   STAR: spliced reads
-  samplesheet)                     shears)           leap across introns)
-      ─▶ Salmon Run ─▶ Control Room
-         (transcripts download;  (Flow Engine; MultiQC wall + DESeq2-QC PCA:
-          quantification, EM,     "why do samples cluster by kit?")  ← Act III cliffhanger
-          TPM vs counts)
-                 └────────────────────────────────────────────────────────────────────┘
+ FASTQ Intake ─▶ QC Observatory ─▶ Trimming Mill ─▶ Alignment Starfield
+ (inspect reads)  (FastQC)          (Trim Galore)     (genome + GTF, STAR)
+      ─▶ Salmon Run ─▶ MultiQC Room
+         (quantification) (practice report, then full-run report and PCA)
+                 └──────────────────────────────────────────────────────┘
+                       FASTQ Intake hatch ⇅
+                 COMMAND DECK: Launch Bay (Flow Engine / Nextflow)
                  ┌──────────── OBSERVATORY DECK (Act IV: statistics & meaning) ──────────┐
  Oracle of Dispersion ─▶ FDR Gate ─▶ The Volcano ─▶ Pathway Gardens ─▶ Council Chamber
  (normalisation,        (multiple    (volcano/MA,   (enrichment,       (debrief, Haste Lab
@@ -210,36 +210,36 @@ instrument appear as lab furniture.
 airlock stands the insulated box in which the Earth team's cells arrived; by the
 water cooler, a sofa and a low table (the trainees' corner); each team's sample
 table stands on one shared rug, and only the tables of teams that exist are
-there (all in the Briefing Corner). In the Launch Bay a dock holds the sixteen
+there (all in the Briefing Corner). At FASTQ Intake a dock holds the sixteen
 FASTQ cartridges, two per sample. The bookshelf that stood there now stands in
 the Council Chamber: the station's mission records (not reference files, which
 the station keeps no copies of, §9). The Lab Notebook (key N) gained a station
-map and a shelf of the Magic Microscope scenes already seen. The Control Room has a dim floor of its own and is lit by its wall of
-screens; it is the last chamber of the Flow Deck, as the map above says.
+map and a shelf of the Magic Microscope scenes already seen. The MultiQC Room is the last chamber of the Flow Deck and has two screens.
+The Command Deck has its own hatch, instrument panels and a window into space.
 
-**Flow Deck as built (ADR-0007 and ADR-0013):** Launch Bay
+**Flow Deck as built (ADR-0007, ADR-0013 and ADR-0016):** FASTQ Intake
 (inspect the reads from the data drive) → QC Observatory (FastQC, Phred) →
 Trimming Mill (Trim Galore, Cutter) → Alignment Starfield (genome and
 annotation download, STAR with the shared index; building the index is
 optional; Nav) → Salmon Run (transcripts download, counting; the strand check
-is on the detailed route; Salma) → Control Room (the Flow Engine console, then
-the MultiQC wall and PCA). There is no Reference Vault and no Archivist any
+is on the detailed route; Salma) → MultiQC Room (the practice report unlocks
+the return passage and Launch Bay). The Launch Bay workstation starts the
+automated run. The trainee returns through FASTQ Intake to review MultiQC and
+PCA for the full run. There is no Reference Vault and no Archivist any
 more (removed 2026-11-12, §9): each crew fetches the reference files at the
 station that uses them.
 
-Acts and sessions (detail in `docs/pedagogy/course-map.md`). Acts are story
-units: Act I = Bench Deck; Act II = Launch Bay → Trimming Mill; Act III =
-Alignment Starfield → Control Room; Act IV = Observatory Deck and Council
-Chamber. The class plays them in three 90-minute sessions (§9): Session 1 =
-Act I and the Launch Bay; Session 2 = QC Observatory → the Flow Engine launch
-in the Control Room; Session 3 = the Control Room's MultiQC wall and PCA, then
-Act IV.
+Acts (detail in `docs/pedagogy/course-map.md`). Acts are story units: Act I =
+Bench Deck; Act II = FASTQ Intake → Trimming Mill; Act III = Alignment
+Starfield → MultiQC Room and Command Deck; Act IV = Observatory Deck and
+Council Chamber. Nothing fixes which of them a class session covers: the
+Director decides live how far the class goes (ADR-0017, §9).
 
 ## 5. Characters
 
 | Character | Where | Function | Voice |
 |---|---|---|---|
-| **Station Director** | everywhere | Instructor avatar (GM). In solo mode an NPC, *Dr. Vega*, takes this role. Since 2026-11-23 (ADR-0013, to confirm) she stands beside each station she hosts, one at a time: the Docking Bay, the Launch Bay workstation, the Flow Engine, the Volcano, the Pathway Gardens and the Council console. She explains the task there, and the computer opens its terminal once she has. | Calm, Socratic |
+| **Station Director** | everywhere | Instructor avatar (GM). In solo mode an NPC, *Dr. Vega*, takes this role. Since 2026-11-23 (ADR-0013, to confirm) she stands beside each station she hosts, one at a time: the Docking Bay, the FASTQ inspection computer, the Launch Bay workstation, the Volcano, the Pathway Gardens and the Council console. She explains the task there, and the computer opens its terminal once she has. | Calm, Socratic |
 | **Liga** | Library Bench | Ligation & library-prep mentor | Precise, a little fussy about pipetting |
 | **Polly** | PCR station | Thermocycler robot; counts cycles aloud; warns about over-amplification | Cheerful, exponential enthusiasm |
 | **The Lumen** | Sequencing Core | Talking sequencer; explains clusters, colours, cycles | Ceremonial, speaks in cycles |
@@ -274,7 +274,8 @@ tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 | Reference download (Alignment Starfield, Salmon Run) | Genome FASTA, annotation GTF and transcripts of the *same* GENCODE release (release 50, ADR-0009); the shared STAR and Salmon indexes. |
 | Starfield jumps | Spliced alignment across introns (STAR). |
 | Salmon Run | Transcript quantification; ambiguous reads shared by EM; gene-level summarisation. |
-| Control Room wall | MultiQC report; DESeq2-QC PCA and sample-distance heatmap. |
+| MultiQC Room screens | MultiQC from the practice library's manual steps. After launch, MultiQC and DESeq2-QC PCA from the run of all eight samples. |
+| Launch Bay hatch | Permission to automate after checking the practice run. |
 | Oracle | DESeq2: size factors, dispersion, negative-binomial GLM, design formula. |
 | FDR Gate | Benjamini–Hochberg adjusted p-values (`padj`). |
 | The Volcano | Volcano plot: log2 fold change vs −log10(adjusted p). |
@@ -337,9 +338,9 @@ The older sections above were cleaned on 2026-11-13 (v0.5); where any still
 disagrees, this section wins. The lore review of 2026-11-12 lists what was
 stale and what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
 
-- **Three sessions.** The class plays in three 90-minute sessions. Acts are
-  story units and no longer equal sessions. The Director opens sessions, not
-  acts. The game is in English only.
+- **No session plan** (ADR-0017, 2026-11-25). Nothing in the game says what
+  a class session covers. Acts are story units. With gates on, the Director
+  sets live how far teams may go. The game is in English only.
 - **The Reference Vault keeps no copies.** The Great Overwrite was a launch
   with the wrong genome. Since then every crew fetches the reference itself
   — genome, annotation and transcripts, from GENCODE — and so knows which

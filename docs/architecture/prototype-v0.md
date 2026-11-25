@@ -425,7 +425,8 @@ Decisions: ADR-0007 (every tool by hand first, then the pipeline) and ADR-0008
 Asked for by the instructor; decisions in the ADR-0007 addendum; session plan
 in `docs/pedagogy/course-map.md` §4.
 
-- **Three sessions of 90 minutes.** The Director opens sessions (1 → 3), not
+- *(Superseded 2026-11-25 by ADR-0017: no session plan; the Director sets live
+  how far teams may go.)* **Three sessions of 90 minutes.** The Director opens sessions (1 → 3), not
   acts. A **class route** ("Simple") and a **detailed route** ("Advanced"):
   sequence steps, guide pages and manual options marked `advanced` are
   skipped in class and shown with the Simple/Advanced switch, which is now

@@ -33,6 +33,7 @@ export function sequenceParts(seq: Sequence, shown: StepFilter = ALL): SequenceP
   const w = seq.steps.findIndex(isWorkStep);
   const keep = (from: number, to: number) => seq.steps.map((st, i) => (i >= from && i < to && shown(st) ? i : -1)).filter((i) => i >= 0);
   if (w < 0) return { brief: keep(0, seq.steps.length), work: [], debrief: [] };
+  if (seq.debriefAtComputer) return { brief: keep(0, w), work: [w, ...keep(w + 1, seq.steps.length)], debrief: [] };
   return { brief: keep(0, w), work: [w], debrief: keep(w + 1, seq.steps.length) };
 }
 

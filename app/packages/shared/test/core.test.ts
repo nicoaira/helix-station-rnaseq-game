@@ -87,13 +87,18 @@ describe("reducer", () => {
     expect(s.players.b1!.checkpoints).toEqual(["alloc"]);
   });
 
-  it("gates session transitions in class mode until the Director opens them", () => {
+  it("with gates on, teams go only as far as the Director sets live (ADR-0017: no session plan)", () => {
     let s = reduce(base(), { type: "join", id: "b1", name: "Trainee Nova", kind: "bot" });
     s = reduce(s, { type: "gmGrant", checkpoint: "reads" });
-    expect(doorOpen(s, "b1", "pcr")).toBe(true); // within session 1
-    expect(doorOpen(s, "b1", "fastq")).toBe(true); // the Launch Bay still belongs to session 1
-    expect(doorOpen(s, "b1", "reads")).toBe(false); // leads to the QC Observatory: session 2
-    s = reduce(s, { type: "gmReleaseSession", session: 2 });
+    expect(s.openUpTo).toBe("alloc"); // a new class game waits after the first station
+    expect(doorOpen(s, "b1", "alloc")).toBe(false);
+    s = reduce(s, { type: "gmOpenUpTo", checkpoint: "reads" });
+    expect(doorOpen(s, "b1", "pcr")).toBe(true);
+    expect(doorOpen(s, "b1", "fastq")).toBe(true); // leads to the Launch Bay (reads): within the limit
+    expect(doorOpen(s, "b1", "reads")).toBe(false); // leads to the QC Observatory: beyond it
+    s = reduce(s, { type: "gmOpenUpTo", checkpoint: "nope" }); // unknown ids are ignored
+    expect(s.openUpTo).toBe("reads");
+    s = reduce(s, { type: "gmOpenUpTo", checkpoint: null });
     expect(doorOpen(s, "b1", "reads")).toBe(true);
   });
 

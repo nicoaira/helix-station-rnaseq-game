@@ -82,8 +82,8 @@ export interface GameState {
   humanId: string;
   /** The tube split: fixed when the game is created (ADR-0014). Null only in a save made before 2026-11-24. */
   allocation: { locked: Allocation | null; lockedMask: number | null };
-  /** Class sessions the Director has opened (three 90-minute sessions; checkpoints carry their session). */
-  releasedSession: 1 | 2 | 3;
+  /** The last checkpoint teams may reach while gates are on, set live by the Director (ADR-0017); null: no limit. */
+  openUpTo: string | null;
   broadcast: Broadcast | null;
   broadcastHistory: Broadcast[];
   summonRoom: string | null;
@@ -103,7 +103,7 @@ export type Action =
   | { type: "help"; playerId: string; needsHelp: boolean }
   | { type: "lockAllocation"; allocation: Allocation }
   | { type: "gmPause"; paused: boolean }
-  | { type: "gmReleaseSession"; session: 1 | 2 | 3 }
+  | { type: "gmOpenUpTo"; checkpoint: string | null }
   | { type: "gmGrant"; checkpoint: string }
   | { type: "gmSummon"; room: string | null }
   | { type: "gmBroadcast"; quizId: string }
@@ -129,7 +129,8 @@ export function createGame(opts: { mode: Mode; seed: number; humanId: string; hu
     teams: ownTeam ? [ownTeam] : [],
     humanId: opts.humanId,
     allocation: { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK },
-    releasedSession: opts.mode === "solo" ? 3 : 1,
+    // nothing is planned per session: with gates on, teams wait after the first station until the Director sets the limit
+    openUpTo: opts.mode === "solo" ? null : CHECKPOINTS[0]!.id,
     broadcast: null,
     broadcastHistory: [],
     summonRoom: null,
@@ -244,10 +245,12 @@ export function reduce(prev: GameState, action: Action): GameState {
       s.paused = action.paused;
       log(s, action.paused ? "Director paused everyone" : "Director resumed play");
       return s;
-    case "gmReleaseSession":
-      s.releasedSession = Math.max(s.releasedSession, action.session) as GameState["releasedSession"];
-      log(s, `Session ${action.session} opened`);
+    case "gmOpenUpTo": {
+      if (action.checkpoint !== null && checkpointIndex(action.checkpoint) < 0) return s;
+      s.openUpTo = action.checkpoint;
+      log(s, action.checkpoint === null ? "All stations opened" : `Teams may go up to: ${CHECKPOINTS[checkpointIndex(action.checkpoint)]!.label}`);
       return s;
+    }
     case "gmGrant": {
       for (const id of Object.keys(s.players)) {
         const p = touch(id);
@@ -307,13 +310,13 @@ function assignSquads(s: GameState, allocation: Allocation): void {
 // ---------------------------------------------------------------- selectors
 
 /** Door after checkpoint `cp` is open for a player when they reached it and
- * (in class mode with gates) the session it leads into has been opened. */
+ * (with gates on) the station it leads into is within the Director's limit. */
 export function doorOpen(s: GameState, playerId: string, cp: string): boolean {
   const p = s.players[playerId];
   if (!p || !p.checkpoints.includes(cp)) return false;
   if (!s.settings.gmGates) return true;
   const next = CHECKPOINTS[checkpointIndex(cp) + 1];
-  return !next || next.session <= s.releasedSession;
+  return !next || s.openUpTo === null || checkpointIndex(next.id) <= checkpointIndex(s.openUpTo);
 }
 
 export function idleSeconds(s: GameState, p: PlayerState): number {

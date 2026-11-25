@@ -15,7 +15,7 @@ live in class with the instructor acting as Station Director.
 
 Procedure:
 1. Load the `pedagogy-check` skill and apply every checklist item.
-2. Read `docs/pedagogy/course-map.md` (learning outcomes, session template,
+2. Read `docs/pedagogy/course-map.md` (learning outcomes, class meeting template,
    scaffolding plan) and `docs/pedagogy/evidence-and-misconceptions.md`.
 3. Judge the item as students will experience it in the live session: timing,
    what the instructor does, what appears on the projector.

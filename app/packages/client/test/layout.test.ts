@@ -8,11 +8,14 @@ import {
   DOORS,
   EXTRAS,
   findPath,
+  hatchToward,
+  HATCHES,
   MAP_H,
   MAP_W,
   PROP_KINDS,
   PROPS,
   roomAt,
+  roomCenter,
   ROOMS,
   SPAWN,
   STATION_SPOTS,
@@ -61,23 +64,38 @@ describe("station layout", () => {
   it("every station can be reached from the spawn when all doors are open", () => {
     for (const [id, s] of Object.entries(STATION_SPOTS)) {
       expect(walkable(grid[s.use.ty]![s.use.tx]), `${id} use tile`).toBe(true);
-      expect(findPath(grid, SPAWN, s.use, allOpen), `path to ${id}`).not.toBeNull();
+      const hatch = hatchToward(SPAWN.ty, s.use.ty);
+      if (hatch) expect(findPath(grid, SPAWN, { tx: hatch.x, ty: hatch.y }, allOpen), "path to the Launch Bay door").not.toBeNull();
+      expect(findPath(grid, hatch?.landing ?? SPAWN, s.use, allOpen), `path to ${id}`).not.toBeNull();
     }
   });
 
   it("each blast door is the only way into the next chamber", () => {
+    const shortcuts = DOORS.filter((d) => d.cp === "manual_qc").flatMap(doorCells);
     for (const d of DOORS) {
       const cells = doorCells(d);
       expect(cells.every((c) => grid[c.ty]![c.tx] === Cell.DOOR)).toBe(true);
-      if (!d.cp) continue;
+      if (!d.cp || d.cp === "manual_qc") continue;
       // With this door closed, the room behind it must be unreachable from the spawn.
-      const blocked = new Set(cells.map((c) => `${c.tx},${c.ty}`));
+      const blocked = new Set([...cells, ...shortcuts].map((c) => `${c.tx},${c.ty}`));
       const pass = (c: CellType, x: number, y: number) => allOpen(c) && !blocked.has(`${x},${y}`);
       const after = d.kind === "side" ? { tx: d.x - 1, ty: d.y } : { tx: d.x, ty: d.y + 3 };
       const before = d.kind === "side" ? { tx: d.x + 1, ty: d.y } : { tx: d.x, ty: d.y - 1 };
       const behind = [after, before].find((t) => findPath(grid, SPAWN, t, pass) === null);
       expect(behind, `door ${d.cp} leaks`).toBeDefined();
       expect(walkable(grid[after.ty]![after.tx]) && walkable(grid[before.ty]![before.tx]), `door ${d.cp} opens onto floor`).toBe(true);
+    }
+  });
+
+  it("Launch Bay is isolated and its hatch connects walkable landings on the two floors", () => {
+    const bay = roomCenter("launch_bay");
+    const intake = roomCenter("launch");
+    expect(findPath(grid, intake, bay, allOpen)).toBeNull();
+    expect(hatchToward(intake.ty, bay.ty)?.cp).toBe("manual_qc");
+    for (const hatch of HATCHES) {
+      const approach = hatch === HATCHES[0] ? intake : bay;
+      expect(walkable(grid[hatch.landing.ty]![hatch.landing.tx])).toBe(true);
+      expect(findPath(grid, approach, { tx: hatch.x, ty: hatch.y }, allOpen)).not.toBeNull();
     }
   });
 

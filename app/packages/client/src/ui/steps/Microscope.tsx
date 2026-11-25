@@ -13,6 +13,7 @@ import { SCENES } from "../../content";
 import { useStore } from "../../store";
 import { SCENE_DEFS } from "./microscope";
 import { VH, VW } from "./microscope/kit";
+import { keepOptions } from "../keepOptions";
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
@@ -77,6 +78,7 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const reduced = useStore((s) => s.ui.reducedMotion);
   const level = useStore((s) => s.ui.guideLevel);
   const hasDetail = meta.steps.some((x) => x.detail !== undefined);
+  const hasNote = meta.steps.some((x) => x.note !== undefined);
   const L = useMemo(() => (key: string, fallback: string) => (meta.labels?.[key] !== undefined ? t(meta.labels[key]) : fallback), [meta]);
 
   useEffect(() => {
@@ -148,7 +150,7 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const locked = step >= maxStep && !atEnd && !lastUnplayed; // at the bench: the next step waits for the next action
   const advanced = level === "advanced";
   return (
-    <div className={`microscope${embedded ? " embedded" : ""}${advanced && hasDetail ? " with-detail" : ""}`} data-testid={`microscope-${scene}`}>
+    <div className={`microscope${embedded ? " embedded" : ""}${(advanced && hasDetail) || hasNote ? " with-detail" : ""}`} data-testid={`microscope-${scene}`}>
       <div className="scope-head">
         <h3>Magic Microscope — {t(meta.title)}</h3>
         {headExtra !== undefined ? (
@@ -175,7 +177,7 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
                 {step + 1}/{nSteps}.
               </span>{" "}
               {cur.title !== undefined && <strong className="step-title">{t(cur.title).replace(/([^.?!:])$/, "$1.")} </strong>}
-              {t(cur.caption)}
+              {keepOptions(t(cur.caption))}
             </>
           )}
         </div>
@@ -190,9 +192,14 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
           ))}
         </ul>
       )}
+      {!waiting && cur.note !== undefined && (
+        <div className="caption-detail" data-testid="microscope-note">
+          {keepOptions(t(cur.note))}
+        </div>
+      )}
       {!waiting && advanced && cur.detail !== undefined && (
         <div className="caption-detail" data-testid="microscope-detail">
-          {t(cur.detail)}
+          {keepOptions(t(cur.detail))}
         </div>
       )}
       {!waiting && <ParamChips params={cur.params} />}

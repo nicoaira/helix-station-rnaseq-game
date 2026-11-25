@@ -15,6 +15,7 @@ common mistakes, and writes
 
     packages/content/data/manual/manual_runs.json
     packages/client/public/data/fastqc/manual/<sample>_<mate>_fastqc.html
+    packages/client/public/data/multiqc/practice.html
 
 The STAR genome index is NOT rebuilt (about 30 min and 32 GB of memory for the
 human genome): its file listing and timed progress lines are read from an
@@ -29,6 +30,7 @@ contains a path from outside the work directory.
 
 Usage (from app/; WORK is a scratch directory, about 3 GB):
     python3 -I tools/manual-capture/capture_manual.py WORK [--env FILE] [--mem 33g] [--only STEP,...]
+    python3 -I tools/manual-capture/capture_manual.py WORK --multiqc-only
 
 Outputs are generated files: never edit them by hand; change this script.
 """
@@ -44,6 +46,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -60,6 +63,7 @@ IMAGES = {
     "STAR": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
     "salmon": "community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9",
 }
+MULTIQC_IMAGE = "community.wave.seqera.io/library/multiqc:1.35--c17fb751507e9dfc"
 
 R1, R2 = f"{READS}/{SAMPLE}_1.fastq.gz", f"{READS}/{SAMPLE}_2.fastq.gz"
 T1, T2 = f"trimmed/{SAMPLE}_1_val_1.fq.gz", f"trimmed/{SAMPLE}_2_val_2.fq.gz"
@@ -69,6 +73,54 @@ TX = "genome/gencode.v50.transcripts.fa"
 
 # FastQC reports shown in the game: the raw reads (FastQC), then the trimmed reads (Trim Galore --fastqc)
 QC_ZIPS = [f"qc/{SAMPLE}_1_fastqc.zip", f"qc/{SAMPLE}_2_fastqc.zip", T1.replace(".fq.gz", "_fastqc.zip"), T2.replace(".fq.gz", "_fastqc.zip")]
+
+
+def capture_multiqc(work: Path, app: Path) -> None:
+    """Aggregate the exact reports produced at the manual stations."""
+    inputs = [
+        *QC_ZIPS,
+        *[f"trimmed/{SAMPLE}_{mate}.fastq.gz_trimming_report.json" for mate in (1, 2)],
+        f"aligned/{SAMPLE}.Log.final.out",
+        f"quant/{SAMPLE}/aux_info/meta_info.json",
+        f"quant/{SAMPLE}/cmd_info.json",
+    ]
+    with tempfile.TemporaryDirectory(prefix="ttt-practice-multiqc-") as temp:
+        stage = Path(temp)
+        for name in inputs:
+            target = stage / "input" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(work / name, target)
+        subprocess.run([
+            "docker", "run", "--rm", "--network", "none", "-u", f"{os.getuid()}:{os.getgid()}",
+            "-e", "HOME=/tmp", "-v", f"{stage}:/report", "-w", "/report",
+            MULTIQC_IMAGE, "multiqc", "input", "--outdir", ".", "--filename", "practice.html",
+            "--title", "Manual practice run", "--module", "fastqc", "--module", "trim_galore", "--module", "star", "--module", "salmon",
+            "--require-logs", "--no-data-dir", "--no-ansi", "--cl-config",
+            "{show_analysis_paths: false, show_analysis_time: false, no_ai: true}",
+        ], check=True)
+        output = app / "packages/client/public/data/multiqc/practice.html"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        # The sandbox blocks origin storage. MultiQC reads cookies during setup
+        # and stores report preferences locally. Keep both scoped to this page.
+        isolated_head = """<head>
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'">
+    <script>
+      if (window.origin === 'null') {
+        const values = new Map();
+        Object.defineProperty(document, 'cookie', { value: '' });
+        Object.defineProperty(window, 'localStorage', { value: {
+          getItem(key) { return values.get(String(key)) ?? null; },
+          setItem(key, value) { values.set(String(key), String(value)); },
+          removeItem(key) { values.delete(String(key)); },
+          clear() { values.clear(); },
+          key(index) { return [...values.keys()][index] ?? null; },
+          get length() { return values.size; },
+        } });
+      }
+    </script>"""
+        report = (stage / "practice.html").read_text(encoding="utf-8")
+        output.write_text(report.replace("<head>", isolated_head, 1), encoding="utf-8")
+        print(f"[capture] wrote {output.relative_to(app)}")
 
 # The commands the game teaches (requirements: packages/content/data/terminal.yaml).
 COMMANDS = {
@@ -232,9 +284,13 @@ def main() -> None:
     ap.add_argument("--app", type=Path, default=APP, help="write the outputs under this folder instead of the app (staging)")
     ap.add_argument("--mem", default="40g", help="memory cap of the STAR alignment container")
     ap.add_argument("--only", default="", help="comma-separated step ids to (re)run; others are reused from WORK/_capture")
+    ap.add_argument("--multiqc-only", action="store_true", help="aggregate the existing manual reports in WORK")
     args = ap.parse_args()
-    env = read_env(args.env)
     work = args.work.resolve()
+    if args.multiqc_only:
+        capture_multiqc(work, args.app)
+        return
+    env = read_env(args.env)
     work.mkdir(parents=True, exist_ok=True)
     R = Runner(work, env, args.mem)
     only = {s for s in args.only.split(",") if s}
@@ -411,6 +467,7 @@ def main() -> None:
         html = z.replace("_fastqc.zip", "_fastqc.html")
         shutil.copyfile(work / html, pub / Path(html).name)
     print(f"[capture] wrote {out.relative_to(args.app)} ({len(text) // 1000} kB) and {len(QC_ZIPS)} FastQC reports")
+    capture_multiqc(work, args.app)
 
 
 if __name__ == "__main__":

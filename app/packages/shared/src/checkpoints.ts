@@ -1,42 +1,42 @@
 /**
  * Ordered progression. Completing a task grants its checkpoint; each
- * checkpoint opens the blast door with the same id. Acts map to sessions.
+ * checkpoint opens the blast door with the same id. Nothing assigns checkpoints
+ * to class sessions: the Director sets live how far teams may go (ADR-0017).
  */
 
 /** Checkpoints whose stations sit on the Conduit (the pipeline's path through the Flow Deck), in order. */
 export const CONDUIT = ["reads", "qc", "trim", "align", "quant", "auto"] as const;
 export interface Checkpoint {
   id: string;
-  /** Story unit. The game is played in three 90-minute sessions (`session`); acts no longer equal sessions. */
+  /** Story unit (Act I–IV). */
   act: 1 | 2 | 3 | 4;
-  /** Class session in which the checkpoint is planned (docs/pedagogy/course-map.md). */
-  session: 1 | 2 | 3;
   room: string; // room where it is earned
   label: string;
 }
 
 export const CHECKPOINTS: readonly Checkpoint[] = [
-  { id: "alloc", act: 1, session: 1, room: "briefing", label: "Tubes collected" },
-  { id: "ligation", act: 1, session: 1, room: "library", label: "Library built" },
-  { id: "pcr", act: 1, session: 1, room: "pcr", label: "Library amplified" },
-  { id: "fastq", act: 1, session: 1, room: "sequencing", label: "FASTQ downloaded" },
+  { id: "alloc", act: 1, room: "briefing", label: "Tubes collected" },
+  { id: "ligation", act: 1, room: "library", label: "Library built" },
+  { id: "pcr", act: 1, room: "pcr", label: "Library amplified" },
+  { id: "fastq", act: 1, room: "sequencing", label: "FASTQ downloaded" },
   // Flow Deck: every tool is run by hand once (the Conduit lights up segment by segment) …
-  { id: "reads", act: 2, session: 1, room: "launch", label: "Reads inspected" },
-  { id: "qc", act: 2, session: 2, room: "qc", label: "FastQC run by hand" },
-  { id: "trim", act: 2, session: 2, room: "trim", label: "Reads trimmed by hand" },
-  { id: "align", act: 3, session: 2, room: "align", label: "Reads aligned by hand" },
-  { id: "quant", act: 3, session: 2, room: "salmon", label: "Reads counted by hand" },
+  { id: "reads", act: 2, room: "launch", label: "Reads inspected" },
+  { id: "qc", act: 2, room: "qc", label: "FastQC run by hand" },
+  { id: "trim", act: 2, room: "trim", label: "Reads trimmed by hand" },
+  { id: "align", act: 3, room: "align", label: "Reads aligned by hand" },
+  { id: "quant", act: 3, room: "salmon", label: "Reads counted by hand" },
   // … then the whole pipeline is automated with Nextflow.
-  { id: "auto", act: 3, session: 2, room: "control", label: "Pipeline automated" },
-  { id: "pca", act: 3, session: 3, room: "control", label: "Whole experiment inspected" },
+  { id: "manual_qc", act: 3, room: "control", label: "Practice MultiQC reviewed" },
+  { id: "auto", act: 3, room: "launch_bay", label: "Pipeline automated" },
+  { id: "pca", act: 3, room: "control", label: "Whole experiment inspected" },
   // Observatory Deck: the same pattern again. DESeq2, the volcano plot and the enrichment by hand …
-  { id: "design", act: 4, session: 3, room: "oracle", label: "DESeq2 run by hand" },
-  { id: "fdr", act: 4, session: 3, room: "fdr", label: "Multiple testing passed" },
-  { id: "volcano", act: 4, session: 3, room: "volcano", label: "Volcano drawn by hand" },
-  { id: "enrich", act: 4, session: 3, room: "pathways", label: "Enrichment run by hand" },
+  { id: "design", act: 4, room: "oracle", label: "DESeq2 run by hand" },
+  { id: "fdr", act: 4, room: "fdr", label: "Multiple testing passed" },
+  { id: "volcano", act: 4, room: "volcano", label: "Volcano drawn by hand" },
+  { id: "enrich", act: 4, room: "pathways", label: "Enrichment run by hand" },
   // … then nf-core/differentialabundance repeats them from two small files.
-  { id: "autode", act: 4, session: 3, room: "council", label: "Differential analysis automated" },
-  { id: "launchkey", act: 4, session: 3, room: "council", label: "Master Launch Key" },
+  { id: "autode", act: 4, room: "council", label: "Differential analysis automated" },
+  { id: "launchkey", act: 4, room: "council", label: "Master Launch Key" },
 ];
 
 export const CHECKPOINT_IDS = CHECKPOINTS.map((c) => c.id);

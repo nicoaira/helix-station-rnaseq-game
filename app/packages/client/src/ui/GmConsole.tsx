@@ -35,10 +35,18 @@ export function GmConsole() {
             <button className={`btn ${game.paused ? "primary" : "warn"}`} onClick={() => dispatch({ type: "gmPause", paused: !game.paused })} data-testid="gm-pause">
               {game.paused ? "Resume all" : "Pause all"}
             </button>
-            <button className="btn" disabled={game.releasedSession >= 3} onClick={() => dispatch({ type: "gmReleaseSession", session: Math.min(3, game.releasedSession + 1) as 1 | 2 | 3 })} data-testid="gm-release">
-              Open session {Math.min(3, game.releasedSession + 1)}
-            </button>
-            <span className="badge">Open: session {game.releasedSession} of 3</span>
+            {/* the Director decides live how far teams may go; nothing is planned per session (ADR-0017) */}
+            <label style={{ fontSize: 13 }}>
+              Teams may go up to{" "}
+              <select value={game.openUpTo ?? ""} onChange={(e) => dispatch({ type: "gmOpenUpTo", checkpoint: e.target.value || null })} data-testid="gm-open-up-to">
+                {CHECKPOINTS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+                <option value="">All stations</option>
+              </select>
+            </label>
             <button className="btn" onClick={() => setUi({ projector: true })} data-testid="gm-projector">
               Projector view <span className="kbd">P</span>
             </button>

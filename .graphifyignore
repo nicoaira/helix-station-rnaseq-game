@@ -1,0 +1,12 @@
+# graphify: keep generated data, captured pipeline output and fixtures out of the
+# knowledge graph (they are data, not design/code). .gitignore is applied too.
+*.fastq
+*.fastq.gz
+*.log
+app/packages/client/public/data/
+app/packages/content/data/fastq/
+app/tools/nfcore-capture/captured/
+app/e2e/artifacts/
+pnpm-lock.yaml
+.repowise/
+graphify-out/

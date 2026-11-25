@@ -1001,8 +1001,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               </ol>
               {target.endsWith("samplesheet.csv") && (
                 <div className="file-note" data-testid="file-tip">
-                  Keep commas between columns. Spreadsheet programs set to Spanish or Catalan save CSV with semicolons (;), which nf-core/rnaseq
-                  rejects.
+                  Keep commas between columns.
                 </div>
               )}
               {target.endsWith(".R") && (

@@ -1491,6 +1491,110 @@ function serverRack(W: number, D: number): Pix {
   return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
 }
 
+/** Stacked flight displays with six panes and a row of status lights. */
+function telemetryBank(W: number, D: number): Pix {
+  const { p, x0, yb } = canvas(W, D, 22, 2);
+  const shell = R("#536b83");
+  const fascia = R("#323c56");
+  const x = x0 + 1;
+  const width = W - 2;
+  const top = box(p, x, yb, width, 31, 4, shell, fascia);
+  const paneWidth = 12;
+  const signals = [R("#70ced9"), R("#bba8eb"), R("#eead75")];
+  p.rrect(x + 2, top + 5, width - 4, 25, fascia.d);
+  for (let pane = 0; pane < 6; pane++) {
+    const column = pane % 3;
+    const row = Math.floor(pane / 3);
+    const left = x + 4 + column * (paneWidth + 1);
+    const ceiling = top + 6 + row * 11;
+    const signal = signals[(column + row) % signals.length]!;
+    p.rrect(left, ceiling, paneWidth, 10, c("#10192b"));
+    p.hl(left + 1, left + paneWidth - 2, ceiling, fascia.l);
+    for (let i = 0; i < 4; i++) {
+      const level = 1 + (i * (pane + 2) + pane) % 5;
+      const bar = left + 2 + i * 2;
+      p.vl(bar, ceiling + 8 - level, ceiling + 7, signal.s);
+      p.px(bar, ceiling + 8 - level, signal.h);
+    }
+    p.px(left + 9, ceiling + 2, pane === FRAME ? signal.h : signal.d);
+  }
+  p.hl(x + 5, x + width - 6, yb - 4, shell.s);
+  for (let i = 0; i < 5; i++) p.rect(x + 8 + i * 6, yb - 4, 3, 2, i === FRAME ? signals[0]!.h : shell.d);
+  p.outline(ink);
+  return withShadow(p, (S) => boxSh(S, x - 1, x + width, yb + 1, 4));
+}
+
+/** A low navigation table projects an orbital map over its glass surface. */
+function hologramTable(W: number, D: number): Pix {
+  const { p, x0, yb } = canvas(W, D, 29, 2);
+  const cx = x0 + W / 2;
+  const shell = R("#496682");
+  const trim = R("#80c6d0");
+  box(p, x0 + 9, yb, W - 18, 10, 3, shell, shell);
+  p.ell(cx, yb - 10, 22, 8, shell.s);
+  p.ell(cx, yb - 13, 22, 8, shell.b);
+  p.ring(cx, yb - 13, 22, 8, shell.l);
+  p.ell(cx, yb - 13, 18, 6, c("#1a3649"));
+  p.ring(cx, yb - 13, 18, 6, trim.b);
+  p.ring(cx, yb - 13, 12, 4, trim.d);
+  p.hl(cx - 7, cx + 6, yb - 3, shell.d);
+  for (const side of [-1, 1]) p.px(cx + side * 14, yb - 10, trim.h);
+  p.outline(ink);
+  const out = withShadow(p, (S) => ovalSh(S, cx, yb + 1.5, 21, 2.5));
+
+  const mapY = yb - 36;
+  const dim = col("#57afc6", A.far);
+  const grid = col("#75dce9", A.mist);
+  const star = col("#d6f9ff", A.mist);
+  out.ell(cx, mapY, 14, 12, col("#5ccbde", A.soft));
+  out.ring(cx, mapY, 14, 12, grid);
+  out.ring(cx, mapY, 6, 12, dim);
+  out.ring(cx, mapY, 14, 5, grid);
+  out.line(cx - 17, yb - 13, cx - 11, mapY + 6, dim);
+  out.line(cx + 17, yb - 13, cx + 11, mapY + 6, dim);
+  out.line(cx - 9, mapY - 4, cx - 2, mapY + 2, grid).line(cx - 2, mapY + 2, cx + 6, mapY - 5, grid);
+  for (const [dx, dy] of [[-9, -4], [-2, 2], [6, -5], [8, 5], [0, -8]] as const) out.px(cx + dx, mapY + dy, star);
+  const satelliteX = cx + [11, 7, 2, -4][FRAME % 4]!;
+  out.px(satelliteX, mapY + 3, star);
+  out.px(satelliteX - 1, mapY + 3, grid);
+  out.px(satelliteX, mapY + 2, grid);
+  return out;
+}
+
+/** Glass-sided compute core with a suspended stack of illuminated rings. */
+function computeCore(W: number, D: number): Pix {
+  const { p, x0, yb } = canvas(W, D, 30, 2);
+  const cx = x0 + W / 2;
+  const shell = R("#566984");
+  const quartz = R("#a893ef");
+  const glass = R("#2d3d5f");
+  p.ell(cx, yb - 5, 15, 6, shell.s);
+  p.ell(cx, yb - 8, 15, 6, shell.b);
+  p.ring(cx, yb - 8, 15, 6, shell.l);
+  p.rrect(cx - 11, 8, 22, yb - 18, glass.d, 2);
+  p.rect(cx - 8, 11, 16, yb - 22, glass.b);
+  p.ell(cx, 9, 11, 4, shell.l);
+  p.ell(cx, 8, 7, 2, shell.s);
+  p.hl(cx - 4, cx + 3, 8, quartz.b);
+  p.vl(cx - 11, 12, yb - 13, shell.l);
+  p.vl(cx + 10, 12, yb - 13, shell.s);
+  p.vl(cx - 1, 13, yb - 16, quartz.d);
+  p.vl(cx, 12, yb - 16, quartz.h);
+  for (let ring = 0; ring < 5; ring++) {
+    const y = 17 + ring * 6;
+    p.ell(cx, y, 7, 2.5, quartz.d);
+    p.ring(cx, y, 7, 2.5, ring === FRAME ? quartz.h : quartz.b);
+    p.hl(cx - 3, cx + 2, y, glass.s);
+  }
+  p.vl(cx - 8, 13, yb - 14, shell.h);
+  p.vl(cx + 8, 15, yb - 14, shell.b);
+  p.rrect(cx - 7, yb - 12, 14, 8, shell.d);
+  p.hl(cx - 4, cx + 3, yb - 10, glass.b);
+  for (let light = 0; light < 4; light++) p.px(cx - 4 + light * 2, yb - 8, light === FRAME ? quartz.h : quartz.s);
+  p.outline(ink);
+  return withShadow(p, (S) => ovalSh(S, cx, yb + 1, 14, 2.5));
+}
+
 function tableRound(W: number, D: number): Pix {
   const rise = 8;
   const pad = 2;
@@ -2552,6 +2656,9 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
   genome_globe: { rise: 8, pad: 2, draw: genomeGlobe },
   river: { rise: 1, draw: river },
   control_desk: { rise: 14, pad: 2, draw: (W, D) => deskMonitors(W, D, "#24204a", "#b9a7ff", "#7c82a0", "#4f5470") },
+  telemetry_bank: { rise: 22, pad: 2, draw: telemetryBank },
+  hologram_table: { rise: 29, pad: 2, draw: hologramTable },
+  compute_core: { rise: 30, pad: 2, draw: computeCore },
   pillar: { rise: 32, pad: 2, draw: pillar },
   volcano_model: { rise: 12, pad: 2, draw: volcanoModel },
   council_table: { rise: 3, pad: 2, draw: councilTable },
@@ -2569,6 +2676,9 @@ export const PROP_ANIM: Partial<Record<PropKind, { frames: number; fps: number }
   plant_tall: { frames: 4, fps: 1.5 },
   desk_monitors: { frames: 2, fps: 2 },
   control_desk: { frames: 2, fps: 2 },
+  telemetry_bank: { frames: 4, fps: 2 },
+  hologram_table: { frames: 4, fps: 2 },
+  compute_core: { frames: 4, fps: 2 },
   genome_globe: { frames: 5, fps: 4 },
   river: { frames: 4, fps: 4 },
   volcano_model: { frames: 4, fps: 5 },

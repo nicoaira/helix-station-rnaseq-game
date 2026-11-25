@@ -11,6 +11,15 @@ import { ADAPTER_READS, FASTQC_SUMMARY, MANUAL_RUNS } from "@ttt/content";
 import { SAMPLES, type Kit, type Sample } from "@ttt/shared";
 import { kitOf, libraryKey } from "../../libraries";
 
+export function PracticeMultiqcReport({ labels }: { labels: Record<string, string> }) {
+  return (
+    <div className="report">
+      <p className="report-note">{labels.note}</p>
+      <iframe className="report-frame" src="data/multiqc/practice.html" title={labels.title} sandbox="allow-scripts allow-downloads" tabIndex={0} data-testid="practice-multiqc-report" />
+    </div>
+  );
+}
+
 /** FastQC's own verdict marks (tick, "!", cross), drawn as small pixel icons. */
 const Mark = ({ st }: { st: "PASS" | "WARN" | "FAIL" }) => <span className={`smk smk-${st.toLowerCase()}`} aria-hidden />;
 

@@ -6,11 +6,11 @@
 import type { ReactElement } from "react";
 import { Arrow, BASE, BaseBox, Defs, Enzyme, FileIcon, Glow, INK, Label, REGION, rng, SingleBar, shade, Tag, Thermo } from "./kit";
 import { ADAPTER_READS, FASTQ_HEADS, LIBRARY_FILES } from "@ttt/content";
-import { LIBRARY_INDEXES, PRACTICE_LIBRARY, SAMPLES } from "@ttt/shared";
+import { LIBRARY_INDEXES, PRACTICE_LIBRARY, SAMPLES, TRIM_EXAMPLES, trimRead } from "@ttt/shared";
 import { libraryKey } from "../../../libraries";
 import { animatePcrAmplification, animatePcrProportions, PcrAmplification, PcrProportions } from "./pcr-amplification";
 import { LIBRARY, LibraryTags, regionLegend } from "./scenes-library";
-import type { SceneDef } from "./types";
+import type { L, Q, SceneDef } from "./types";
 
 type Seg = { len: number; color: string };
 
@@ -821,6 +821,196 @@ function FastqRecord({ x, title, count, seq, qual, cut, className }: { x: number
   );
 }
 
+// ------------------------------------------------------------------ trimming many reads (steps 6–10 of the read-through scene)
+
+/**
+ * Six made-up reads, whole (100 bases), each with its quality bars (instructor's note on the single route,
+ * 2026-11-25: merge the trimming scene into this one; show clear poor 3′ ends on some reads; cut in Trim Galore's
+ * order: quality, then adapter, then reads now too short). The cuts are trimRead's, Trim Galore's rules.
+ */
+const TR = { left: 92, top: 98, row: 40, cw: 8, font: 12.5 };
+const TR_ROWS = TRIM_EXAMPLES.map((r) => ({ ...r, t: trimRead(r.seq, r.qual) }));
+type TrRow = (typeof TR_ROWS)[number];
+const trX = (i: number) => TR.left + i * TR.cw;
+const trQ = (c: string) => c.charCodeAt(0) - 33;
+const trColor = (c: string) => (trQ(c) >= 30 ? "#7bd389" : trQ(c) >= 20 ? "#f7c948" : "#ff7a7a");
+/** Bar height also encodes quality, so colour is not the only signal. */
+const trHeight = (c: string) => 1.5 + (Math.min(Math.max(trQ(c), 0), 41) / 41) * 10;
+const TR_INK = "#dfe8f5";
+/** Tint behind the poor 3′ ends: the red of the quality key. */
+const TR_LOW = "#ff7a7a";
+/** Strike line left over a cut part, which stays as a faded ghost so students can see what went. */
+const TR_STRIKE = "#ff9f9f";
+
+/** Letters and quality bars of bases [a, b) of one read. */
+function TrPart({ r, y, a, b, ink }: { r: TrRow; y: number; a: number; b: number; ink: string }): ReactElement {
+  const idx = Array.from({ length: Math.max(0, b - a) }, (_, k) => a + k);
+  return (
+    <>
+      <text y={y} fontSize={TR.font} fontWeight={700} textAnchor="middle" style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace" }}>
+        {idx.map((i) => (
+          <tspan key={i} x={trX(i) + TR.cw / 2} fill={ink}>
+            {r.seq[i]}
+          </tspan>
+        ))}
+      </text>
+      {idx.map((i) => (
+        <rect key={i} x={trX(i) + 0.6} y={y + 16 - trHeight(r.qual[i]!)} width={TR.cw - 1.2} height={trHeight(r.qual[i]!)} fill={trColor(r.qual[i]!)} />
+      ))}
+    </>
+  );
+}
+
+/** A small pair of scissors over a cut, with a dashed line through the read. */
+function TrScissors({ x, y, className }: { x: number; y: number; className: string }): ReactElement {
+  return (
+    <g className={className} opacity={0} transform={`translate(${x} ${y})`}>
+      <line x1={0} y1={-14} x2={0} y2={20} stroke="#ff5f5f" strokeWidth={1.6} strokeDasharray="3 2" />
+      <g transform="translate(0 -22)" fill="none" stroke="#ff5f5f" strokeWidth={1.5}>
+        <circle cx={-3} cy={-3} r={2.4} />
+        <circle cx={3} cy={-3} r={2.4} />
+        <line x1={-1.6} y1={-1.2} x2={3.6} y2={6.5} />
+        <line x1={1.6} y1={-1.2} x2={-3.6} y2={6.5} />
+      </g>
+    </g>
+  );
+}
+
+function TrimMany({ L }: { L: L }): ReactElement {
+  const chips = [L("tr_step1", "1 · quality"), L("tr_step2", "2 · adapter"), L("tr_step3", "3 · length")];
+  const key = [
+    { color: "#7bd389", label: L("q30", "quality ≥ 30") },
+    { color: "#f7c948", label: L("q20", "quality 20–29") },
+    { color: "#ff7a7a", label: L("qlow", "quality < 20") },
+  ];
+  return (
+    <g className="multi" opacity={0}>
+      <Label x={TR.left} y={26} anchor="start" size={13} color="#cfe0ff">
+        {L("tr_title", "six made-up reads, 100 bases each; under each base, its quality")}
+      </Label>
+      {key.map((k, i) => (
+        <g key={k.label}>
+          <rect x={TR.left + i * 130} y={42} width={12} height={12} rx={2} fill={k.color} />
+          <Label x={TR.left + i * 130 + 18} y={52} anchor="start" size={11.5} color="#9aa6d6">
+            {k.label}
+          </Label>
+        </g>
+      ))}
+      {chips.map((c, i) => (
+        <g key={c} className={`tr-chip tr-chip${i}`} opacity={0.3}>
+          <rect x={590 + i * 104} y={36} width={96} height={24} rx={12} fill="#16213c" stroke="#ff9f9f" strokeWidth={1.6} />
+          <Label x={638 + i * 104} y={53} size={12} color="#ffd1d1">
+            {c}
+          </Label>
+        </g>
+      ))}
+      {TR_ROWS.map((r, i) => {
+        const y = TR.top + i * TR.row;
+        const hasLow = r.t.afterQuality < r.seq.length;
+        const hasAd = r.t.adapterAt !== null;
+        return (
+          <g key={i} className={`tr-row tr-row${i}`}>
+            <Label x={TR.left - 12} y={y} anchor="end" size={11.5} color="#9aa6d6">
+              {L("tr_read", "#{n}").replace("{n}", String(i + 1))}
+            </Label>
+            <TrPart r={r} y={y} a={0} b={r.t.keep} ink={TR_INK} />
+            {hasAd && (
+              <g className={`tr-ad tr-ad${i}`}>
+                <rect className="tr-adhl" x={trX(r.t.keep) - 1} y={y - 12} width={(r.t.afterQuality - r.t.keep) * TR.cw + 2} height={30} rx={3} fill={REGION.rd2} fillOpacity={0.3} opacity={0} />
+                <TrPart r={r} y={y} a={r.t.keep} b={r.t.afterQuality} ink={TR_INK} />
+              </g>
+            )}
+            {hasLow && (
+              <g className={`tr-lq tr-lq${i}`}>
+                <rect className="tr-lqhl" x={trX(r.t.afterQuality) - 1} y={y - 12} width={(r.seq.length - r.t.afterQuality) * TR.cw + 2} height={30} rx={3} fill={TR_LOW} fillOpacity={0.22} opacity={0} />
+                <TrPart r={r} y={y} a={r.t.afterQuality} b={r.seq.length} ink={TR_INK} />
+              </g>
+            )}
+            {/* the adapter's strike line keeps its purple, so the caption's "(purple)" still holds once the part is a ghost */}
+            {hasAd && <line className={`tr-x tr-adx${i}`} x1={trX(r.t.keep)} y1={y - 4} x2={trX(r.t.afterQuality)} y2={y - 4} stroke={REGION.rd2} strokeWidth={2} opacity={0} />}
+            {hasLow && <line className={`tr-x tr-lqx${i}`} x1={trX(r.t.afterQuality)} y1={y - 4} x2={trX(r.seq.length)} y2={y - 4} stroke={TR_STRIKE} strokeWidth={1.6} opacity={0} />}
+            {hasLow && <TrScissors x={trX(r.t.afterQuality)} y={y - 4} className={`tr-scq tr-scq${i}`} />}
+            {hasAd && <TrScissors x={trX(r.t.keep)} y={y - 4} className={`tr-sca tr-sca${i}`} />}
+            {r.t.tooShort && (
+              <g className="tr-short" opacity={0}>
+                <line x1={TR.left - 4} y1={y - 4} x2={trX(r.t.keep) + 4} y2={y - 4} stroke="#ff5f5f" strokeWidth={2.2} />
+                <Label x={trX(r.t.keep) + 14} y={y} anchor="start" size={12} color="#ff9f9f">
+                  {L("tr_short", "{n} bases left: under 20, so the pair is removed").replace("{n}", String(r.t.keep))}
+                </Label>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      <g className="tr-files" opacity={0}>
+        <FileIcon x={200} y={286} name="…_1_val_1.fq.gz" color={REGION.insert} />
+        <FileIcon x={460} y={286} name="…_1.fastq.gz_trimming_report.txt" color="#9aa6d6" />
+        <FileIcon x={720} y={286} name="…_1_val_1_fastqc.html" color="#ffd166" />
+      </g>
+    </g>
+  );
+}
+
+/** Steps 6–10: the six reads, then Trim Galore's three steps in order, then the new files. Starts at label `s5`. */
+/** Opacity of a cut part left on screen as a ghost. */
+const GHOST = 0.3;
+
+function buildTrimMany(tl: Parameters<SceneDef["build"]>[0], q: Q): void {
+  tl.addLabel("s5");
+  tl.to(q(".fq"), { opacity: 0, duration: 0.4 }, "s5");
+  tl.to(q(".multi"), { opacity: 1, duration: 0.4 }, "s5+=0.4");
+  tl.from(q(".tr-row"), { opacity: 0, x: -20, duration: 0.4, stagger: 0.12 }, "s5+=0.5");
+  // step 1 of Trim Galore: the poor 3′ ends
+  tl.addLabel("s6");
+  tl.to(q(".tr-chip0"), { opacity: 1, duration: 0.3 }, "s6");
+  tl.to(q(".tr-lqhl"), { opacity: 1, duration: 0.5 }, "s6+=0.2");
+  TR_ROWS.forEach((r, i) => {
+    if (r.t.afterQuality >= r.seq.length) return;
+    const at = `s6+=${(1.0 + i * 0.3).toFixed(2)}`;
+    tl.to(q(`.tr-scq${i}`), { opacity: 1, duration: 0.2 }, at);
+    // the cut part stays as a faded, struck-through ghost until the new file is written
+    tl.to(q(`.tr-lq${i}`), { opacity: GHOST, duration: 0.5 }, `${at}+=0.3`);
+    tl.to(q(`.tr-lqx${i}`), { opacity: 1, duration: 0.3 }, `${at}+=0.5`);
+    tl.to(q(`.tr-scq${i}`), { opacity: 0, duration: 0.2 }, `${at}+=0.8`);
+  });
+  // step 2: the adapter, from where it starts (also a single final A)
+  tl.addLabel("s7");
+  tl.to(q(".tr-chip0"), { opacity: 0.55, duration: 0.3 }, "s7");
+  tl.to(q(".tr-chip1"), { opacity: 1, duration: 0.3 }, "s7");
+  tl.to(q(".tr-adhl"), { opacity: 1, duration: 0.5 }, "s7+=0.2");
+  TR_ROWS.forEach((r, i) => {
+    if (r.t.adapterAt === null) return;
+    const at = `s7+=${(1.0 + i * 0.3).toFixed(2)}`;
+    tl.to(q(`.tr-sca${i}`), { opacity: 1, duration: 0.2 }, at);
+    tl.to(q(`.tr-ad${i}`), { opacity: GHOST, duration: 0.5 }, `${at}+=0.3`);
+    tl.to(q(`.tr-adx${i}`), { opacity: 1, duration: 0.3 }, `${at}+=0.5`);
+    tl.to(q(`.tr-sca${i}`), { opacity: 0, duration: 0.2 }, `${at}+=0.8`);
+  });
+  // step 3: a read now under 20 bases goes, with its mate
+  tl.addLabel("s8");
+  tl.to(q(".tr-chip1"), { opacity: 0.55, duration: 0.3 }, "s8");
+  tl.to(q(".tr-chip2"), { opacity: 1, duration: 0.3 }, "s8");
+  // the too-short read's ghosts go first: its label is written over where they were
+  TR_ROWS.forEach((r, i) => {
+    if (r.t.tooShort) tl.to(q(`.tr-lq${i}, .tr-ad${i}, .tr-lqx${i}, .tr-adx${i}`), { opacity: 0, duration: 0.3 }, "s8");
+  });
+  tl.to(q(".tr-short"), { opacity: 1, duration: 0.4 }, "s8+=0.4");
+  // the new files hold only the kept bases: the ghosts go, and removed pairs leave no gap
+  tl.addLabel("s9");
+  tl.to(q(".tr-lq, .tr-ad, .tr-x"), { opacity: 0, duration: 0.4 }, "s9");
+  let written = 0;
+  TR_ROWS.forEach((r, i) => {
+    if (r.t.tooShort) {
+      tl.to(q(`.tr-row${i}`), { opacity: 0, duration: 0.4 }, "s9");
+      return;
+    }
+    if (written !== i) tl.to(q(`.tr-row${i}`), { y: (written - i) * TR.row, duration: 0.6, ease: "power2.inOut" }, "s9+=0.3");
+    written++;
+  });
+  tl.to(q(".tr-chip"), { opacity: 0.3, duration: 0.3 }, "s9");
+  tl.to(q(".tr-files"), { opacity: 1, duration: 0.6 }, "s9+=0.6");
+}
+
 export const readthrough: SceneDef = {
   render: (L) => {
     const insertStart = RX0 + 120;
@@ -937,6 +1127,9 @@ export const readthrough: SceneDef = {
           qual={RT_QUAL.slice(0, INSERT_BASES.length)}
           cut={INSERT_BASES.length}
         />
+
+        {/* steps 6–10: Trim Galore on many reads, in its order (quality, adapter, length) */}
+        <TrimMany L={L} />
       </>
     );
   },
@@ -980,6 +1173,8 @@ export const readthrough: SceneDef = {
     tl.to(q(".fq-raw"), { opacity: 1, duration: 0.5 }, "s4+=0.4");
     tl.to(q(".fq-adapter-bg"), { fillOpacity: 0.5, duration: 0.3, yoyo: true, repeat: 3 }, "s4+=1.0");
     tl.to(q(".fq-trimmed"), { opacity: 1, duration: 0.5 }, "s4+=1.6");
+    // 6–10: the same rules on six reads
+    buildTrimMany(tl, q);
   },
 };
 

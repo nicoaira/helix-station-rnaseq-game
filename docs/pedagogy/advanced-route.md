@@ -21,12 +21,13 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Act I | Amplifying the library (`pcr_polly`) | 0 | 0 | 0 | 0 |
 | Act I | Sequencing by synthesis (`sequencing_lumen`) | 0 | 0 | 5 | 0 |
 | Act II | Your reads have landed (`launch_bay`) | 0 | 0 | 0 | 0 |
-| Act II | FastQC, by hand (`qc_console`) | 4 | 0 | 1 | 1 |
-| Act II | Trim Galore, by hand (`trim_console`) | 3 | 1 | 1 | 1 |
-| Acts III–IV | STAR, by hand (`align_console`) | 0 | 3 | 6 | 4 |
-| Acts III–IV | Salmon, by hand (`salmon_salma`) | 1 | 5 | 2 | 5 |
-| Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 2 | 0 | 1 |
-| Acts III–IV | The whole experiment at once (`control_room`) | 1 | 0 | 0 | 0 |
+| Act II | FastQC, by hand (`qc_console`) | 3 | 0 | 1 | 1 |
+| Act II | Trim Galore, by hand (`trim_console`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | STAR, by hand (`align_console`) | 0 | 0 | 0 | 4 |
+| Acts III–IV | Salmon, by hand (`salmon_salma`) | 0 | 0 | 0 | 5 |
+| Acts III–IV | Review the practice run (`practice_multiqc`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | The whole experiment at once (`control_room`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | DESeq2, by hand (`oracle`) | 3 | 2 | 0 | 1 |
 | Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | The volcano plot, by hand (`volcano`) | 1 | 1 | 0 | 0 |
@@ -86,7 +87,7 @@ No detailed-route material: Simple and Advanced are the same here.
 - step 3: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the …
 - step 4: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our …
 
-## Act II — Launch Bay to Trimming Mill
+## Act II — FASTQ Intake to Trimming Mill
 
 ### Your reads have landed
 
@@ -102,12 +103,11 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - Chart: fastqc
 - Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
-- Question — Phred: Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
 - Question — Phred: In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are …
 
 **Microscope detail lines — How to read a FastQC report**:
 
-- step 3: The box spans the 25% to 75% points, the white line (black in FastQC's own report) the 10% to 90% points. Here all four are Q37 at every position, so no line shows. A few lower scores pull the blue …
+- step 3: The box spans the 25% to 75% points, the white line (black in FastQC's own report) the 10% to 90% points. Low-quality tails near the 3′ end pull the blue mean below the red median.
 
 **At the console:**
 
@@ -117,23 +117,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 `trim_console` · completes `trim`
 
-**Extra steps (Advanced only):**
-
-- Magic Microscope scene **Trimming the reads** (4 steps)
-- Question — Cutter: Your report says "Reads with adapters: 74,214 (37.1%)". Yet only 5,659 of the 200,000 reads (2.8%) contain the full adapter start. Why does Trim Galore report so many?
-- Decision — Cutter: Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you …
-
-**Extra pages in the guides of this challenge:**
-
-- guide **Trim Galore: cut what is not biology**: extra page **Reading the real report** — Practice run: 200,000 read pairs in; 7 pairs removed as too short. Reads with adapters: 37.1% of read 1. That sounds alarming, but 47,066 …
-
-**Microscope detail lines — Adapter read-through**:
-
-- step 3: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
-
-**At the console:**
-
-- manual **Trim Galore**, Advanced shows 1 more option(s): `--stringency N`
+No detailed-route material: Simple and Advanced are the same here.
 
 ## Acts III–IV — Flow Deck and Observatory Deck
 
@@ -141,86 +125,42 @@ No detailed-route material: Simple and Advanced are the same here.
 
 `align_console` · completes `align`
 
-**Extra pages in the guides of this challenge:**
-
-- guide **STAR: find where each read came from**: extra page: Microscope scene **How STAR finds a spliced read**
-- guide **STAR: find where each read came from**: extra page: Microscope scene **From genome positions to transcripts**
-- guide **STAR: find where each read came from**: extra page **What nf-core/rnaseq adds to the command**
-
-**Microscope detail lines — Reads find their place**:
-
-- step 4: In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.
-
-**Microscope detail lines — How STAR finds a spliced read** (the scene itself is Advanced only):
-
-- step 2: With the sorted index this is fast: the halving search simply continues letter by letter until no row agrees any more. Here the match covers genome positions 2,150 to 2,200.
-- step 5: A mismatch also ends an exact match: STAR starts again after it and stitches the pieces while the alignment stays good enough. Searching this way, STAR also finds splices that are not in the …
-
-**Microscope detail lines — From genome positions to transcripts** (the scene itself is Advanced only):
-
-- step 3: E2 starts at genome position 2,001, so the read starts 149 letters into E2. In T1 the 400 letters of E1 come first: 149 + 400 + 1 = 550.
-- step 4: Each record carries two tags: NH, how many records the read has, and HI, which one this is. This read fits only T1: the toy gene's other transcripts, T2 and T3, do not contain E2.
-- step 5: In this game's practice run, STAR placed 98.60% of 199,993 read pairs in exactly one place and counted 115,727 splices, nearly all annotated. Simulated reads come from annotated transcripts, so they …
-
 **At the console:**
 
 - optional command (not needed to finish): **Build a STAR index yourself.**
 - "Going deeper" guide **Going deeper: how STAR's index is built and used** (6 pages: Why this is extra, Microscope: Why aligners need an index, Microscope: Building STAR's index: sort every position, Microscope: Using the index: halve until found, Microscope: Known junctions are built into the index, The command: build the index)
-- "Going deeper" guide **The reference: three files from one release** (4 pages: Three files, One release, From link to file, Which file, exactly?)
-- manual **STAR**, Advanced shows 8 more option(s): `--runMode MODE`, `--genomeFastaFiles FILE`, `--sjdbGTFfile FILE`, `--sjdbOverhang N`, `--twopassMode Basic`, `--outFilterMultimapNmax N`, `--alignSJDBoverhangMin N`, `--outSAMstrandField intronMotif`
+- "Going deeper" guide **The reference: three files from one release** (3 pages: Three files, One release, From link to file)
+- manual **STAR**, Advanced shows 4 more option(s): `--runMode MODE`, `--genomeFastaFiles FILE`, `--sjdbGTFfile FILE`, `--sjdbOverhang N`
 
 ### Salmon, by hand
 
 `salmon_salma` · completes `quant`
-
-**Extra steps (Advanced only):**
-
-- Question — Salma: The optional strand check (strandcheck/lib_format_counts.json) counted 9,567 fragments with read 1 on the sense strand (ISF) and 197,875 on the opposite strand (ISR). …
-
-**Extra pages in the guides of this challenge:**
-
-- guide **Salmon: from alignments to counts**: extra page: Microscope scene **Which strand? Let Salmon find out**
-- guide **Salmon: from alignments to counts**: extra page: Microscope scene **Sharing the reads that fit several transcripts**
-- guide **Salmon: from alignments to counts**: extra page: Microscope scene **Longer genes, more reads**
-- guide **Salmon: from alignments to counts**: extra page **Checking the library type yourself** — Salmon can map the reads with its own index and report the library type without counting. In the practice run 197,875 fragments had read 1 …
-- guide **Salmon: from alignments to counts**: extra page **Three details of the pipeline** — Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped. No …
-
-**Microscope detail lines — Which strand? Let Salmon find out** (the scene itself is Advanced only):
-
-- step 4: nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the …
-
-**Microscope detail lines — Sharing the reads that fit several transcripts** (the scene itself is Advanced only):
-
-- step 6: In this game's real practice run, Salmon sorted 195,760 fragments into 70,544 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
 
 **At the console:**
 
 - optional command (not needed to finish): **Find out the library type yourself: which strand do the reads come from?**
 - optional command (not needed to finish): **Build a Salmon index yourself.**
 - "Going deeper" guide **Going deeper: Salmon's index, a dictionary of words** (3 pages: Microscope: Salmon's index: a dictionary of words, Two indexes, two questions, The command: build the index)
-- "Going deeper" guide **The reference: three files from one release** (4 pages: Three files, One release, From link to file, Which file, exactly?)
-- manual **Salmon**, Advanced shows 4 more option(s): `--transcripts FILE`, `--kmerLen K`, `--decoys FILE`, `--geneMap FILE`
+- "Going deeper" guide **The reference: three files from one release** (3 pages: Three files, One release, From link to file)
+- manual **Salmon**, Advanced shows 2 more option(s): `--transcripts FILE`, `--kmerLen K`
+
+### Review the practice run
+
+`practice_multiqc` · completes `manual_qc`
+
+No detailed-route material: Simple and Advanced are the same here.
 
 ### Teach the Flow Engine
 
 `flow_engine` · completes `auto`
 
-**Extra pages in the guides of this challenge:**
-
-- guide **Nextflow: the same commands, for every sample**: extra page **What the pipeline also does** — Checks every FASTQ file for errors, sorts and indexes the BAM files, marks duplicates. Runs alignment quality checks (RSeQC, Qualimap, …
-- guide **Nextflow: the same commands, for every sample**: extra page **Running again: -resume** — Every task's result is kept in the work folder. With -resume, Nextflow reuses a task when its inputs and command are unchanged, and runs …
-
-**At the console:**
-
-- manual **Nextflow + nf-core/rnaseq**, Advanced shows 2 more option(s): `extra_trimgalore_args: TEXT`, `star_index: / salmon_index: PATH`
+No detailed-route material: Simple and Advanced are the same here.
 
 ### The whole experiment at once
 
 `control_room` · completes `pca`
 
-**Extra steps (Advanced only):**
-
-- Question — Dr. Vega: Kit B samples show more duplicate reads. A colleague blames too many PCR cycles. What mainly drives duplication in RNA-seq?
+No detailed-route material: Simple and Advanced are the same here.
 
 ### DESeq2, by hand
 

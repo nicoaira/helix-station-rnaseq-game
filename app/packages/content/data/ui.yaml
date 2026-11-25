@@ -4,6 +4,10 @@
 # --- stations: a character explains, the computer opens its work directly (ADR-0013)
 prompt_talk: "Talk to {station}"
 prompt_use: "Use {station}"
+launch_door_locked: "Launch Bay · Opens after practice MultiQC"
+launch_door_open: "Launch Bay"
+launch_door_exit: "Return to FASTQ Intake"
+command_deck: "Command Deck"
 prompt_locked_checkpoint: "{station} — not yet. First: {checkpoint}{where}."
 prompt_locked_brief: "{station} — locked. First talk to {talker}."
 toast_locked_checkpoint: "Not yet — first: {checkpoint}."

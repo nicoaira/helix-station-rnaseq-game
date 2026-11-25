@@ -8,7 +8,7 @@
 
 | File here | Installs to | What it grants |
 |---|---|---|
-| `claude-settings.json` | `.claude/settings.json` | Claude Code hooks (session context, path guard, formatter, verify-on-stop) + a narrow allowlist for `pnpm -C app verify/test/…`, `Rscript app/tools/scenario-builder/*`, read-only git; denies reading/editing `.env*` |
+| `claude-settings.json` | `.claude/settings.json` | Claude Code hooks (session context, path guard, formatter, verify-on-stop, graphify graph-first nudges on Bash/Grep/Read/Glob + post-compaction reset; needs `graphify` on PATH) + a narrow allowlist for `pnpm -C app verify/test/…`, `Rscript app/tools/scenario-builder/*`, read-only git; denies reading/editing `.env*` |
 | `mcp.json` | `.mcp.json` | Project MCP servers for Claude Code: Playwright MCP 0.0.84, Chrome DevTools MCP 1.12.0 (each user approves on first launch) |
 | `codex/config.toml` | `.codex/config.toml` | Same MCP servers for Codex + Context7 (Codex has none configured today) |
 | `codex/hooks.json` | `.codex/hooks.json` | Same four hook scripts for Codex (each hook must be trusted in `/hooks`) |

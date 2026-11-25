@@ -6,7 +6,7 @@
 # `optional: true` steps are for those who want more detail (after class): the
 # station is complete without them. `deeper` lists guides of the same kind.
 - id: launch
-  title: Launch Bay workstation
+  title: FASTQ inspection computer
   tasks:
   - text: 'List the files the sequencer delivered, two per sample: ls -l fastq'
     match: '^ls( -\S+)* fastq/?$'
@@ -129,7 +129,7 @@
     - id: align.reads
       text: Align the two trimmed read files from trimmed/, read 1 first.
     - id: align.zcat
-      text: The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).
+      text: The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at FASTQ Intake).
     - id: align.prefix
       text: Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.
     - id: align.bam

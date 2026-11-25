@@ -2,12 +2,12 @@ import { expect, test } from "./fixtures";
 
 /**
  * "How to read a FastQC report", step 3 (instructor's note, 2026-11-24: "the boxes are too tiny and I don't understand
- * where the white line is supposed to be"). In the practice file every position has the same 10% point, quartiles,
- * median and 90% point, so its boxes have no height and no line: an example box beside the plot names each part,
- * and the plot says in words that this file shows flat boxes and no white line.
+ * where the white line is supposed to be"). An example box beside the plot names each part, and the plot says in words
+ * what this file's own boxes look like. Since commit fed2aeb (realistic qualities) the practice file's boxes are high at
+ * the start and wider towards the 3′ end; before, they were flat at Q37 with no white line.
  * All distances are in units of the 960 × 360 stage.
  */
-test("FastQC report scene: an example box names the box, the white line, the median and the mean; the plot says why this file shows none", async ({ page }) => {
+test("FastQC report scene: an example box names the box, the white line, the median and the mean; the plot describes this file's boxes", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -22,9 +22,9 @@ test("FastQC report scene: an example box names the box, the white line, the med
 
   const key = scene.locator(".qc-box-key");
   for (const name of ["an example box (not this file)", "white line:", "red line:", "blue line:", "yellow box:"]) await expect(key).toContainText(name);
-  // this file is named on its own boxes, with the answer to "where is the white line?"
+  // this file is named on its own boxes, with what they show (realistic qualities since fed2aeb)
   await expect(scene.locator(".qc-flat")).toHaveCSS("opacity", "1");
-  await expect(scene.locator(".qc-flat")).toContainText("no white line");
+  await expect(scene.locator(".qc-flat")).toContainText("wider towards the 3′ end");
   // the quality zones keep their names while the boxes are shown: colour is not the only cue
   await expect(scene.locator(".qc-bands")).toHaveCSS("opacity", "1");
 

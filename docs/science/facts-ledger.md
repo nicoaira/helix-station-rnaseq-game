@@ -1,6 +1,19 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.18** (2026-11-25: F-LIB-023 added for fragment-specific PCR amplification bias).
+> Status: **v0.21** (2026-11-25: F-SIM-009, F-TRIM-009 and F-TOOL-006 re-read from the current reads and practice
+> recording (commit fed2aeb re-simulated the reads with a new quality profile); the full-run figures of F-SIM-010,
+> F-SIM-012 and F-QC-007 marked as describing the reads before fed2aeb, until nf-core/rnaseq is run again on the
+> current reads; F-TRIM-008's and F-TOOL-006's commit reference corrected. Author's reading, not yet re-reviewed.
+> The version-3 files cited below as sources or checks (the `out_v3`, `run_v3` and `pilot_v3` folders of the
+> 2026-11-14 runs) were deleted on 2026-11-25, by the instructor's decision, to make room for that new run; the
+> figures citing them can no longer be re-read from those files).
+> v0.20 (2026-11-25: F-SIM-012 and F-TRIM-012 added; F-SIM-009, F-SIM-010, F-QC-007, F-TOOL-006 and
+> F-TRIM-007/008/009 refreshed from the realistic-reads recordings; F-TRIM-011, F-QUANT-006 and F-QC-010 extended after the
+> science review of the single-route changes, items 1–9 of `docs/pedagogy/single-route-review.md` (science-reviewer,
+> 2026-11-25). F-SIM-012 and the refreshed figures are the author's, read from the recordings, not yet re-reviewed).
+> v0.19 (2026-11-25: F-TRIM-011, F-QUANT-006 and F-QC-010 added for the single content route, items 5, 7 and 9
+> of `docs/pedagogy/single-route-review.md`; science review pending).
+> v0.18 (2026-11-25: F-LIB-023 added for fragment-specific PCR amplification bias).
 > v0.17 (2026-11-24: F-TOOL-002 extended with the real Trim Galore run that names the adapter with `--adapter`).
 > v0.16 (2026-11-24: F-QC-009 extended with the colour of FastQC's whiskers, read in its source and by the science reviewer).
 > v0.15 (2026-11-23: F-SEQ-009 added for the bridge-amplification steps of the sequencing Microscope).
@@ -330,24 +343,39 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   melanoma line." *Source:* Cellosaurus API, 2026-11-13. *Verified:* [web]
   2026-11-13 (science reviewer; name searches repeated by the author the same
   day).
-- **F-SIM-009 — FastQC on the simulated reads (ADR-0010).** The pipeline's
-  FastQC 0.12.1 reports on the 32 raw read files (16 per kit). In every file
-  "Per base sequence content" flags the first bases (fail in read 1, warning
-  in read 2): rnaseq-readsim's random-hexamer bias, as in real libraries
-  (F-QC-001); base 1 of HM27_sensitive_rep1 Kit A read 1 is G 27.7%, A 38.4%,
-  T 15.0%, C 18.9%. "Sequence Duplication Levels" warns or fails in every
-  file: 46–52% duplicates in the healthy Kit A files, 49–55% in the healthy
-  Kit B files (100 − FastQC's "Total Deduplicated Percentage"); they come from
-  expression, depth and the libraries' limited number of distinct molecules
-  (`--library-molecules`). Kit B's files: GC 42–43% against 45–47% (Kit A);
-  adapter at the read end 6.5% ("Adapter Content" warning) against 2.9%
-  (pass). "Per sequence GC content" passes in all 32. Per-base quality: mean
-  36.4 at base 1 falling to 35.5 at base 100 (HM27_sensitive_rep1 Kit A read
-  1, 27,760,262 reads). Tube 6: F-SIM-010. *Simplify:* "Every file warns
-  about duplicates, normal for deep RNA-seq; Kit B's reads hold less GC and
-  more adapter." *Avoid:* "Real RNA-seq reads pass every FastQC check."
-  *Source:* `results/fastqc/raw/*_fastqc.zip` of the version-3 runs (one per
-  kit). *Verified:* [run] 2026-11-14.
+- **F-SIM-009 — FastQC on the simulated reads (ADR-0010).** FastQC 0.12.1
+  reports on the 32 raw read files (16 per kit) of the current reads, made on
+  2026-11-25 after commit fed2aeb re-simulated the reads with a new quality
+  profile (they replace the reports nf-core/rnaseq made of the earlier reads).
+  - "Per base sequence content" flags the first bases (positions 1–3 in
+    read 1, position 1 in read 2): warn in all 14 healthy Kit A files; fail in
+    the 7 healthy Kit B read-1 files and warn in their read-2 files. Tube 6:
+    fail in read 1 with both kits; read 2 passes with Kit A and warns with
+    Kit B. This is rnaseq-readsim's random-hexamer bias, as in real libraries
+    (F-QC-001). Base 1 of HM27_sensitive_rep1 Kit A read 1: G 27.2%, A 36.0%,
+    T 16.9%, C 19.9%.
+  - "Sequence Duplication Levels" warns in all 28 healthy files: 39.9–44.1%
+    duplicates with Kit A, 42.3–46.5% with Kit B (100 − FastQC's "Total
+    Deduplicated Percentage"; read 2 a little lower than read 1). They come
+    from expression, depth and the libraries' limited number of distinct
+    molecules (`--library-molecules`, F-SIM-012).
+  - GC ("Basic Statistics"): 46–47% with Kit A, 43–44% with Kit B.
+    "Per sequence GC content" passes in all 32.
+  - "Adapter Content" warns in all 28 healthy files: at the last position
+    5.8% of reads with Kit A, 5.5% with Kit B (Illumina Universal Adapter).
+    In the version-3 files Kit B had more adapter at the read end (6.5%
+    against 2.9%); in the current files it does not (F-TRIM-007).
+  - "Per base sequence quality" passes in all 32. HM27_sensitive_rep1 Kit A
+    read 1 (27,760,262 reads): mean quality 32.0 at base 1 and 24.9 at base 100
+    (the new profile; the version-3 files had 36.4 and 35.5).
+  - Tube 6: F-SIM-010.
+
+  *Simplify:* "Every file warns about duplicates, normal for deep RNA-seq;
+  Kit B's reads hold less GC." *Avoid:* "Real RNA-seq reads pass every FastQC
+  check." *Source:* `results/fastqc/raw/*_raw_{1,2}_fastqc.zip` of the two kit
+  run folders (FastQC 0.12.1 re-run on the current reads, 2026-11-25; the same
+  reports feed `app/packages/content/data/fastq/fastqc_summary.json`).
+  *Verified:* [run] re-read 2026-11-25 from the 32 reports.
 
 - **F-SIM-010 — Tube 6 fails QC (ADR-0010).** The libraries of tube 6
   (`HM41_sensitive_rep2`), with either kit, were simulated from degraded RNA:
@@ -355,16 +383,22 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   mean 350 bases), fragments of mean 125 bases (SD 40), library complexity
   0.35 molecules per read pair, and 55% of the depth drawn for the other
   libraries (13,815,307 read pairs with Kit A, 13,855,153 with Kit B, against
-  23.0–27.9 million). FastQC on its whole files: "Adapter Content" fails in
-  all four (18.0–18.4% of reads with adapter at the read end; no other file
-  fails it, the healthy Kit B files warn at 6.5%), "Sequence Duplication
-  Levels" fails in all four (73–77% duplicates, against 46–55%). MultiQC
-  general statistics (Kit A / Kit B): reads with adapter (Trim Galore) 52.9%
-  / 54.0% against 37.5–37.8% / 43.0–43.1%; duplicates (Picard MarkDuplicates)
-  68.0% / 68.1% against 9.7–10.2% / 16.9–17.5%; uniquely mapped (STAR) 96.1%
-  / 96.2% against 97.5–97.8%; 5'-3' bias 0.52 / 0.53 against 1.12–1.16 /
-  0.98–1.04 (below 1: coverage shifted to the 3' end; computed by RustQC,
-  `use_rustqc: true`, and read by MultiQC's Qualimap module). On a pilot
+  23.0–27.9 million). FastQC on its whole files (current reads, F-SIM-009):
+  "Adapter Content" fails in all four (15.0–15.2% of reads with adapter at
+  the last position; no other file fails it, the healthy files warn at
+  5.5–5.8%), "Sequence Duplication Levels" fails in all four (61.4–62.9%
+  duplicates, against 39.9–46.5%). The MultiQC general statistics below are
+  from the full nf-core/rnaseq runs of 2026-11-25 on the reads *before*
+  commit fed2aeb re-simulated them with a new quality profile; re-read them
+  once the pipeline has been run again on the current reads (Kit A / Kit B;
+  healthy libraries in
+  brackets): reads with adapter (Trim Galore) 52.5% / 53.4% (41.0–41.2% /
+  42.5–42.7%); FastQC duplicates 65.9% / 66.1% (43.5–46.1% / 46.1–48.8%);
+  duplicates (Picard MarkDuplicates) 57.6% / 57.7% (7.6–8.0% / 13.4–13.9%);
+  uniquely mapped (STAR) 80.7% / 80.8% (82.0–82.1% in both kits); 5'-3' bias
+  0.53 / 0.53 (1.10–1.14 / 0.99–1.04) (below 1: coverage shifted to the 3'
+  end; computed by RustQC, `use_rustqc: true`, and read by MultiQC's
+  Qualimap module). On a pilot
   (4 million read pairs, Salmon), it was the outlier among the eight Kit A
   libraries (mean distance 81 against 50 in variance-stabilised counts).
   The cells waiting a night on a bench before they were frozen is part of
@@ -372,8 +406,30 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   library fails QC and stays out of the analysis." *Avoid:* "Any FastQC fail
   means a sample must be dropped" (F-QC-001). *Source:*
   `app/tools/dataset-sim/simulate_dataset.py` (`FAILED`), `design.json`;
-  `results/fastqc/raw/` and `results/multiqc/star_salmon/multiqc_report_data/multiqc_general_stats.txt`
-  of the version-3 runs. *Verified:* [run] pilot 2026-11-13; full runs 2026-11-14.
+  `results/fastqc/raw/` (FastQC re-run on the current reads) and
+  `results/multiqc/star_salmon/multiqc_report_data/multiqc_general_stats.txt` (runs on the reads before
+  fed2aeb); `app/packages/content/data/fastq/qc_metrics.json` (the same MultiQC table). *Verified:* [run]
+  pilot 2026-11-13; full runs 2026-11-14; MultiQC figures 2026-11-25; FastQC figures re-read 2026-11-25 from
+  the reports of the current reads.
+
+- **F-SIM-012 — Why the Kit B libraries show more duplicates.** rnaseq-readsim's
+  `--library-molecules` sets how many different molecules a simulated library
+  holds. It was set to 6 × the read pairs for every healthy Kit A library, 3 ×
+  for every healthy Kit B library and 0.35 × for tube 6 (`molecules_per_read`
+  in `simulate_dataset.py`; `design.json`), at similar depth (healthy
+  libraries 23.1–27.9 million read pairs with Kit A, 23.0–27.3 million with
+  Kit B). Picard MarkDuplicates (MultiQC general statistics,
+  `PERCENT_DUPLICATION`; full runs on the reads before fed2aeb, F-SIM-010):
+  healthy Kit A 7.6–8.0%, healthy Kit B 13.4–13.9%,
+  tube 6 57.6% (Kit A) / 57.7% (Kit B). FastQC on the current reads shows the
+  same order (F-SIM-009): 39.9–44.1% (Kit A) against 42.3–46.5% (Kit B). The simulation has no PCR-cycle
+  setting. Kit B's narrower fragment-length spread (SD 50 against 60) and
+  stronger GC preference may add a little to its rate. *Simplify:* "Kit B's
+  libraries started from fewer different molecules, so at the same depth more
+  read pairs repeat." *Avoid:* "Kit B used more PCR cycles." *Source:*
+  `app/tools/dataset-sim/simulate_dataset.py` (`KITS`, `FAILED`),
+  `app/tools/dataset-sim/pipeline-output/design.json`;
+  `app/packages/content/data/fastq/qc_metrics.json`. *Verified:* [run] 2026-11-25.
 
 ## CLIN — the real-world context of the story (final Reality Card)
 
@@ -818,8 +874,9 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   bases to that of the 3'-most 100 bases: 1 = even coverage, below 1 =
   coverage shifted to the 3' end (as with degraded RNA in poly(A) libraries).
   In the game's runs RustQC 0.2.1 computed it (`use_rustqc: true`) and
-  MultiQC read it with its Qualimap module: 1.12–1.16 (healthy Kit A),
-  0.98–1.04 (healthy Kit B), 0.52 / 0.53 (tube 6). *Simplify:* "Below 1:
+  MultiQC read it with its Qualimap module: 1.10–1.14 (healthy Kit A),
+  0.99–1.04 (healthy Kit B), 0.53 / 0.53 (tube 6; full runs of 2026-11-25 on
+  the reads before fed2aeb, F-SIM-010; `qc_metrics.json`). *Simplify:* "Below 1:
   reads pile up at the 3' end." *Avoid:* "Above 1 means degraded."
   *Source:* Okonechnikov_2016 (doi:10.1093/bioinformatics/btv566); RustQC
   `rnaseq_qc_results.txt` of the version-3 runs. *Verified:* [run]
@@ -853,6 +910,27 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   read 2026-11-23); the band limits from the game's own FastQC 0.12.1
   reports (`app/packages/client/public/data/fastqc/`). *Verified:* [doc]
   2026-11-23; band limits [run] 2026-11-23.
+- **F-QC-010 — How to read a PCA plot of samples.** Principal component
+  analysis turns each sample's expression of thousands of genes into a few
+  new axes. PC1 is the direction of the largest variance between the
+  samples, PC2 the largest of what remains, at right angles to PC1; the
+  percentage on each axis is the share of the total variance it explains.
+  The game's PCA (`build_scenarios.R`, `pca_of`) and DESeq2's `plotPCA` use
+  the variance-stabilised values of the 500 most variable genes, so the
+  percentages are shares of that variance. Samples close together have
+  similar expression profiles. The axes are not in counts (the scores are
+  weighted sums of the transformed values), and the sign of a component is
+  arbitrary (the plot can come out
+  mirrored), so only distances and groupings matter. The cause of a split
+  is found by colouring the points by a known variable (condition, batch,
+  cell line). nf-core/rnaseq's DESeq2 QC step draws such a PCA (F-NF-005).
+  *Simplify:* "A map of the samples: close means similar; PC1 shows the
+  biggest difference." *Avoid:* "Left means low expression"; "The split
+  along PC1 is always the biology being studied" (a batch can drive it,
+  F-BATCH-001). *Source:* Jolliffe_2016 (Phil Trans R Soc A,
+  doi:10.1098/rsta.2015.0202); Love_2016 (F1000Research RNA-seq workflow,
+  doi:10.12688/f1000research.7035.2). *Verified:* [lit] 2026-11-25
+  science-reviewer (DOIs on Crossref, abstracts on Europe PMC).
 - **F-QC-005 — FastQC's "Per sequence GC content" warning.** The module
   compares the reads' GC distribution with a normal distribution fitted to
   the observed data; it warns when the summed deviation exceeds 15% of reads
@@ -937,61 +1015,78 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Source:* captured 3.27.0 results tree; vendored `nextflow_schema.json`
   (`save_trimmed`). *Verified:* [run][pipeline] 2026-11-09.
 - **F-TRIM-007 — How often reads run into the adapter.**
-  - 5,659 of the first 200,000 reads of HM27_sensitive_rep1_1 (Kit A; 2.8%)
-    contain the full `AGATCGGAAGAGC`; in the healthy Kit A files 2.8–2.9%,
-    in the healthy Kit B files 6.3–6.5% (Kit B makes shorter inserts), in
-    tube 6's files about 18% (F-SIM-010).
+  - 11,259 of the first 200,000 reads of HM27_sensitive_rep1_1 (Kit A; 5.6%)
+    contain the full `AGATCGGAAGAGC`; in the healthy Kit A files 5.5–5.7%,
+    in the healthy Kit B files 5.3–5.4%, in tube 6's files about 14.6%
+    (F-SIM-010). (Recording of 2026-11-25, realistic-reads data; the
+    version-3 files gave 2.8–2.9% for Kit A and 6.3–6.5% for Kit B, so the
+    claim that Kit B gives more read-through no longer holds for these
+    files.)
   - Read-through needs an insert shorter than the 100 bases sequenced. The
-    simulated fragments of the practice run have a mean length of 199 bases
-    (SD 78; Salmon's estimate from the alignments, `meta_info.json`).
+    simulated fragments of the practice run have a mean length of 182 bases
+    (SD 74; Salmon's estimate from the alignments, `meta_info.json`).
 
   *Simplify:* "Most inserts are longer than the read." *Avoid:* "Every read
   ends in adapter." *Source:* `packages/content/data/fastq/adapter_reads.json`;
-  `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-14. (The
+  `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-14; adapter
+  counts re-read from `adapter_reads.json` (dated 2026-11-25) on 2026-11-25; the
+  fragment length not re-read. (The
   airway reads of the earlier recording: 0.18%, 75-base reads.)
 - **F-TRIM-008 — The practice run's trimming report (real).**
   - Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of
     HM27_sensitive_rep1 (`raw_reads/HM27_sensitive_rep1_{1,2}.fastq.gz`).
-  - "Reads with adapters": 74,214 of read 1 (37.1%) and 76,010 of read 2
-    (38.0%). In read 1, 47,066 of them lost 1 base, 13,859 lost 2 and 3,843
+  - "Reads with adapters": 79,238 of read 1 (39.6%) and 81,060 of read 2
+    (40.5%). In read 1, 44,761 of them lost 1 base, 13,314 lost 2 and 3,913
     lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and
-    about one read in four ends in A by chance (expected 50,000; 53,012 of
-    the 200,000 raw reads end in A).
-  - 22,632 bp (0.1%) of read 1 were quality-trimmed.
-  - 7 pairs (0.004%) were removed because a read fell below 20 bases;
-    199,993 pairs remain.
+    about one read in four ends in A by chance (the report's "expect" column:
+    50,000).
+  - 1,374,468 bp (6.9%) of read 1 were quality-trimmed.
+  - 509 pairs (0.25%) were removed because a read fell below 20 bases;
+    199,491 pairs remain. The report also counts 242 read-1 and 252 read-2
+    reads whose mate alone was too short; without `--retain_unpaired` they
+    are not written to any file.
 
   *Avoid:* "A third of the reads contained adapter." *Source:*
   `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`,
-  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14
-  (recording of 2026-11-13, version-3 practice files).
+  `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] re-read
+  2026-11-25 from the recording rebuilt in commit fed2aeb (current reads; the
+  recording of 1b3abf9 was of the reads before, with 9,364 bp quality-trimmed
+  in read 1); science review 2026-11-25.
 - **F-TRIM-009 — Quality check of the trimmed practice reads (real).**
   - `trim_galore --fastqc` checks the trimmed files when the trimming is done.
     Trim Galore 2.3.0 does it with a built-in engine ("bundled fastqc-rust
     library; no external Java or FastQC binary needed") and writes "FastQC
     0.12.1-compatible" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed
     file (`trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html`).
-  - Read 1, before → after trimming: 200,000 → 199,993 sequences; length
-    100 → 21–100.
-  - Before trimming every module passes except "Per base sequence content",
-    which fails for the first bases (random-hexamer bias, F-SIM-009; the
-    whole files also warn or fail on duplication).
+  - Read 1, before → after trimming: 200,000 → 199,491 sequences; length
+    100 → 20–100.
+  - Before trimming every module passes except "Per base sequence content"
+    and "Adapter Content", which warn (random-hexamer bias at the first
+    bases, F-SIM-009; the whole files also warn or fail on duplication).
+    After trimming "Adapter Content" passes.
   - "Sequence Length Distribution": PASS → WARN (the reads now differ in
     length).
-  - "Per base sequence content" still fails, now also at the last position:
-    at position 100 A is 0.0% (G 23.9, T 39.6, C 36.4); at positions 98–99 A
-    is 22.7%. Before trimming A was 26.5% at position 100. Of the 121,502
-    trimmed read-1 reads still 100 bases long, none ends in A (T 48,153, C
-    44,266, G 29,083): every read that ended in A lost that base (stringency
-    1, F-TRIM-005, F-TRIM-008). Read 2 shows the same.
+  - "Per base sequence content" now fails (before trimming it warned), and
+    the last position is new: at position 100 A is 0.0% (G 24.4, T 39.1,
+    C 36.5); at positions 98–99 A is 22.3%. Before trimming A was 26.1% at
+    position 100. Of the 87,754 trimmed read-1 reads still 100 bases long,
+    none ends in A (T 34,317, C 32,008, G 21,429): every read that ended in A
+    lost that base (stringency 1, F-TRIM-005, F-TRIM-008).
+  - Read 2 shows the same: "Per base sequence content" warn → fail; at
+    position 100 A is 0.0% (G 25.9, T 39.2, C 34.9); 86,489 reads still 100
+    bases long, none ending in A.
+  - (Recording rebuilt in commit fed2aeb on the current reads; the version-3
+    recording of 2026-11-13 had 121,502 full-length read-1 reads, with A 0.0%
+    at position 100 too.)
 
   *Simplify:* "After trimming, the reads that are still full length never end
   in A, so the base mix of the last position is uneven too." *Avoid:* "The FAIL
   means the trimmed reads are bad"; "FastQC (the Java program) ran": the
-  check is Trim Galore's own. *Source:* real run, 2026-11-13
+  check is Trim Galore's own. *Source:* real run of the practice commands
   (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
-  `fastqc`; the trimmed file itself); `trim_galore --help` (2.3.0).
-  *Verified:* [run] 2026-11-13.
+  `fastqc`; the trimmed files and their `*_val_{1,2}_fastqc.zip`);
+  `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-13; statuses, base
+  percentages and counts re-read 2026-11-25 from the recording of fed2aeb.
 - **F-TRIM-010 — Why "Overrepresented sequences" passes after trimming; the built-in check equals FastQC.**
   *The first three points describe the airway recording (retired, ADR-0009):
   the game's simulated reads have no adapter dimers, and their
@@ -1022,6 +1117,42 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   Trim Galore CHANGELOG (2.1.0); `conf/modules/trimgalore.config` (3.27.0).
   *Verified:* [run][pipeline] 2026-11-12 (by the science reviewer; not
   re-run by the author).
+- **F-TRIM-011 — The order of Trim Galore's steps.** For each read Trim
+  Galore first trims low-quality 3′ ends (`--quality`), then the adapter
+  (`--adapter`, `--stringency`), and then removes reads now shorter than
+  `--length` (default 20); in paired-end mode the pair is removed if either
+  read is too short (F-TRIM-005). Because quality trimming comes first, an
+  adapter that lies in a poor 3′ end can be removed by the quality step. The
+  game's `trimRead()` (`shared/src/terminal/trim.ts`) follows this order.
+  *Simplify:* "First the poor ends, then the adapter, then the reads now too
+  short." *Avoid:* "Trim Galore cuts the adapter first." *Source:* Trim
+  Galore documentation, overview ("The pipeline runs in this order: Quality
+  trimming… Adapter trimming… Length filtering… Paired-end validation",
+  https://www.trimgalore.com/guide/overview/, read 2026-11-25; the page
+  documents v2.6.0, the pin is 2.3.0). *Verified:* [doc] 2026-11-25 (author);
+  [run] 2026-11-25 science-reviewer: Trim Galore 2.3.0 on a read whose adapter
+  starts inside a Q2 tail kept 81 bases (quality first), not 84 (adapter
+  first); the six `TRIM_EXAMPLES` reads give the same lengths in Trim Galore
+  2.3.0 and Cutadapt 5.0 (100, 85, 62, 70, 99, 16; read 6 removed with its
+  mate).
+
+- **F-TRIM-012 — How Trim Galore finds the poor 3′ end.** `--quality`
+  trimming (Cutadapt's `-q`; Trim Galore 2.x: "Phred-based, from the 3' end
+  (BWA algorithm)") subtracts the cutoff (default 20) from each base's Phred
+  score, sums these from the 3′ end, and cuts where the sum is lowest (it
+  stops once the sum turns positive). It removes the 3′ stretch whose
+  qualities are, on balance, below the cutoff: a good base among poor ones
+  can go, and an isolated poor base among good ones stays. The game's
+  `qualityCut()` (`shared/src/terminal/trim.ts`) implements this; on
+  `TRIM_EXAMPLES` it gives the same lengths as Trim Galore 2.3.0 and Cutadapt
+  5.0. *Simplify:* "Trim Galore cuts the poor 3′ end, where the quality falls
+  below 20." *Avoid:* "Every base below Q20 is removed, wherever it is"; "The
+  read is cut at its first base below 20." *Source:* Cutadapt documentation,
+  Algorithm details → Quality trimming algorithm
+  (https://cutadapt.readthedocs.io/en/stable/algorithms.html, read
+  2026-11-25); Trim Galore overview (https://www.trimgalore.com/guide/overview/,
+  v2.6.0 docs, read 2026-11-25). *Verified:* [doc + run] 2026-11-25
+  science-reviewer (Trim Galore 2.3.0 container; Cutadapt 5.0).
 
 ## REF / ALIGN / QUANT
 
@@ -1104,6 +1235,31 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 
   *Avoid:* "More reads always means more molecules." *Source:* Wagner_2012;
   Zhao_2020; Conesa_2016. *Verified:* [lit] 2026-11-09.
+- **F-QUANT-006 — Isoforms; transcript and gene tables.**
+  - A gene's exons can be joined in more than one way (alternative
+    splicing); each version is one transcript of the gene, an isoform.
+    Isoforms share some exons and differ in others; transcripts also differ
+    by alternative start and polyadenylation sites. Most human multi-exon
+    genes are alternatively spliced: 92–94% of human genes (Wang_2008), about
+    95% of multi-exon genes (Pan_2008).
+  - A read from a shared exon fits several isoforms; Salmon shares such
+    reads between them (F-QUANT-001) and writes one row per transcript in
+    `quant.sf`.
+  - nf-core/rnaseq joins the samples into `salmon.merged.transcript_counts.tsv`
+    and, with tximport, adds up each gene's transcripts into
+    `salmon.merged.gene_counts.tsv` (F-QUANT-002, F-QUANT-003; 3.27.0
+    `modules/nf-core/tximeta/tximport/templates/tximport.r`: `txOut = TRUE`
+    for the transcript table, l.211/228; `summarizeToGene`, which sums each
+    gene's transcripts, for the gene table, l.235/269). The game's DESeq2
+    analysis uses the gene counts.
+
+  *Simplify:* "One gene, several transcripts (isoforms); the pipeline gives
+  counts for both." *Avoid:* "One gene makes one RNA"; "Salmon counts
+  genes directly." *Source:* Wang_2008 (Nature, doi:10.1038/nature07509);
+  Pan_2008 (Nat Genet, doi:10.1038/ng.259); pinned reference (output files).
+  *Verified:* [pipeline] (output files; `tximport.r` read by the
+  science-reviewer, 2026-11-25); [lit] 2026-11-25 science-reviewer (DOIs on
+  Crossref, abstracts on Europe PMC).
 
 ## IDX — indexes (why and how aligners look reads up)
 
@@ -1260,26 +1416,32 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-TOOL-006 — Results of the practice run (real).** First 200,000 read
   pairs of the simulated library HM27_sensitive_rep1 (Kit A), default
   commands of the game, GRCh38 + GENCODE v50.
-  - STAR (`Log.final.out`): 199,993 input pairs; uniquely mapped 197,197
-    (98.60%); multiple loci 2,728 (1.36%); too many loci 14 (0.01%); unmapped
-    "too short" 33 (0.02%), "other" 21 (0.01%); 115,727 splices (splice
-    events in uniquely mapped reads), 115,725 of them annotated; `SJ.out.tab`
-    lists 42,752 different junctions; mismatch rate 0.24% per base. The
-    simulated reads come from annotated transcripts only, which is why they
-    map better than real reads (F-QC-003, F-SIM-001).
-  - Salmon strand check (`lib_format_counts.json`): ISF 9,567, ISR 197,875
-    (strand_mapping_bias 0.046), expected_format `ISR`: reverse-stranded, as
-    simulated (F-LIB-004).
+  - STAR (`Log.final.out`): 199,491 input pairs; uniquely mapped 165,079
+    (82.75%); multiple loci 16,202 (8.12%); too many loci 243 (0.12%);
+    unmapped "too short" 17,893 (8.97%), "other" 74 (0.04%); 89,444 splices
+    (splice events in uniquely mapped reads), 89,425 of them annotated;
+    mismatch rate 0.28% per base.
+  - STAR's `SJ.out.tab` (one row per junction) lists 37,273 different
+    junctions: 37,232 annotated in the GTF (column 6), 41 not; 2,288 of them
+    are crossed only by multi-mapping reads (column 7 = 0). The game loads its
+    first 30 rows; the count was read from the whole file of the same run.
+    The simulated reads come from annotated transcripts only; real human
+    libraries also map about 70–90% (F-QC-003, F-SIM-001).
+  - Salmon strand check (`lib_format_counts.json`): 181,247 of 199,491
+    fragments mapped; ISF 9,246, ISR 174,524 (strand_mapping_bias 0.050),
+    expected_format `ISR`: reverse-stranded, as simulated (F-LIB-004).
   - Salmon counting from STAR's BAM with `--libType A`: library type found
-    ISR; 195,760 of 195,798 fragments quantified (99.98%) in 70,544
-    equivalence classes. Salmon warns that no alignment carries an `AS` tag
+    ISR; 177,293 of 177,324 fragments quantified (99.98%) in 65,305
+    equivalence classes; fragment length mean 182 (SD 74). Salmon warns that no alignment carries an `AS` tag
     (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's
     (F-TOOL-009), and that `-l A` infers the type from the alignments the
     aligner reported.
 
   *Source:* `packages/content/data/manual/manual_runs.json`
-  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] 2026-11-14
-  (recording of 2026-11-13, version-3 practice files).
+  (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] re-read
+  2026-11-25 from the recording rebuilt in commit fed2aeb (current reads;
+  Salmon figures confirmed by the science reviewer); `SJ.out.tab` counted
+  2026-11-25 from the whole file of that run.
 - **F-TOOL-007 — STAR creates its output folders.** STAR 2.7.11b creates the
   folder(s) named in `--outFileNamePrefix` (nested ones too) and, with
   `--runMode genomeGenerate`, the `--genomeDir` folder, when they do not

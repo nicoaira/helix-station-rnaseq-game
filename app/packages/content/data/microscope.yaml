@@ -246,11 +246,17 @@
     indexread: 'Index read: which sample?'
     read2: Read 2 (other end)
 - id: readthrough
-  title: Adapter read-through
+  title: Read-through and trimming
   facts:
   - F-TRIM-002
   - F-TRIM-004
+  - F-TRIM-005
+  - F-TRIM-006
   - F-TRIM-007
+  - F-TRIM-009
+  - F-TRIM-011
+  - F-TRIM-012
+  - F-FASTQ-002
   - F-LIB-015
   lo:
   - LO9
@@ -261,12 +267,37 @@
     caption: Some inserts are shorter than 100 bases. The sequencer still reads 100 bases, so the end of the read lies in the adapter.
   - title: Seen up close
     caption: 'This insert has only 40 bases. After base 40 the sequencer reads on, into the adapter: AGATCGGAAGAGC…'
-    detail: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
+    note: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of this kind of library carries the same 13 letters there.
   - title: The cut
     caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
   - title: In the two files
     caption: The same read before and after. In the trimmed file its adapter bases and their quality characters are gone. Its name is unchanged.
-  simplifies: The read shown comes from HM27_sensitive_rep1_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 2.8% of the first 200,000 reads of HM27_sensitive_rep1_1 contain the full adapter start. The two drawings at the top use one scale; the close-up is larger. The raw record is the real one, shown up to its 55th base; the trimmed record is that record cut where the adapter starts, as Trim Galore's rules give for this read (it was not copied from the trimmed file).
+  - title: Many reads at once
+    caption: "Six made-up reads of 100 bases. Each bar is one base's quality: tall green is good, short red is low. Some 3′ ends are red."
+  - title: 'First: quality'
+    caption: 'Trim Galore cuts 3′ ends with quality below 20 (red). Reads #2, #4 and #6 lose them; #1 and #3 keep their yellow ends.'
+    params:
+    - flag: --quality 20
+      note: 'The Phred quality cutoff for the 3′ ends. Default: 20.'
+  - title: 'Then: adapter'
+    caption: 'Next, everything from AGATCGGAAGAGC on is cut (purple), even in high-quality read #3. A final A, the adapter''s first letter, also goes (#5).'
+    params:
+    - flag: --adapter AGATCGGAAGAGC
+      note: The adapter sequence to look for; Trim Galore can also detect it.
+    - flag: --stringency 1
+      note: 'How many end bases must match the adapter before they are cut. Default: 1.'
+  - title: 'Last: length'
+    caption: 'Read #6 keeps only 16 bases: too short to place reliably on the genome. Trim Galore removes the whole pair.'
+    params:
+    - flag: --length 20
+      note: 'Shorter reads are removed, together with the other read of the pair. Default: 20.'
+  - title: The new files
+    # plain "--fastqc": the Microscope keeps each command option on one line when it draws the caption (keepOptions)
+    caption: "The kept reads go to a new file, …_1_val_1.fq.gz, with a trimming report. With --fastqc, Trim Galore then checks the trimmed reads."
+    params:
+    - flag: --fastqc
+      note: Run the quality check on the trimmed files when trimming is done.
+  simplifies: The read shown comes from HM27_sensitive_rep1_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 5.6% of the first 200,000 reads of HM27_sensitive_rep1_1 contain the full adapter start. The two drawings at the top use one scale; the close-up is larger. The raw record is the real one, shown up to its 55th base; the trimmed record is that record cut where the adapter starts, as Trim Galore's rules give for this read (it was not copied from the trimmed file). The six reads of steps 6–10 are made up, not taken from the game's files, and drawn whole; their cuts follow Trim Galore's rules and order. Quality trimming uses a running sum from the 3′ end, so a single good base among poor ones can still go, and a single poor base among good ones stays. Only exact adapter matches are drawn; Trim Galore also allows about one mismatch per ten adapter bases. nf-core/rnaseq keeps the trimmed files only with save_trimmed set to true.
   labels:
     insert: short insert (cDNA)
     read1: Read 1 →
@@ -282,35 +313,15 @@
     raw_file: before trimming
     trimmed_file: after trimming
     n_bases: '{n} bases'
-- id: trimming
-  title: Trimming the reads
-  facts:
-  - F-TRIM-002
-  - F-TRIM-005
-  - F-TRIM-006
-  - F-TRIM-007
-  - F-TRIM-009
-  - F-FASTQ-002
-  - F-LIB-015
-  lo:
-  - LO9
-  steps:
-  - caption: 'Reads from HM27_sensitive_rep1_1, their last 60 bases. Each base has a quality score: tall green bars mean high quality, short red bars low.'
-  - caption: 'Trim Galore looks at each read''s 3′ end: adapter sequence (purple, AGATCGGAAGAGC…) and low-quality bases (grey) will go.'
-  - caption: Cut! Even a single trailing adapter-like base goes. Reads under 20 bases are too short to place on the genome, so the pair is removed.
-  - caption: The trimmed reads go to a new file, HM27_sensitive_rep1_1_val_1.fq.gz, with a trimming report. With --fastqc, Trim Galore then checks their quality.
-  simplifies: Seven reads are shown, and only their last 60 bases; Trim Galore processed all 200,000 read pairs of the practice file (27.8 million in the full sample) and allows about one mismatch per ten adapter bases. nf-core/rnaseq keeps the trimmed FASTQ files only with save_trimmed set to true.
-  labels:
-    adapter: adapter (AGATCGGAAGAGC…)
-    lowq: low-quality 3′ end
+    tr_title: six made-up reads, 100 bases each; under each base, its quality
+    tr_read: '#{n}'
+    tr_step1: 1 · quality
+    tr_step2: 2 · adapter
+    tr_step3: 3 · length
+    tr_short: '{n} bases left: under 20, so the pair is removed'
     q30: quality ≥ 30
     q20: quality 20–29
     qlow: quality < 20
-    real: 'reads from HM27_sensitive_rep1_1: bases 41–100 of each read'
-    tooshort: '< 20 bases: pair removed'
-    stat: In the first
-    stat2: reads of this file,
-    stat3: contain the full AGATCGGAAGAGC
 - id: depth
   title: Sequencing depth
   facts:
@@ -395,7 +406,7 @@
     caption: 'A read that crosses an exon junction is split: STAR jumps over the intron and places both parts.'
   - title: Counting
     caption: 'Then the reads placed on each gene are counted: here, 4. Salmon does this counting at the next station.'
-    detail: In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.
+    note: In the star_salmon route of nf-core/rnaseq, Salmon uses STAR's alignments to estimate the reads of each transcript; the pipeline then sums the transcripts of each gene.
   simplifies: One gene with three exons and four reads; real reads come from thousands of genes at once. Not every read finds one place, a few fit several places and a few fit none.
   labels:
     mrna: mRNA

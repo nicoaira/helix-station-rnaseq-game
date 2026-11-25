@@ -13,7 +13,7 @@ import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, sc
 import { makeCanvas } from "./gfx/paint";
 import { PX, Pix, sheet } from "./gfx/pixel";
 import { CONSOLE_RISE, consoleDeskFrame, drawPropFrame, PROP_ANIM, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
-import { DECALS, type DecalKind, DOORS, EXTRAS, type FloorKind, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
+import { DECALS, type DecalKind, DOORS, EXTRAS, type FloorKind, MAP_FLOORS, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
 
 export const PLAYER_KEY = "ch-player";
 export const DIRECTOR_KEY = "ch-director";
@@ -48,6 +48,8 @@ export function propTexture(kind: PropKind): PropTex {
 export function stationTexture(id: string): string {
   return `st-${id}`;
 }
+
+export const wallCapsKey = (top: number): string => top === 0 ? "wallcaps" : `wallcaps-${top}`;
 
 /** World units the sequencer and console textures rise above their footprint (both extend 1 art pixel left). */
 export const SEQ_RISE_W = SEQ_RISE * PX;
@@ -173,7 +175,7 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   for (const th of ["lab", "flow", "obs"] as Theme[]) addPix(scene, `wall-${th}`, () => wallFace(th));
   addPix(scene, "starfield", () => starfield(128));
   addPix(scene, "starfield-near", () => starfieldNear(192));
-  addPix(scene, "wallcaps", wallCaps);
+  for (const floor of MAP_FLOORS) addPix(scene, wallCapsKey(floor.top), () => wallCaps(floor));
   for (const d of DOORS) {
     const theme = themeAt(d.kind === "side" ? d.x - 1 : d.x, d.kind === "side" ? d.y : d.y + 3);
     for (const open of [false, true])

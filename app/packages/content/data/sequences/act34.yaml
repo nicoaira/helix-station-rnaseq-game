@@ -32,8 +32,8 @@
       speaker: nav
       prompt: >-
         STAR's summary of your run (Log.final.out) says: "Uniquely mapped
-        reads % | 98.60%" and "% of reads mapped to multiple loci | 1.36%".
-        What happened to that 1.36%?
+        reads % | 82.75%" and "% of reads mapped to multiple loci | 8.12%".
+        What happened to that 8.12%?
       facts: [F-TOOL-006, F-QUANT-001]
       options:
         - text: They fit several places in the genome equally well, and STAR reported each place.
@@ -45,22 +45,23 @@
           misconception: multimappers-discarded
           feedback: >-
             They are kept. Only reads that fit more than 10 places were dropped
-            here ("too many loci": 0.01%).
+            here ("too many loci": 0.12%).
         - text: They did not match the genome at all.
           feedback: >-
-            Those are the unmapped reads, listed lower in the file (0.02% "too
+            Those are the unmapped reads, listed lower in the file (8.97% "too
             short"). Multi-mapping reads match well, in more than one place.
     - type: mcq
       speaker: nav
       prompt: A read starts at the end of exon 2 and finishes at the start of exon 3. What does STAR do with it?
-      facts: [F-ALIGN-001]
+      facts: [F-ALIGN-001, F-TOOL-006]
       options:
         - text: It splits the read, placing one part on each exon and jumping over the intron.
           correct: true
           feedback: >-
             Yes. STAR is splice-aware: it places both parts and records the
             jump as a splice junction. In your run, reads were split like this
-            115,727 times, at 42,752 different junctions (the file SJ.out.tab).
+            89,444 times; the file SJ.out.tab lists the 37,273 different
+            junctions found.
         - text: It discards the read, because it does not match the genome in one piece.
           feedback: >-
             A plain DNA aligner might, but STAR was built for RNA: it splits
@@ -130,48 +131,55 @@
           feedback: >-
             They differ: TPM divides by transcript length and rescales each
             sample. Only NumReads says how many reads were seen.
-    - type: mcq
-      advanced: true
-      speaker: salma
-      prompt: >-
-        The optional strand check (strandcheck/lib_format_counts.json) counted
-        9,567 fragments with read 1 on the sense strand (ISF) and 197,875 on the
-        opposite strand (ISR). What kind of library is this?
-      facts: [F-TOOL-006, F-NF-004, F-LIB-004]
-      options:
-        - text: Reverse-stranded — read 1 comes from the strand opposite to the gene.
-          correct: true
-          feedback: >-
-            Yes: only 4.6% of fragments have read 1 on the sense strand.
-            nf-core/rnaseq calls a library reverse-stranded at 20% or less, so
-            Salmon's type is ISR. With --libType A, Salmon found this for you
-            while counting.
-        - text: Unstranded — reads come from both strands.
-          feedback: >-
-            An unstranded library gives about half each way. Here 95% of
-            fragments have read 1 on the opposite strand.
-        - text: A failed library — a good one has read 1 on the gene's own strand.
-          misconception: red-flag-bad
-          feedback: >-
-            Stranded kits differ. In dUTP kits, read 1 comes from the opposite
-            strand: that is a good library. What matters is telling the tools
-            which kind you have.
+    # The strand scene stays; its question was removed (instructor, 2026-11-25): no learning outcome covers
+    # strandedness, and the question tested the slide's 20% rule rather than reasoning.
+
+- id: practice_multiqc
+  title: Review the practice run
+  completes: manual_qc
+  requires: quant
+  lo: [LO8]
+  facts: [F-QC-002, F-TOOL-001, F-TOOL-002, F-TOOL-006, F-TRIM-009]
+  review: pedagogy-reviewed
+  steps:
+    - type: info
+      title: One report for the practice run
+      body: >-
+        MultiQC gathers reports from several tools into one place. Under
+        FastQC, open Sequence Length Distribution and compare read 1 before
+        and after trimming. Which file has more than one read length?
+    - type: report
+      report: multiqc_practice
+      labels:
+        title: MultiQC report for the manual practice run
+        note: MultiQC 1.35 report from real tool runs on a subset of the simulated reads from tube 1.
+    - type: info
+      title: Trimming changes read length
+      body: >-
+        The raw reads are all 100 bases long. Trimming leaves reads of several
+        lengths because different amounts were cut. The STAR section shows
+        the alignment summary for the same practice library.
+    - type: info
+      title: Next stop, Launch Bay
+      body: >-
+        Finish this review to unlock the Launch Bay door. Take the passage to
+        the left of the screens back to FASTQ Intake. After the run, come back
+        here for the report on all eight samples.
 
 - id: flow_engine
   title: Teach the Flow Engine
   completes: auto
-  requires: quant
+  requires: manual_qc
   lo: [LO7, LO18]
   facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
   steps:
     - type: info
       speaker: vega
-      title: One practice file is done. Eight samples wait.
+      title: One practice library. Eight samples to run.
       body: >-
-        Every segment of the Conduit is lit: you ran each tool by hand, on one
-        practice file. Eight full samples wait, flagged tube 6 among them. Nobody types
-        that many commands without a mistake. Now write down what you did, once,
-        and let the Flow Engine repeat it. The Flow Engine runs Nextflow.
+        You ran each step by hand on one practice library and reviewed the report.
+        Now set up one run for all eight samples, including flagged tube 6.
+        The Flow Engine runs Nextflow.
     - type: guide
       guide: guide_nextflow
     - type: terminal
@@ -203,14 +211,14 @@
   completes: pca
   requires: auto
   lo: [LO8, LO13]
-  facts: [F-QC-002, F-QC-006, F-QC-007, F-SIM-010, F-BATCH-001, F-LIB-010]
+  facts: [F-QC-002, F-QC-006, F-QC-007, F-QC-010, F-NF-005, F-SIM-010, F-SIM-012, F-BATCH-001, F-LIB-010]
   steps:
     - type: info
       speaker: vega
       title: The MultiQC wall
       body: >-
-        The automated run processed all eight samples. MultiQC gathered every
-        report of the run into one place. Phred flagged tube 6 at the QC
+        The automated run processed all eight samples. MultiQC summarised
+        quality checks from several tools. Phred flagged tube 6 at the QC
         Observatory. Now the reads are aligned, so there is more to see.
         Scan the table like a scientist: which row stands apart, and in which
         columns?
@@ -242,8 +250,9 @@
           correct: true
           feedback: >-
             Yes. The poly(A) beads keep only pieces still joined to the tail,
-            so broken RNA leaves mostly the 3' ends. About two in three of its
-            read pairs are duplicates too: few different molecules were caught.
+            so broken RNA leaves mostly the 3' ends. More than half of its
+            read pairs are marked as duplicates too, consistent with capturing
+            fewer different molecules.
         - text: Its adapters were not trimmed well.
           feedback: >-
             Trim Galore cut the adapter off these reads before they were
@@ -253,31 +262,32 @@
           feedback: >-
             It did get fewer reads. But fewer reads do not move coverage from
             one end of a gene to the other.
-    - type: mcq
-      advanced: true
+    - type: info
       speaker: vega
-      prompt: >-
-        Kit B samples show more duplicate reads. A colleague blames too many
-        PCR cycles. What mainly drives duplication in RNA-seq?
-      facts: [F-LIB-010]
-      options:
-        - text: How many unique molecules went in, and how deeply we sequenced.
-          correct: true
-          feedback: Right. Highly expressed genes also produce many identical reads naturally, so RNA-seq duplicates are usually kept.
-        - text: The number of PCR cycles, mostly.
-          misconception: pcr-causes-duplicates
-          feedback: Cycle number has a small effect. Low input (low library complexity) and deep sequencing drive duplication.
-        - text: Sequencing errors that must always be removed.
-          misconception: always-dedup
-          feedback: In RNA-seq many duplicates are real biology. Unique molecular identifiers (UMIs) are the tool for true PCR duplicates.
+      # Split in two pages, one idea each (playtest, 2026-11-25): the single page held five ideas and
+      # ran past its speech bubble at 1280×720. Wording unchanged from the science review.
+      title: What a PCA map is
+      body: >-
+        Each sample has counts for thousands of genes: too many to draw. A
+        principal component analysis (PCA) turns them into a map where each
+        point is one sample. PC1, the left–right axis, shows the biggest
+        differences between the samples; PC2, up–down, the next biggest. The
+        axis label gives a percentage of variance: how much of the
+        differences between the samples that axis shows.
+    - type: info
+      speaker: vega
+      title: How to read a PCA map
+      body: >-
+        Samples close together have similar expression; samples far apart
+        differ. Only distances count: the axes have no units, and left or
+        right means nothing by itself. The map shows that samples differ,
+        not why: the biggest split is not always the one you are studying.
     - type: info
       speaker: vega
       title: A map of the eight samples
       body: >-
-        The pipeline's DESeq2 QC step also computed a principal component
-        analysis (PCA): a map where samples with similar expression profiles
-        sit close together. This one is computed from your class's data, all
-        eight tubes. Each point carries its tube number. Where does tube 6
+        The pipeline's DESeq2 QC step drew this PCA from your class's data,
+        all eight tubes. Each point carries its tube number. Where does tube 6
         sit, compared with tube 5, the other culture of the same cells?
     - type: chart
       chart: pca8
@@ -306,6 +316,34 @@
             Trimming removes adapter and poor bases from reads. It cannot
             bring back the parts of the transcripts that were lost before the
             library was made.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Back to the table, without tube 6: Kit B libraries have about 13–14%
+        duplicate read pairs and Kit A libraries about 8%, at similar depth.
+        A colleague blames too many PCR cycles in Kit B. What mainly drives
+        duplication in RNA-seq?
+      facts: [F-LIB-010, F-SIM-012]
+      options:
+        - text: How many different molecules went in, and how deeply we sequenced.
+          correct: true
+          feedback: >-
+            Right. Kit B's libraries started from fewer different molecules,
+            so at the same depth more read pairs repeat. Highly expressed
+            genes also give many identical reads, so RNA-seq duplicates are
+            usually kept.
+        - text: The number of PCR cycles, mostly.
+          misconception: pcr-causes-duplicates
+          feedback: >-
+            Cycle number has a small effect. PCR copies the molecules a
+            library already has; it cannot add new ones. Few different
+            molecules and deep sequencing drive duplication.
+        - text: "Artefacts with no biological meaning: remove them all before counting."
+          misconception: always-dedup
+          feedback: >-
+            Most RNA-seq duplicates are real: a highly expressed gene gives
+            many reads that start at the same place. Removing them would
+            lower the counts of exactly those genes.
     - type: info
       speaker: vega
       title: A map of the seven samples

@@ -7,7 +7,7 @@
 import * as Phaser from "phaser";
 import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, PARTNER_ID, PARTNER_NAME, partKey, robotTarget, SAMPLES, sequenceDone, stationForNextPart, t, teamCheckpoints, teamOf, type DriveContent, type GameState, type Step } from "@ttt/shared";
 import { bus } from "../bus";
-import { CONTENT, SEQUENCES, STATIONS } from "../content";
+import { CONTENT, SEQUENCES, STATIONS, uiText } from "../content";
 import { simPositions, sim } from "../sim";
 import { me, useStore } from "../store";
 import { CARRY_TOP, FEET, FH, HEAD_TOP } from "./gfx/characters";
@@ -26,8 +26,14 @@ import {
   DOORS,
   EXTRAS,
   findPath,
+  hatchAt,
+  hatchToward,
+  HATCHES,
+  MAP_FLOORS,
   MAP_H,
   MAP_W,
+  mapFloorAt,
+  MULTIQC_PASSAGE,
   PROP_KINDS,
   PROPS,
   roomAt,
@@ -43,9 +49,10 @@ import {
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
-import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt } from "./textures";
+import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt, wallCapsKey } from "./textures";
 
 const PLAYER_SPEED = 150;
+const doorId = (d: DoorDef): string => `${d.x},${d.y}`;
 /** Extra camera room above the map so the HUD never hides the top wall. */
 const TOP_PAD = 56;
 /** Screen pixels covered by the HUD (top) and the interaction prompt (bottom). */
@@ -172,7 +179,7 @@ export class WorldScene extends Phaser.Scene {
   private facing: Dir = "down";
   /** Sprite sheet of the human avatar: a trainee (solo) or the Station Director (class rehearsal). */
   private avatar = PLAYER_KEY;
-  private layer!: Phaser.Tilemaps.TilemapLayer;
+  private collisionLayers = new Map<number, Phaser.Tilemaps.TilemapLayer>();
   private stars!: Phaser.GameObjects.TileSprite;
   /** Brighter stars and a far planet, scrolled faster for depth; they twinkle slowly. */
   private starsNear!: Phaser.GameObjects.TileSprite;
@@ -275,7 +282,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.existing(this.feet);
     const body = this.feet.body as Phaser.Physics.Arcade.Body;
     body.setCollideWorldBounds(true);
-    this.physics.add.collider(this.feet, this.layer);
+    for (const layer of this.collisionLayers.values()) this.physics.add.collider(this.feet, layer);
     const st = useStore.getState();
     const myTeam = st.game ? teamOf(st.game, st.game.humanId) : null;
     this.avatar = st.game?.mode === "rehearsal" ? DIRECTOR_KEY : myTeam ? teamCharacter(this, st.ui.avatar, myTeam.color) : plainCharacter(this, st.ui.avatar);
@@ -332,15 +339,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.bubble = this.add.image(0, 0, "bubble").setScale(PX).setOrigin(0, 1).setDepth(9400).setVisible(false);
 
-    const cam = this.cameras.main;
-    cam.setBounds(0, -TOP_PAD, MAP_W * T, MAP_H * T + TOP_PAD);
-    cam.setZoom(zoom);
-    this.updateCamera(0, true);
-    this.scale.on("resize", () => {
-      if (!this.cameras.main) return;
-      this.cameras.main.setZoom(this.zoomFor(this.scale.height));
-      this.updateCamera(0, true);
-    });
+    this.focusFloor();
+    this.scale.on("resize", () => { if (this.cameras.main) this.focusFloor(); });
 
     const kb = this.input.keyboard!;
     kb.disableGlobalCapture();
@@ -367,7 +367,8 @@ export class WorldScene extends Phaser.Scene {
       this.walkTo(ptr.worldX, ptr.worldY);
     });
     this.input.on("pointermove", (ptr: Phaser.Input.Pointer) => {
-      const on = this.inputOn && !!this.stationAt(ptr.worldX, ptr.worldY);
+      const tile = { tx: Math.floor(ptr.worldX / T), ty: Math.floor(ptr.worldY / T) };
+      const on = this.inputOn && (!!this.stationAt(ptr.worldX, ptr.worldY) || !!this.hatchUnderPointer(ptr.worldX, ptr.worldY) || !!hatchAt(tile));
       this.game.canvas.style.cursor = on ? "pointer" : "";
     });
 
@@ -386,11 +387,7 @@ export class WorldScene extends Phaser.Scene {
       }),
       bus.on("teleport", ({ roomId }) => {
         if (!this.feet?.body) return;
-        const c = roomCenter(roomId);
-        this.cancelWalk();
-        (this.feet.body as Phaser.Physics.Arcade.Body).reset(c.tx * T + T / 2, c.ty * T + T / 2 + 4);
-        this.player?.setPosition(this.feet.x, this.feet.y + 3);
-        this.updateCamera(0, true);
+        this.jumpToTile(roomCenter(roomId));
       }),
       useStore.subscribe(() => {
         this.checkCelebrate();
@@ -418,8 +415,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------ building
 
   private buildRooms(R: number): void {
-    // the tops of every wall: one map-sized pixel-art layer (lit lips, trim, seams, studs, void shadow)
-    this.add.image(0, 0, "wallcaps").setOrigin(0).setScale(1 / R).setDepth(-65);
+    for (const floor of MAP_FLOORS) this.add.image(0, floor.top * T, wallCapsKey(floor.top)).setOrigin(0).setScale(1 / R).setDepth(-65);
     const sh = this.add.graphics().setDepth(-95);
     for (const room of ROOMS) {
       const { x0, y0, x1, y1 } = room.rect;
@@ -443,6 +439,15 @@ export class WorldScene extends Phaser.Scene {
       const theme = themeAt(d.kind === "side" ? d.x - 1 : d.x, d.kind === "side" ? d.y : d.y + 3);
       const img = this.add.image(d.x * T, d.y * T, doorKey(d.kind, d.len, false, theme)).setOrigin(0).setScale(1 / R).setDepth(-60);
       this.doorImgs.push({ door: d, img, theme });
+    }
+    for (const hatch of HATCHES) {
+      const text = uiText(hatch.cp ? "launch_door_locked" : "launch_door_exit");
+      const accent = "#7fd6e6";
+      const tag = tagTexture(this, hatch.id, text, accent);
+      const x = (hatch.sign.tx + 0.5) * T;
+      const y = hatch.sign.ty * T;
+      const img = this.add.image(x, y, tag.key).setOrigin(0.5, 1).setScale(tagScale()).setDepth(9000);
+      this.tags.push({ img, id: hatch.id, text, accent, rect: new Phaser.Geom.Rectangle(x - tag.w / 2, y - tag.h, tag.w, tag.h), baseY: y });
     }
     for (const w of WALL_DECOR) this.add.image(w.tx * T, w.ty * T, decorKey(w)).setOrigin(0).setScale(1 / R).setDepth(-70);
     for (const d of DECALS) this.add.image(d.tx * T, d.ty * T, `decal-${d.kind}-${d.w}x${d.d}`).setOrigin(0).setScale(1 / R).setDepth(-90);
@@ -475,7 +480,7 @@ export class WorldScene extends Phaser.Scene {
       let person: Phaser.GameObjects.Sprite | null = null;
       if (spot.wall) {
         const img =
-          spot.look === "screen_wall"
+          spot.look === "screen_wall" && !this.reduced
             ? this.add.sprite(spot.wall.tx * T, (spot.ty - 2) * T, stationTexture(st.id), 0).play(`${stationTexture(st.id)}-idle`)
             : this.add.image(spot.wall.tx * T, (spot.ty - 2) * T, stationTexture(st.id));
         img.setOrigin(0).setScale(1 / R).setDepth(-70);
@@ -566,26 +571,42 @@ export class WorldScene extends Phaser.Scene {
       c.height = T;
       this.textures.addCanvas("coll", c);
     }
-    const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
-    const tileset = map.addTilesetImage("coll", "coll", T, T, 0, 0)!;
-    this.layer = map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
-    this.layer.setVisible(false);
-    this.layer.setCollision([1]);
+    for (const { top, height } of MAP_FLOORS) {
+      const map = this.make.tilemap({ data: data.slice(top, top + height), tileWidth: T, tileHeight: T });
+      const tileset = map.addTilesetImage("coll", "coll", T, T, 0, 0)!;
+      const layer = map.createLayer(0, tileset, 0, top * T) as Phaser.Tilemaps.TilemapLayer;
+      layer.setVisible(false);
+      layer.setCollision([1]);
+      this.collisionLayers.set(top, layer);
+    }
+  }
+
+  private putCollision(index: number, x: number, y: number): void {
+    const { top } = mapFloorAt(y);
+    this.collisionLayers.get(top)?.putTileAt(index, x, y - top);
+  }
+
+  private refreshCollision(): void {
+    for (const layer of this.collisionLayers.values()) layer.setCollision([1]);
   }
 
   /** Redraw every station name tag (after the pixel font has loaded). */
   private redrawTags(): void {
     if (!this.sys?.isActive()) return;
     for (const tg of this.tags) {
-      const tag = tagTexture(this, tg.id, tg.text, tg.accent);
-      tg.img.setTexture(tag.key).setScale(tagScale());
-      tg.rect.setTo(tg.img.x - tag.w / 2, tg.img.y - tag.h, tag.w, tag.h);
+      this.redrawTag(tg);
     }
     if (this.partner) {
       const st = useStore.getState();
       const team = st.game ? teamOf(st.game, st.game.humanId) : null;
       if (team) this.partner.tag.setTexture(tagTexture(this, "partner", PARTNER_NAME, team.color).key).setScale(tagScale());
     }
+  }
+
+  private redrawTag(tag: WorldScene["tags"][number]): void {
+    const texture = tagTexture(this, tag.id, tag.text, tag.accent);
+    tag.img.setTexture(texture.key).setScale(tagScale());
+    tag.rect.setTo(tag.img.x - texture.w / 2, tag.img.y - texture.h, texture.w, texture.h);
   }
 
   // ------------------------------------------------------------ state sync
@@ -611,27 +632,58 @@ export class WorldScene extends Phaser.Scene {
   private qaZoom: number | null = null;
   setQaZoom(perArtPixel: number | null): void {
     this.qaZoom = perArtPixel;
-    this.cameras.main.setZoom(this.zoomFor(this.scale.height));
+    this.focusFloor();
+  }
+
+  /** Each floor has a separate camera volume, with empty space around the command deck. */
+  private cameraLimits(): { top: number; bottom: number } {
+    const floor = mapFloorAt(Math.floor(this.feet.y / T));
+    if (floor.top === 0) return { top: -TOP_PAD, bottom: floor.height * T };
+    const top = (MAP_FLOORS[0]!.height + 2) * T;
+    return { top, bottom: (2 * floor.top + floor.height) * T - top };
+  }
+
+  private focusFloor(): void {
+    if (!this.feet) return;
+    const { top, bottom } = this.cameraLimits();
+    const height = bottom - top;
+    const zoom = Math.max(this.zoomFor(this.scale.height), Math.ceil(this.scale.height * PX / height) / PX);
+    this.cameras.main.setBounds(0, top, MAP_W * T, height).setZoom(zoom);
     this.updateCamera(0, true);
+  }
+
+  private jumpToTile(tile: Tile): void {
+    this.cancelWalk();
+    this.vel = { x: 0, y: 0 };
+    this.input.keyboard?.resetKeys();
+    (this.feet.body as Phaser.Physics.Arcade.Body).reset(tile.tx * T + T / 2, tile.ty * T + T / 2 + 4);
+    this.player.setPosition(this.feet.x, this.feet.y + 3);
+    this.focusFloor();
   }
 
   private syncDoors(initial = false): void {
     const g = useStore.getState().game;
-    if (!g || !this.layer) return;
+    if (!g || !this.collisionLayers.size) return;
     const R = getRes();
     for (const { door, img, theme } of this.doorImgs) {
       const open = door.cp === null || g.mode === "rehearsal" || doorOpen(g, g.humanId, door.cp);
-      const key = `${door.x},${door.y}`;
+      const key = doorId(door);
       if (this.doorState.get(key) === open) continue;
       this.doorState.set(key, open);
       img.setTexture(doorKey(door.kind, door.len, open, theme)).setScale(1 / R);
-      for (const c of doorCells(door)) this.layer.putTileAt(open ? 0 : 1, c.tx, c.ty);
+      for (const c of doorCells(door)) this.putCollision(open ? 0 : 1, c.tx, c.ty);
+      const hatch = HATCHES.find((h) => h === door);
+      const sign = this.tags.find((tag) => tag.id === hatch?.id);
+      if (sign && hatch?.cp) {
+        sign.text = uiText(open ? "launch_door_open" : "launch_door_locked");
+        this.redrawTag(sign);
+      }
       if (open && door.cp && !initial && !this.reduced) {
         this.cameras.main.flash(160, 90, 209, 200);
         this.animateDoorOpening(door, theme);
       }
     }
-    this.layer.setCollision([1]);
+    this.refreshCollision();
   }
 
   /**
@@ -791,9 +843,9 @@ export class WorldScene extends Phaser.Scene {
         const shown = i === 0 || i < teams.length;
         img.setVisible(shown);
         const tb = TEAM_TABLES[i]!;
-        if (this.layer) for (let x = tb.tx; x < tb.tx + 2; x++) this.layer.putTileAt(shown ? 1 : 0, x, tb.ty);
+        for (let x = tb.tx; x < tb.tx + 2; x++) this.putCollision(shown ? 1 : 0, x, tb.ty);
       });
-      this.layer?.setCollision([1]);
+      this.refreshCollision();
       const rg = teamRug(teams.length);
       this.rug?.setTexture(decalTexture(this, "rug_lab", rg.w, rg.d)).setPosition(rg.tx * T, rg.ty * T).setScale(1 / getRes());
     }
@@ -1204,9 +1256,9 @@ export class WorldScene extends Phaser.Scene {
         } else r.sprite.setVisible(on).setAlpha(1);
         r.tag.setVisible(on);
         if (this.grid[r.ty]) this.grid[r.ty]![r.tx] = on ? Cell.PROP : Cell.FLOOR;
-        this.layer?.putTileAt(on ? 1 : 0, r.tx, r.ty);
+        this.putCollision(on ? 1 : 0, r.tx, r.ty);
       }
-      this.layer?.setCollision([1]);
+      this.refreshCollision();
     }
   }
 
@@ -1243,6 +1295,8 @@ export class WorldScene extends Phaser.Scene {
     this.renderBots(delta);
     if (!this.player || !this.feet?.body) return;
     const body = this.feet.body as Phaser.Physics.Arcade.Body;
+    const hatch = hatchAt({ tx: Math.floor(this.feet.x / T), ty: Math.floor(this.feet.y / T) });
+    if (this.inputOn && hatch && this.doorState.get(doorId(hatch))) this.jumpToTile(hatch.landing);
     const k = this.keys;
     let vx = 0;
     let vy = 0;
@@ -1392,12 +1446,21 @@ export class WorldScene extends Phaser.Scene {
 
   /** The station whose picture (footprint, machine, person or name tag) is under a world point. */
   private stationAt(x: number, y: number): StationRuntime | null {
-    for (const tg of this.tags) if (tg.img.visible && tg.rect.contains(x, y)) return this.stations.find((s) => s.on && s.id === tg.id) ?? null;
+    for (const tg of this.tags) {
+      if (!tg.img.visible || !tg.rect.contains(x, y)) continue;
+      const station = this.stations.find((s) => s.on && s.id === tg.id);
+      if (station) return station;
+    }
     return this.stations.find((s) => s.on && s.click.contains(x, y)) ?? null;
   }
 
+  private hatchUnderPointer(x: number, y: number) {
+    return HATCHES.find((h) => this.tags.some((tag) => tag.id === h.id && tag.img.visible && tag.rect.contains(x, y)));
+  }
+
   private tileOpen(tx: number, ty: number): boolean {
-    const tile = this.layer.getTileAt(tx, ty, true);
+    const { top } = mapFloorAt(ty);
+    const tile = this.collisionLayers.get(top)?.getTileAt(tx, ty - top, true);
     return !!tile && tile.index !== 1;
   }
 
@@ -1415,9 +1478,12 @@ export class WorldScene extends Phaser.Scene {
 
   /** Start walking to a world point (a click or tap). On a station, walk to where it is used and use it. */
   private walkTo(wx: number, wy: number): void {
-    if (!this.inputOn || formFocused() || !this.feet?.body || !this.layer) return;
-    const st = this.stationAt(wx, wy);
-    let goal: Tile = st ? { tx: Math.floor(st.use.x / T), ty: Math.floor(st.use.y / T) } : { tx: Math.floor(wx / T), ty: Math.floor(wy / T) };
+    if (!this.inputOn || formFocused() || !this.feet?.body) return;
+    const clicked = { tx: Math.floor(wx / T), ty: Math.floor(wy / T) };
+    const hatch = this.hatchUnderPointer(wx, wy) ?? hatchAt(clicked);
+    const st = hatch ? null : this.stationAt(wx, wy);
+    const hatchTile = hatch ? { tx: hatch.x, ty: hatch.y } : undefined;
+    let goal: Tile = st ? { tx: Math.floor(st.use.x / T), ty: Math.floor(st.use.y / T) } : hatchTile ?? clicked;
     if (!this.tileOpen(goal.tx, goal.ty)) {
       // a click on furniture or a wall: go to the nearest free tile
       let best: Tile | null = null;
@@ -1437,7 +1503,7 @@ export class WorldScene extends Phaser.Scene {
     if (!path) return;
     // tile centres (a little low, where the feet stand), then drop every way point the feet can skip in a straight line
     const centres = path.map((t) => ({ x: t.tx * T + T / 2, y: t.ty * T + T / 2 + 2 }));
-    if (!st && path.length > 1 && this.tileOpen(Math.floor(wx / T), Math.floor(wy / T))) centres[centres.length - 1] = { x: wx, y: Phaser.Math.Clamp(wy, goal.ty * T + 6, goal.ty * T + T - 6) };
+    if (!st && !hatch && path.length > 1 && this.tileOpen(clicked.tx, clicked.ty)) centres[centres.length - 1] = { x: wx, y: Phaser.Math.Clamp(wy, goal.ty * T + 6, goal.ty * T + T - 6) };
     const pts: Array<{ x: number; y: number }> = [];
     let cur = { x: this.feet.x, y: this.feet.y };
     let i = 0;
@@ -1494,8 +1560,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Is the collision cell under this world point blocked? */
   private blockedAt(x: number, y: number): boolean {
-    const tile = this.layer.getTileAtWorldXY(x, y, true);
-    return !tile || tile.index === 1;
+    return !this.tileOpen(Math.floor(x / T), Math.floor(y / T));
   }
 
   /**
@@ -1550,8 +1615,9 @@ export class WorldScene extends Phaser.Scene {
       top = Math.max(top, Math.min(minTop, maxTop));
       cy = top + vh / 2;
     }
-    cx = Phaser.Math.Clamp(cx, vw / 2, MAP_W * T - vw / 2);
-    cy = Phaser.Math.Clamp(cy, -TOP_PAD + vh / 2, MAP_H * T - vh / 2);
+    const { top, bottom } = this.cameraLimits();
+    cx = vw >= MAP_W * T ? MAP_W * T / 2 : Phaser.Math.Clamp(cx, vw / 2, MAP_W * T - vw / 2);
+    cy = Phaser.Math.Clamp(cy, top + vh / 2, bottom - vh / 2);
     const goalX = cx - cam.width / 2;
     const goalY = cy - cam.height / 2;
     if (snap) {
@@ -1567,12 +1633,28 @@ export class WorldScene extends Phaser.Scene {
    * hides under the HUD; when the station is off screen an edge arrow points to it.
    */
   private updateGuide(time: number): void {
-    const st = this.objective ? this.stations.find((s) => s.id === this.objective) : undefined;
-    if (!st) {
+    const station = this.objective ? this.stations.find((s) => s.id === this.objective) : undefined;
+    if (!station) {
       this.marker.setVisible(false);
       this.arrow.setVisible(false);
       return;
     }
+    const hatch = hatchToward(Math.floor(this.feet.y / T), Math.floor(station.use.y / T));
+    const leavingMultiqc = this.room === "control" && hatch?.id === "launch_hatch";
+    const returningToMultiqc = this.room === "launch" && station.id === "wall";
+    let st: Pick<StationRuntime, "id" | "use" | "top"> = station;
+    if ((leavingMultiqc || returningToMultiqc) && this.doorState.get(doorId(MULTIQC_PASSAGE))) {
+      const x = (MULTIQC_PASSAGE.x + 1) * T;
+      const y = (MULTIQC_PASSAGE.y + (leavingMultiqc ? 3.5 : -0.5)) * T;
+      st = { id: "multiqc_passage", use: { x, y }, top: { x, y: y - 28 } };
+    } else if (hatch) {
+      st = {
+        id: hatch.id,
+        use: { x: (hatch.x + (hatch.kind === "side" ? -0.5 : 1)) * T, y: (hatch.y + (hatch.kind === "side" ? 1 : -0.5)) * T },
+        top: { x: (hatch.sign.tx + 0.5) * T, y: hatch.sign.ty * T - 35 },
+      };
+    }
+    this.ring.setPosition(st.use.x, st.use.y + 6).setVisible(true);
     const cam = this.cameras.main;
     const v = cam.worldView;
     const hud = hudPx() / cam.zoom;
@@ -1661,9 +1743,11 @@ export class WorldScene extends Phaser.Scene {
   screenOf(target: string | Tile): { x: number; y: number } | null {
     const cam = this.cameras.main;
     const st = typeof target === "string" ? this.stations.find((s) => s.id === target) : null;
-    if (typeof target === "string" && !st) return null;
-    const wx = st ? st.click.centerX : (target as Tile).tx * T + T / 2;
-    const wy = st ? st.click.centerY : (target as Tile).ty * T + T / 2;
+    const hatch = HATCHES.find((h) => h.id === target);
+    const tile = hatch ? { tx: hatch.x, ty: hatch.y } : target;
+    if (typeof tile === "string" && !st) return null;
+    const wx = st ? st.click.centerX : (tile as Tile).tx * T + T / 2;
+    const wy = st ? st.click.centerY : (tile as Tile).ty * T + T / 2;
     return { x: Math.round((wx - cam.worldView.x) * cam.zoom), y: Math.round((wy - cam.worldView.y) * cam.zoom) };
   }
 
@@ -1677,7 +1761,7 @@ export class WorldScene extends Phaser.Scene {
     const fy = (this.feet?.y ?? 0) + 3;
     const tx = Math.floor(fx / T);
     const ty = Math.floor((fy - 2) / T);
-    const doors = DOORS.filter((d) => d.cp).map((d) => `${d.cp}:${this.doorState.get(`${d.x},${d.y}`) ? "open" : "closed"}`);
+    const doors = DOORS.filter((d) => d.cp).map((d) => `${HATCHES.find((h) => h === d)?.id ?? d.cp}:${this.doorState.get(doorId(d)) ? "open" : "closed"}`);
     const animKey = this.player?.anims.currentAnim?.key ?? "";
     const anim = animKey.includes("walk-") ? "walk" : "idle";
     // "carry" = both arms raised, holding the drive or the tube rack overhead

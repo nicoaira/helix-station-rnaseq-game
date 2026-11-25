@@ -15,7 +15,7 @@ wording matters all the more. They play live in class with the instructor as Sta
 
 ## Inputs to load first
 
-- `docs/pedagogy/course-map.md` — learning outcomes (LO1–LO18), session template, scaffolding plan.
+- `docs/pedagogy/course-map.md` — learning outcomes (LO1–LO18), class meeting template, station plan, scaffolding plan.
 - `docs/pedagogy/evidence-and-misconceptions.md` — research-backed design principles and the misconception list.
 - The item under review and its `lo:` tags.
 
@@ -43,15 +43,15 @@ wording matters all the more. They play live in class with the instructor as Sta
 9. Decisions are low-stakes: recoverable, no public scores, no time pressure.
 
 **Scaffolding & fading**
-10. Session 2 terminal tasks give full commands. Session 3 uses scripts
-    with blanks. The Master Launch Key page recaps both pipeline launches.
+10. The tool stations (Acts II–III) give full commands. The analysis stations
+    (Act IV) use scripts with blanks. The Master Launch Key page recaps both pipeline launches.
     Hints escalate from a nudge to a worked example to the answer.
 
 **Bridge to practice**
 11. The item names the real tool, command, file or plot it stands for, and says what a scientist would look for.
 
 **Classroom fit**
-12. Fits the session timing (`course-map.md` §3–4); freeze-frames are ≤ 8 min and have a projector view.
+12. Fits the station's time budget (`course-map.md` §3–4) and never assumes what a class session covers (ADR-0017); freeze-frames are ≤ 8 min and have a projector view.
 13. Instructor can run the debrief from it (what to ask, what to show).
 
 **Language & access**

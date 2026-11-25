@@ -70,19 +70,28 @@ PART = {
     "qc_console": "Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. "
                   "Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and "
                   "look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the "
-                  "pipeline, and it is left out at the Control Room (ADR-0015).",
+                  "pipeline, and it is left out at the MultiQC Room (ADR-0015).",
     "trim_console": "Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. "
-                    "The questions teach how to read its report: most \"reads with adapters\" lost a single base.",
+                    "A Microscope scene shows its three steps in order on six made-up reads: quality, then adapter, then length. "
+                    "The guide shows how to read its report (most \"reads with adapters\" lost a single base); the question is "
+                    "on one read with adapter, then the quality cutoff is chosen.",
     "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
                      "reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made.",
-    "salmon_salma": "Fetch the transcript sequences, then Salmon counts the reads of each transcript from STAR's transcript alignments. "
+    "salmon_salma": "A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's "
+                    "strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds "
+                    "them up per gene (tximport). "
                     "The counts (NumReads), not TPM, are what DESeq2 will need.",
+    "practice_multiqc": "MultiQC gathers the reports of the practice run (FastQC, Trim Galore, STAR, Salmon) into one page. "
+                        "Compare read 1's Sequence Length Distribution before and after trimming: the raw reads are all 100 "
+                        "bases, the trimmed ones have several lengths. Finishing this review opens the Launch Bay door at FASTQ "
+                        "Intake (ADR-0016).",
     "flow_engine": "Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params "
                    "file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.",
-    "control_room": "Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, about two in "
-                    "three of its read pairs are duplicates) and the PCA of the eight samples, then the question that leaves it out. "
-                    "After that, the PCA of the seven samples. Look for the factor that separates them along PC1: "
-                    "with the game's tube split it is the kit (see the sample table, station 2).",
+    "control_room": "Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than "
+                    "half of its read pairs are duplicates), two pages on what a PCA map is and how to read it, the PCA of the eight samples, then the "
+                    "question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules "
+                    "at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them "
+                    "along PC1: with the game's tube split it is the kit (see the sample table, station 2).",
     "oracle": "DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. "
               "Same counts, different model, different number of genes: the design has to describe how the experiment was done.",
     "fdr_wardens": "One test per gene means many false discoveries at p < 0.05. The adjusted p-value (padj, Benjamini–Hochberg) "
@@ -184,7 +193,7 @@ scenes: dict[str, dict] = {}
 for f in sorted(DATA.glob("microscope*.yaml")):
     for sc in yaml.safe_load(f.read_text()):
         scenes[sc["id"]] = sc
-DECKS = {"bench": "Bench Deck", "flow": "Flow Deck", "observatory": "Observatory Deck"}
+DECKS = {"bench": "Bench Deck", "flow": "Flow Deck", "command": "Command Deck", "observatory": "Observatory Deck"}
 
 
 def pack(mask: int) -> dict:

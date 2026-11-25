@@ -25,7 +25,7 @@ import yaml
 APP = Path(__file__).resolve().parents[2]
 DATA = APP / "packages/content/data"
 OUT = APP.parent / "docs/pedagogy/advanced-route.md"
-ACTS = [("Act I — Bench Deck", "sequences/act1.yaml"), ("Act II — Launch Bay to Trimming Mill", "sequences/act2.yaml"),
+ACTS = [("Act I — Bench Deck", "sequences/act1.yaml"), ("Act II — FASTQ Intake to Trimming Mill", "sequences/act2.yaml"),
         ("Acts III–IV — Flow Deck and Observatory Deck", "sequences/act34.yaml")]
 
 

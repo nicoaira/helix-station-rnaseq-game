@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-11-24 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-25 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -28,19 +28,20 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 3 | Building the library | Liga | Library Bench (Bench Deck) | `ligation` | 1 question |
 | 4 | Amplifying the library | Polly the thermocycler | PCR Station (Bench Deck) | `pcr` | 1 question |
 | 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 1 question, your index pairs |
-| 6 | Your reads have landed | Dr. Vega | Launch Bay (Flow Deck) | `reads` | 2 questions, console commands |
-| 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 1 question, console commands |
-| 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 2 questions, console commands |
+| 6 | Your reads have landed | Dr. Vega | FASTQ Intake (Flow Deck) | `reads` | 2 questions, console commands |
+| 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 2 questions, console commands |
+| 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands, a decision |
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
-| 11 | Teach the Flow Engine | Dr. Vega | Control Room (Flow Deck) | `auto` | 1 question, console commands |
-| 12 | The whole experiment at once | The MultiQC wall | Control Room (Flow Deck) | `pca` | 2 questions, a decision |
-| 13 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
-| 14 | The FDR Gate | The Twin Wardens | FDR Gate (Observatory Deck) | `fdr` | 2 questions |
-| 15 | The volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 1 question, console commands, genes to click |
-| 16 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 1 question, console commands |
-| 17 | Teach the Flow Engine, again | Dr. Vega | Council Chamber (Observatory Deck) | `autode` | 1 question, console commands |
-| 18 | The Council Chamber | Haste Lab hologram | Council Chamber (Observatory Deck) | `launchkey` | 1 question |
+| 11 | Review the practice run | Practice MultiQC | MultiQC Room (Flow Deck) | `manual_qc` | reading only |
+| 12 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
+| 13 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
+| 14 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
+| 15 | The FDR Gate | The Twin Wardens | FDR Gate (Observatory Deck) | `fdr` | 2 questions |
+| 16 | The volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 1 question, console commands, genes to click |
+| 17 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 1 question, console commands |
+| 18 | Teach the Flow Engine, again | Dr. Vega | Council Chamber (Observatory Deck) | `autode` | 1 question, console commands |
+| 19 | The Council Chamber | Haste Lab hologram | Council Chamber (Observatory Deck) | `launchkey` | 1 question |
 
 ## Act I — Bench Deck
 
@@ -77,8 +78,8 @@ Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
     | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ line + batch + condition` |
     |---|---|---|---|---|---|---|
-    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 317 | 631 | 2,529 |
-    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 589 | 2,736 | DESeq2 stops: the model matrix is not full rank |
+    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 370 | 672 | 2,467 |
+    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 626 | 2,584 | DESeq2 stops: the model matrix is not full rank |
 
     The class route asks for the first two designs only.
 
@@ -148,16 +149,16 @@ The first terminal stations. Each tool is run by hand, once, on a small practice
 
 ### 6. Your reads have landed
 
-Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Gives checkpoint `reads`.
+Where: **Dr. Vega** (who explains) and **FASTQ inspection computer** (the computer), FASTQ Intake. Gives checkpoint `reads`.
 
 > A first look inside a FASTQ file, in the terminal: one read takes four lines, and the quality line stores Q + 33 as one character per base. From here on, every tool is run by hand once before anything is automated.
 
 1. Read: "By hand first", "Your data drive".
 2. **Magic Microscope: Inside a FASTQ file** (4 steps). Press Step until the last one: Next waits for it.
 
-    *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+    *Finish, then go to **FASTQ inspection computer** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-3. **Console: Launch Bay workstation.**
+3. **Console: FASTQ inspection computer.**
 
     Type each command, then Enter:
 
@@ -190,7 +191,7 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
 
 Where: **Phred** (who explains) and **QC Observatory console** (the computer), QC Observatory. Opens after checkpoint `reads`. Gives checkpoint `qc`.
 
-> Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the Control Room (ADR-0015).
+> Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the MultiQC Room (ADR-0015).
 
 1. Read: "I only ever pressed the button".
 2. **Guide: FastQC: look before you analyse.** Turn every page (Next page): Next waits for the last page.
@@ -222,7 +223,7 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 11. *(Advanced only: the class route skips this step.)* **Question** (Phred): Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
     - **Answer: A few genes make a large share of the mRNA, so their reads often repeat.** (first of 3 options)
     - Why: FastQC was designed for DNA, where each place in the genome is read about equally often. In RNA-seq, highly expressed genes give many identical reads, and the more reads a file holds, the more often a sequence comes back. That is why your 200,000-read practice file passes and the 25-million-read files do not.
-12. *(Advanced only: the class route skips this step.)* **Question** (Phred): Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
+12. **Question** (Phred): Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
     - **Answer: Normal for Illumina reads — quality declines slightly along the read.** (first of 3 options)
     - Why: A gentle 3' drop is expected; a collapse below Q20 would worry us.
 13. *(Advanced only: the class route skips this step.)* **Question** (Phred): In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are uneven. Is such data bad?
@@ -233,7 +234,7 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
 Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), Trimming Mill. Opens after checkpoint `qc`. Gives checkpoint `trim`.
 
-> Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. The questions teach how to read its report: most "reads with adapters" lost a single base.
+> Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. A Microscope scene shows its three steps in order on six made-up reads: quality, then adapter, then length. The guide shows how to read its report (most "reads with adapters" lost a single base); the question is on one read with adapter, then the quality cutoff is chosen.
 
 1. Read: "The bits we glued on ourselves".
 2. **Guide: Trim Galore: cut what is not biology.** Turn every page (Next page): Next waits for the last page.
@@ -267,17 +268,10 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 
     *Finish, then go back to **Cutter** for the questions about what you found.*
 
-5. *(Advanced only: the class route skips this step.)* **Magic Microscope: Trimming the reads** (4 steps). Press Step until the last one: Next waits for it.
-6. **Question** (Cutter): A read from HM27_sensitive_rep1_1 (its first 66 of 100 bases): ATTTTCAACCAGTAAATAGTTGCCACTGAGAAACTGACAGCCAGGAGTCTGTCAGATCGGAAGAGC… Bases 54 to 66 are AGATCGGAAGAGC. What does Trim Galore do with it?
-    - **Answer: It keeps the first 53 bases, and the read pair stays in the data.** (first of 3 options)
-    - Why: Everything from the adapter start (base 54) on is cut. 53 bases is well above the 20-base minimum, so the pair is kept. The insert was shorter than the read, so the sequencer read on into the adapter.
-7. *(Advanced only: the class route skips this step.)* **Question** (Cutter): Your report says "Reads with adapters: 74,214 (37.1%)". Yet only 5,659 of the 200,000 reads (2.8%) contain the full adapter start. Why does Trim Galore report so many?
-    - **Answer: It cuts even one base that matches the adapter's first letter, and 47,066 reads lost just one base.** (first of 3 options)
-    - Why: With stringency 1, a read ending in A (the adapter's first letter) loses that base. About one read in four ends in A by chance, so the count is high and the loss is tiny.
-8. **Question** (Cutter): Compare the two reports of read 1. "Per base sequence content" fails in both, for the first bases. After trimming there is something new: at the last position (100) not one read has an A. The adapter is AGATCGGAAGAGC. What …
-    - **Answer: Trim Galore cut the last base of every read that ended in A, so the reads that are still 100 bases long never end in A.** (first of 3 options)
-    - Why: The adapter starts with A, and Trim Galore cuts even one matching base at the read end. The red mark describes what the trimmer did, not a problem in the sample.
-9. *(Advanced only: the class route skips this step.)* **Decision** (Cutter): Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you choose for this good-quality run?
+5. **Question** (Cutter): A read from HM27_sensitive_rep1_1 (its first 63 of 100 bases): ACCGGAAGGTCTCAGACTTCATATTCCAGCATAAACACAGTGCTCCCCTCAGATCGGAAGAGC… Bases 51 to 63 are AGATCGGAAGAGC. What does Trim Galore do with it?
+    - **Answer: It keeps the first 50 bases, and the read pair stays in the data.** (first of 3 options)
+    - Why: Everything from the adapter start (base 51) on is cut. 50 bases is well above the 20-base minimum, so the pair is kept. The insert was shorter than the read, so the sequencer read on into the adapter.
+6. **Decision** (Cutter): Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you choose for this good-quality run?
     - **Suggested: 20 (Trim Galore's default)**
     - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain.
 
@@ -331,7 +325,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
     What the command has to do:
     - Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.
     - Align the two trimmed read files from trimmed/, read 1 first.
-    - The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).
+    - The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at FASTQ Intake).
     - Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.
     - Write the alignments as a BAM file, unsorted.
     - Also write the alignments translated to transcript positions. Salmon needs that file.
@@ -352,12 +346,12 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
     *Finish, then go back to **Nav** for the questions about what you found.*
 
-5. **Question** (Nav): STAR's summary of your run (Log.final.out) says: "Uniquely mapped reads % | 98.60%" and "% of reads mapped to multiple loci | 1.36%". What happened to that 1.36%?
+5. **Question** (Nav): STAR's summary of your run (Log.final.out) says: "Uniquely mapped reads % | 82.75%" and "% of reads mapped to multiple loci | 8.12%". What happened to that 8.12%?
     - **Answer: They fit several places in the genome equally well, and STAR reported each place.** (first of 3 options)
     - Why: Genes with close copies give such reads. STAR lists every place; later Salmon decides how to share them.
 6. **Question** (Nav): A read starts at the end of exon 2 and finishes at the start of exon 3. What does STAR do with it?
     - **Answer: It splits the read, placing one part on each exon and jumping over the intron.** (first of 3 options)
-    - Why: STAR is splice-aware: it places both parts and records the jump as a splice junction. In your run, reads were split like this 115,727 times, at 42,752 different junctions (the file SJ.out.tab).
+    - Why: STAR is splice-aware: it places both parts and records the jump as a splice junction. In your run, reads were split like this 89,444 times; the file SJ.out.tab lists the 37,273 different junctions found.
 7. **Question** (Nav): A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
     - **Answer: No — gene coordinates differ between builds.** (first of 3 options)
     - Why: Always pair a FASTA and a GTF from the same build and compatible releases.
@@ -366,7 +360,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> Fetch the transcript sequences, then Salmon counts the reads of each transcript from STAR's transcript alignments. The counts (NumReads), not TPM, are what DESeq2 will need.
+> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The counts (NumReads), not TPM, are what DESeq2 will need.
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
@@ -425,20 +419,27 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 5. **Question** (Salma): Your quant.sf has a NumReads column and a TPM column. Which one will DESeq2 need to compare a gene between sensitive and resistant cells?
     - **Answer: NumReads, the estimated number of reads.** (first of 3 options)
     - Why: DESeq2 works on counts and corrects for depth itself (size factors). TPM is for comparing genes within one sample.
-6. *(Advanced only: the class route skips this step.)* **Question** (Salma): The optional strand check (strandcheck/lib_format_counts.json) counted 9,567 fragments with read 1 on the sense strand (ISF) and 197,875 on the opposite strand (ISR). What kind of library is this?
-    - **Answer: Reverse-stranded — read 1 comes from the strand opposite to the gene.** (first of 3 options)
-    - Why: Only 4.6% of fragments have read 1 on the sense strand. nf-core/rnaseq calls a library reverse-stranded at 20% or less, so Salmon's type is ISR. With --libType A, Salmon found this for you while counting.
 
-### 11. Teach the Flow Engine
+### 11. Review the practice run
 
-Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), Control Room. Opens after checkpoint `quant`. Gives checkpoint `auto`.
+Where: **Practice MultiQC**, MultiQC Room. Opens after checkpoint `quant`. Gives checkpoint `manual_qc`.
+
+> MultiQC gathers the reports of the practice run (FastQC, Trim Galore, STAR, Salmon) into one page. Compare read 1's Sequence Length Distribution before and after trimming: the raw reads are all 100 bases, the trimmed ones have several lengths. Finishing this review opens the Launch Bay door at FASTQ Intake (ADR-0016).
+
+1. Read: "One report for the practice run".
+2. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
+3. Read: "Trimming changes read length", "Next stop, Launch Bay".
+
+### 12. Teach the Flow Engine
+
+Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Opens after checkpoint `manual_qc`. Gives checkpoint `auto`.
 
 > Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.
 
-1. Read: "One practice file is done. Eight samples wait.".
+1. Read: "One practice library. Eight samples to run.".
 2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
 
-    *Finish, then go to **Flow Engine console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+    *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
 3. **Console: Flow Engine console.**
     Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.
@@ -480,32 +481,32 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console** (the computer), C
     - **Answer: One line in params.yaml: extra_trimgalore_args: "--quality 30"** (first of 3 options)
     - Why: The pipeline passes that text to Trim Galore for every sample, and the params file keeps a record of it.
 
-### 12. The whole experiment at once
+### 13. The whole experiment at once
 
-Where: **The MultiQC wall**, Control Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
+Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
 
-> Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, about two in three of its read pairs are duplicates) and the PCA of the eight samples, then the question that leaves it out. After that, the PCA of the seven samples. Look for the factor that separates them along PC1: with the game's tube split it is the kit (see the sample table, station 2).
+> Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than half of its read pairs are duplicates), two pages on what a PCA map is and how to read it, the PCA of the eight samples, then the question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them along PC1: with the game's tube split it is the kit (see the sample table, station 2).
 
 1. Read: "The MultiQC wall".
 2. Chart: the MultiQC table of the eight samples (find the row of tube 6). Nothing to answer.
 3. **Question** (Dr. Vega): Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other tubes are near 1. What does that tell you?
     - **Answer: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.** (first of 3 options)
-    - Why: The poly(A) beads keep only pieces still joined to the tail, so broken RNA leaves mostly the 3' ends. About two in three of its read pairs are duplicates too: few different molecules were caught.
-4. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Kit B samples show more duplicate reads. A colleague blames too many PCR cycles. What mainly drives duplication in RNA-seq?
-    - **Answer: How many unique molecules went in, and how deeply we sequenced.** (first of 3 options)
-    - Why: Highly expressed genes also produce many identical reads naturally, so RNA-seq duplicates are usually kept.
-5. Read: "A map of the eight samples".
-6. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
-7. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
+    - Why: The poly(A) beads keep only pieces still joined to the tail, so broken RNA leaves mostly the 3' ends. More than half of its read pairs are marked as duplicates too, consistent with capturing fewer different molecules.
+4. Read: "What a PCA map is", "How to read a PCA map", "A map of the eight samples".
+5. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
+6. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
     - **Answer: Leave it out and compare the other seven samples.** (first of 3 options)
     - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you look at any result, and write down why.
+7. **Question** (Dr. Vega): Back to the table, without tube 6: Kit B libraries have about 13–14% duplicate read pairs and Kit A libraries about 8%, at similar depth. A colleague blames too many PCR cycles in Kit B. What mainly drives duplication in RNA-seq?
+    - **Answer: How many different molecules went in, and how deeply we sequenced.** (first of 3 options)
+    - Why: Kit B's libraries started from fewer different molecules, so at the same depth more read pairs repeat. Highly expressed genes also give many identical reads, so RNA-seq duplicates are usually kept.
 8. Read: "A map of the seven samples".
 9. Chart: the PCA of the seven samples. Nothing to answer.
 10. **Decision** (Dr. Vega): Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
     - **Suggested: The library kit (Kit A vs Kit B)**
     - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other (see the table at the sample table, station 2).
 
-### 13. DESeq2, by hand
+### 14. DESeq2, by hand
 
 Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Gives checkpoint `design`.
 
@@ -566,7 +567,7 @@ Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the
     - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
     - Why: The design is decided from the experiment, before looking at the results. If DESeq2 stops when you add the kit, the kit cannot be separated from the cell line or the condition in your tube split. The Council comes back to this.
 
-### 14. The FDR Gate
+### 15. The FDR Gate
 
 Where: **The Twin Wardens**, FDR Gate. Gives checkpoint `fdr`.
 
@@ -581,7 +582,7 @@ Where: **The Twin Wardens**, FDR Gate. Gives checkpoint `fdr`.
     - **Answer: About 10 of them or fewer are expected to be false; I cannot tell which.** (first of 3 options)
     - Why: 5% of 200 is 10. padj controls the share of false discoveries in the whole list, on average. It does not point at them.
 
-### 15. The volcano plot, by hand
+### 16. The volcano plot, by hand
 
 Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The Volcano. Gives checkpoint `volcano`.
 
@@ -622,7 +623,7 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
     - Higher in the resistant cells (right side): EGFR, EREG, HBEGF, AXL. Lower (left side): SOX10, MITF, PMEL.
     - Why: these are the genes of the story's ending. The growth-signal receptor EGFR and its activators rise; the pigment-cell programme falls.
 
-### 16. Enrichment, by hand
+### 17. Enrichment, by hand
 
 Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer), Pathway Gardens. Opens after checkpoint `volcano`. Gives checkpoint `enrich`.
 
@@ -661,7 +662,7 @@ Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer
     - **Answer: Process A — many genes, a clear excess and strong evidence.** (first of 3 options)
     - Why: Look at the size of the enrichment, the number of genes behind it and the adjusted p together. Three genes can give a large ratio by chance.
 
-### 17. Teach the Flow Engine, again
+### 18. Teach the Flow Engine, again
 
 Where: **Dr. Vega** (who explains) and **Council console** (the computer), Council Chamber. Opens after checkpoint `enrich`. Gives checkpoint `autode`.
 
@@ -702,7 +703,7 @@ Where: **Dr. Vega** (who explains) and **Council console** (the computer), Counc
     - **Answer: condition, sensitive, resistant** (first of 3 options)
     - Why: The contrasts file names the reference group first; R's contrast names it last. Both compare resistant with sensitive cells.
 
-### 18. The Council Chamber
+### 19. The Council Chamber
 
 Where: **Haste Lab hologram**, Council Chamber. Opens after checkpoint `autode`. Gives checkpoint `launchkey`.
 

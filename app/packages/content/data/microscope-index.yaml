@@ -131,8 +131,8 @@
         - flag: --skipQuant
           note: Maps the reads only and skips the counting step.
     - caption: "nf-core/rnaseq's rule: 20% or less is reverse-stranded (ISR), 45–55% unstranded (IU), 80% or more forward-stranded (ISF); anything else is undetermined, treated as unstranded."
-      detail: "nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type."
-    - caption: "Practice sample HM27_sensitive_rep1: 4.6% of fragments have read 1 on the sense strand. The library is reverse-stranded, so the real run uses ISR."
+      note: "nf-core/rnaseq does this check itself when the samplesheet says strandedness auto: it maps 1 million read pairs with Salmon, applies these thresholds (0.8 and 0.1), then gives the real run the explicit library type."
+    - caption: "Practice sample HM27_sensitive_rep1: 5.0% of fragments have read 1 on the sense strand. The library is reverse-stranded, so the real run uses ISR."
       params:
         - flag: --libType ISR
           note: "ISR = inward, stranded, read 1 on the opposite strand."
@@ -141,8 +141,8 @@
     # Real counts of the practice sample HM27_sensitive_rep1 (strandcheck/lib_format_counts.json:
     # ISF and ISR). The drawing computes the share, the marker position and the verdict
     # from these two numbers; the caption of the last step repeats the share.
-    n_sense: "9,567"
-    n_anti: "197,875"
+    n_sense: "9,246"
+    n_anti: "174,524"
     sample: "practice sample HM27_sensitive_rep1"
     r1: "read 1"
     r2: "read 2"
@@ -179,17 +179,21 @@
   lo: [LO11]
   steps:
     - caption: "Many fragments fit several transcripts. Salmon sorts them into buckets by the set of transcripts they fit: here, 400 fragments in four buckets."
-    - caption: "Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start."
-    - caption: "Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage."
-    - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."
-    - caption: "The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM algorithm."
-    - caption: "Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf."
-      detail: In this game's real practice run, Salmon sorted 195,760 fragments into 70,544 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+      # Two of the four options sit here, where Salmon learns which transcripts each fragment fits: with the
+      # note on the last step (shown to everyone since the single route), all four there pushed the guide's
+      # buttons below a 720-px screen (playtest, 2026-11-25).
       params:
         - flag: --alignments
           note: The BAM file of reads that STAR aligned to the transcripts.
         - flag: --targets
           note: The transcript sequences (FASTA) that those alignments refer to.
+    - caption: "Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start."
+    - caption: "Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage."
+    - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."
+    - caption: "The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM (expectation–maximisation) algorithm."
+    - caption: "Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf."
+      note: In this game's real practice run, Salmon sorted 177,324 fragments into 65,305 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+      params:
         - flag: --libType A
           note: "Salmon detects the library type itself: here ISR."
         - flag: --output

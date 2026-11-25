@@ -3,7 +3,7 @@
  * Solo games are saved to localStorage; class rehearsals are not.
  */
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, cleanTeamName, createGame, DEFAULT_TEAM_NAME, reduce, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, cleanTeamName, createGame, DEFAULT_TEAM_NAME, partKey, reduce, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
 import { loadAvatar, loadGuideLevel, loadTeam, loadTextSpeed, saveAvatar, saveGuideLevel, saveTeam, saveTextSpeed, type AvatarId, type GuideLevel, type TextSpeed } from "./ui/prefs";
 
 export interface Toast {
@@ -125,9 +125,20 @@ export const useStore = create<Store>((set, get) => ({
       const raw = current ?? localStorage.getItem(previousSoloSave.game);
       if (!raw) return false;
       const game = JSON.parse(raw) as GameState;
-      for (const player of Object.values(game.players)) player.parts ??= [];
+      for (const player of Object.values(game.players)) {
+        player.parts ??= [];
+        // The FASTQ terminal used to finish before its questions. Resume that work at the computer.
+        if (!player.checkpoints.includes("reads")) player.parts = player.parts.filter((part) => part !== partKey("launch_bay", "work"));
+        // Players who already automated the run can continue to the full-run report.
+        const auto = player.checkpoints.indexOf("auto");
+        if (auto >= 0 && !player.checkpoints.includes("manual_qc")) player.checkpoints.splice(auto, 0, "manual_qc");
+      }
       // a save from before 2026-11-24 in which the sample table had not been used yet: the split is fixed now (ADR-0014)
       if (!game.allocation?.locked) game.allocation = { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK };
+      // a save from before 2026-11-25 carries the old session gate: a solo game has no limit (ADR-0017)
+      const old = game as GameState & { releasedSession?: unknown };
+      if (old.openUpTo === undefined) old.openUpTo = null;
+      delete old.releasedSession;
       soloSave = current === null ? previousSoloSave : currentSoloSave;
       set({ game, ui: { ...get().ui, screen: "game", panel: null, room: game.players[game.humanId]?.room ?? "docking" } });
       return true;

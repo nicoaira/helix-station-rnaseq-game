@@ -9,7 +9,7 @@
 - { id: lumen, room: sequencing, name: The Lumen sequencer, kind: machine, color: "#9b8cff", sequence: sequencing_lumen, part: talk }
 - { id: seq_computer, room: sequencing, name: Sequencer workstation, kind: console, sequence: sequencing_lumen, part: work }
 - { id: npc_vega_launch, room: launch, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: launch_bay, part: talk }
-- { id: launch_console, room: launch, name: Launch Bay workstation, kind: console, sequence: launch_bay, part: work }
+- { id: launch_console, room: launch, name: FASTQ inspection computer, kind: console, sequence: launch_bay, part: work }
 - { id: phred, room: qc, name: Phred, kind: npc, color: "#6ec6ff", sequence: qc_console, part: talk }
 - { id: qc_console, room: qc, name: QC Observatory console, kind: console, sequence: qc_console, part: work }
 - { id: npc_cutter, room: trim, name: Cutter, kind: npc, color: "#e07a5f", sequence: trim_console, part: talk }
@@ -18,9 +18,10 @@
 - { id: align_console, room: align, name: Alignment Starfield console, kind: console, sequence: align_console, part: work }
 - { id: npc_salma, room: salmon, name: Salma, kind: npc, color: "#ff9fb2", sequence: salmon_salma, part: talk }
 - { id: salma, room: salmon, name: Salmon Run console, kind: console, sequence: salmon_salma, part: work }
-- { id: npc_vega_control, room: control, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine, part: talk }
-- { id: flow_console, room: control, name: Flow Engine console, kind: console, sequence: flow_engine, part: work }
-- { id: wall, room: control, name: The MultiQC wall, kind: screen, sequence: control_room }
+- { id: practice_wall, room: control, name: Practice MultiQC, kind: screen, sequence: practice_multiqc }
+- { id: wall, room: control, name: Full-run MultiQC, kind: screen, sequence: control_room }
+- { id: npc_vega_control, room: launch_bay, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine, part: talk }
+- { id: flow_console, room: launch_bay, name: Launch Bay workstation, kind: console, sequence: flow_engine, part: work }
 - { id: npc_oracle, room: oracle, name: The Oracle of Dispersion, kind: npc, color: "#b28dff", sequence: oracle, part: talk }
 - { id: oracle, room: oracle, name: Oracle's console, kind: console, sequence: oracle, part: work }
 - { id: wardens, room: fdr, name: The Twin Wardens, kind: npc, color: "#ffd166", sequence: fdr_wardens }

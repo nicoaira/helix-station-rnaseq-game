@@ -16,7 +16,7 @@ import {
   type GameState,
   type Rng, TEAM_COLORS } from "@ttt/shared";
 import { QUIZZES, SEQUENCES, STATIONS } from "./content";
-import { buildGrid, Cell, doorCells, DOORS, findPath, nearestFloor, roomAt, roomCenter, SPAWN, stationTile, TEAM_TABLES, TILE, walkable, type Tile } from "./game/map";
+import { buildGrid, Cell, doorCells, DOORS, findPath, hatchToward, nearestFloor, roomAt, roomCenter, SPAWN, stationTile, TEAM_TABLES, TILE, walkable, type Tile } from "./game/map";
 import { useStore } from "./store";
 
 interface BotRuntime {
@@ -208,6 +208,12 @@ class ClassSim {
 
     if (b.phase === "walk" || b.phase === "wait") {
       if (b.path.length === 0) {
+        const hatch = hatchToward(ty, goal.ty);
+        if (hatch && tx === hatch.x && ty === hatch.y && (!hatch.cp || doorOpen(g, b.profile.id, hatch.cp))) {
+          b.x = (hatch.landing.tx + 0.5) * TILE;
+          b.y = (hatch.landing.ty + 0.5) * TILE;
+          return;
+        }
         if (tx === goal.tx && ty === goal.ty) {
           if (goalKey.startsWith("summon:")) {
             b.phase = "idle";
@@ -218,7 +224,8 @@ class ClassSim {
           return;
         }
         if (now < b.retryAt) return;
-        const path = findPath(this.grid, { tx, ty }, goal, (cell, x, y) => {
+        const waypoint = hatch ? { tx: hatch.x, ty: hatch.y } : goal;
+        const path = findPath(this.grid, { tx, ty }, waypoint, (cell, x, y) => {
           if (cell === Cell.DOOR) {
             const cp = doorAt.get(`${x},${y}`);
             return cp === null || cp === undefined || doorOpen(g, b.profile.id, cp);

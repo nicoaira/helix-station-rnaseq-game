@@ -1,7 +1,7 @@
 # rnaseq-game — *Tube to Truth*
 
 A top-down, browser-based RPG for teaching bulk RNA-seq to undergraduate
-biomedical-science students over four live 90-minute sessions. Students
+biomedical-science students in live class sessions. Students
 travel aboard *Helix Station* from the wet lab (library prep, the "Magic
 Microscope", sequencing) through an nf-core/rnaseq pipeline run in a
 simulated terminal (QC, trimming, alignment, quantification) to differential

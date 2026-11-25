@@ -60,3 +60,46 @@ export function trimRead(seq: string, qual: string, o: TrimOptions = TRIM_GALORE
   const keep = adapterAt ?? afterQuality;
   return { keep, afterQuality, adapterAt, tooShort: keep < o.minLength };
 }
+
+/** What one example read shows in the read-through scene's trimming steps. */
+export type TrimRule = "none" | "quality" | "adapter" | "both" | "one_base" | "too_short";
+
+/**
+ * Six made-up 100-base reads for the read-through scene's last steps (instructor's note on the single route,
+ * 2026-11-25): each shows one of Trim Galore's three steps, in its order (quality, then adapter, then length;
+ * F-TRIM-011). Bases are random apart from the adapter (AGATCGGAAGAGC… and the rest of the TruSeq-type adapter);
+ * qualities are Phred+33 and were drawn to give some reads a clearly poor 3′ end. Not reads of the game's files.
+ * shared/test/terminal.test.ts checks that trimRead gives each read the result its `rule` names.
+ */
+export const TRIM_EXAMPLES: { rule: TrimRule; seq: string; qual: string }[] = [
+  {
+    rule: "none",
+    seq: "AGTCATCTAGTAGAAGCACGTGCGGGGAGTTTATCCTTCTACGTAAATCGTCTGAACAGAGGGTTACCGTTTAAACCTGGAATCCCAGAAAATTAAAGCG",
+    qual: "FFFFFF:FFFFFFFFF::F:FFFFFFFFF:FFFFFFFFFFFFFF:FFFFF::FF:FFFF:FFFFF:FFFFFFFF:FFFFFFFF:FFFFFFFF<A??A<:<",
+  },
+  {
+    rule: "quality",
+    seq: "CATGTTTGTGCTGAAGGAGCCGTAGCAGCCTTGAAAAGGCTCGCCGTTGCTTAAGGAGCTCACCTAAACCGTGTTGCACTGCATCTTATAGTAGTGGGCC",
+    qual: "FFFFFFFFFFF::FFFFFF:FFFFFFFFFFFFFFF:FFFFFF:FFFFF:FFF:FFFFFFFFFFFFF:FFFFFFFFFFA:<F<<?A,0%+(#%0++#((%%",
+  },
+  {
+    rule: "adapter",
+    seq: "GCAGTGATAGACCCACGATGTATGTTAACTTTGCGATAGGTGATGACGCACGGATGACGTGGAGATCGGAAGAGCACACGTCTGAACTCCAGTCACCCGC",
+    qual: "FFFFFFFFFFFFFFFFFFFFF:FFFFFF:FFF:FFFFFFFFFFFFFFFFFFFFFF:F:FFFFFFFFFFFFFFFFFFFFFF:FFFFFFFFFFFAF?<<::A",
+  },
+  {
+    rule: "both",
+    seq: "GATGGTCACCTTAGAAACCGGGAAGGATTCAGCAGTCGGAGTCGAATGAGGTACGCTATAACCGGCGTGGAGATCGGAAGAGCACACGTCTGAACTCCAG",
+    qual: "FFFFFF:FFFFF:F:FFFFFFFFFFF:FFFFFFFFFFF:FFFF:F:FFFFFFFFFFF:FFFFFFFFFFFF:FFFFFFFFFFFFFFFFF(0,+0,#%+%(#",
+  },
+  {
+    rule: "one_base",
+    seq: "CGCTCACTTCGTTTGGTGGTCGCTACGCATCGGGCCTATTTCCAGCTGCAAGAGTAATCCAAGCGCGTCAGACCACTTTAAAAGCTACGACTGCATCGCA",
+    qual: "FFFFFFFFFFFFFFFFFFFF:FF:FFFFFFFFFF:FFFFFFFFFFFFF:FFFF:FFFFFFFF:FFFFFFFFFFFFFFFFFFFFF:FFFF:F:F???:A<<",
+  },
+  {
+    rule: "too_short",
+    seq: "CCAGACATTATAGGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTCACCCGCGGTTATCTCGTATGCCGTCTTCTGCTTGTTATTGGACCTCGTAAGG",
+    qual: "F:FFFF:FFFFFFF:FFFFFFFFFFFFFFFF:F:FFFFFFFF:FFFFFFFFFFFFFFFFFFFFFF:FFFFFFFFF:FFFF:F00,(0,(,%+0%+0%%+,",
+  },
+];

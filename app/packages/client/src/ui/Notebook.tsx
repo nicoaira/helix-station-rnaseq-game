@@ -9,6 +9,7 @@ import { MicroscopeStep } from "./steps/Microscope";
 const DECKS = [
   ["bench", "Bench Deck"],
   ["flow", "Flow Deck"],
+  ["command", "command_deck"],
   ["observatory", "Observatory Deck"],
 ] as const;
 
@@ -25,7 +26,7 @@ function StationMap() {
     <div className="station-map" data-testid="station-map">
       {DECKS.map(([deck, name]) => (
         <div key={deck} className="deck-row">
-          <div className="deck-name">{name}</div>
+          <div className="deck-name">{deck === "command" ? uiText(name) : name}</div>
           <ol>
             {CONTENT.rooms
               .filter((r) => r.deck === deck)

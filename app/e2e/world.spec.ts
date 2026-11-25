@@ -184,12 +184,12 @@ test("click or tap to move: a click on the floor walks there; a click on a stati
 
 test("Lab Notebook: the station map says where you are; finished stations' Microscope scenes can be watched again", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("jump-select").selectOption("auto");
+  await page.getByTestId("jump-select").selectOption("pca");
   await page.getByTestId("btn-jump").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   // entering an area shows its title card for a few seconds
-  await expect(page.getByTestId("room-banner")).toContainText("Control Room");
-  await expect(page.getByTestId("hud")).toContainText("Flow Deck"); // the Control Room is on the Flow Deck (world bible §4)
+  await expect(page.getByTestId("room-banner")).toContainText("MultiQC Room");
+  await expect(page.getByTestId("hud")).toContainText("Flow Deck");
   await page.keyboard.press("n");
   const map = page.getByTestId("station-map");
   await expect(map).toBeVisible();

@@ -20,7 +20,9 @@ export function Projector({ onClose }: { onClose: () => void }) {
         <section>
           <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
             <h1 style={{ margin: 0, fontSize: 34 }}>Helix Station — class progress</h1>
-            <span className="badge">Session {game.releasedSession} open</span>
+            {game.settings.gmGates && (
+              <span className="badge">{game.openUpTo === null ? "All stations open" : `Open up to: ${CHECKPOINTS.find((c) => c.id === game.openUpTo)?.label ?? game.openUpTo}`}</span>
+            )}
             {game.paused && <span className="badge" style={{ color: "var(--warn)" }}>paused</span>}
           </div>
           <div className="tally" style={{ marginTop: 18, gap: 8 }}>
@@ -28,9 +30,7 @@ export function Projector({ onClose }: { onClose: () => void }) {
               const k = trainees.filter((p) => p.checkpoints.includes(c.id)).length;
               return (
                 <div className="row" key={c.id} style={{ gridTemplateColumns: "280px 1fr 40px", fontSize: 20 }}>
-                  <span>
-                    Session {c.session} · {c.label}
-                  </span>
+                  <span>{c.label}</span>
                   <div className="bar" style={{ height: 16 }}>
                     <div style={{ width: `${(100 * k) / n}%` }} />
                   </div>

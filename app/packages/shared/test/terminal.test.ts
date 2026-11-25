@@ -186,4 +186,21 @@ describe("Trim Galore rules used by the trimming animation", () => {
     expect(qualityCut(J(25) + "#####", 20)).toBe(25);
     expect(trimRead("ACGTACGTAAGATCGGAAGAGCACAC", J(26)).tooShort).toBe(true);
   });
+
+  it("each made-up read of the read-through scene shows the rule it is drawn for", async () => {
+    const { trimRead, TRIM_EXAMPLES } = await import("../src");
+    const got = TRIM_EXAMPLES.map(({ rule, seq, qual }) => {
+      expect(seq).toHaveLength(100);
+      expect(qual).toHaveLength(100);
+      const t = trimRead(seq, qual);
+      const qualityCut = t.afterQuality < 100;
+      const adapter = t.adapterAt !== null;
+      const kind = t.tooShort ? "too_short" : qualityCut && adapter ? "both" : qualityCut ? "quality" : adapter ? (t.keep === 99 ? "one_base" : "adapter") : "none";
+      return [rule, kind];
+    });
+    for (const [rule, kind] of got) expect(kind).toBe(rule);
+    // the too-short read loses its poor end first, then the adapter: all three steps act on it
+    const short = trimRead(TRIM_EXAMPLES[5]!.seq, TRIM_EXAMPLES[5]!.qual);
+    expect(short).toMatchObject({ afterQuality: 82, adapterAt: 16, keep: 16, tooShort: true });
+  });
 });

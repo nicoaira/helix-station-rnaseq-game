@@ -1,6 +1,6 @@
 # Classroom Model — roles, squads, and the batch-effect mechanic
 
-> Status: **DRAFT v0.2** (2026-11-23, voting and pacing updated). Decision record for the network layer:
+> Status: **DRAFT v0.3** (2026-11-25, ADR-0017: no session plan). v0.2 (2026-11-23, voting and pacing updated). Decision record for the network layer:
 > `docs/architecture/decisions/ADR-0002-multiplayer-and-hosting.md`.
 > Evidence for the batch mechanic: `docs/research/batch-effect-spike.md`.
 
@@ -11,10 +11,10 @@ plays the **Station Director** with a **GM console** (pause everyone, broadcast,
 unlock doors, summon, spotlight a screen). Students form **Squad Alpha** and
 **Squad Beta** (4–5 each). **A squad is a batch**: one library-prep kit, one
 set of operators, one prep day. Each student owns one of the 8 real sample
-tubes. In Session 1 the class *decides* which tubes each squad processes — the
+tubes. At the Briefing Room the class *decides* which tubes each squad processes — the
 allocation is the experimental design, and it determines what the class sees
-in the PCA and the DE analysis (both in Session 3, since 2026-11-12: three sessions). Whatever they choose,
-the last session also shows the **counterfactual** allocation (the Haste Lab), so the
+in the PCA and the DE analysis. Whatever they choose,
+the ending also shows the **counterfactual** allocation (the Haste Lab), so the
 lesson always lands.
 
 ## 2. Options compared
@@ -40,7 +40,7 @@ artefacts, while the PCA looks *more* convincing than the real data.
 | **Core Facility crew** (optional) | Students 9–10 | Run the QC Bay and the sequencer for *both* squads (they see both kits' libraries side by side — a natural "aha" for batch), then rejoin a squad for the pipeline |
 | **Projector view** | Instructor's second window | Spectator camera / class dashboards (allocation board, quiz histograms, pooled PCA) |
 
-## 4. The allocation decision (Session 1, Briefing Room)
+## 4. The allocation decision (Briefing Room)
 
 - A shared board shows 8 tubes (4 donors × untreated/dexamethasone) and two
   squad columns. Students drag tubes; the Director facilitates the discussion

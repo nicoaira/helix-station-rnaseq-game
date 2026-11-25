@@ -301,6 +301,6 @@
         none: Tick the index pairs of your tubes first.
         wrong: "{n} ticked index pair(s) match other libraries in the pool. Compare them with your tube labels."
         missing: "{n} of your tubes have no reads yet: their index pairs are not ticked."
-        done: "Copied: 16 FASTQ files, read 1 and read 2 of your eight samples. The data drive is yours: carry it to the Launch Bay."
+        done: "Copied: 16 FASTQ files, read 1 and read 2 of your eight samples. Carry the data drive to FASTQ Intake."
         done_files: On the drive
         again: The reads of your eight samples are on your data drive.

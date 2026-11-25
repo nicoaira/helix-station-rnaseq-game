@@ -8,7 +8,7 @@
  * with cyan accents, the Flow Deck industrial slate with amber, the
  * Observatory night-sky indigo with brass.
  */
-import { DOORS, doorCells, MAP_H, MAP_W, ROOMS, type DecalKind, type FloorKind, type Theme, type WallDecorKind } from "../map";
+import { DOORS, doorCells, MAP_FLOORS, MAP_W, ROOMS, type DecalKind, type FloorKind, type Theme, type WallDecorKind } from "../map";
 import { alpha, col, mixC, Pix, ramp, rng, shift, type C } from "./pixel";
 
 const K = col;
@@ -37,7 +37,7 @@ function wpx(p: Pix, x: number, y: number, c: C): void {
  * scene anchors every repeat to the world, so neighbouring rooms show
  * different parts of it.
  */
-export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, council: 96, control: 96 };
+export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, council: 96, control: 96, command: 96 };
 
 // ---------------------------------------------------------------- tiny pixel glyphs (3 × 5, descenders to a 6th row)
 
@@ -87,6 +87,19 @@ export function floor(kind: FloorKind): Pix {
     case "obs":
       obsFloor(p);
       break;
+    case "command": {
+      const metal = ramp("#3c506b");
+      for (let y = 0; y < S; y += 16) {
+        for (let x = 0; x < S; x += 32) {
+          p.rect(x, y, 32, 16, (x / 32 + y / 16) % 2 ? metal.b : metal.s);
+          p.hl(x, x + 31, y, metal.d);
+          p.vl(x, y, y + 15, metal.d);
+          p.hl(x + 1, x + 30, y + 1, metal.l);
+          p.px(x + 3, y + 4, metal.h).px(x + 28, y + 12, metal.d);
+        }
+      }
+      break;
+    }
     case "stars": {
       p.rect(0, 0, S, S, K("#181a36"));
       for (let i = 0; i < 6; i++) {
@@ -483,19 +496,20 @@ const CAP_CAP = 1;
 const CAP_IN = 2;
 
 /**
- * The tops of every wall of the station, painted as one map-sized buffer
- * (MAP_W·16 × MAP_H·16 art pixels). Cells are the same cap bands the scene
+ * The tops of the walls on one floor, painted as a map-sized buffer. Cells
+ * are the same cap bands the scene
  * used to fill with flat rectangles (top row, side columns and bottom row of
  * each room), so collision and layout are unchanged. Each cap gets a lit lip
  * where it meets the room, an inlaid trim line, panel seams with studs, a dark
  * outline where it meets the void, and a soft shadow on the void beyond.
  */
-export function wallCaps(): Pix {
+export function wallCaps(floor = MAP_FLOORS[0]!): Pix {
   const W = MAP_W;
-  const H = MAP_H;
+  const H = floor.height;
   const kind = new Uint8Array(W * H);
   const theme: Theme[] = new Array<Theme>(W * H).fill("flow");
-  const set = (x: number, y: number, k: number, th?: Theme) => {
+  const set = (x: number, worldY: number, k: number, th?: Theme) => {
+    const y = worldY - floor.top;
     if (x < 0 || y < 0 || x >= W || y >= H) return;
     kind[y * W + x] = k;
     if (th) theme[y * W + x] = th;
@@ -516,7 +530,7 @@ export function wallCaps(): Pix {
     for (let y = y0 - 2; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, CAP_IN);
   }
   // doors continue the cap band (their own art covers the cell), so the band runs into them cleanly
-  for (const d of DOORS) for (const c of doorCells(d)) if (kind[c.ty * W + c.tx] === CAP_CAP) set(c.tx, c.ty, CAP_CAP);
+  for (const d of DOORS) for (const c of doorCells(d)) if (kind[(c.ty - floor.top) * W + c.tx] === CAP_CAP) set(c.tx, c.ty, CAP_CAP);
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? CAP_VOID : kind[y * W + x]!);
 
   const p = new Pix(W * 16, H * 16);
@@ -982,6 +996,26 @@ function paper(p: Pix, x: number, y: number, w: number, h: number, bg = "#fbf6ea
 export function wallDecor(kind: WallDecorKind, W: number, sight?: SpaceSight): Pix {
   const p = new Pix(W, 32);
   switch (kind) {
+    case "command_panels": {
+      const frame = ramp("#526583");
+      const displays = [K("#7fd6e6"), K("#88d9a7"), K("#ffb475"), K("#b8a6f2")];
+      p.rect(1, 2, W - 2, 27, frame.d);
+      p.hl(2, W - 3, 2, frame.l);
+      p.hl(2, W - 3, 28, frame.o);
+      for (let i = 0; i < 4; i++) {
+        const w = Math.floor((W - 8) / 4);
+        const x = 4 + i * w;
+        const glow = displays[i]!;
+        screen(p, x, 5, w - 2, 15);
+        for (let col = 3; col < w - 4; col++) {
+          const y = 13 + Math.round(Math.sin(col * 0.42 + i * 2) * 3 + Math.sin(col + i));
+          p.px(x + col, y, glow);
+          if ((col + i) % 4 === 0) p.vl(x + col, y + 2, 17, frame.s);
+        }
+        for (let key = 0; key < 4; key++) p.rect(x + key * 4, 23, 3, 2, key === i ? glow : frame.b);
+      }
+      return p;
+    }
     case "board":
       return board(W);
     case "airlock": {
@@ -1354,6 +1388,35 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
   const cx = W / 2;
   const cy = D / 2;
   switch (kind) {
+    case "command_dais": {
+      const steel = ramp("#586e88");
+      p.rect(1, 2, W - 2, D - 3, steel.o);
+      p.rect(4, 4, W - 8, D - 8, steel.s);
+      p.rect(8, 8, W - 16, D - 16, steel.b);
+      p.hl(4, W - 5, 4, steel.l);
+      for (const x of [5, W - 7]) {
+        p.vl(x, 9, D - 10, steel.h);
+        for (let y = 13; y < D - 12; y += 12) p.rect(x, y, 2, 5, K("#80d4e5"));
+      }
+      for (const y of [13, D - 14]) {
+        p.hl(15, W - 16, y, steel.s);
+        p.rect(W / 2 - 13, y, 26, 2, steel.l);
+      }
+      return p;
+    }
+    case "command_bus": {
+      const steel = ramp("#354357");
+      p.rrect(4, 1, 8, D - 2, steel.o);
+      p.vl(5, 3, D - 4, steel.l);
+      p.vl(10, 3, D - 4, steel.s);
+      p.vl(7, 4, D - 5, K("#29546b"));
+      for (let y = 8; y < D - 6; y += 16) {
+        p.rect(6, y, 4, 6, steel.b);
+        p.vl(7, y + 1, y + 4, K("#74c6d7"));
+        p.px(8, y + 1, K("#91d9e5"));
+      }
+      return p;
+    }
     case "pad":
       p.ring(cx, cy, W / 2 - 1, D / 2 - 1, K("#7fc9bf"));
       p.ring(cx, cy, W / 2 - 2, D / 2 - 2, K("#a6dcd4"));

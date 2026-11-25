@@ -21,11 +21,11 @@ export function Hud() {
     <div className="hud" data-testid="hud">
       <div>
         <div className="room" data-testid="hud-room">{room ? t(room.name) : "Helix Station"}</div>
-        <div className="deck">{room ? DECK[room.deck] : ""}</div>
+        <div className="deck">{room?.deck === "command" ? uiText("command_deck") : room ? DECK[room.deck] : ""}</div>
       </div>
       <div className="progress" title="Checkpoints" aria-label={`${idx + 1} of ${CHECKPOINTS.length} checkpoints`}>
         {CHECKPOINTS.map((c, i) => (
-          <div key={c.id} className={`pip ${p?.checkpoints.includes(c.id) ? "done" : i === idx + 1 ? "current" : ""}`} title={`${c.label} (session ${c.session})`} />
+          <div key={c.id} className={`pip ${p?.checkpoints.includes(c.id) ? "done" : i === idx + 1 ? "current" : ""}`} title={c.label} />
         ))}
       </div>
       <span className="deck" data-testid="hud-next">{CHECKPOINTS[idx + 1] ? `Next: ${CHECKPOINTS[idx + 1]!.label}` : "Mission complete"}</span>
