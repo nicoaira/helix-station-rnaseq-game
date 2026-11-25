@@ -11,7 +11,7 @@
 # REAL DESeq2 with four design formulas. Output (JSON, generated: never edit, regenerate):
 #   <out>/genes.json          gene index (Ensembl id, symbol, baseMean)
 #   <out>/truth.json          every tube with Kit A, ~ line + condition (reference analysis, no batch)
-#   <out>/alloc_<mask>.json   per allocation: PCA, per-design summaries,
+#   <out>/alloc_<mask>.json   per allocation: PCA (seven tubes, and all eight: pca8), per-design summaries,
 #                             the genes to find, volcano points, counts head
 #   <out>/manifest.json       versions, seed, model, summary table
 # Each fit is made by running the students' own scripts (packages/content/data/de/*.R,
@@ -102,6 +102,19 @@ pca_of <- function(dds) {
   ve <- p$sdev^2 / sum(p$sdev^2)
   list(pc1 = round(unname(p$x[, 1]), 2), pc2 = round(unname(p$x[, 2]), 2),
        pct = round(100 * ve[1:2], 1))
+}
+
+# The PCA of all eight tubes, as the pipeline's DESeq2 QC step sees them (ADR-0015: the suspect tube goes through
+# the pipeline and is left out at the Control Room, after this picture). Same genes as the analysis, each tube with
+# the library of its kit.
+cts8 <- function(t) { m <- round(as.matrix(t[keep, SAMPLE_NAMES])); rownames(m) <- t$gene_id[keep]; storage.mode(m) <- "integer"; m }
+cts8_a <- cts8(tab); cts8_b <- cts8(tab_b)
+pca8_of <- function(mask) {
+  kit <- ifelse(bitwAnd(mask, bitwShiftL(1L, seq_along(SAMPLE_NAMES) - 1L)) > 0, "B", "A")
+  m <- cts8_a
+  m[, kit == "B"] <- cts8_b[, kit == "B"]
+  dds <- DESeqDataSetFromMatrix(m, data.frame(row.names = SAMPLE_NAMES, all = factor(rep("x", length(SAMPLE_NAMES)))), ~ 1)
+  c(list(samples = SAMPLE_NAMES, batch = kit), pca_of(estimateSizeFactors(dds)))
 }
 
 # ---- the students' scripts, run for real ---------------------------------------
@@ -231,6 +244,7 @@ one <- function(mask) {
     }
     out$designs[[dn]] <- r
   }
+  out$pca8 <- pca8_of(mask)
   hd <- head(order(-rowMeans(cts_raw)), 12)
   out$counts_head <- list(ids = ids[hd], symbols = symbols[hd], counts = unname(lapply(hd, function(g) unname(cts[g, ]))))
   write_json(out, file.path(out_dir, sprintf("alloc_%d.json", mask)), auto_unbox = TRUE, digits = NA)

@@ -29,7 +29,7 @@ import {
   parseParamsYaml,
   playbackDelay,
   runShell,
-  ANALYSED_SAMPLES,
+  SAMPLES,
   SAMPLE_CHECK_HEADER,
   SAMPLE_CHECK_NOTE,
   samplesheetSampleProblems,
@@ -50,7 +50,7 @@ import {
   type ToolConsoleId,
 } from "@ttt/shared";
 import { MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
-import { CONSOLES, GUIDES, MANUALS, ROOMS } from "../../content";
+import { CONSOLES, GUIDES, MANUALS, ROOMS, uiText } from "../../content";
 import { deFixture, prepareDeFiles } from "../../deFixture";
 import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
@@ -97,7 +97,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const [target, setTarget] = useState(files[0] ?? "");
   /** The console's files as they were when this step opened, so a wrong load can be undone. */
   const opened = useRef<Record<string, string> | null>(null);
-  const [manual, setManual] = useState<string | null>(null);
+  const [manual, setManual] = useState<{ id: string; shown: boolean } | null>(null);
+  const showManual = (id: string) => {
+    if (MANUALS.has(id)) setManual({ id, shown: true });
+  };
   const [guideOpen, setGuideOpen] = useState(false);
   /** Tool consoles: last command that did not meet its requirements. */
   const [attempt, setAttempt] = useState<{ step: string; unmet: string[] } | null>(null);
@@ -187,23 +190,6 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       }
       return true;
     });
-    const ro = new ResizeObserver(() => {
-      try {
-        fit.fit();
-      } catch {
-        /* not visible yet */
-      }
-    });
-    ro.observe(host.current);
-    setTimeout(() => {
-      try {
-        fit.fit();
-      } catch {
-        /* ignore */
-      }
-      term.focus();
-    }, 30);
-
     let line = "";
     let cursor = 0;
     let kill = ""; // text removed by Ctrl-U / Ctrl-K / Ctrl-W / Alt-Backspace; Ctrl-Y puts it back
@@ -223,9 +209,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
      * back to the row where the prompt starts, erase everything below, write,
      * then put the cursor where it belongs.
      */
+    const eraseDraft = () => (cursorRow > 0 ? `\u001b[${cursorRow}A` : "") + "\r\u001b[J";
     const redraw = () => {
       const lay = cursorLayout(promptLen(), line.length, cursor, term.cols);
-      let out = (cursorRow > 0 ? `\u001b[${cursorRow}A` : "") + "\r\u001b[J" + promptText() + line;
+      let out = eraseDraft() + promptText() + line;
       // text that ends exactly at the right edge leaves the cursor "waiting" there: move it to the next row
       if (lay.endsAtEdge) out += "\r\n";
       const up = lay.endRow - lay.row;
@@ -267,7 +254,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         if (res.reached) {
           term.write(
             consoleId === "auto"
-              ? `\r\n\u001b[1;32m◆ ${res.plan.submitted} tasks ran on their own, for all ${ANALYSED_SAMPLES.length} samples. The Conduit is fully lit: the courier cart now carries the data between stations.\u001b[0m`
+              ? `\r\n\u001b[1;32m◆ ${res.plan.submitted} tasks ran on their own, for all ${SAMPLES.length} samples. The Conduit is fully lit: the courier cart now carries the data between stations.\u001b[0m`
               : `\r\n\u001b[1;32m◆ ${res.plan.submitted} task(s) run, ${res.plan.cachedTotal} reused from the Cache Vault.\u001b[0m`,
           );
           setSuccess(true);
@@ -329,7 +316,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       if (res.problem?.kind === "help") {
         const id = MANUALS.has(res.problem.manual) ? res.problem.manual : (spec?.manuals[0] ?? res.problem.manual);
         station(`Opening the ${MANUALS.get(id)?.name ?? id} manual (also: the Manual button on the right).`);
-        setManual(id);
+        showManual(id);
         return;
       }
       if (res.problem?.kind === "script") {
@@ -483,7 +470,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         if (eff.type === "tool") await runTool(eff.argv);
         if (eff.type === "manual") {
           const id = MANUAL_OF[eff.tool] ?? eff.tool.toLowerCase();
-          if (MANUALS.has(id)) setManual(id);
+          if (MANUALS.has(id)) showManual(id);
           else term.write(`\r\nNo manual entry for ${eff.tool}`);
         }
         if (eff.type === "open") {
@@ -538,7 +525,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       }
     };
 
-    const sub = term.onData((data) => {
+    const handleInput = (data: string) => {
       if (busy) {
         skipAhead = true;
         return;
@@ -591,7 +578,40 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       if (!clean) return;
       ({ line, cursor } = insertText({ line, cursor, kill }, clean));
       redraw();
+    };
+
+    let repainting = false;
+    const queuedKeys: string[] = [];
+    const sub = term.onData((data) => {
+      if (repainting) queuedKeys.push(data);
+      else handleInput(data);
     });
+    const fitToHost = () => {
+      if (repainting || termRef.current !== term) return;
+      const size = fit.proposeDimensions();
+      if (!size || (size.cols === term.cols && size.rows === term.rows)) return;
+      if (!line || busy || size.cols === term.cols) {
+        fit.fit();
+        return;
+      }
+      // xterm reflows past output but can clip the cursor line. Clear the draft at the old width,
+      // then render the same text and caret at the new width. Queue keystrokes until the clear is parsed.
+      repainting = true;
+      term.write(eraseDraft(), () => {
+        if (termRef.current !== term) return;
+        fit.fit();
+        cursorRow = 0;
+        redraw();
+        repainting = false;
+        queuedKeys.splice(0).forEach(handleInput);
+      });
+    };
+    const ro = new ResizeObserver(fitToHost);
+    ro.observe(host.current);
+    const initialFocus = setTimeout(() => {
+      fitToHost();
+      term.focus();
+    }, 30);
 
     if (TEST_API) {
       // Test hook: replays run instantly unless { realtime: true } is passed.
@@ -607,8 +627,9 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     return () => {
       sub.dispose();
       ro.disconnect();
-      term.dispose();
+      clearTimeout(initialFocus);
       termRef.current = null;
+      term.dispose();
       useStore.getState().setUi({ helper: null });
       if (TEST_API) delete (window as unknown as { __TTT_TERM__?: unknown }).__TTT_TERM__;
     };
@@ -677,7 +698,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           term.write(`\r\n\u001b[33m◆ The samplesheet check (same rules as nf-core/rnaseq) found problems:\u001b[0m`);
           errs.forEach((e) => term.write(`\r\n${e.replace(/\t/g, "    ")}`));
           if (errs.some((e) => e.includes("Entry "))) term.write("\r\n\u001b[2m◆ Entry 1 = the first sample row (line 2 of the file, under the header).\u001b[0m");
-        } else term.write(`\r\n\u001b[32m◆ Samplesheet valid: ${ANALYSED_SAMPLES.length} samples that passed QC, paired-end, strandedness set.\u001b[0m`);
+        } else term.write(`\r\n\u001b[32m◆ Samplesheet valid: ${SAMPLES.length} samples, paired-end, strandedness set.\u001b[0m`);
       }
     } else if (base === "params.yaml" && how === "computer" && term) {
       const { params, errors } = parseParamsYaml(text);
@@ -772,7 +793,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   return (
     <div style={{ position: "relative" }}>
       <div
-        className="term-wrap"
+        className={`term-wrap${manual?.shown ? " with-manual" : ""}`}
         onDragOver={(e) => {
           if (files.length && e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
@@ -782,13 +803,26 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           void loadFile(e.dataTransfer.files[0]);
         }}
       >
-        {/* The frame (border and padding) is on the outer box; xterm lives in a box without either. The fit addon sizes
-            the terminal to its parent's CSS width and height, which with box-sizing: border-box include the frame: fitted
-            to the framed box itself, the terminal was 28 px too wide and too tall, and each fit widened the box again. */}
-        <div className="term" data-testid="terminal">
-          <div className="term-host" ref={host} />
-        </div>
-        <div className="term-side">
+        {/* The sidebar comes before xterm in the focus order so Esc then Tab can reach Help. */}
+        <div className="term-sidebar">
+          {manual && (
+            <div className="term-side-switch" role="group" aria-label={uiText("terminal_sidebar")}>
+              <button className={`btn${manual.shown ? "" : " primary"}`} aria-pressed={!manual.shown}
+                onClick={() => setManual({ ...manual, shown: false })} data-testid="terminal-show-task">
+                {uiText("terminal_task_tab")}
+              </button>
+              <button className={`btn${manual.shown ? " primary" : ""}`} aria-pressed={manual.shown}
+                onClick={() => setManual({ ...manual, shown: true })} data-testid="terminal-show-manual">
+                {uiText("terminal_manual_tab")}
+              </button>
+              {manual.shown && (
+                <a href={`?manual=${encodeURIComponent(manual.id)}`} target="_blank" rel="noopener noreferrer" data-testid="manual-new-tab">
+                  {uiText("manual_new_tab")}
+                </a>
+              )}
+            </div>
+          )}
+          <div className="term-side" hidden={manual?.shown}>
           {g && g.steps.length > 0 && (
             <div className={`task ${success ? "done" : ""}`} data-testid="terminal-task">
               <strong>
@@ -906,7 +940,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
               <strong>Help</strong>
               <div className="file-row">
                 {g.manuals.map((m) => (
-                  <button key={m} className="btn" onClick={() => setManual(m)} data-testid={`manual-${m}`}>
+                  <button key={m} className="btn" onClick={() => { showManual(m); termRef.current?.focus(); }} data-testid={`manual-${m}`}>
                     {MANUALS.get(m)?.name ?? m} manual
                   </button>
                 ))}
@@ -1038,15 +1072,18 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
             <strong>Keys</strong>: ↑/↓ history · Tab completes names · Esc leaves the terminal (for the Next and Close buttons) · Ctrl-V pastes · Ctrl-A / Ctrl-E start / end of line · Ctrl-← / Ctrl-→ jump a word ·
             Alt-Backspace deletes a word · Ctrl-U deletes to the start · Ctrl-K to the end · Ctrl-C cancels
           </div>
+          </div>
+          {manual && (
+            <section className="manual-dock" aria-label={uiText("terminal_manual_tab")} data-testid="manual-viewer" hidden={!manual.shown}>
+              <ManualView key={manual.id} id={manual.id} mode="dock" />
+            </section>
+          )}
+        </div>
+        {/* The fit addon measures the parent CSS box; the frame belongs outside that box. */}
+        <div className="term" data-testid="terminal">
+          <div className="term-host" ref={host} />
         </div>
       </div>
-      {manual && MANUALS.has(manual) && (
-        <div className="editor" role="dialog" aria-label="Tool manual" data-testid="manual-viewer">
-          <div className="box doc-box">
-            <ManualView id={manual} onClose={() => { setManual(null); setTimeout(() => termRef.current?.focus(), 30); }} />
-          </div>
-        </div>
-      )}
       {guideOpen && g?.guide && (
         <div className="editor" role="dialog" aria-label="Illustrated guide" data-testid="guide-viewer">
           <div className="box doc-box wide">

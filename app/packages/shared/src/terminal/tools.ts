@@ -532,14 +532,16 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     match: () => true,
     checks: {
       "trim.paired": (a, vfs) => has(a, "--paired") && a.positional.length === 2 && samePath(vfs, a.positional[0], P.r1) && samePath(vfs, a.positional[1], P.r2),
-      "trim.defaults": (a) => defaultOr(a, "--quality", 20) && defaultOr(a, "--length", 20) && defaultOr(a, "--stringency", 1) && !has(a, "--adapter") && !has(a, "--adapter2"),
+      // the adapter is named on the command line (instructor's decision, 2026-11-24): the recording was made with it
+      "trim.adapter": (a) => (one(a, "--adapter") ?? "").toUpperCase() === "AGATCGGAAGAGC" && !has(a, "--adapter2"),
+      "trim.defaults": (a) => defaultOr(a, "--quality", 20) && defaultOr(a, "--length", 20) && defaultOr(a, "--stringency", 1),
       "trim.outdir": (a, vfs) => samePath(vfs, one(a, "--output_dir"), P.trimDir),
       "trim.cores": (a) => num(one(a, "--cores")) === 4,
       "trim.fastqc": (a) => has(a, "--fastqc"),
     },
     needs: (a) => a.positional.map((p) => ({ path: p, error: "trimgalore.nofile" })),
     doneFile: P.t1,
-    recorded: { "--paired": null, "--cores": null, "--fastqc": null, "--output_dir": null, "--quality": "20", "--length": "20", "--stringency": "1", "--gzip": null },
+    recorded: { "--paired": null, "--cores": null, "--fastqc": null, "--adapter": "AGATCGGAAGAGC", "--output_dir": null, "--quality": "20", "--length": "20", "--stringency": "1", "--gzip": null },
   },
   // the genome and its annotation are fetched where they are first needed: the index was built from them
   downloadStep("star", "refs.gtf", "gtf", (n) => /gtf/i.test(n) || !/\.fa(\.|$)/i.test(n)),

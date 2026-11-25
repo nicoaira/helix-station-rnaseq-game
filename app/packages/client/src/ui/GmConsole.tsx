@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { broadcastView, CHECKPOINTS, idleSeconds, progressIndex, t } from "@ttt/shared";
+import { broadcastView, CHECKPOINTS, idleSeconds, progressIndex, SAMPLES, t } from "@ttt/shared";
 import { QUIZZES, ROOMS, uiText } from "../content";
 import { useStore } from "../store";
 
@@ -18,7 +18,7 @@ export function GmConsole() {
   // while a vote is open only "x of y have voted" is shown; the counts per option come when it is closed
   const view = bc && quiz ? broadcastView(bc, quiz.options.length, trainees.map((p) => p.id)) : null;
   const answered = view?.voted ?? 0;
-  const votes = Object.keys(game.allocation.votes).length;
+  const kitTubes = (kit: "A" | "B") => SAMPLES.filter((s) => game.allocation.locked?.[s.tube] === kit).map((s) => s.tube).join(", ");
 
   return (
     <aside className="gm" data-testid="gm-console">
@@ -139,8 +139,8 @@ export function GmConsole() {
           </section>
 
           <section>
-            <strong>Design board</strong>{" "}
-            <span className="badge">{game.allocation.locked ? `locked (mask ${game.allocation.lockedMask})` : `${votes} vote(s) — open the Allocation Board in the Briefing Corner to lock`}</span>
+            <strong>Tube split</strong>{" "}
+            <span className="badge" data-testid="gm-split">{`Kit A: tubes ${kitTubes("A")} · Kit B: tubes ${kitTubes("B")}`}</span>
           </section>
 
           <section>

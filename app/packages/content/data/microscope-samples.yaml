@@ -21,15 +21,12 @@
   steps:
   - title: A growth signal
     caption: 'A growth signal binds a receptor. RAS, BRAF and MEK relay the signal to ERK, which helps activate genes for cell division.'
-    detail: Active ERK can signal to proteins in the nucleus that regulate how much RNA these genes make.
   - title: BRAF V600E
     caption: 'At position 600, glutamic acid (E) replaces valine (V). BRAF V600E can stay active without a signal from RAS.'
-    detail: 'The outline represents how the mutation favours an active form of BRAF.'
   - title: The pathway is up
     caption: 'BRAF V600E keeps MEK and ERK active. ERK sustains the signal to genes that promote division. The cells keep dividing.'
   - title: The drug binds
     caption: 'The fictional drug HXS-6014 binds BRAF V600E and blocks its signal to MEK. The mutation is still present.'
-    detail: HXS-6014 is invented for this game. It acts like the real BRAF blockers vemurafenib, dabrafenib and encorafenib. The drug does not repair the mutation.
   - title: The pathway goes down
     caption: 'With BRAF blocked, MEK and ERK activity falls. The division genes make less RNA, and the sensitive cells stop dividing.'
   - title: Weeks later
@@ -99,6 +96,7 @@
     zoomed: one cell, magnified
     same_genes: the same genes (DNA) in both cells
     note: RNA copies shown in the drawing
+    copies: copies
     gene_a: Gene A
     gene_b: Gene B
     gene_c: Gene C

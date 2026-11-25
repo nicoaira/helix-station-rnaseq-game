@@ -3,12 +3,13 @@ import type { Page } from "@playwright/test";
 import { expect, next, test, watch } from "./fixtures";
 
 /** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
-const BLOCKED = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8"));
-const N_SIG = (design: string): number => BLOCKED.designs[design].summary.n_sig;
+/** The scenario pack of the game's tube split (crossed, mask 170: ADR-0014). */
+const PACK = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8"));
+const N_SIG = (design: string): number => PACK.designs[design].summary.n_sig;
 /** "out of N with nonzero total read count", as the real DESeq2 run of that design printed it (a gene kept for its
  * counts with the other kit can have none in this split, so N can be below the table's number of genes). */
 const NONZERO = (design: string): string =>
-  (BLOCKED.designs[design].console.deseq.lines as string[]).find((l) => /with nonzero total read count/.test(l))!.trim();
+  (PACK.designs[design].console.deseq.lines as string[]).find((l) => /with nonzero total read count/.test(l))!.trim();
 const term = (page: Page, cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
 /** A student R script with its ____ blanks filled in, in order (comment lines keep theirs). */
 function fillScript(name: string, values: string[]): string {
@@ -42,15 +43,17 @@ async function trackErrors(page: Page): Promise<string[]> {
   return errors;
 }
 
-async function jumpTo(page: Page, checkpoint: string) {
+/** The instructor's "Jump to a station". `design`: another tube split than the game's (240 = blocked), for the preview. */
+async function jumpTo(page: Page, checkpoint: string, design?: number) {
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption(checkpoint);
+  if (design !== undefined) await page.getByTestId("jump-design").selectOption(String(design));
   await page.getByTestId("btn-jump").click();
   await api(page, "window.__TTT__.ready()");
   await page.waitForTimeout(400);
 }
 
-test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", async ({ page }) => {
+test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the Library Bench", async ({ page }) => {
   const errors = await trackErrors(page);
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
@@ -65,10 +68,9 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await expect(page.getByTestId("seq-next")).toBeDisabled();
   await expect(page.getByTestId("microscope-caption")).toContainText("A growth signal");
   await expect(brafScene.locator("svg")).toContainText("Cell-division genes");
-  await brafScene.getByTestId("level-advanced").click();
-  await expect(brafScene.getByTestId("microscope-detail")).toBeVisible();
+  await expect(brafScene.getByTestId("level-advanced")).toHaveCount(0);
+  await expect(brafScene.getByTestId("microscope-detail")).toHaveCount(0);
   await expect(brafScene.getByTestId("microscope-next")).toBeInViewport({ ratio: 1 });
-  await brafScene.getByTestId("level-simple").click();
   const outline = brafScene.locator(".bf-braf-shape");
   const normalOutline = (await outline.getAttribute("d"))!;
   await page.getByTestId("microscope-next").click();
@@ -105,9 +107,21 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   await nextSampleStep.click();
   await nextSampleStep.click();
   await expect(samplesScene.locator(".sm-tally")).toHaveCSS("opacity", "1");
+  // each number says what it counts (instructor's note, 2026-11-24: "Gene A: 2 copies")
   await expect(samplesScene.locator(".sm-copy-count")).toHaveText([
-    "Gene A 2", "Gene B 4", "Gene C 4", "Gene A 8", "Gene B 4", "Gene C 2",
+    "Gene A: 2 copies", "Gene B: 4 copies", "Gene C: 4 copies", "Gene A: 8 copies", "Gene B: 4 copies", "Gene C: 2 copies",
   ]);
+  // the six entries (icon and text) lie inside the 960-unit stage and do not touch each other
+  const tally = await samplesScene.evaluate((root) => {
+    const inv = root.querySelector("svg")!.getScreenCTM()!.inverse();
+    return Array.from(root.querySelectorAll(".sm-copy-count")).map((t) => {
+      const b = t.parentElement!.getBoundingClientRect();
+      return { x0: new DOMPoint(b.left, b.top).matrixTransform(inv).x, x1: new DOMPoint(b.right, b.bottom).matrixTransform(inv).x };
+    });
+  });
+  expect(tally[0]!.x0).toBeGreaterThanOrEqual(8);
+  expect(tally[5]!.x1).toBeLessThanOrEqual(952);
+  for (let k = 1; k < tally.length; k++) expect(tally[k]!.x0 - tally[k - 1]!.x1, `gap before entry ${k + 1}`).toBeGreaterThanOrEqual(8);
   for (const [side, counts] of Object.entries({ l: [2, 4, 4], r: [8, 4, 2] })) {
     for (const [index, gene] of ["Gene A", "Gene B", "Gene C"].entries()) {
       await expect(samplesScene.locator(`.sm-m-${side}[data-gene="${gene}"]`)).toHaveCount(counts[index]!);
@@ -125,35 +139,15 @@ test("Act I: Dr. Vega, then the allocation board unlocks the Library Bench", asy
   expect(await api(page, "window.__TTT__.text()")).toMatch(/tubes=none partner=yes/);
   await api(page, "window.__TTT__.goto('briefing')");
   await api(page, "window.__TTT__.open('board')");
-  await next(page, 2);
-  await page.getByTestId("option-0").click();
-  await next(page);
-  // tube 1 is the practice tube: always Kit A, not clickable (ADR-0010)
-  await expect(page.getByTestId("tube-1")).toBeDisabled();
-  // one colour per person is refused: each partner must take sensitive and resistant tubes
-  for (const tube of [2, 5, 6]) await page.getByTestId(`tube-${tube}`).click(); // sensitive -> you
-  for (const tube of [3, 4, 7, 8]) {
-    await page.getByTestId(`tube-${tube}`).click();
-    await page.getByTestId(`tube-${tube}`).click(); // resistant -> partner
-  }
-  await expect(page.getByTestId("alloc-mixed-warning")).toContainText("only one condition");
-  await expect(page.getByTestId("tube-1")).toContainText("cell line HM27");
-  await expect(page.getByTestId("tube-1")).toContainText("sensitive");
-  await expect(page.getByTestId("tube-8")).toContainText("cell line HM41");
-  await expect(page.getByTestId("tube-8")).toContainText("resistant");
-  await expect(page.getByTestId("allocation")).not.toContainText(/dexamethasone|untreated|donor|N61311/);
-  await expect(page.getByTestId("lock-allocation")).toBeDisabled();
-  // swap: you take tubes 1, 3, 5, 7 (sensitive, resistant, sensitive, resistant), the partner 2, 4, 6, 8
-  for (const tube of [2, 6]) await page.getByTestId(`tube-${tube}`).click(); // A -> partner
-  for (const tube of [3, 7]) {
-    await page.getByTestId(`tube-${tube}`).click(); // B -> clear
-    await page.getByTestId(`tube-${tube}`).click(); // -> you
-  }
-  await shot(page, "11-allocation");
-  await expect(page.getByTestId("lock-allocation")).toBeEnabled();
-  await page.getByTestId("lock-allocation").click();
-  await next(page);
-  await page.getByTestId("decision-donor_pairs").click();
+  // the tube split is fixed (instructor's decision, 2026-11-24, ADR-0014): one page, with no question about the
+  // batch effect, no board to click and no decision
+  const table = page.getByTestId("sequence-panel");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
+  await expect(table).toContainText("tubes 1, 3, 5 and 7 with Kit A");
+  await expect(table).toContainText("tubes 2, 4, 6 and 8 with Kit B");
+  await expect(table).not.toContainText(/batch|differs|Lock the design|pipette/i);
+  await expect(page.locator("[data-testid=allocation], [data-testid^='option-'], [data-testid^='decision-'], [data-testid^='tube-']")).toHaveCount(0);
+  await shot(page, "11-sample-table");
   await page.getByTestId("seq-finish").click();
   const text = (await api(page, "window.__TTT__.text()")) as string;
   expect(text).toContain("checkpoints=alloc");
@@ -166,9 +160,10 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   const errors = await trackErrors(page);
   await jumpTo(page, "ligation");
   await api(page, "window.__TTT__.open('liga')");
-  await next(page);
-  await page.getByTestId("decision-reextract").click();
+  // no RIN question any more (instructor's decision, 2026-11-24, ADR-0014)
+  await expect(page.getByTestId("sequence-panel")).not.toContainText(/RIN|integrity/);
   await next(page, 2); // "Catching the messenger RNA", then its scene
+  await expect(page.locator("[data-testid^='decision-']")).toHaveCount(0);
   const capture = page.getByTestId("microscope-polya");
   await expect(capture).toBeVisible();
   await expect(page.locator("[data-testid^='bench']")).toHaveCount(0);
@@ -177,25 +172,34 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await expect(bonds).toHaveCSS("opacity", "0");
   await capture.getByTestId("microscope-next").click();
   await expect(bonds).toHaveCSS("opacity", "1");
+  // the tail is written in As and the bead's oligo-dT in Ts (instructor's note, 2026-11-24); each bond joins an A to
+  // the T on the same row (distances in units of the 960 × 360 stage)
   const geometry = await capture.locator("svg").evaluate((svg) => {
-    const endpoint = (line: SVGLineElement, end: "start" | "tip") => {
-      const x = end === "start" ? line.x1 : line.x2;
-      const y = end === "start" ? line.y1 : line.y2;
-      return new DOMPoint(x.baseVal.value, y.baseVal.value).matrixTransform(line.getScreenCTM()!);
+    const inv = (svg as SVGSVGElement).getScreenCTM()!.inverse();
+    const box = (el: Element) => {
+      const b = el.getBoundingClientRect();
+      const a = new DOMPoint(b.left, b.top).matrixTransform(inv);
+      const z = new DOMPoint(b.right, b.bottom).matrixTransform(inv);
+      return { x0: a.x, x1: z.x, y: (a.y + z.y) / 2, text: el.textContent ?? "" };
     };
-    const tips = (selector: string) => Array.from(svg.querySelectorAll<SVGLineElement>(selector), (line) => endpoint(line, "tip"));
-    const aTips = tips(".polya-tail > line");
-    const tTips = tips(".polya-oligo > line");
-    const links = Array.from(svg.querySelectorAll<SVGLineElement>(".pairs > line"));
-    const touches = (tip: DOMPoint, baseTips: DOMPoint[]) => baseTips.some((base) => Math.hypot(tip.x - base.x, tip.y - base.y) < 0.1);
+    const as = Array.from(svg.querySelectorAll(".polya-tail text"), box);
+    const ts = Array.from(svg.querySelectorAll(".polya-oligo text"), box);
+    const links = Array.from(svg.querySelectorAll(".pairs > line"), box);
+    const beside = (gap: number) => gap > -2 && gap < 6;
     return {
-      tailBases: aTips.length,
-      connected: links.filter((line) =>
-        touches(endpoint(line, "start"), aTips) && touches(endpoint(line, "tip"), tTips)).length,
+      tail: as.map((a) => a.text).join(""),
+      oligo: ts.map((t) => t.text).join(""),
       links: links.length,
+      connected: links.filter((l) => as.some((a) => Math.abs(a.y - l.y) < 2.5 && beside(l.x0 - a.x1)) && ts.some((t) => Math.abs(t.y - l.y) < 2.5 && beside(t.x0 - l.x1))).length,
+      // the tail's backbone continues the body's: the join starts where the body ends and runs straight down
+      joins: Array.from(svg.querySelectorAll<SVGPathElement>(".polya-join"), (j) => Math.round(j.getBBox().width * 10) / 10),
     };
   });
-  expect(geometry).toEqual({ tailBases: 18, connected: 18, links: 18 });
+  expect(geometry.tail).toBe("A".repeat(15)); // three mRNAs, five letters each
+  expect(geometry.oligo).toBe("T".repeat(15));
+  expect({ links: geometry.links, connected: geometry.connected }).toEqual({ links: 15, connected: 15 });
+  expect(geometry.joins).toHaveLength(3);
+  for (const w of geometry.joins) expect(w).toBeLessThan(2);
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
   await expect(bonds).toHaveCSS("opacity", "0");
@@ -236,6 +240,8 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await expect(pcr.locator(".pcr-ratio").last()).toHaveCSS("opacity", "1");
   await expect(pcr.locator(".pcr-ratio-value")).toHaveText(["8 ÷ 2 = 4×", "32 ÷ 8 = 4×"]);
   await expect(pcr.locator(".pcr-gene-count")).toHaveText(["2 copies", "8 copies", "8 copies", "32 copies"]);
+  await expect(pcr.getByTestId("microscope-caption")).toContainText("Real fragments can amplify at different rates.");
+  await expect(pcr.getByTestId("level-advanced")).toHaveCount(0);
   await next(page);
   // the question after the scene: does the ratio between the two samples change during PCR?
   await page.getByTestId("option-0").click(); // "far more than 3 times": the difference grows, the ratio does not
@@ -319,10 +325,33 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   expect(errors).toEqual([]);
 });
 
-test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that cannot be fitted), then the volcano script", async ({ page }) => {
+test("Preview with the blocked tube split: a design that cannot be fitted gives DESeq2's real error", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "design", 240);
+  expect(await api(page, "window.__TTT__.state().allocation.lockedMask")).toBe(240);
+  await api(page, "window.__TTT__.open('npc_oracle')");
+  await next(page);
+  await page.getByTestId("option-0").click();
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+  const script = "scripts/01_deseq2.R";
+  await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("01_deseq2.R");
+  // cell line and kit: in this tube split one can be worked out from the other: DESeq2's real error
+  await term(page, "clear");
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ line + batch + condition", "resistant", "sensitive"]));
+  await term(page, `Rscript ${script}`);
+  await expect(screenText(page)).toContainText("the model matrix is not full rank");
+  await expect(screenText(page)).toContainText("Execution halted");
+  await shot(page, "17-deseq-error");
+  expect(errors).toEqual([]);
+});
+
+test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, real R output), then the volcano script", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await trackErrors(page);
   await jumpTo(page, "design");
+  expect(await api(page, "window.__TTT__.state().allocation.lockedMask")).toBe(170); // the game's tube split (ADR-0014)
   await api(page, "window.__TTT__.open('npc_oracle')");
   // the Oracle's explanation, class route: 4 pages; the detailed route adds the size-factor page, scene and question
   await expect(page.getByTestId("seq-count")).toHaveText("1 / 4");
@@ -363,13 +392,6 @@ test("Act IV: DESeq2 by hand (a script with blanks, real R output, a design that
   await editFile(page, script, fillScript("01_deseq2.R", ["~ cell + dex", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
   await expect(page.getByTestId("req-fit.design")).toHaveClass(/bad/);
-  // cell line and kit: in this tube split one can be worked out from the other: DESeq2's real error
-  await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ line + batch + condition", "resistant", "sensitive"]));
-  await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText("the model matrix is not full rank");
-  await expect(screenText(page)).toContainText("Execution halted");
-  await shot(page, "17-deseq-error");
   // run 1: the condition only. The station is not finished yet.
   await term(page, "clear");
   await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]));

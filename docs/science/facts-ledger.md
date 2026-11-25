@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.16** (2026-11-24: F-QC-009 extended with the colour of FastQC's whiskers, read in its source and by the science reviewer).
+> Status: **v0.18** (2026-11-25: F-LIB-023 added for fragment-specific PCR amplification bias).
+> v0.17 (2026-11-24: F-TOOL-002 extended with the real Trim Galore run that names the adapter with `--adapter`).
+> v0.16 (2026-11-24: F-QC-009 extended with the colour of FastQC's whiskers, read in its source and by the science reviewer).
 > v0.15 (2026-11-23: F-SEQ-009 added for the bridge-amplification steps of the sequencing Microscope).
 > v0.14 (2026-11-23: F-BIO-003 expanded and F-BIO-010 added for the BRAF Microscope).
 > v0.13 (2026-11-14: version-3 data, ADR-0010 — F-SIM-001/004/005/006/009/010, F-FASTQ-003,
@@ -662,6 +664,14 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the vendor's text (Illumina_TruSeqRNAv2, "Enrich DNA Fragments") was not
   re-read. *Verified:* [derivation] 2026-11-22 (science-reviewer).
 
+- **F-LIB-023 — Fragment-specific PCR amplification bias.** PCR enrichment
+  can amplify library DNA fragments with different efficiencies and alter
+  their relative representation. Base composition is one source of this bias.
+  *Simplify:* "Real fragments can amplify at different rates."
+  *Avoid:* "PCR always preserves the starting ratios."
+  *Source:* [Aird et al., 2011](https://doi.org/10.1186/gb-2011-12-2-r18), abstract and results.
+  *Verified:* [lit] 2026-11-25 (science-reviewer, paper read).
+
 ## SEQ — sequencing
 
 - **F-SEQ-001 — Sequencing by synthesis.** Clusters incorporate one fluorescently
@@ -1195,7 +1205,14 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-TOOL-002 — Trim Galore on the command line.** `trim_galore --paired
   R1 R2` trims pairs together ("both reads must pass" the length filter).
   Defaults: `-q/--quality` 20, `--length` 20, `--stringency` 1, `-e` 0.1,
-  adapter auto-detected (Illumina `AGATCGGAAGAGC`), `-j/--cores` 1;
+  adapter auto-detected (Illumina `AGATCGGAAGAGC`) unless `-a/--adapter`
+  names one, `-j/--cores` 1. The game's by-hand command names it
+  (`--adapter AGATCGGAAGAGC`, instructor's decision 2026-11-24): Trim Galore
+  2.3.0 then prints "Adapter: user-specified (AGATCGGAAGAGC)" in place of its
+  auto-detection lines, and the trimmed reads, the counts of the summary and
+  the trimming reports are the same as with auto-detection (both real runs
+  on the practice file, 2026-11-13 and 2026-11-24; the decompressed trimmed
+  FASTQ files have the same checksums);
   `-o/--output_dir` is created if missing; output compression mirrors the
   input. Paired outputs: `<R1 stem>_val_1.fq.gz`, `<R2 stem>_val_2.fq.gz`,
   and `<input>_trimming_report.txt`. The nf-core module adds `--paired

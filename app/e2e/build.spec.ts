@@ -9,8 +9,8 @@ import { expect, test } from "./fixtures";
 // BUILD_URL is the exact classroom build (no test API). BUILD_E2E_URL is the same production build made
 // with `--mode e2e`, which keeps window.__TTT__ so the Oracle flow can be scripted.
 const BUILD = process.env.BUILD_URL;
-/** The blocked tube split the game starts with: genes at padj < 0.05 for ~ line + condition (real DESeq2). */
-const N_SIG_LINE = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_240.json", import.meta.url), "utf8")).designs.line_condition.summary.n_sig;
+/** The tube split every game starts with (crossed, mask 170: ADR-0014): genes at padj < 0.05 for ~ line + condition (real DESeq2). */
+const N_SIG_LINE = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8")).designs.line_condition.summary.n_sig;
 const BUILD_E2E = process.env.BUILD_E2E_URL;
 
 function trackErrors(page: Page): string[] {
@@ -28,9 +28,9 @@ test("classroom build: loads from static files and exposes no test API", async (
   await expect(page.locator("canvas")).toBeVisible();
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => typeof (window as unknown as { __TTT__?: unknown }).__TTT__)).toBe("undefined");
-  const pack = await page.request.get(new URL("data/scenarios/alloc_240.json", BUILD).toString());
+  const pack = await page.request.get(new URL("data/scenarios/alloc_170.json", BUILD).toString());
   expect(pack.ok()).toBe(true);
-  expect((await pack.json()).mask).toBe(240);
+  expect((await pack.json()).mask).toBe(170);
   await page.screenshot({ path: "e2e/artifacts/41-build-classroom.png" });
   expect(errors).toEqual([]);
 });

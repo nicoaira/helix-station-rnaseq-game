@@ -16,7 +16,7 @@ export interface Checkpoint {
 }
 
 export const CHECKPOINTS: readonly Checkpoint[] = [
-  { id: "alloc", act: 1, session: 1, room: "briefing", label: "Design locked" },
+  { id: "alloc", act: 1, session: 1, room: "briefing", label: "Tubes collected" },
   { id: "ligation", act: 1, session: 1, room: "library", label: "Library built" },
   { id: "pcr", act: 1, session: 1, room: "pcr", label: "Library amplified" },
   { id: "fastq", act: 1, session: 1, room: "sequencing", label: "FASTQ downloaded" },

@@ -75,6 +75,8 @@ export interface AllocationPack {
   mask: number;
   batch: Array<"A" | "B">;
   pca: Pca;
+  /** The PCA of all eight tubes, as the pipeline's DESeq2 QC step saw them, before the suspect tube is left out (ADR-0015). */
+  pca8?: Pca & { samples: string[]; batch: Array<"A" | "B"> };
   designs: Record<DesignKey, DesignResult>;
   counts_head: { ids: string[]; symbols: string[]; counts: number[][] };
 }

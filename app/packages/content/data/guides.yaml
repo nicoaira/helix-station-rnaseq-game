@@ -94,18 +94,19 @@
         head: [Step, Rule, Option]
         rows:
           - ["1. Quality", "Cut the 3′ end while quality is below 20", "--quality"]
-          - ["2. Adapter", "Cut from where the adapter AGATCGGAAGAGC starts", "found automatically"]
+          - ["2. Adapter", "Cut from where the adapter AGATCGGAAGAGC starts", "--adapter"]
           - ["3. Length", "Remove the pair if either read is now under 20 bases", "--length"]
       params:
         - { flag: "--paired", note: "trim read 1 and read 2 together; pairs stay in step" }
     - type: slide
       title: From idea to command
       bullets:
-        - The standard settings need no option.
-        - You say that the reads are pairs, where the results go, and how many cores to use.
+        - The default quality and length settings need no option.
+        - You say that the reads are pairs, which adapter to cut, where the results go, and how many cores to use.
         - "Ask for a quality check of the trimmed reads too: did the cut change what the first report showed?"
-      code: "trim_galore --paired --cores N --fastqc --output_dir FOLDER READ1 READ2"
+      code: "trim_galore --paired --cores N --fastqc --adapter SEQUENCE --output_dir FOLDER READ1 READ2"
       params:
+        - { flag: "--adapter", note: "the adapter sequence to cut (short form: -a)" }
         - { flag: "--output_dir", note: "folder for trimmed reads and reports" }
         - { flag: "--cores", note: "number of worker threads" }
         - { flag: "--fastqc", note: "a quality report in FastQC's format for each trimmed file" }
@@ -299,7 +300,7 @@
       title: Why automate
       bullets:
         - "By hand you ran 5 tool commands for one sample, on a practice file."
-        - "Seven samples passed QC: 35 commands, typed without a mistake. And the two indexes must exist first."
+        - "Eight samples: 40 commands, typed without a mistake. And the two indexes must exist first."
         - "A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
     - type: slide
       title: Your commands, inside the pipeline

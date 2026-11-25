@@ -139,7 +139,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         <p style={{ color: "var(--muted)", marginTop: 0 }}>The expedition, place by place, and what you leave each place with. Together they are a whole RNA-seq analysis.</p>
         <StationMap />
         <h3>Experiment</h3>
-        {alloc ? (
+        {alloc && (game?.mode !== "solo" || p?.checkpoints.includes("alloc")) ? (
           <table className="data">
             <thead>
               <tr>
@@ -167,7 +167,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
             </tbody>
           </table>
         ) : (
-          <p style={{ color: "var(--muted)" }}>No design locked yet — visit the Briefing Corner.</p>
+          <p style={{ color: "var(--muted)" }}>Your eight tubes wait at the sample table in the Briefing Corner.</p>
         )}
         {decisions.length > 0 && (
           <>

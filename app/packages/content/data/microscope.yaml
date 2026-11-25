@@ -159,6 +159,7 @@
   - F-LIB-014
   - F-LIB-015
   - F-LIB-016
+  - F-LIB-023
   - F-SIM-005
   lo:
   - LO2
@@ -172,8 +173,7 @@
   - title: Copies double
     caption: Follow one library molecule through five ideal PCR cycles. In each cycle, the strands separate and each is copied, doubling the number of molecules.
   - title: The ratio stays
-    caption: Both samples amplify equally in this example. Gene A has four times as many copies in the resistant sample before and after PCR.
-    detail: The drawing starts with the Gene A counts from the sample comparison. In real PCR, different fragments may amplify at different rates.
+    caption: Both samples double each cycle, keeping four times as many Gene A library copies in the resistant sample. Real fragments can amplify at different rates.
   simplifies: The five cycles assume exact doubling. The Gene A starting amounts come from the illustrative sample scene and both libraries amplify equally in this example.
   labels:
     pol: DNA polymerase
@@ -204,21 +204,19 @@
   - F-SEQ-008
   - F-SEQ-009
   - F-LIB-015
+  - F-SIM-007
   lo:
   - LO4
   steps:
   - title: Strands land
     caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos). The P7 end pairs with a matching oligo.
-    detail: The flow cell carries two kinds of oligo. One pairs with the P7 end of a library strand, the other with its P5 end.
   - title: A bridge forms
     caption: A DNA polymerase copies the strand, then the original is washed away. The copy bends over to a P5 oligo (orange) and is copied too.
     detail: The copy is built from the oligo, so it is fixed to the surface. The strand that landed was only paired with its oligo. Repeated copying across such bridges is called bridge amplification.
   - title: Clusters grow
-    caption: 'The two strands separate. Each bends over to a free oligo and is copied. This repeats: a cluster of copies of one library strand grows.'
-    detail: Every new strand is built from an oligo, so it stays fixed to the surface. Copies of both strands form.
+    caption: 'The two strands separate. Each bends over to a free oligo and is copied. Round by round, the cluster grows with copies of both strands.'
   - title: Identical strands stay
     caption: 'The strands on P5 oligos (orange) are cut away. The strands that stay are identical: the whole cluster will be read as one sequence.'
-    detail: The strands that stay are all fixed by their P7 end. The strands that were cut away are rebuilt later, for Read 2.
   - title: One base per cycle
     caption: The Read 1 primer binds the Read 1 site (yellow). Each cycle adds one fluorescent, blocked base, and a camera records its colour.
   - title: Cycle after cycle
@@ -230,8 +228,7 @@
     caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
   - title: Read 2
     caption: 'Read 2: the strands are rebuilt in the other direction, and a new primer reads the insert from its other end.'
-    detail: Each strand bridges again to rebuild its partner, and the original is cut away. The purple Read 2 primer then reads the new strand.
-  simplifies: 'The drawing shows four dyes and bridge amplification. Two rounds of bridge amplification are drawn in full; the later rounds are shown only as new strands growing from their oligos. A real cluster holds many more strands than the fourteen drawn. Some instruments use two colours. Our libraries carry a second index, read in its own short read. The drawing omits that read. The zoomed-out view shows a small part of a flow cell. The number shown counts read pairs from your eight libraries. The letters are the first bases of HM27_sensitive_rep1_1.fastq.gz and HM27_sensitive_rep1_2.fastq.gz (simulated reads). Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
+  simplifies: 'The drawing shows four dyes and bridge amplification. Two rounds of bridge amplification are drawn in full; the later rounds are shown only as new strands growing from their oligos. A real cluster holds many more strands than the fourteen drawn. Some instruments use two colours. Our libraries carry a second index, read in its own short read. The drawing omits that read. The zoomed-out view shows a small part of a flow cell. The number shown counts read pairs from your eight libraries. The letters are the first bases of HM27_sensitive_rep1_1.fastq.gz and HM27_sensitive_rep1_2.fastq.gz (simulated reads); the index letters are that library''s first index, CCGCGGTT. Each sample''s reads are saved as a pair of FASTQ files, one for Read 1 and one for Read 2.'
   labels:
     block: blocked fluorescent base
     flowcell: 'flow cell surface: P5 and P7 oligos'
@@ -260,12 +257,16 @@
   steps:
   - title: The usual case
     caption: The sequencer reads 100 bases from every fragment. Most inserts (the cDNA between the adapters) are longer, so the read ends inside the insert.
-  - title: A short insert
+  - title: A shorter insert
+    caption: Some inserts are shorter than 100 bases. The sequencer still reads 100 bases, so the end of the read lies in the adapter.
+  - title: Seen up close
     caption: 'This insert has only 40 bases. After base 40 the sequencer reads on, into the adapter: AGATCGGAAGAGC…'
     detail: The adapter the read runs into is the Read 2 site (purple), the part of the adapter next to the insert. Every read-through read of a TruSeq-type library carries the same 13 letters there.
   - title: The cut
     caption: Trim Galore finds AGATCGGAAGAGC and cuts it off, keeping only the insert.
-  simplifies: The read shown comes from HM27_sensitive_rep1_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 2.8% of the first 200,000 reads of HM27_sensitive_rep1_1 contain the full adapter start.
+  - title: In the two files
+    caption: The same read before and after. In the trimmed file its adapter bases and their quality characters are gone. Its name is unchanged.
+  simplifies: The read shown comes from HM27_sensitive_rep1_1 (simulated reads). Read-through needs an insert shorter than the 100 bases sequenced; most inserts are longer, so 2.8% of the first 200,000 reads of HM27_sensitive_rep1_1 contain the full adapter start. The two drawings at the top use one scale; the close-up is larger. The raw record is the real one, shown up to its 55th base; the trimmed record is that record cut where the adapter starts, as Trim Galore's rules give for this read (it was not copied from the trimmed file).
   labels:
     insert: short insert (cDNA)
     read1: Read 1 →
@@ -276,6 +277,11 @@
     ends_inside: the read ends inside the insert
     special: 'this fragment: an insert of only {n} bases'
     to_100: … and on, to base 100
+    shorter: 'some fragments: the insert is shorter than the read'
+    runs_into: the read runs on into the adapter
+    raw_file: before trimming
+    trimmed_file: after trimming
+    n_bases: '{n} bases'
 - id: trimming
   title: Trimming the reads
   facts:
@@ -413,8 +419,7 @@
   - title: Passing by chance
     caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
   - title: The adjustment
-    caption: DESeq2 adjusts each p-value for the number of tests, giving padj. Almost none of the 1,000 false discoveries pass padj < 0.05.
-    detail: The method is called Benjamini–Hochberg (BH).
+    caption: 'DESeq2 uses Benjamini–Hochberg to adjust p-values (padj). In this example, almost none of the 1,000 false discoveries pass padj < 0.05.'
   - title: With real changes
     caption: 'Now some genes truly change (gold). padj < 0.05 reports many of them, but not all: some real changes are missed.'
   - title: How many are false?

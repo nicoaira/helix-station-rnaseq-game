@@ -3,7 +3,7 @@
  * `nextflow` command. In-world console messages are prefixed with ◆ so they
  * are never mistaken for real Nextflow output.
  */
-import { ANALYSED_SAMPLES } from "../samples";
+import { SAMPLES } from "../samples";
 import {
   parseCsv,
   parseParamsYaml,
@@ -265,7 +265,7 @@ function stageHint(chamber: ChamberId, missing: Layer[], extra: Layer[]): string
 export function stageFiles(layers: Set<Layer>, outdir: string): Array<{ path: string; content: string; size?: number }> {
   const files: Array<{ path: string; content: string; size?: number }> = [];
   const note = (what: string) => `(${what} — in the full game this opens in the report viewer)\n`;
-  for (const s of ANALYSED_SAMPLES) {
+  for (const s of SAMPLES) {
     if (layers.has("qc")) {
       for (const r of [1, 2]) files.push({ path: `${outdir}/fastqc/raw/${s.name}_raw_${r}_fastqc.html`, content: note("FastQC HTML report"), size: 630_000 });
     }

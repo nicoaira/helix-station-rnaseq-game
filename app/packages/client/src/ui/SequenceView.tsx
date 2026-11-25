@@ -6,7 +6,6 @@ import { CrawlContext, CrawlText } from "./crawl";
 import { Portrait } from "./Portrait";
 import type { Mood } from "../game/gfx/portraits";
 import { zone } from "../game/map";
-import { AllocationStep } from "./steps/Allocation";
 import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
 import { TerminalStep } from "./steps/TerminalStep";
 import { ChartStep } from "./steps/Charts";
@@ -21,7 +20,7 @@ const textLabels = (labels?: Record<string, Parameters<typeof t>[0]>): Record<st
   labels ? Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, t(v)])) : undefined;
 
 /** Steps that must be completed before "Next" is enabled. */
-const GATED = new Set(["mcq", "decision", "allocation", "terminal", "controls", "guide", "download", "microscope"]);
+const GATED = new Set(["mcq", "decision", "terminal", "controls", "guide", "download", "microscope"]);
 
 /** Steps shown as a dialogue box at the bottom of the screen (the world stays visible). */
 const DIALOGUE = new Set(["info", "mcq", "decision"]);
@@ -161,7 +160,7 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
   };
 
   const dialogue = DIALOGUE.has(step.type);
-  const wide = ["terminal", "chart", "controls", "council", "allocation", "microscope", "report", "guide", "download"].includes(step.type);
+  const wide = ["terminal", "chart", "controls", "council", "microscope", "report", "guide", "download"].includes(step.type);
   // the speaker of a dialogue step stands at the left edge of the box
   const speaker = dialogue && "speaker" in step && step.speaker ? SPEAKERS.get(step.speaker) : undefined;
   const [talking, setTalking] = useState(false);
@@ -268,8 +267,6 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
       return <Decision step={step} onDone={onDone} />;
     case "microscope":
       return <MicroscopeStep scene={step.scene} onComplete={onDone} />;
-    case "allocation":
-      return <AllocationStep onDone={onDone} />;
     case "terminal":
       return <TerminalStep console={step.console} onDone={onDone} />;
     case "chart":

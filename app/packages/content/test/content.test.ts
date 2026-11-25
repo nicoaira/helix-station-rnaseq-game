@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  allocationFromMask,
   buildStation,
   CHECKPOINT_IDS,
   CHECKPOINTS,
+  CLASS_SPLIT_MASK,
   CONDUIT,
   consoleDone,
   crossCheck,
@@ -12,6 +14,7 @@ import {
   expandGlobs,
   readyIndexFiles,
   runShell,
+  SAMPLES,
   tokenize,
   TOOL_STEPS,
   type ToolConsoleId,
@@ -53,6 +56,33 @@ describe("game content", () => {
     expect(FASTQ_HEADS["HM27_sensitive_rep1.kitA_1"]!.startsWith("@A00001:1:H7SIMDSXX:")).toBe(true); // the simulated libraries (ADR-0009)
     expect(FASTQ_HEADS["HM41_resistant_rep2.kitB_2"]).toBeDefined();
     expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(32);
+  });
+
+  it("the sample table is one page that names the tubes of the game's split: no question, board or decision (ADR-0014)", () => {
+    const seq = c.sequences.find((s) => s.id === "briefing_allocation")!;
+    expect(seq.steps.map((st) => st.type)).toEqual(["info"]);
+    const page = seq.steps[0]!;
+    const body = (page.type === "info" ? (typeof page.body === "string" ? page.body : page.body.en) : "").replace(/\s+/g, " ");
+    const split = allocationFromMask(CLASS_SPLIT_MASK);
+    for (const kit of ["A", "B"] as const) {
+      const tubes = SAMPLES.filter((s) => split[s.tube] === kit).map((s) => s.tube);
+      expect(body).toContain(`tubes ${tubes.slice(0, -1).join(", ")} and ${tubes.at(-1)} with Kit ${kit}`);
+    }
+    // the batch effect is not raised at the start of the game, and Liga asks no RIN question
+    const act1 = c.sequences.filter((s) => ["docking_vega", "briefing_allocation", "library_liga"].includes(s.id));
+    expect(JSON.stringify(act1)).not.toMatch(/\bbatch|\bRIN\b|RNA integrity/);
+    expect(act1.flatMap((s) => s.steps).filter((st) => st.type === "decision")).toEqual([]);
+    // nothing later in the game refers back to what was removed
+    expect(JSON.stringify(c.sequences)).not.toMatch(/RIN question|kit box|you locked|split the tubes/);
+  });
+
+  it("the Trim Galore recording is the real run of the command the station teaches, with the adapter named", () => {
+    const run = MANUAL_RUNS!.runs["trimgalore.run"]!;
+    const hints = c.terminal.find((x) => x.id === "trimgalore")!.steps[0]!.hints.map((h) => (typeof h === "string" ? h : h.en));
+    expect(hints.at(-1)).toBe(run.command); // the full command of the last hint is the recorded one
+    expect(run.command).toContain("--adapter AGATCGGAAGAGC");
+    expect(run.output).toContain("Adapter: user-specified (AGATCGGAAGAGC)");
+    expect(run.output.join("\n")).not.toMatch(/Auto-detecting adapter/);
   });
 
   it("keeps Microscope captions to one short idea (≤ 25 words per step)", () => {

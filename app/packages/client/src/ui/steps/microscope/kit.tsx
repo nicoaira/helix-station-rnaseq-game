@@ -196,9 +196,12 @@ export function Label({ x, y, children, size = 13, color = "#e8ecff", anchor = "
 }
 
 /** Rounded pill with text, e.g. a region name. */
+/** Width of a Tag's pill for a text (stage units). */
+export const tagWidth = (text: string, asked = 12): number => Math.max(28, text.length * textSize(asked) * 0.56 + 14);
+
 export function Tag({ x, y, text, color, className, opacity, size: asked = 12 }: { x: number; y: number; text: string; color: string; className?: string; opacity?: number; size?: number }): ReactElement {
   const size = textSize(asked);
-  const w = Math.max(28, text.length * size * 0.56 + 14);
+  const w = tagWidth(text, asked);
   return (
     <g className={className} opacity={opacity}>
       <rect x={x - w / 2} y={y - size - 2} width={w} height={size + 8} rx={(size + 8) / 2} fill={INK} fillOpacity={0.82} stroke={color} strokeWidth={1.6} />

@@ -68,27 +68,4 @@ export function botAnswer(bot: BotProfile, options: ReadonlyArray<{ correct?: bo
   return rng.pick(weighted);
 }
 
-/** A bot's vote on the allocation board (always a valid 4:4 split). */
-export function botVote(bot: BotProfile, seed: number): Allocation {
-  const rng = createRng(seed ^ hashString(bot.id));
-  const a: Allocation = {};
-  if (bot.instinct === "naive") {
-    // "It's tidier if each squad does one condition" — the classic mistake.
-    const kitForTreated = rng.chance(0.5) ? "B" : "A";
-    for (const s of SAMPLES) a[s.tube] = s.condition === CONTRAST.target ? kitForTreated : kitForTreated === "B" ? "A" : "B";
-    return a;
-  }
-  if (bot.instinct === "careful") {
-    // Keep each cell line's pair together (blocking).
-    const lines: string[] = [...CELL_LINES];
-    const order = lines.sort(() => rng.next() - 0.5);
-    const kitB = new Set(order.slice(0, 2));
-    for (const s of SAMPLES) a[s.tube] = kitB.has(s.line) ? "B" : "A";
-    return a;
-  }
-  const tubes = SAMPLES.map((s) => s.tube).sort(() => rng.next() - 0.5);
-  tubes.forEach((t, i) => (a[t] = i < 4 ? "B" : "A"));
-  return a;
-}
-
 export const BOT_ROUTE = CHECKPOINTS.map((c) => ({ checkpoint: c.id, room: c.room }));

@@ -166,10 +166,10 @@
   steps:
     - type: info
       speaker: vega
-      title: One practice file is done. Seven samples wait.
+      title: One practice file is done. Eight samples wait.
       body: >-
         Every segment of the Conduit is lit: you ran each tool by hand, on one
-        practice file. Seven full samples passed QC. Nobody types
+        practice file. Eight full samples wait, flagged tube 6 among them. Nobody types
         that many commands without a mistake. Now write down what you did, once,
         and let the Flow Engine repeat it. The Flow Engine runs Nextflow.
     - type: guide
@@ -180,7 +180,7 @@
       speaker: vega
       prompt: >-
         By hand, Trim Galore used its default quality cutoff of 20. You want
-        30 for all seven samples in the automated run. What do you change?
+        30 for all eight samples in the automated run. What do you change?
       facts: [F-NF-006, F-TRIM-001]
       options:
         - text: "One line in params.yaml: extra_trimgalore_args: \"--quality 30\""
@@ -203,15 +203,17 @@
   completes: pca
   requires: auto
   lo: [LO8, LO13]
-  facts: [F-QC-002, F-BATCH-001, F-LIB-010]
+  facts: [F-QC-002, F-QC-006, F-QC-007, F-SIM-010, F-BATCH-001, F-LIB-010]
   steps:
     - type: info
       speaker: vega
       title: The MultiQC wall
       body: >-
-        The automated run processed the seven samples that passed QC.
-        MultiQC gathered every report of the run into one place. No sample
-        fails now. Scan it like a scientist: do the rows fall into groups?
+        The automated run processed all eight samples. MultiQC gathered every
+        report of the run into one place. Phred flagged tube 6 at the QC
+        Observatory. Now the reads are aligned, so there is more to see.
+        Scan the table like a scientist: which row stands apart, and in which
+        columns?
     - type: chart
       chart: multiqc
       labels:
@@ -221,11 +223,36 @@
         gc: "% GC"
         dup: "% duplicate pairs (Picard)"
         mapped: "% uniquely mapped (STAR)"
+        bias: "5'-3' bias"
         note: >-
           Real nf-core/rnaseq 3.27.0 output on the game's simulated libraries,
           for the kit each tube went to. Picard counts read pairs that start and
           end at the same places; FastQC compares the sequences of single reads,
-          so its duplicate numbers are higher.
+          so its duplicate numbers are higher. 5'-3' bias: the coverage near the
+          5' end of transcripts divided by the coverage near their 3' end, so 1
+          means even coverage.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other
+        tubes are near 1. What does that tell you?
+      facts: [F-QC-007, F-QC-006, F-SIM-010]
+      options:
+        - text: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.
+          correct: true
+          feedback: >-
+            Yes. The poly(A) beads keep only pieces still joined to the tail,
+            so broken RNA leaves mostly the 3' ends. About two in three of its
+            read pairs are duplicates too: few different molecules were caught.
+        - text: Its adapters were not trimmed well.
+          feedback: >-
+            Trim Galore cut the adapter off these reads before they were
+            aligned. The bias is about where the reads fall along a gene, and
+            trimming does not change that.
+        - text: It was sequenced less deeply than the others.
+          feedback: >-
+            It did get fewer reads. But fewer reads do not move coverage from
+            one end of a gene to the other.
     - type: mcq
       advanced: true
       speaker: vega
@@ -245,13 +272,48 @@
           feedback: In RNA-seq many duplicates are real biology. Unique molecular identifiers (UMIs) are the tool for true PCR duplicates.
     - type: info
       speaker: vega
-      title: A map of the seven samples
+      title: A map of the eight samples
       body: >-
         The pipeline's DESeq2 QC step also computed a principal component
         analysis (PCA): a map where samples with similar expression profiles
-        sit close together. This one is computed from your class's data.
-        Remember the two kit boxes, Kit A and Kit B. Your Lab Notebook (key
-        N) shows which tubes went into which box.
+        sit close together. This one is computed from your class's data, all
+        eight tubes. Each point carries its tube number. Where does tube 6
+        sit, compared with tube 5, the other culture of the same cells?
+    - type: chart
+      chart: pca8
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        The table and the map say the same about tube 6. What do you do with
+        it in the analysis?
+      facts: [F-QC-006, F-SIM-010]
+      options:
+        - text: Leave it out and compare the other seven samples.
+          correct: true
+          feedback: >-
+            Yes. The damage changed its counts, and by a different amount for
+            each gene: no setting repairs that. Leaving a sample out is a
+            decision. Take it now, before you look at any result, and write
+            down why.
+        - text: Keep it. Eight samples give more power than seven.
+          misconception: more-samples-always-better
+          feedback: >-
+            More samples help only when they measure the same thing. Tube 6's
+            counts reflect broken RNA as much as its cells, so it would blur
+            every comparison it enters.
+        - text: Keep it, but trim its reads harder.
+          feedback: >-
+            Trimming removes adapter and poor bases from reads. It cannot
+            bring back the parts of the transcripts that were lost before the
+            library was made.
+    - type: info
+      speaker: vega
+      title: A map of the seven samples
+      body: >-
+        Tube 6 is out: from here on the analysis uses seven samples. This is
+        the same map, computed again without it. Remember the two kits, Kit
+        A and Kit B. Your Lab Notebook (key N) shows which tubes were
+        prepared with which kit.
     - type: chart
       chart: pca
     - type: decision
@@ -281,7 +343,7 @@
       body: >-
         Past this door no step has been run by hand yet, so the rule holds
         again. Your drive holds the count table, de/gene_counts.tsv, for
-        13,780 genes with enough reads in the seven samples that passed QC.
+        13,780 genes with enough reads in the seven samples you kept.
     - type: mcq
       speaker: oracle
       prompt: Which pipeline output should go into DESeq2 for differential expression?
