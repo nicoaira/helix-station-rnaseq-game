@@ -34,10 +34,14 @@ while IFS=$'\t' read -r s k pairs seed molecules fmean fsd gcc gcw hex deg; do
   [ -n "${i7:-}" ] || { echo "no index pair for $s in indexes.tsv" >&2; exit 1; }
   mkdir -p "$dir/fastq/kit$k"
   echo "[reads] $s Kit $k: $pairs read pairs, seed $seed, $molecules molecules, indexes $i7+$i5" >&2
+  extra=()
+  [ -n "${QUALITY_PROFILE:-}" ] && extra+=(--quality-profile "$QUALITY_PROFILE")
+  [ -n "${BACKGROUND_FASTA:-}" ] && extra+=(--background-fasta "$BACKGROUND_FASTA" --background-rate "${BACKGROUND_RATE:-0.08}")
+  [ -n "${UNMAPPED_RATE:-}" ] && extra+=(--unmapped-rate "$UNMAPPED_RATE")
   "$READSIM" simulate --transcripts "$TRANSCRIPTS_FA" --abundance "$dir/$s.kit$k.abundance.tsv" \
     --output-prefix "$dir/fastq/kit$k/$s" --num-fragments "$pairs" --seed "$seed" \
     --library-type reverse --read-length 100 --index1 "$i7" --index2 "$i5" \
     --fragment-mean "$fmean" --fragment-sd "$fsd" --gc-bias-center "$gcc" --gc-bias-width "$gcw" \
-    --hexamer-bias "$hex" --degradation "$deg" --library-molecules "$molecules" --quiet
+    --hexamer-bias "$hex" --degradation "$deg" --library-molecules "$molecules" "${extra[@]}" --quiet
 done < "$dir/.libraries.tsv"
 rm -f "$dir/.libraries.tsv"

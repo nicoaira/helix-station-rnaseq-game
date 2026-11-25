@@ -75,7 +75,7 @@ REPLICATES = 2
 FAILED_SAMPLE = "HM41_sensitive_rep2"
 # read-level settings of each library kit (rnaseq-readsim options); molecules as a multiple of the read pairs
 KITS = {
-    "A": {"fragment_mean": 190, "fragment_sd": 55, "gc_bias_center": 0.50, "gc_bias_width": 0.22,
+    "A": {"fragment_mean": 172, "fragment_sd": 60, "gc_bias_center": 0.50, "gc_bias_width": 0.22,
           "hexamer_bias": 1.0, "degradation": 5000, "molecules_per_read": 6.0},
     "B": {"fragment_mean": 160, "fragment_sd": 50, "gc_bias_center": 0.40, "gc_bias_width": 0.12,
           "hexamer_bias": 1.0, "degradation": 5000, "molecules_per_read": 3.0},

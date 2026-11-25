@@ -1,6 +1,6 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
- "date": "2026-11-14",
+ "date": "2026-11-25",
  "generator": "tools/qc-reports/build_qc_assets.py",
  "libraries": {
   "HM27_sensitive_rep1.kitA": {
@@ -8,8 +8,8 @@
    "kit": "A",
    "read_pairs": 27760262,
    "bytes": [
-    1391855221,
-    1434655351
+    1701136883,
+    1812810767
    ]
   },
   "HM27_sensitive_rep1.kitB": {
@@ -17,8 +17,8 @@
    "kit": "B",
    "read_pairs": 23027799,
    "bytes": [
-    1147329756,
-    1183022139
+    1411558680,
+    1504568702
    ]
   },
   "HM27_sensitive_rep2.kitA": {
@@ -26,8 +26,8 @@
    "kit": "A",
    "read_pairs": 24697406,
    "bytes": [
-    1237505004,
-    1275745430
+    1513449020,
+    1613083833
    ]
   },
   "HM27_sensitive_rep2.kitB": {
@@ -35,8 +35,8 @@
    "kit": "B",
    "read_pairs": 25458251,
    "bytes": [
-    1267874207,
-    1307473226
+    1559747686,
+    1662532789
    ]
   },
   "HM27_resistant_rep1.kitA": {
@@ -44,8 +44,8 @@
    "kit": "A",
    "read_pairs": 26752495,
    "bytes": [
-    1343099397,
-    1384396957
+    1641185431,
+    1748803616
    ]
   },
   "HM27_resistant_rep1.kitB": {
@@ -53,8 +53,8 @@
    "kit": "B",
    "read_pairs": 25200065,
    "bytes": [
-    1256201944,
-    1295376240
+    1545031302,
+    1646709477
    ]
   },
   "HM27_resistant_rep2.kitA": {
@@ -62,8 +62,8 @@
    "kit": "A",
    "read_pairs": 23111837,
    "bytes": [
-    1159684449,
-    1195274592
+    1418122170,
+    1511067096
    ]
   },
   "HM27_resistant_rep2.kitB": {
@@ -71,8 +71,8 @@
    "kit": "B",
    "read_pairs": 25063177,
    "bytes": [
-    1249165804,
-    1287935434
+    1536558638,
+    1637590524
    ]
   },
   "HM41_sensitive_rep1.kitA": {
@@ -80,8 +80,8 @@
    "kit": "A",
    "read_pairs": 26375415,
    "bytes": [
-    1322726339,
-    1363544326
+    1616997426,
+    1723243297
    ]
   },
   "HM41_sensitive_rep1.kitB": {
@@ -89,8 +89,8 @@
    "kit": "B",
    "read_pairs": 27331386,
    "bytes": [
-    1362608822,
-    1404874781
+    1675474327,
+    1785597846
    ]
   },
   "HM41_sensitive_rep2.kitA": {
@@ -98,8 +98,8 @@
    "kit": "A",
    "read_pairs": 13815307,
    "bytes": [
-    679866332,
-    701630607
+    838746215,
+    894901713
    ]
   },
   "HM41_sensitive_rep2.kitB": {
@@ -107,8 +107,8 @@
    "kit": "B",
    "read_pairs": 13855153,
    "bytes": [
-    680837380,
-    702848398
+    840639809,
+    897126686
    ]
   },
   "HM41_resistant_rep1.kitA": {
@@ -116,8 +116,8 @@
    "kit": "A",
    "read_pairs": 25066815,
    "bytes": [
-    1255888294,
-    1294883036
+    1535978821,
+    1637202759
    ]
   },
   "HM41_resistant_rep1.kitB": {
@@ -125,8 +125,8 @@
    "kit": "B",
    "read_pairs": 24528212,
    "bytes": [
-    1221539742,
-    1259832559
+    1503059332,
+    1602226981
    ]
   },
   "HM41_resistant_rep2.kitA": {
@@ -134,8 +134,8 @@
    "kit": "A",
    "read_pairs": 27931363,
    "bytes": [
-    1400867405,
-    1443985189
+    1712573340,
+    1824926929
    ]
   },
   "HM41_resistant_rep2.kitB": {
@@ -143,8 +143,8 @@
    "kit": "B",
    "read_pairs": 23274793,
    "bytes": [
-    1160459627,
-    1196524764
+    1427605574,
+    1521524228
    ]
   }
  }

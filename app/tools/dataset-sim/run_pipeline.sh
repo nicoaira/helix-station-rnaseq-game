@@ -35,11 +35,17 @@ aligner: star_salmon
 # the instructor's instruction (2026-11-13): RustQC replaces Qualimap, RSeQC, dupRadar, Preseq, biotype QC and
 # samtools stats (experimental in 3.27.0); the default QC made the second run take about 10 hours
 use_rustqc: true
+skip_bigwig: true
+skip_stringtie: true
 YAML
 [ -n "${STAR_INDEX:-}" ] && echo "star_index: $STAR_INDEX" >> params.yaml
+[ -n "${SALMON_INDEX:-}" ] && echo "salmon_index: $SALMON_INDEX" >> params.yaml
 # this machine's limits (the pipeline asks for more memory than a desktop has)
 cat > machine.config <<'CFG'
-process { resourceLimits = [ cpus: 16, memory: 54.GB, time: 72.h ] }
+process {
+  resourceLimits = [ cpus: 16, memory: 54.GB, time: 72.h ]
+  withName: '.*STAR_ALIGN' { maxForks = 1 }
+}
 CFG
 # Nextflow refuses to overwrite the trace and report of an earlier run: keep them, renamed with their date
 for f in trace.txt report.html; do [ -e "$f" ] && mv "$f" "${f%.*}.$(date -r "$f" +%Y%m%d-%H%M).${f##*.}"; done

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-14 09:03 CET",
+  "generated": "2026-11-25 11:08 CET",
   "seed": 20261108,
   "data": {
     "counts": "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
@@ -34,261 +34,261 @@
       "enrich": ["", "clusterProfiler v4.10.1  For help: https://yulab-smu.top/biomedical-knowledge-mining-book/", "", "If you use clusterProfiler in published research, please cite:", "T Wu, E Hu, S Xu, M Chen, P Guo, Z Dai, T Feng, L Zhou, W Tang, L Zhan, X Fu, S Liu, X Bo, and G Yu. clusterProfiler 4.0: A universal enrichment tool for interpreting omics data. The Innovation. 2021, 2(3):100141", "", "Attaching package: ‘clusterProfiler’", "", "The following object is masked from ‘package:stats’:", "", "    filter", "", "Loading required package: AnnotationDbi", "Loading required package: stats4", "Loading required package: BiocGenerics", "", "Attaching package: ‘BiocGenerics’", "", "The following objects are masked from ‘package:stats’:", "", "    IQR, mad, sd, var, xtabs", "", "The following objects are masked from ‘package:base’:", "", "    anyDuplicated, aperm, append, as.data.frame, basename, cbind,", "    colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,", "    get, grep, grepl, intersect, is.unsorted, lapply, Map, mapply,", "    match, mget, order, paste, pmax, pmax.int, pmin, pmin.int,", "    Position, rank, rbind, Reduce, rownames, sapply, setdiff, sort,", "    table, tapply, union, unique, unsplit, which.max, which.min", "", "Loading required package: Biobase", "Welcome to Bioconductor", "", "    Vignettes contain introductory material; view with", "    'browseVignettes()'. To cite Bioconductor, see", "    'citation(\"Biobase\")', and for packages 'citation(\"pkgname\")'.", "", "Loading required package: IRanges", "Loading required package: S4Vectors", "", "Attaching package: ‘S4Vectors’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    rename", "", "The following object is masked from ‘package:utils’:", "", "    findMatches", "", "The following objects are masked from ‘package:base’:", "", "    expand.grid, I, unname", "", "", "Attaching package: ‘IRanges’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    slice", "", "", "Attaching package: ‘AnnotationDbi’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    select", "", ""]
     },
     "seconds": {
-      "deseq": 7,
+      "deseq": 7.8,
       "volcano": 0.9,
-      "enrich": 25.6
+      "enrich": 26.2
     },
     "error": {
       "mask": 204,
       "design": "~ line + batch + condition",
       "lines": ["Error in checkFullRank(modelMatrix) : ", "  the model matrix is not full rank, so the model cannot be fit as specified.", "  One or more variables or interaction terms in the design formula are linear", "  combinations of the others and must be removed.", "", "  Please read the vignette section 'Model matrix not full rank':", "", "  vignette('DESeq2')", "Calls: DESeqDataSetFromMatrix -> DESeqDataSet -> checkFullRank", "Execution halted"],
-      "seconds": 3.9
+      "seconds": 4
     }
   },
-  "n_genes": 13780,
-  "truth_n_sig": 2819,
+  "n_genes": 14137,
+  "truth_n_sig": 2699,
   "summary": [
     {
       "mask": 30,
-      "condition": 357,
-      "line_condition": 722,
-      "batch_condition": 1038,
-      "line_batch_condition": 2680
+      "condition": 400,
+      "line_condition": 800,
+      "batch_condition": 1043,
+      "line_batch_condition": 2549
     },
     {
       "mask": 46,
-      "condition": 565,
-      "line_condition": 1370,
-      "batch_condition": 1624,
-      "line_batch_condition": 2273
+      "condition": 592,
+      "line_condition": 1362,
+      "batch_condition": 1575,
+      "line_batch_condition": 2131
     },
     {
       "mask": 54,
-      "condition": 432,
-      "line_condition": 836,
-      "batch_condition": 795,
-      "line_batch_condition": 2459
+      "condition": 465,
+      "line_condition": 890,
+      "batch_condition": 790,
+      "line_batch_condition": 2323
     },
     {
       "mask": 58,
-      "condition": 433,
-      "line_condition": 871,
-      "batch_condition": 783,
-      "line_batch_condition": 2446
+      "condition": 461,
+      "line_condition": 902,
+      "batch_condition": 800,
+      "line_batch_condition": 2306
     },
     {
       "mask": 60,
-      "condition": 329,
-      "line_condition": 757,
-      "batch_condition": 1056,
-      "line_batch_condition": 2623
+      "condition": 378,
+      "line_condition": 778,
+      "batch_condition": 1020,
+      "line_batch_condition": 2497
     },
     {
       "mask": 78,
-      "condition": 582,
-      "line_condition": 1235,
-      "batch_condition": 1006,
-      "line_batch_condition": 2093
+      "condition": 620,
+      "line_condition": 1227,
+      "batch_condition": 1027,
+      "line_batch_condition": 1980
     },
     {
       "mask": 86,
-      "condition": 311,
-      "line_condition": 650,
-      "batch_condition": 927,
-      "line_batch_condition": 2587
+      "condition": 351,
+      "line_condition": 692,
+      "batch_condition": 917,
+      "line_batch_condition": 2410
     },
     {
       "mask": 90,
-      "condition": 303,
-      "line_condition": 653,
-      "batch_condition": 925,
-      "line_batch_condition": 2581
+      "condition": 361,
+      "line_condition": 714,
+      "batch_condition": 910,
+      "line_batch_condition": 2439
     },
     {
       "mask": 92,
-      "condition": 460,
-      "line_condition": 846,
-      "batch_condition": 780,
-      "line_batch_condition": 2465
+      "condition": 492,
+      "line_condition": 892,
+      "batch_condition": 772,
+      "line_batch_condition": 2312
     },
     {
       "mask": 102,
-      "condition": 340,
-      "line_condition": 674,
-      "batch_condition": 950,
-      "line_batch_condition": 2599
+      "condition": 388,
+      "line_condition": 723,
+      "batch_condition": 939,
+      "line_batch_condition": 2444
     },
     {
       "mask": 106,
-      "condition": 312,
-      "line_condition": 644,
-      "batch_condition": 944,
-      "line_batch_condition": 2592
+      "condition": 382,
+      "line_condition": 692,
+      "batch_condition": 946,
+      "line_batch_condition": 2460
     },
     {
       "mask": 108,
-      "condition": 2287,
-      "line_condition": 4548,
-      "batch_condition": 510,
-      "line_batch_condition": 1301
+      "condition": 2341,
+      "line_condition": 4367,
+      "batch_condition": 521,
+      "line_batch_condition": 1230
     },
     {
       "mask": 114,
-      "condition": 499,
-      "line_condition": 1185,
-      "batch_condition": 1041,
-      "line_batch_condition": 2103
+      "condition": 519,
+      "line_condition": 1221,
+      "batch_condition": 1021,
+      "line_batch_condition": 1989
     },
     {
       "mask": 116,
-      "condition": 331,
-      "line_condition": 705,
-      "batch_condition": 995,
-      "line_batch_condition": 2655
+      "condition": 370,
+      "line_condition": 740,
+      "batch_condition": 982,
+      "line_batch_condition": 2525
     },
     {
       "mask": 120,
-      "condition": 310,
-      "line_condition": 695,
-      "batch_condition": 991,
-      "line_batch_condition": 2673
+      "condition": 360,
+      "line_condition": 727,
+      "batch_condition": 981,
+      "line_batch_condition": 2507
     },
     {
       "mask": 142,
-      "condition": 592,
-      "line_condition": 1202,
-      "batch_condition": 1018,
-      "line_batch_condition": 2042
+      "condition": 635,
+      "line_condition": 1227,
+      "batch_condition": 996,
+      "line_batch_condition": 1940
     },
     {
       "mask": 150,
-      "condition": 311,
-      "line_condition": 650,
+      "condition": 336,
+      "line_condition": 698,
       "batch_condition": 936,
-      "line_batch_condition": 2545
+      "line_batch_condition": 2425
     },
     {
       "mask": 154,
-      "condition": 295,
-      "line_condition": 648,
+      "condition": 351,
+      "line_condition": 691,
       "batch_condition": 932,
-      "line_batch_condition": 2535
+      "line_batch_condition": 2454
     },
     {
       "mask": 156,
-      "condition": 454,
-      "line_condition": 810,
-      "batch_condition": 774,
-      "line_batch_condition": 2398
+      "condition": 484,
+      "line_condition": 889,
+      "batch_condition": 772,
+      "line_batch_condition": 2274
     },
     {
       "mask": 166,
-      "condition": 337,
-      "line_condition": 661,
-      "batch_condition": 953,
-      "line_batch_condition": 2529
+      "condition": 356,
+      "line_condition": 687,
+      "batch_condition": 936,
+      "line_batch_condition": 2457
     },
     {
       "mask": 170,
-      "condition": 317,
-      "line_condition": 631,
-      "batch_condition": 932,
-      "line_batch_condition": 2529
+      "condition": 370,
+      "line_condition": 672,
+      "batch_condition": 940,
+      "line_batch_condition": 2467
     },
     {
       "mask": 172,
-      "condition": 2286,
-      "line_condition": 4519,
-      "batch_condition": 486,
-      "line_batch_condition": 1220
+      "condition": 2294,
+      "line_condition": 4350,
+      "batch_condition": 479,
+      "line_batch_condition": 1149
     },
     {
       "mask": 178,
-      "condition": 501,
-      "line_condition": 1151,
-      "batch_condition": 998,
-      "line_batch_condition": 2062
+      "condition": 512,
+      "line_condition": 1211,
+      "batch_condition": 1005,
+      "line_batch_condition": 2020
     },
     {
       "mask": 180,
-      "condition": 346,
-      "line_condition": 695,
-      "batch_condition": 1008,
-      "line_batch_condition": 2616
+      "condition": 358,
+      "line_condition": 750,
+      "batch_condition": 986,
+      "line_batch_condition": 2478
     },
     {
       "mask": 184,
-      "condition": 312,
-      "line_condition": 684,
-      "batch_condition": 984,
-      "line_batch_condition": 2616
+      "condition": 350,
+      "line_condition": 750,
+      "batch_condition": 956,
+      "line_batch_condition": 2493
     },
     {
       "mask": 198,
-      "condition": 461,
-      "line_condition": 847,
-      "batch_condition": 771,
-      "line_batch_condition": 2331
-    },
-    {
-      "mask": 202,
-      "condition": 457,
-      "line_condition": 843,
-      "batch_condition": 785,
-      "line_batch_condition": 2381
-    },
-    {
-      "mask": 204,
-      "condition": 5885,
-      "line_condition": 8531
-    },
-    {
-      "mask": 210,
-      "condition": 473,
-      "line_condition": 1313,
-      "batch_condition": 1570,
-      "line_batch_condition": 2237
-    },
-    {
-      "mask": 212,
-      "condition": 553,
-      "line_condition": 1336,
-      "batch_condition": 1131,
+      "condition": 483,
+      "line_condition": 901,
+      "batch_condition": 752,
       "line_batch_condition": 2253
     },
     {
+      "mask": 202,
+      "condition": 494,
+      "line_condition": 865,
+      "batch_condition": 774,
+      "line_batch_condition": 2278
+    },
+    {
+      "mask": 204,
+      "condition": 6069,
+      "line_condition": 8486
+    },
+    {
+      "mask": 210,
+      "condition": 519,
+      "line_condition": 1359,
+      "batch_condition": 1531,
+      "line_batch_condition": 2129
+    },
+    {
+      "mask": 212,
+      "condition": 543,
+      "line_condition": 1352,
+      "batch_condition": 1136,
+      "line_batch_condition": 2102
+    },
+    {
       "mask": 216,
-      "condition": 545,
-      "line_condition": 1329,
-      "batch_condition": 1128,
-      "line_batch_condition": 2250
+      "condition": 563,
+      "line_condition": 1345,
+      "batch_condition": 1148,
+      "line_batch_condition": 2137
     },
     {
       "mask": 226,
-      "condition": 339,
-      "line_condition": 732,
-      "batch_condition": 1050,
-      "line_batch_condition": 2654
+      "condition": 387,
+      "line_condition": 768,
+      "batch_condition": 1048,
+      "line_batch_condition": 2536
     },
     {
       "mask": 228,
-      "condition": 1384,
-      "line_condition": 3340,
+      "condition": 1383,
+      "line_condition": 3215,
       "batch_condition": 385,
-      "line_batch_condition": 1410
+      "line_batch_condition": 1337
     },
     {
       "mask": 232,
-      "condition": 1404,
-      "line_condition": 3235,
-      "batch_condition": 388,
-      "line_batch_condition": 1434
+      "condition": 1384,
+      "line_condition": 3150,
+      "batch_condition": 392,
+      "line_batch_condition": 1374
     },
     {
       "mask": 240,
-      "condition": 589,
-      "line_condition": 2736,
-      "batch_condition": 2736
+      "condition": 626,
+      "line_condition": 2584,
+      "batch_condition": 2584
     }
   ]
 }
