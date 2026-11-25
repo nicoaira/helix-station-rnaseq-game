@@ -767,7 +767,7 @@ function FastqRecord({ x, title, count, seq, qual, cut, className }: { x: number
   const clip = (t: string) => (t.length > FQ_CHARS ? `${t.slice(0, FQ_CHARS)}…` : t);
   const tx = x + 12;
   const line = (k: number) => FQ.y + 26 + k * 26;
-  const mono = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: FQ.font } as const;
+  const mono = { style: { fontFamily: "ui-monospace, Menlo, Consolas, monospace" }, fontSize: FQ.font } as const;
   const shown = Math.min(seq.length, FQ_CHARS);
   const adapterChars = Math.max(0, shown - cut);
   return (
@@ -781,17 +781,17 @@ function FastqRecord({ x, title, count, seq, qual, cut, className }: { x: number
       <text x={tx} y={line(0)} fill="#9aa6d6" {...mono}>
         {clip(RT_HEADER)}
       </text>
-      <text className="fq-seq" y={line(1)} fontWeight={700} {...mono}>
+      <text className="fq-seq" y={line(1)} fontWeight={700} textAnchor="middle" {...mono}>
         {seq
           .slice(0, shown)
           .split("")
           .map((c, i) => (
-            <tspan key={i} x={tx + i * FQ.ch} fill={i >= cut ? ADAPTER_INK : (BASE[c] ?? "#c8d2e8")} className={i >= cut ? "fq-adapter" : undefined}>
+            <tspan key={i} x={tx + (i + 0.5) * FQ.ch} fill={i >= cut ? ADAPTER_INK : "#dfe8f5"} className={i >= cut ? "fq-adapter" : undefined}>
               {c}
             </tspan>
           ))}
         {seq.length > shown && (
-          <tspan x={tx + shown * FQ.ch} fill={ADAPTER_INK}>
+          <tspan x={tx + (shown + 0.5) * FQ.ch} fill={ADAPTER_INK}>
             …
           </tspan>
         )}
@@ -799,17 +799,17 @@ function FastqRecord({ x, title, count, seq, qual, cut, className }: { x: number
       <text x={tx} y={line(2)} fill="#9aa6d6" {...mono}>
         +
       </text>
-      <text className="fq-qual" y={line(3)} {...mono}>
+      <text className="fq-qual" y={line(3)} textAnchor="middle" {...mono}>
         {qual
           .slice(0, shown)
           .split("")
           .map((c, i) => (
-            <tspan key={i} x={tx + i * FQ.ch} fill={i >= cut ? ADAPTER_INK : "#c8d2e8"}>
+            <tspan key={i} x={tx + (i + 0.5) * FQ.ch} fill={i >= cut ? ADAPTER_INK : "#c8d2e8"}>
               {c}
             </tspan>
           ))}
         {qual.length > shown && (
-          <tspan x={tx + shown * FQ.ch} fill={ADAPTER_INK}>
+          <tspan x={tx + (shown + 0.5) * FQ.ch} fill={ADAPTER_INK}>
             …
           </tspan>
         )}
