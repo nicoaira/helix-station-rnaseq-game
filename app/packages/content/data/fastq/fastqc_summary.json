@@ -175,7 +175,7 @@
     "Total Bases": "2.3 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitB/HM27_sensitive_rep1_raw_2": {
@@ -387,7 +387,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "FAIL",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -407,7 +407,7 @@
     "Total Bases": "2.5 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitB/HM27_sensitive_rep2_raw_2": {
@@ -619,7 +619,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "FAIL",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -639,7 +639,7 @@
     "Total Bases": "2.5 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitB/HM27_resistant_rep1_raw_2": {
@@ -851,7 +851,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "FAIL",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -871,7 +871,7 @@
     "Total Bases": "2.5 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitB/HM27_resistant_rep2_raw_2": {
@@ -1083,7 +1083,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "FAIL",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -1161,7 +1161,7 @@
     "Total Bases": "2.7 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitA/HM41_sensitive_rep2_raw_1": {
@@ -1547,7 +1547,7 @@
      "module": "Sequence Length Distribution"
     },
     {
-     "status": "FAIL",
+     "status": "WARN",
      "module": "Sequence Duplication Levels"
     },
     {
@@ -1625,7 +1625,7 @@
     "Total Bases": "2.4 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   },
   "kitA/HM41_resistant_rep2_raw_1": {
@@ -1857,7 +1857,7 @@
     "Total Bases": "2.3 Gbp",
     "Sequences flagged as poor quality": "0",
     "Sequence length": "100",
-    "%GC": "43"
+    "%GC": "44"
    }
   }
  }

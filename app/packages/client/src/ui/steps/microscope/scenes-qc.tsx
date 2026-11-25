@@ -219,7 +219,7 @@ export const qc_report: SceneDef = {
         <g className="qc-flat" opacity={0}>
           <path d={`M${px(55, n)},${qy(37) + 7} L${px(55, n)},${qy(37) + 24}`} stroke="#f7e04a" strokeWidth={1.4} />
           <Label x={px(55, n)} y={qy(37) + 39} size={12.2} color="#f7e04a">
-            {L("flat", "this file: flat boxes at Q37, no white line")}
+            {L("flat", "this file: high early, wider towards the 3′ end")}
           </Label>
         </g>
         <g className="qc-yours" opacity={0}>

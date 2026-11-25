@@ -519,8 +519,8 @@
   - title: Quality along the read
     caption: 'The first plot shows quality along the read. Across: the position in the read. Up: the Phred score. Green is very good, red is poor.'
   - title: One box per position
-    caption: 'Each yellow box shows the middle half of the scores at one position. In this file most scores are Q37, so the boxes are flat.'
-    detail: 'The box spans the 25% to 75% points, the white line (black in FastQC''s own report) the 10% to 90% points. Here all four are Q37 at every position, so no line shows. A few lower scores pull the blue mean just below the boxes.'
+    caption: 'Each yellow box shows the middle half of the scores at one position. Scores stay high early, then widen towards the end.'
+    detail: 'The box spans the 25% to 75% points, the white line (black in FastQC''s own report) the 10% to 90% points. Low-quality tails near the 3′ end pull the blue mean below the red median.'
   - title: A poor run
     caption: 'In a poor run the boxes grow taller and sink into orange and red towards the end of the read. A small drop is normal.'
   - title: A verdict is not a decision
@@ -539,7 +539,7 @@
     part_line: 'white line: the middle 80% of the scores'
     part_median: 'red line: the median (the middle score)'
     part_mean: 'blue line: the mean (the average score)'
-    flat: 'this file: flat boxes at Q37, no white line'
+    flat: 'this file: high early, wider towards the 3′ end'
     yours: this file
     poor: 'dashed boxes: a poor run (an example)'
     table_title: four files of one run (an example)
