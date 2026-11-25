@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-25 11:08 CET",
+  "generated": "2026-11-25 11:23 CET",
   "seed": 20261108,
   "data": {
     "counts": "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
@@ -34,15 +34,15 @@
       "enrich": ["", "clusterProfiler v4.10.1  For help: https://yulab-smu.top/biomedical-knowledge-mining-book/", "", "If you use clusterProfiler in published research, please cite:", "T Wu, E Hu, S Xu, M Chen, P Guo, Z Dai, T Feng, L Zhou, W Tang, L Zhan, X Fu, S Liu, X Bo, and G Yu. clusterProfiler 4.0: A universal enrichment tool for interpreting omics data. The Innovation. 2021, 2(3):100141", "", "Attaching package: ‘clusterProfiler’", "", "The following object is masked from ‘package:stats’:", "", "    filter", "", "Loading required package: AnnotationDbi", "Loading required package: stats4", "Loading required package: BiocGenerics", "", "Attaching package: ‘BiocGenerics’", "", "The following objects are masked from ‘package:stats’:", "", "    IQR, mad, sd, var, xtabs", "", "The following objects are masked from ‘package:base’:", "", "    anyDuplicated, aperm, append, as.data.frame, basename, cbind,", "    colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,", "    get, grep, grepl, intersect, is.unsorted, lapply, Map, mapply,", "    match, mget, order, paste, pmax, pmax.int, pmin, pmin.int,", "    Position, rank, rbind, Reduce, rownames, sapply, setdiff, sort,", "    table, tapply, union, unique, unsplit, which.max, which.min", "", "Loading required package: Biobase", "Welcome to Bioconductor", "", "    Vignettes contain introductory material; view with", "    'browseVignettes()'. To cite Bioconductor, see", "    'citation(\"Biobase\")', and for packages 'citation(\"pkgname\")'.", "", "Loading required package: IRanges", "Loading required package: S4Vectors", "", "Attaching package: ‘S4Vectors’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    rename", "", "The following object is masked from ‘package:utils’:", "", "    findMatches", "", "The following objects are masked from ‘package:base’:", "", "    expand.grid, I, unname", "", "", "Attaching package: ‘IRanges’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    slice", "", "", "Attaching package: ‘AnnotationDbi’", "", "The following object is masked from ‘package:clusterProfiler’:", "", "    select", "", ""]
     },
     "seconds": {
-      "deseq": 7.8,
-      "volcano": 0.9,
-      "enrich": 26.2
+      "deseq": 9.3,
+      "volcano": 1.2,
+      "enrich": 27.6
     },
     "error": {
       "mask": 204,
       "design": "~ line + batch + condition",
       "lines": ["Error in checkFullRank(modelMatrix) : ", "  the model matrix is not full rank, so the model cannot be fit as specified.", "  One or more variables or interaction terms in the design formula are linear", "  combinations of the others and must be removed.", "", "  Please read the vignette section 'Model matrix not full rank':", "", "  vignette('DESeq2')", "Calls: DESeqDataSetFromMatrix -> DESeqDataSet -> checkFullRank", "Execution halted"],
-      "seconds": 4
+      "seconds": 4.2
     }
   },
   "n_genes": 14137,
