@@ -22,13 +22,13 @@ read jumps over. The wrong answer is "137 unknown bases", a documented misconcep
 adds that the read's mate, on line 8, jumps the same intron (`35M137N53M`). This question replaced the
 earlier one about a made-up read across two exons. The read is real, and the student has just printed it.
 
-- [ ] Keep the question on line 7.
+- [x] Keep the question on line 7.
 - [ ] Go back to the made-up splice question.
 - [ ] Keep both (about one more minute).
 
 **My notes / wording:**
 
->
+> 
 
 ### A2. Where `_val_` is explained
 
@@ -37,13 +37,13 @@ explanation is in the terminal's "done" message after trimming: *"The \_val\_ in
 validated: both reads of each pair are still at least 20 bases long (the length setting)."* It is also
 in the Trim Galore manual page (F-TRIM-013). Cutter's dialogue doesn't mention it.
 
-- [ ] Keep it in the "done" message and the manual only.
+- [x] Keep it in the "done" message and the manual only.
 - [ ] Move it into Cutter's dialogue.
 - [ ] Both.
 
 **My notes / wording:**
 
->
+> 
 
 ### A3. Dr. Vega says what the keepers show
 
@@ -53,13 +53,13 @@ differ a little."* This is the student-facing side of F-SIM-013. The keepers sho
 of the full nf-core/rnaseq run. STAR's `Log.out` and Salmon's `cmd_info.json` were edited to match the
 typed command, as you asked.
 
-- [ ] Keep both sentences.
+- [x] Keep both sentences.
 - [ ] Keep only the first sentence.
 - [ ] Drop it from the dialogue; the facts ledger (F-SIM-013) is enough.
 
 **My notes / wording:**
 
->
+> 
 
 ### A4. The keepers' "done" line
 
@@ -67,14 +67,14 @@ After each keeper's repeat, the terminal shows, for Phred: *"Phred ran your comm
 all 8 tubes. The results are in full/qc; yours, from the practice slice, stay in qc. Look: ls full/qc"*.
 Cutter, Nav and Salma get the same line with their own folders.
 
-- [ ] Keep.
+- [x] Keep.
 - [ ] Shorter: *"Phred ran your command on the full files of all 8 tubes. Look: ls full/qc"*. This drops
   the reminder of where the student's own results are.
 - [ ] My wording (below).
 
 **My notes / wording:**
 
->
+> 
 
 ### A5. Phred's line before the repeat
 
@@ -83,11 +83,11 @@ go to full/qc."* "Scored Q40" is Phred's Q-score humour (world bible §5) for "f
 read it as a statement about the reads' quality.
 
 - [ ] Keep the joke.
-- [ ] Say it plainly: *"Your command worked on the practice slice. …"*
+- [x] Say it plainly: *"Your command worked on the practice slice. …"*
 
 **My notes / wording:**
 
->
+> 
 
 ### A6. The "Reading one alignment" slide
 
@@ -95,13 +95,13 @@ A new slide in Nav's illustrated guide goes through one line of the student's BA
 `75M`), column by column: read name, chromosome, position, MAPQ, CIGAR and sequence. Students see it
 before the samtools task.
 
-- [ ] Keep it in the required route.
+- [x] Keep it in the required route.
 - [ ] Make it an optional "Going deeper" page.
 - [ ] Drop it; Nav's question is enough.
 
 **My notes / wording:**
 
->
+> 
 
 ### A7. Time for the Alignment Starfield
 
@@ -110,13 +110,13 @@ Nav's question add 4–7 min. The whole route is now 224 min, plus the ending (1
 short, the look at the GTF file can become optional. The samtools task stays, because you made it
 required.
 
-- [ ] Accept 24 min and time it at the rehearsal.
+- [x] Accept 24 min and time it at the rehearsal.
 - [ ] Make the GTF look optional now.
 - [ ] Other (below).
 
 **My notes / wording:**
 
->
+> 
 
 ### A8. Dr. Vega's sentence about an EGFR blocker (flag: this sentence predates ADR-0021)
 
@@ -130,11 +130,11 @@ to the BRAF blocker again once gefitinib was added (Prahallad 2012).
 - [ ] Add the other half, for example: *"In another study, cells given more EGFR responded again when an
   EGFR blocker was added. More EGFR is one way out, rarely the only one."* The wording needs the science
   and lore reviewers.
-- [ ] Drop the sentence.
+- [x] Drop the sentence.
 
 **My notes / wording:**
 
->
+> 
 
 ## B. Open decisions (nothing done yet)
 
@@ -150,7 +150,7 @@ needed to `-resume` that run, or to take a file from it that we haven't used yet
 
 **My notes:**
 
->
+> Keep it
 
 ### B2. Old manual-capture folders
 
@@ -164,12 +164,12 @@ These are on the SSD:
 The capture settings (`local.env`) point only at `manualwork-v4b`.
 
 - [ ] Delete `manualwork-v4` only.
-- [ ] Delete `manualwork-v3`, `manualwork-v4` and `manualwork-v50`.
+- [x] Delete `manualwork-v3`, `manualwork-v4` and `manualwork-v50`.
 - [ ] Keep them all.
 
 **My notes:**
 
->
+> 
 
 ### B3. Ship the real MultiQC report?
 
@@ -177,12 +177,12 @@ ADR-0020 removed the practice MultiQC report. The MultiQC Room shows the full ru
 first launch. The real MultiQC HTML report from run_v4b is about 4 MB per kit. Students could open it
 in the game, as they do the FastQC reports.
 
-- [ ] Ship both kits' reports (about 8 MB more in the build).
+- [x] Ship both kits' reports (about 8 MB more in the build).
 - [ ] Don't ship them; the numbers in the room are enough.
 
 **My notes:**
 
->
+> 
 
 ### B4. The MultiQC report in classes that stop early
 
@@ -190,11 +190,11 @@ A class that stops before the first `nextflow run` never reaches the MultiQC Roo
 have a button that shows the report (or its numbers) on the projector?
 
 - [ ] Yes, add a projector button to the Director's console.
-- [ ] No.
+- [x] No.
 
 **My notes:**
 
->
+> 
 
 ### B5. The volcano plot's x-axis
 
@@ -203,13 +203,13 @@ the genome (for example the pseudogene FGF7P4), which gives log2 fold changes of
 has no axis limit, so it stretches to fit them and squashes the main cloud.
 
 - [ ] Limit the axis (for example to ±10) and draw the genes beyond it as arrows at the edge.
-- [ ] Plot the shrunken fold changes (`lfcShrink(type = "ashr")`, already in the students' script
+- [x] Plot the shrunken fold changes (`lfcShrink(type = "ashr")`, already in the students' script
   according to ADR-0019). These genes then move towards 0.
 - [ ] Show the data as they come, and add one sentence explaining the outliers.
 
 **My notes:**
 
->
+> 
 
 ### B6. Too many g:Profiler terms
 
@@ -217,14 +217,14 @@ Students now use the full counts. With their filters (ADR-0019, How 11–14), th
 370–560 significant GO terms and the "down" list 26–53. ERBB/EGFR signalling is at the top in every
 design (ADR-0020, g:Profiler check). Nobody reads 500 terms in class.
 
-- [ ] Show the top 10 of each list, with the total number of terms.
+- [x] Show the top 10 of each list, with the total number of terms.
 - [ ] First use g:Profiler's own filter for "driver" GO terms (`highlight = TRUE` in `gost`, to be checked
   against the documentation), then show the top 10.
 - [ ] Show them all in a scrolling table.
 
 **My notes:**
 
->
+> 
 
 ### B7. F-TOOL-009 (Salmon and GENCODE's long transcript names)
 
@@ -236,11 +236,11 @@ describes an older recording.
 - [ ] Check it again on the current recording (one Salmon run in the pipeline's container) and update
   the numbers.
 - [ ] Mark it as describing the earlier recording, without a new run.
-- [ ] Leave it.
+- [x] Leave it.
 
 **My notes:**
 
->
+> Explain this problem a bit better. I didnt get it
 
 ### B8. Real nf-core/differentialabundance runs
 
@@ -249,12 +249,16 @@ its results at the end, those results should be real. With the fixed tube split,
 design. It costs a few GB of container images, plus a call to the g:Profiler web service during the
 recording only (ADR-0019 allows this with the dataset's Ensembl gene IDs).
 
-- [ ] Record the real runs.
+- [x] Record the real runs.
 - [ ] Keep the placeholders for now.
 
 **My notes:**
 
->
+> What do you mean with 
+> 
+> "that is one run per design"
+> 
+> How many designs can we run? Shouldnt we require the student to run the analysis with the correct design?
 
 ### B9. Bring today's work to `main`
 
@@ -265,26 +269,26 @@ unsaved edits to `docs/pedagogy/single-route-review.md` and the graph files.
 
 - [ ] Yes. Push the two commits to `main` and update your checkout (your edit to
   `single-route-review.md` is kept).
-- [ ] Not yet.
+- [x] Not yet.
 
 **My notes:**
 
->
+> 
 
 ## C. Small follow-ups (tick the ones to do)
 
-- [ ] Move the Pathway Gardens label that sits over a plant.
-- [ ] Lay out `ls` in columns. Today a long `ls` breaks file names mid-word where the line wraps; a real
+- [x] Move the Pathway Gardens label that sits over a plant.
+- [x] Lay out `ls` in columns. Today a long `ls` breaks file names mid-word where the line wraps; a real
   `ls` lines them up in columns. Cosmetic only.
-- [ ] Move player-facing text out of the code and into the content files (golden rule 4): the samtools
+- [x] Move player-facing text out of the code and into the content files (golden rule 4): the samtools
   "Output cut" note and the other shell messages in `shell.ts`, plus "Going deeper (not needed in class)"
   and some DESeq2 messages in `TerminalStep.tsx`.
-- [ ] Ask the science, pedagogy and lore reviewers to look at the ADR-0021 changes again. They reviewed
+- [x] Ask the science, pedagogy and lore reviewers to look at the ADR-0021 changes again. They reviewed
   them once and their fixes are applied; the second look was skipped to save usage.
-- [ ] Add the optional facts-ledger note on Trim Galore's "Unpaired R1 kept".
-- [ ] Delete the playtester's screenshots and scripts in `app/e2e/artifacts/playtest-adr0021/` in your
+- [x] Add the optional facts-ledger note on Trim Galore's "Unpaired R1 kept".
+- [x] Delete the playtester's screenshots and scripts in `app/e2e/artifacts/playtest-adr0021/` in your
   `main` checkout. Git ignores that folder, so the files exist only on this machine.
 
 **My notes:**
 
->
+> 

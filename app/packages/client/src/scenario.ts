@@ -81,15 +81,15 @@ export interface AllocationPack {
   counts_head: { ids: string[]; symbols: string[]; counts: number[][] };
 }
 
-import { designFormula, type DesignKey } from "@ttt/shared";
+import { DE_REQUIRED_DESIGN, designFormula, type DesignKey } from "@ttt/shared";
 export type { DesignKey };
-/** The four recorded designs, simplest first. */
+/** The four recorded designs, simplest first (the Oracle's station prints all four; students run the last one). */
 export const DESIGNS: Array<{ key: DesignKey; formula: string }> = (["condition", "line_condition", "batch_condition", "line_batch_condition"] as const).map((key) => ({
   key,
   formula: designFormula(key),
 }));
-/** The paired design: what the stations fall back on when no design was chosen yet. */
-export const DEFAULT_DESIGN: DesignKey = "line_condition";
+/** The design every station uses: the only one students run (decision B8, ADR-0024). */
+export const DEFAULT_DESIGN: DesignKey = DE_REQUIRED_DESIGN;
 
 export interface Genes {
   ids: string[];

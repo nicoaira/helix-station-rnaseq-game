@@ -12,6 +12,10 @@
   the trainee still runs each tool once, on tube 1; the station's keeper then runs the same command,
   with only the sample name changed, on the other seven tubes, at the same depth (the pilot depth).
   There is no practice MultiQC report.
+- Superseded in part by [ADR-0024](ADR-0024-one-design-line-batch-condition.md) (2026-11-26,
+  instructor's decision): the DESeq2 design is no longer free. One run with
+  `~ line + batch + condition` finishes the Oracle's station; the other designs are refused and
+  shown only as a table of gene counts; there is no `de/runs/`.
 - Amended by ADR-0009 (2026-11-13): the practice reads are now the first
   200,000 read pairs of the simulated library HM27_sensitive, in `raw_reads/`,
   with GENCODE release 50; on the class route Salmon counts with

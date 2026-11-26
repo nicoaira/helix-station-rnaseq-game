@@ -1,0 +1,8 @@
+sample,line,condition,batch
+HM27_sensitive_rep1,HM27,sensitive,A
+HM27_sensitive_rep2,HM27,sensitive,B
+HM27_resistant_rep1,HM27,resistant,A
+HM27_resistant_rep2,HM27,resistant,B
+HM41_sensitive_rep1,HM41,sensitive,A
+HM41_resistant_rep1,HM41,resistant,A
+HM41_resistant_rep2,HM41,resistant,B

@@ -103,8 +103,9 @@ PART = {
                     "question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules "
                     "at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them "
                     "along PC1: with the game's tube split it is the kit (see the sample table, station 2).",
-    "oracle": "DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. "
-              "Same counts, different model, different number of genes: the design has to describe how the experiment was done.",
+    "oracle": "DESeq2 by hand: an R script with three blanks. One design is accepted, the one that describes how the experiment "
+              "was done: `~ line + batch + condition` (decision B8, ADR-0024). After the run the console shows the number of genes "
+              "each design allowed by the sample table gives with the same counts; the question asks which one a scientist chooses.",
     "volcano": "First the false discovery rate: one test per gene means many false discoveries at p < 0.05, so DESeq2 reports padj "
                "(Benjamini–Hochberg). Then the pipeline's two cut-offs (padj at most 0.05, at least a doubling or halving), and the "
                "results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, "
@@ -129,8 +130,7 @@ DECISIONS = {
 # The values of the ____ blanks of each R script, in order (the same values as app/e2e/flows.spec.ts).
 R_ANSWERS = {
     "filter.keep": ("00_filter.R", ["10", "3"]),
-    "deseq.fit": ("01_deseq2.R", ["~ condition", "resistant", "sensitive"]),
-    "deseq.block": ("01_deseq2.R", ["~ line + condition", "resistant", "sensitive"]),
+    "deseq.fit": ("01_deseq2.R", ["~ line + batch + condition", "resistant", "sensitive"]),
     "volcano.plot": ("02_volcano.R", ["0.05", "1", "log2FoldChange", "padj"]),
     "enrich.go": ("03_enrichment.R", ["up", "tested", "BH"]),
 }
@@ -139,7 +139,10 @@ R_ANSWERS = {
 # instructor's "Jump to a station" preview can load (mask: bit tube-1 set = Kit B).
 SUGGESTED_MASK = 170
 SPLITS = [(170, "crossed (the game's split)"), (240, "blocked (preview only)")]
-DESIGNS = [("condition", "~ condition"), ("line_condition", "~ line + condition"), ("line_batch_condition", "~ line + batch + condition")]
+# The same four designs, in the same order, as DESIGNS in packages/client/src/scenario.ts (the Oracle's table).
+DESIGNS = [("condition", "~ condition"), ("line_condition", "~ line + condition"), ("batch_condition", "~ batch + condition"),
+           ("line_batch_condition", "~ line + batch + condition")]
+REQUIRED_DESIGN = "line_batch_condition"  # DE_REQUIRED_DESIGN in packages/shared/src/terminal/tools.ts (ADR-0024)
 HANDS = [("download", "your index pairs"), ("terminal", "console commands"), ("controls", "genes to click"),
          ("decision", "a decision")]
 CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the eight samples (find the row of tube 6)",
@@ -317,7 +320,7 @@ assert samplesheet()[1] in auto_hints, "the samplesheet row of the hint changed"
 assert ALL[-1] in auto_hints, "the tube named by the Flow Engine hints changed"
 PARAMS = from_hint("auto", "Complete params.yaml: ")
 DE_PARAMS = from_hint("autode", "Complete de_params.yaml: ")
-CONTRAST_ROW = [text(h) for h in consoles["autode"]["hints"] if "A complete row" in text(h)][0].split(": ", 1)[1]
+CONTRAST_ROW = [text(h) for h in consoles["autode"]["hints"] if "The complete row" in text(h)][0].split(": ", 1)[1]
 for sid, (script, values) in R_ANSWERS.items():
     step = next(s for c in consoles.values() for s in c.get("steps", []) if s["id"] == sid)
     for v in values:
@@ -388,7 +391,8 @@ def r_split() -> list[str]:
         pcs = pc1_split(mask)
         sep = " and ".join(PC1_WORDS[x] for x in pcs) + (" (the same thing in this split)" if len(pcs) > 1 else "")
         out.append(f"    | {name} | {', '.join(map(str, ka))} | {', '.join(map(str, kb))} | {sep} | " + " | ".join(n_sig(mask, d) for d, _ in DESIGNS) + " |")
-    out += ["", "    The class route asks for the first two designs only."]
+    out += ["", "    Students run only `~ line + batch + condition` (ADR-0024); the Oracle's console then shows the first row "
+            "of this table."]
     return out
 
 
@@ -428,12 +432,12 @@ def r_terminal(step, seq_id: str) -> list[str]:
     if cid == "autode":
         out += ["    Two files to complete, then one command (file box, or `edit contrasts.csv` and `edit de_params.yaml`).",
                 "",
-                "    `contrasts.csv`: replace the four `____` of the row. For the design `~ line + condition`:",
+                "    `contrasts.csv`: replace the four `____` of the row. For the design `~ line + batch + condition`:",
                 *code(["id,variable,reference,target,blocking", CONTRAST_ROW], "csv"),
                 "    - Why: `variable` is the column of the sample table that holds the condition; the reference group (sensitive) comes "
-                "first here, the target (resistant) second; `blocking` lists the other columns of your design. The file must describe "
-                "the last design you ran at the Oracle's console: with `~ condition` the last field stays empty, with "
-                "`~ line + batch + condition` it is `line;batch`.",
+                "first here, the target (resistant) second; `blocking` lists the other columns of the design, joined with a semicolon. "
+                "The file must describe the design run at the Oracle's console: with any other `blocking` the console warns when the "
+                "file is saved, and the launch is refused.",
                 "",
                 "    `de_params.yaml`: replace the three `____`. The lines to complete:",
                 *code(DE_PARAMS, "yaml"),
@@ -480,15 +484,16 @@ def r_terminal(step, seq_id: str) -> list[str]:
             check["optional"] += hint_commands(st)
     if cid == "deseq":
         out += ["",
-                "    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment "
-                "and the Flow Engine console (second pipeline): if you try `~ line + batch + condition`, the contrasts file must say so later "
-                "(blocking `line;batch`), or run `~ line + condition` again.",
+                "    - The station is finished after one run. Any other design (`~ condition`, `~ line + condition`, "
+                "`~ batch + condition`) is refused before R runs; the three terms may come in any order. After the run "
+                "the console lists the genes at padj < 0.05 of all four designs, the student's marked \"← yours\". The result goes on "
+                "to the volcano, the enrichment and the Flow Engine console (second pipeline, blocking `line;batch`).",
                 "    - Any change outside the blanks is refused (\"is no longer as it was\"): restore the file with the file box."]
     return out
 
 
 def r_controls() -> list[str]:
-    ctl = pack(SUGGESTED_MASK)["designs"]["line_condition"]["summary"]["controls"]
+    ctl = pack(SUGGESTED_MASK)["designs"][REQUIRED_DESIGN]["summary"]["controls"]
     up = ", ".join(c["symbol"] for c in ctl if c["lfc"] > 0)
     down = ", ".join(c["symbol"] for c in ctl if c["lfc"] < 0)
     return ["**Your own volcano plot.** Seven genes carry a yellow ring. **Click EGFR and at least two more** of them; Next waits for that.",

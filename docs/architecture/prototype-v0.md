@@ -445,11 +445,11 @@ in `docs/pedagogy/course-map.md` §4.
   `wget`, `gunzip` and the `*` wildcard.
 - **Differential abundance by hand (Observatory Deck).** Three stations, each
   an R script with blanks, run with `Rscript`:
-  - Oracle: `01_deseq2.R` (design and contrast). Two runs are required:
-    `~ dex`, then with the donor added. Any of four designs runs; the console
-    lists the designs tried with their gene counts and keeps each summary in
-    `de/runs/`; a design DESeq2 cannot fit shows its real error. The last
-    design run is carried forward.
+  - Oracle: `01_deseq2.R` (design and contrast). One design runs,
+    `~ line + batch + condition` (ADR-0024); the others are refused. After
+    the run the console lists the gene counts of all four designs, from the
+    scenario pack. On a preview split that cannot fit it, DESeq2's real
+    error is shown.
   - Volcano: `02_volcano.R` (two thresholds, two axes); `open
     de/volcano.png` shows the plot (drawn by the game from the same numbers).
   - Pathway Gardens (a corner of the Council Chamber): `03_enrichment.R`
@@ -475,7 +475,7 @@ What is real and what is not, in this round:
 | Counts behind it | published airway counts + simulated Kit B effect (as before) |
 | Volcano picture | drawn by the game from the real numbers |
 | nf-core/differentialabundance parameters, contrasts format, process list | real (docs, schema, stub run of 2.0.0) |
-| nf-core/differentialabundance run times and result files | **not recorded** (placeholders) |
+| nf-core/differentialabundance log, outputs and result file names | real (one run with Docker on the class split, 2026-11-26; ADR-0024, "Recording"); run name, hashes and timing simulated; file contents not shown (instructor: presented as the by-hand results) |
 
 Added after the checkpoint, on branch `dev` (instructor request, 2026-11-12):
 at the Library Bench the mRNA-capture view now starts with **cells that burst**

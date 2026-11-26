@@ -6,10 +6,12 @@ import {
   contrastsComplete,
   contrastsTemplate,
   DE_PIPELINE,
+  DE_REQUIRED_DESIGN,
   applyKey,
   commonPrefix,
   cursorLayout,
   DE_USAGE,
+  type DeRunCapture,
   insertText,
   deParamsComplete,
   deParamsTemplate,
@@ -32,6 +34,8 @@ import {
   stepsOf,
   tokenize,
   TOOL_STEPS,
+  type DeContext,
+  type DesignKey,
   type LineState,
   type ManualRuns,
   type Vfs,
@@ -407,8 +411,9 @@ describe("R scripts with blanks", () => {
 
 describe("nf-core/differentialabundance console", () => {
   const D = DE_PIPELINE;
+  const plain = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "");
   const launch = tokenize(DE_USAGE)[0]!.slice(1);
-  function ready(design: "condition" | "line_condition" | "line_batch_condition" = "line_condition"): Vfs {
+  function ready(design: DesignKey = "line_batch_condition"): Vfs {
     const vfs = station();
     vfs.write(D.samples, "sample,line,condition,batch\n");
     vfs.write(D.matrix, "x");
@@ -417,13 +422,13 @@ describe("nf-core/differentialabundance console", () => {
     vfs.write(D.params, deParamsComplete());
     return vfs;
   }
-  const ctx = { design: "line_condition" as const, failing: {}, seed: 1 };
+  const ctx: DeContext = { failing: {}, seed: 1, text: { de_design_required: "de_design_required formula={formula}" } };
   it("reads the contrasts file as documented for release 2.0.0", () => {
     expect(checkContrasts(contrastsTemplate()).problems[0]).toContain("blanks");
     expect(contrastsComplete("line_batch_condition")).toBe("id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch\n");
     expect(contrastsComplete("condition")).toBe("id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,\n");
-    expect(checkContrasts(contrastsComplete("line_batch_condition"))).toEqual({ problems: [], design: "line_batch_condition" });
-    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,\n")).toEqual({ problems: [], design: "condition" });
+    expect(checkContrasts(contrastsComplete("line_batch_condition"))).toEqual({ problems: [], design: "line_batch_condition", id: "condition_resistant_vs_sensitive" });
+    expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,\n")).toEqual({ problems: [], design: "condition", id: "x" });
     expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,batch;line\n").design).toBe("line_batch_condition");
     expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,resistant,sensitive,line\n").problems[0]).toContain("swapped");
     expect(checkContrasts("id,variable,reference,target,blocking\nx,condition,sensitive,resistant,line,batch\n").problems[0]).toContain("semicolon");
@@ -431,19 +436,61 @@ describe("nf-core/differentialabundance console", () => {
     expect(checkContrasts("id,variable,reference,target,blocking\nx,dex,untrt,trt,cell\n").problems.length).toBe(4); // the airway names are not columns or values any more
     expect(checkContrasts("variable,reference,target\ncondition,sensitive,resistant\n").problems[0]).toContain("column names");
   });
-  it("launches when the two files describe the analysis done by hand", () => {
+  it("launches when the two files describe the required analysis", () => {
     const r = executeNextflowDe(ready(), launch, ctx);
     expect(r.ok, r.lines.join("\n")).toBe(true);
-    expect(r.submitted).toBe(12);
-    const text = r.lines.join("\n");
+    expect(r.submitted).toBe(13); // DESEQ2_DIFFERENTIAL runs twice (DESEQ2_NORM, DESEQ2_DIFFERENTIAL)
+    const text = plain(r.lines.join("\n"));
     expect(text).toContain("nf-core/differentialabundance 2.0.0");
-    expect(text).toContain("ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (contrast1_hxs6014_resistance)");
+    expect(text).toContain("ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL (condition_resistant_vs_sensitive_hxs6014_resistance) [100%] 1 of 1 ✔");
     expect(text).toContain("PLOT_EXPLORATORY (condition)");
+    expect(text).toContain("[-        ] process > NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:UNTAR -"); // created, no task
     expect(text).not.toMatch(/airway|dex\b|untrt/);
     expect(text).toContain("GPROFILER2_GOST");
     expect(text).toContain("Pipeline completed successfully");
     expect(text).toContain("Limma specific options"); // header groups as the real pipeline prints them
-    expect(r.files.map((f) => f.path)).toEqual(["results_de/README.txt"]); // no invented result files
+    expect(r.files.map((f) => f.path)).toEqual(["results_de/README.txt"]); // without the recording: no invented result files
+  });
+  it("shows the recorded run's outputs and result folder, under the trainee's names", () => {
+    const run: DeRunCapture = {
+      study: "hxs6014_resistance",
+      contrast: "condition_resistant_vs_sensitive",
+      ts: "2026-11-26_18-22-12",
+      params_offset_s: 5,
+      completed_offset_s: 167,
+      closing: { Duration: "2m 45s", "CPU hours": "0.1", Succeeded: "13" },
+      outputs: [
+        ["Outputs:", 8],
+        ["", 0],
+        ["  /home/trainee/helix-station/results_de", 39],
+        [`    - [${"x".repeat(200)}`, 3000],
+      ],
+      files: [
+        { path: "tables/differential/condition_resistant_vs_sensitive.deseq2.results.tsv", size: 4000000 },
+        { path: "pipeline_info/execution_report_{ts}.html", size: 3000000 },
+        { path: "pipeline_info/params_{ts_params}.json", size: 2000 },
+      ],
+    };
+    const vfs = ready();
+    vfs.write(D.contrasts, contrastsComplete("line_batch_condition").replace("condition_resistant_vs_sensitive", "resist_vs_sens"));
+    const r = executeNextflowDe(vfs, launch, { ...ctx, run, cols: 80, now: new Date(2027, 0, 5, 9, 0, 0) });
+    expect(r.ok).toBe(true);
+    const lines = r.lines.map(plain);
+    expect(lines.find((l) => l.includes("trace_report_suffix"))).toMatch(/: 2027-01-05_09-00-00$/);
+    expect(lines).toContain("  /home/trainee/helix-station/results_de");
+    const cut = lines.find((l) => l.startsWith("    - [x"))!;
+    expect(cut.length).toBe(79); // cut at the terminal width
+    expect(cut.endsWith("…")).toBe(true);
+    expect(lines).toContain("Completed at: 05-Jan-2027 09:02:47");
+    expect(lines).toContain("Succeeded   : 13");
+    expect(r.files.map((f) => f.path)).toEqual([
+      "results_de/tables/differential/resist_vs_sens.deseq2.results.tsv",
+      "results_de/pipeline_info/execution_report_2027-01-05_09-00-00.html",
+      "results_de/pipeline_info/params_2027-01-05_09-00-05.json",
+    ]);
+    // names and sizes only: the pipeline's numbers are not shown (instructor, 2026-11-26)
+    expect(r.files[0]).toEqual({ path: r.files[0]!.path, size: 4000000, content: "(not loaded in the game)\n" });
+    expect(lines.join("\n")).toContain("DESEQ2_DIFFERENTIAL (resist_vs_sens_hxs6014_resistance)");
   });
   it("explains what is missing from the command and the params file", () => {
     const say = (argv: string[], vfs = ready()) => executeNextflowDe(vfs, argv, ctx).lines.join("\n");
@@ -462,10 +509,20 @@ describe("nf-core/differentialabundance console", () => {
     nofile.write(D.params, deParamsComplete().replace(P.gtf, "genome/genes.gtf"));
     expect(say(launch, nofile)).toContain("* --gtf (genome/genes.gtf): the file or directory 'genome/genes.gtf' does not exist");
   });
-  it("asks for the same model as the by-hand run, and reports a design DESeq2 cannot fit", () => {
-    const other = executeNextflowDe(ready("condition"), launch, ctx).lines.join("\n");
-    expect(other).toContain("By hand you fitted ~ line + condition. This contrasts file describes ~ condition. Write the same model: blocking = line");
-    const r = executeNextflowDe(ready("line_batch_condition"), launch, { design: null, failing: { line_batch_condition: "the model matrix is not full rank" }, seed: 1 });
+  it("accepts only ~ line + batch + condition (decision B8), and reports it when DESeq2 cannot fit it", () => {
+    expect(DE_REQUIRED_DESIGN).toBe("line_batch_condition");
+    for (const weaker of ["condition", "line_condition", "batch_condition"] as const) {
+      const r = executeNextflowDe(ready(weaker), launch, ctx);
+      expect(r.ok).toBe(false);
+      expect(r.submitted).toBe(0);
+      expect(r.lines.join("\n")).toContain(`de_design_required formula=${designFormula(weaker)}`);
+      expect(r.lines.join("\n")).not.toContain("process >"); // nothing submitted
+    }
+    // whatever design was fitted last by hand: the launch does not depend on it
+    expect(executeNextflowDe(ready(), launch, ctx).ok).toBe(true);
+    // without its text the refusal names its id (the real text is checked in the content tests)
+    expect(executeNextflowDe(ready("condition"), launch, { failing: {}, seed: 1 }).lines.join("\n")).toContain("[de_design_required]");
+    const r = executeNextflowDe(ready("line_batch_condition"), launch, { failing: { line_batch_condition: "the model matrix is not full rank" }, seed: 1 });
     expect(r.ok).toBe(false);
     expect(r.failed).toBe(true);
     expect(r.lines.join("\n")).toContain("the model matrix is not full rank");

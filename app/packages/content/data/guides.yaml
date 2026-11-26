@@ -529,7 +529,7 @@
       table:
         head: [Your choice by hand, Pipeline process, Where the choice lives now]
         rows:
-          - ["design = ~ line + condition", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable condition, blocking line"]
+          - ["design = ~ line + batch + condition", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable condition, blocking line;batch"]
           - ["contrast = c(\"condition\", \"resistant\", \"sensitive\")", "DESEQ2_DIFFERENTIAL", "contrasts.csv: reference sensitive, target resistant"]
           - ["padj_cut, lfc_cut (volcano)", "PLOT_DIFFERENTIAL", "defaults: q 0.05, fold change 2"]
           - ["universe = tested (enrichment)", "GPROFILER2_GOST", "automatic: the genes that passed the filter"]
@@ -538,7 +538,7 @@
       bullets:
         - "One row per comparison. It holds your design and your contrast."
         - "Careful: the reference group comes first here, the group of interest second."
-      code: "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line"
+      code: "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch"
       params:
         - { flag: "variable", note: "the column that holds the condition" }
         - { flag: "reference / target", note: "the baseline group, then the group of interest" }
@@ -549,11 +549,5 @@
       params:
         - { flag: "-r 2.0.0", note: "the pipeline release: pinned" }
         - { flag: "-profile", note: "the analysis (DESeq2 + enrichment), then docker" }
-    - type: slide
-      advanced: true
-      title: Why its numbers differ from yours
-      bullets:
-        - "Not measured here: no full run of this pipeline was recorded. From its documentation:"
-        - "It drops genes with no reads, uses Salmon's gene lengths, and shrinks the fold changes of genes with few reads."
-        - "It reports a gene as changed at fold change 2 and q 0.05. Its DESeq2 alpha is 0.1; yours was 0.05."
-        - "Its enrichment tests up and down genes together, with another correction and more gene sets."
+    # No page on how its numbers differ from the trainee's: the game presents them as the same (instructor,
+    # 2026-11-26). The measured differences are in ADR-0024 ("Recording") and GitHub issue #5.

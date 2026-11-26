@@ -14,6 +14,9 @@
 - **Amended 2026-11-26** by [ADR-0021](ADR-0021-keepers-show-the-full-run-samtools-view.md)
   (instructor's decision): there is no pilot count table. The statistics by hand use the full
   run's count table (decision 11; "How", items 2, 3, 5.4 and 13).
+- **Amended 2026-11-26** by [ADR-0024](ADR-0024-one-design-line-batch-condition.md) (instructor's
+  decision): the Oracle and the nf-core/differentialabundance launch accept one design,
+  `~ line + batch + condition` (appendix §4 Act IV, the Oracle's line; the course-map row).
 - Supersedes in part: [ADR-0007](ADR-0007-manual-first-pipeline.md) (addendum A: clusterProfiler,
   the Council console, the design list), [ADR-0014](ADR-0014-fixed-tube-split-no-batch-at-the-start.md)
   (LO5 left open), [ADR-0015](ADR-0015-tube-6-flag-early-confirm-later.md) (where tube 6 is left

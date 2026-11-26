@@ -13,6 +13,7 @@ import {
   PRACTICE,
   runShell,
   SAMPLES,
+  SHELL_TEXTS,
   type Sample,
   type SamtoolsRecording,
   type ShellContext,
@@ -51,7 +52,9 @@ function station(): Vfs {
   for (const p of [GENOME, TX, `full/aligned/${other.name}.Aligned.out.bam`, `aligned/${S}.Log.final.out`]) vfs.write(p, "(binary data)\n", { size: 1000 });
   return vfs;
 }
-const ctx: ShellContext = { samtools: { rec, libraryOf } };
+/** Stand-in for ui.yaml's shell texts: each id, then its placeholders filled in (the real texts are checked in the content tests). */
+const text = Object.fromEntries(Object.entries(SHELL_TEXTS).map(([id, ps]) => [id, [id, ...ps.map((p) => `${p}={${p}}`)].join(" ")]));
+const ctx: ShellContext = { samtools: { rec, libraryOf }, text };
 const sh = (line: string, vfs = station(), c = ctx) => runShell(vfs, line, c);
 
 describe("samtools view on the trainee's BAM (ADR-0021)", () => {
@@ -66,23 +69,22 @@ describe("samtools view on the trainee's BAM (ADR-0021)", () => {
   it("says when more lines are asked for than the game loads", () => {
     const out = sh(`samtools view ${GENOME} | head -n 100`).out;
     expect(out.slice(0, 60)).toEqual(rec.records[GENOME]!.first);
-    expect(out.at(-1)).toContain("only the first 60 of 4,243,530 lines are loaded");
+    expect(out.at(-1)).toContain("shell_head_partial shown=60 total=4,243,530");
   });
 
   it("cuts the screen after the cap and points to | head, not to head -n on a file", () => {
     const out = sh(`samtools view ${GENOME}`).out;
     expect(out).toHaveLength(MAX_SCREEN_LINES + 2);
-    expect(out[MAX_SCREEN_LINES]).toContain(`Output cut after ${MAX_SCREEN_LINES} of 4,243,530 lines`);
-    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view ${GENOME} | head`);
+    expect(out[MAX_SCREEN_LINES]).toContain(`shell_cut max=${MAX_SCREEN_LINES} total=4,243,530`);
+    expect(out[MAX_SCREEN_LINES + 1]).toContain(`shell_cut_samtools typed=samtools view ${GENOME}\u001b`);
   });
 
   it("the cut note repeats the typed command, -H included (playtest 2026-11-26)", () => {
     // the real genome header has 198 lines; the stand-in's is short, so give it 60 @SQ lines
     const sq = Array.from({ length: 60 }, (_, i) => `@SQ\tSN:chr${i + 1}\tLN:1000`);
-    const out = sh(`samtools view -H ${GENOME}`, station(), { samtools: { rec: { ...rec, sq }, libraryOf } }).out;
+    const out = sh(`samtools view -H ${GENOME}`, station(), { samtools: { rec: { ...rec, sq }, libraryOf }, text }).out;
     expect(out).toHaveLength(MAX_SCREEN_LINES + 2);
-    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view -H ${GENOME} | head`);
-    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view -H ${GENOME} | tail`);
+    expect(out[MAX_SCREEN_LINES + 1]).toContain(`shell_cut_samtools typed=samtools view -H ${GENOME}\u001b`);
   });
 
   it("counts the real number of alignments with -c and with | wc -l", () => {
@@ -94,7 +96,7 @@ describe("samtools view on the trainee's BAM (ADR-0021)", () => {
   it("grep searches only what is loaded, and says so", () => {
     const out = sh(`samtools view ${GENOME} | grep chr2`).out;
     expect(out.filter((l) => l.includes("\tchr2\t"))).toHaveLength(30);
-    expect(out.at(-1)).toContain("grep searched only the 60 lines loaded in the game, not all 4,243,530");
+    expect(out.at(-1)).toContain("shell_grep_partial shown=60 total=4,243,530");
   });
 
   it("prints the header with -H, adding samtools' own @PG line with the command as typed, unless --no-PG", () => {
@@ -132,7 +134,7 @@ describe("samtools view on the trainee's BAM (ADR-0021)", () => {
     expect(sh(`samtools sort ${GENOME}`).out[0]).toContain("plays back samtools view only");
     expect(sh(`samtools view -q 10 ${GENOME}`).out[0]).toContain("-q is not recorded");
     expect(sh(`samtools view ${GENOME} chr1:1-1000`).out[0]).toContain("regions are not recorded");
-    expect(sh(`samtools view ${GENOME}`, station(), {}).err).toEqual(["samtools: not recorded in this build"]);
+    expect(sh(`samtools view ${GENOME}`, station(), { text }).err).toEqual(["shell_samtools_missing"]);
   });
 });
 

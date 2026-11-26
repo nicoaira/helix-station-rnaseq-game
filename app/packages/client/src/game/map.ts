@@ -280,8 +280,8 @@ export const PROPS: PropPlace[] = [
   { kind: "pillar", tx: 14, ty: 42 },
   { kind: "pillar", tx: 25, ty: 42 },
   { kind: "volcano_model", tx: 2, ty: 45 },
-  // the Pathway Gardens: their own room, planted
-  { kind: "plant_tall", tx: 1, ty: 52 },
+  // the Pathway Gardens: their own room, planted (the corner by the console stays bare: its label is there)
+  { kind: "plant_tall", tx: 1, ty: 54 },
   { kind: "plant", tx: 5, ty: 52 },
   { kind: "plant", tx: 1, ty: 56 },
   { kind: "plant_tall", tx: 5, ty: 58 },

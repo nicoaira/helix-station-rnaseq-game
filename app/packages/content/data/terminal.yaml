@@ -34,7 +34,7 @@
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
       speaker: phred
-      line: 'Your command scored Q40 on the practice slice. Now the full files in fastq/, all eight tubes. My reports go to full/qc.'
+      line: 'Your command worked on the practice slice. Now the full files in fastq/, all eight tubes. My reports go to full/qc.'
     hints:
     - 'Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the option for the output folder.'
     - 'Shape of the command: fastqc --outdir __ FILE1 FILE2. List the files with: ls raw_reads'
@@ -333,34 +333,21 @@
   guide: guide_deseq
   files:
   - scripts/01_deseq2.R
-  tasks:
-  - 'Then try the kit in the design as well: ~ line + batch + condition.'
-  - 'Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.'
+  # One design (instructor's decision B8, 2026-11-26; ADR-0024): the one that describes how the experiment was done.
+  # After the run the station prints what the other designs give on the same counts.
   steps:
   - id: deseq.fit
-    goal: '1. Run DESeq2 with the condition only: design ~ condition. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)'
+    goal: 'Run DESeq2 with the design that describes how the experiment was done. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)'
     requirements:
     - id: fit.design
-      text: 'The design is a formula made of column names of de/samples.csv. For this first run, the condition only: ~ condition.'
+      text: 'The design is a formula made of column names of de/samples.csv. Name each column that says how a tube was made (its cell line, and the kit of its library), then the condition, last.'
     - id: fit.contrast
       text: 'Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.'
     done: 'DESeq2 wrote de/deseq2_results.csv: one row per gene. Look: head -n 4 de/deseq2_results.csv'
     hints:
-    - 'Open the script: edit scripts/01_deseq2.R (or the button in the file box). It has three blanks. The values of the condition column are in the sample table: cat de/samples.csv'
-    - 'design = ~ condition — the contrast names the column, then two of its values, in quotes: c("condition", "__", "__") — save, then: Rscript scripts/01_deseq2.R'
-    - 'design = ~ condition    contrast = c("condition", "resistant", "sensitive") — no quotes around the formula. Save, then: Rscript scripts/01_deseq2.R'
-  - id: deseq.block
-    goal: '2. Run it again with the cell line added: design ~ line + condition. Compare the number of genes.'
-    requirements:
-    - id: block.design
-      text: 'Add the cell line to the design: the column line of de/samples.csv, before the condition. The condition stays in the formula.'
-    - id: block.contrast
-      text: 'The same comparison as before: resistant first, sensitive last.'
-    done: 'Compare the two summaries: cat de/runs/condition.txt, then cat de/runs/line_condition.txt. Same counts, different model.'
-    hints:
-    - 'Only the design changes. A formula joins column names with a plus sign. Look at the column names: head -n 1 de/samples.csv'
-    - 'design = ~ __ + condition — save, then run the script again (↑ brings the command back).'
-    - 'design = ~ line + condition    contrast = c("condition", "resistant", "sensitive"), as before. Save, then: Rscript scripts/01_deseq2.R'
+    - 'Open the script: edit scripts/01_deseq2.R (or the button in the file box). It has three blanks. The column names and their values are in the sample table: cat de/samples.csv'
+    - 'design = ~ __ + __ + condition — a formula joins column names with a plus sign. The contrast names the column, then two of its values, in quotes: c("condition", "__", "__")'
+    - 'design = ~ line + batch + condition    contrast = c("condition", "resistant", "sensitive") — no quotes around the formula. Save, then: Rscript scripts/01_deseq2.R'
   hints: []
 - id: volcano
   title: Volcano console (R)
@@ -425,6 +412,6 @@
   hints:
   - 'contrasts.csv: variable is the column of de/samples.csv that holds the condition; reference and target are two of its values; blocking lists the other columns of your design.'
   - 'Careful: here the reference group comes first and the target second. Several blocking columns are joined with a semicolon, for example line;batch. With no blocking column, leave the last field empty.'
-  - 'A complete row for the design ~ line + condition: condition_resistant_vs_sensitive,condition,sensitive,resistant,line'
+  - 'The complete row, for the design ~ line + batch + condition: condition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch'
   - 'de_params.yaml: contrasts is the file you just filled in; matrix is the gene counts table in results/star_salmon/ (ls results/star_salmon); gtf is the annotation in genome/.'
   - 'Complete de_params.yaml: contrasts: contrasts.csv · matrix: results/star_salmon/salmon.merged.gene_counts.tsv · gtf: genome/gencode.v50.annotation.gtf (the other lines stay as they are).'

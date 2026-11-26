@@ -16,7 +16,9 @@ import {
   consoleDone,
   contrastsTemplate,
   DE_PIPELINE,
+  DE_REQUIRED_DESIGN,
   DE_SCRIPTS,
+  DE_TEXTS,
   DE_USAGE,
   deParamsTemplate,
   executeNextflow,
@@ -41,6 +43,7 @@ import {
   samplesheetSampleProblems,
   CONTRAST,
   scriptBlanks,
+  SHELL_TEXTS,
   stepDone,
   stepsOf,
   t as tr,
@@ -55,11 +58,12 @@ import {
   type DesignKey,
   type KeeperStep,
   type ManualRuns,
+  type Sample,
   type ShellContext,
   type ToolConsoleId,
   type ToolStepText,
 } from "@ttt/shared";
-import { MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
+import { DE_RUN, MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
 import { CONSOLES, GUIDES, MANUALS, ROOMS, SPEAKERS, uiText } from "../../content";
 import { deFixture, prepareDeFiles, type DeConsole } from "../../deFixture";
 import { libraryKey } from "../../libraries";
@@ -80,7 +84,10 @@ const DE_CONSOLES: readonly ConsoleId[] = ["filter", "deseq", "volcano", "enrich
 const TOOL_HOME: Record<string, string> = { fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
 const baseName = (p: string): string => p.split("/").pop() ?? p;
 /** samtools on the station's BAM files (ADR-0021): the capture's records, and the class's libraries for the keepers' BAMs. */
-const samtoolsCtx: ShellContext = MANUAL_RUNS?.samtools ? { samtools: { rec: MANUAL_RUNS.samtools, libraryOf: (s) => libraryKey(s) } } : {};
+const shellCtx: ShellContext = {
+  text: Object.fromEntries(Object.keys(SHELL_TEXTS).map((id) => [id, uiText(id)])),
+  ...(MANUAL_RUNS?.samtools ? { samtools: { rec: MANUAL_RUNS.samtools, libraryOf: (s: Sample) => libraryKey(s) } } : {}),
+};
 const FORMULA: Record<DesignKey, string> = Object.fromEntries(DESIGNS.map((d) => [d.key, d.formula])) as Record<DesignKey, string>;
 
 const PROMPT_COLOR = "\u001b[1;32mtrainee@helix\u001b[0m:\u001b[1;34m";
@@ -137,15 +144,12 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const { pack } = usePack(needsPack ? game?.allocation.lockedMask : null);
   const manifest = useManifest();
   const genes = useGenes();
-  /** The design of the last DESeq2 run made by hand, if any. */
-  const chosen = me(game)?.choices.design as DesignKey | undefined;
-  // a station opened without that run (instructor preview) works on a design this tube split can fit
-  const design: DesignKey | undefined = chosen ?? (pack ? (pack.designs[DEFAULT_DESIGN].status === "ok" ? DEFAULT_DESIGN : "condition") : undefined);
+  // One design (ADR-0024). A tube split it cannot fit (two of the instructor preview's splits, never the class's)
+  // falls back on the condition alone, so that the later stations still open.
+  const design: DesignKey | undefined = pack ? (pack.designs[DEFAULT_DESIGN].status === "ok" ? DEFAULT_DESIGN : "condition") : undefined;
   const fx = useMemo<ManualRuns | null>(() => (needsPack ? deFixture(pack, manifest, design) : MANUAL_RUNS), [needsPack, pack, manifest, design]);
-  const live = useRef({ fx, pack, design, chosen });
-  live.current = { fx, pack, design, chosen };
-  /** Designs tried at the DESeq2 station, with what came out, so they can be compared. */
-  const tried = useRef(new Map<DesignKey, string>());
+  const live = useRef({ fx, pack, design });
+  live.current = { fx, pack, design };
   /** Bumped whenever the workstation's files change, so the checklists re-read them. */
   const [, setFsTick] = useState(0);
   const tasksDone = useRef(new Set<number>());
@@ -332,20 +336,19 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     const runNextflowDe = async (argv: string[]) => {
       const p = live.current.pack;
       if (!p) {
-        station("The station is still loading your class's count table. Try again in a moment.");
+        station(uiText("term_loading_pack"));
         return;
       }
       const failing: Partial<Record<DesignKey, string>> = {};
       for (const d of DESIGNS) if (p.designs[d.key].status === "error") failing[d.key] = p.designs[d.key].message ?? "";
-      const res = executeNextflowDe(t.vfs, argv, { design: live.current.chosen ?? null, failing, seed: 11 });
+      const text = Object.fromEntries(Object.keys(DE_TEXTS).map((id) => [id, uiText(id)]));
+      const res = executeNextflowDe(t.vfs, argv, { failing, seed: 11, text, run: DE_RUN, cols: term.cols, now: new Date() });
       await stream(res.lines);
       if (!res.ok) return;
-      for (const f of res.files) t.vfs.write(f.path, f.content, { size: f.size });
+      for (const f of res.files) t.vfs.write(f.path, f.content, { size: f.size, note: f.note });
       save();
-      term.write(
-        `\r\n\u001b[1;32m◆ ${res.submitted} tasks started on their own: DESeq2 with your contrast, the plots, the enrichment, and the report. One command now does the work of your three scripts.\u001b[0m`,
-      );
-      station("The list stops at the report step: that is where the recording stops, and later steps are unknown. Expect differences from your by-hand numbers (not measured here: no full run was recorded); the guide's Advanced page says why.");
+      term.write(`\r\n\u001b[1;32m${uiText("term_de_launched", { n: res.submitted })}\u001b[0m`);
+      station(uiText("term_de_stops"));
       setSuccess(true);
       setFsTick((n) => n + 1);
       onDone();
@@ -361,23 +364,23 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     const runTool = async (argv: string[]) => {
       const toolConsole = isToolConsole(consoleId) ? consoleId : null;
       if (needsPack && toolConsole && !live.current.pack) {
-        station("The station is still loading your class's count table. Try again in a moment.");
+        station(uiText("term_loading_pack"));
         return;
       }
       const res = executeTool(t.vfs, argv, live.current.fx, toolConsole);
       const reqText = new Map((spec?.steps ?? []).flatMap((st) => st.requirements.map((r) => [r.id, tr(r.text)] as const)));
       if (res.problem?.kind === "wrong-console") {
         if (res.problem.tool.startsWith("Rscript ")) {
-          station(`${res.problem.tool.slice(8)} belongs to another station of the Observatory Deck. This one runs: ${(spec?.files ?? []).map(baseName).join(", ")}.`);
+          station(uiText("term_wrong_station_script", { script: res.problem.tool.slice(8), files: (spec?.files ?? []).map(baseName).join(", ") }));
           return;
         }
         const home = ROOMS.get(TOOL_HOME[res.problem.tool] ?? "");
-        station(`${res.problem.tool} is not installed at this console${home ? ` — it lives in the ${tr(home.name)}` : ""}.`);
+        station(home ? uiText("term_not_installed_home", { tool: res.problem.tool, room: tr(home.name) }) : uiText("term_not_installed", { tool: res.problem.tool }));
         return;
       }
       if (res.problem?.kind === "help") {
         const id = MANUALS.has(res.problem.manual) ? res.problem.manual : (spec?.manuals[0] ?? res.problem.manual);
-        station(`Opening the ${MANUALS.get(id)?.name ?? id} manual (also: the Manual button on the right).`);
+        station(uiText("term_opening_manual", { manual: MANUALS.get(id)?.name ?? id }));
         showManual(id);
         return;
       }
@@ -385,61 +388,53 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         const pr = res.problem;
         if (pr.reason === "missing") {
           print([`\u001b[31mFatal error: cannot open file '${pr.file}': No such file or directory\u001b[0m`]);
-          station(`That is R's real message. The scripts are in the folder ${DE_SCRIPTS.dir}: ls ${DE_SCRIPTS.dir}`);
+          station(uiText("term_script_missing", { dir: DE_SCRIPTS.dir }));
         } else if (pr.reason === "changed") {
-          station(`Not run: line ${pr.line} of ${pr.file} is no longer as it was. Only the ____ blanks may change: the station's recordings are of this exact script. Put the script back with "Put back the file" in the file box, then fill in the blanks again.`);
-        } else station(`Not run: ${pr.left} blank${pr.left === 1 ? "" : "s"} (____) still in ${pr.file}. Open it with: edit ${DE_SCRIPTS.dir}/${pr.file}`);
+          station(uiText("term_script_changed", { line: pr.line ?? "", file: pr.file }));
+        } else station(uiText(pr.left === 1 ? "term_script_blanks_one" : "term_script_blanks_many", { n: pr.left ?? 0, file: pr.file, dir: DE_SCRIPTS.dir }));
         return;
       }
       if (res.problem?.kind === "needs") {
-        station(`Not run: this script reads ${res.problem.file}, which is not on the workstation yet. Finish the station before this one first.`);
+        station(uiText("term_script_needs", { file: res.problem.file }));
         return;
       }
       print(res.ok ? [] : res.lines.map((l) => `\u001b[31m${l}\u001b[0m`));
       if (res.problem?.kind === "unknown-option") {
-        station(`${argv[0]} has no option ${res.problem.option}. Option names are case-sensitive: check the spelling in the manual.`);
+        station(uiText("term_unknown_option", { tool: argv[0] ?? "", option: res.problem.option }));
         return;
       }
       if (res.problem?.kind === "missing-value") {
-        station(`${res.problem.option} needs a value after it (see the manual).`);
+        station(uiText("term_missing_value", { option: res.problem.option }));
         return;
       }
       if (res.problem?.kind === "usage") {
-        station(`That is not a complete ${res.problem.tool} command. Type: man ${res.problem.tool}`);
+        station(uiText("term_usage", { tool: res.problem.tool }));
         return;
       }
       if (res.problem?.kind === "environment") {
-        station("That is the tool's real error message. Check the path with ls — and whether a directory must be made first (mkdir).");
+        station(uiText("term_environment"));
         return;
       }
       if (res.problem?.kind === "not-recorded") {
-        station(`${res.problem.option} is a real option, but it would change the result, and this station holds one recording: of the standard command. Leave it out here.`);
+        station(uiText("term_not_recorded", { option: res.problem.option }));
         return;
       }
       if (res.problem?.kind === "not-captured") {
-        station("The command is right, but this build has no recorded run for it yet (run tools/manual-capture, or the scenario builder for the R stations).");
+        station(uiText("term_not_captured"));
         return;
       }
       if (res.problem?.kind === "tool-error") {
         if (res.step) helperCtx({ command: argv.join(" "), unmet: [] });
-        if (res.step?.startsWith("deseq."))
-          station(
-            `That is DESeq2's real error for this design with your class's tube split. One column of de/samples.csv can be worked out from the others, so DESeq2 cannot separate their effects. Look at the table (cat de/samples.csv). If both tubes of each cell line used the same kit, ${FORMULA[DEFAULT_DESIGN]} already accounts for the kit. If every resistant tube used one kit, no design can separate kit from condition.`,
-          );
-        else station("That is R's real error message for this script.");
+        station(res.step === "deseq.fit" ? uiText("term_deseq_error", { formula: FORMULA.line_condition }) : uiText("term_r_error"));
         return;
       }
       if (res.step) helperCtx({ command: argv.join(" "), unmet: res.unmet });
       if (res.unmet.length) {
         setAttempt({ step: res.step!, unmet: res.unmet });
         const isScript = argv[0] === "Rscript";
-        station(isScript ? "Not run: as filled in, this script would not do what the station needs:" : "Not run: as written, this command would not do what the station needs:");
+        station(uiText(isScript ? "term_unmet_script" : "term_unmet_command"));
         res.unmet.forEach((id) => term.write(`\r\n   \u001b[33m✗\u001b[0m ${reqText.get(id) ?? id}`));
-        station(
-          isScript
-            ? `Fix the blank in the script (edit ${argv[1] ?? "the script"}), save, then run it again (↑ brings the command back).`
-            : "Fix the command (↑ brings it back). The manual's example is the same kind of command: copy its shape and change the names.",
-        );
+        station(isScript ? uiText("term_fix_script", { script: argv[1] ?? DE_SCRIPTS.dir }) : uiText("term_fix_command"));
         return;
       }
       if (!res.ok) return;
@@ -467,19 +462,23 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         const stepIsDone = !!toolConsole && stepsOf(toolConsole).some((st) => st.id === res.step && stepDone(t.vfs, st));
         if (stepIsDone && stepText?.done) term.write(`\r\n\u001b[1;32m◆ ${tr(stepText.done)}\u001b[0m`);
         if (res.note) term.write(`\r\n\u001b[2m◆ ${res.note}\u001b[0m`);
-        if (res.step?.startsWith("deseq.") && res.variant) {
-          // the last design that ran is the one carried forward to the volcano and the enrichment
-          const key = res.variant as DesignKey;
+        if (res.step === "deseq.fit") {
+          // one design (ADR-0024): it goes on to the volcano and the enrichment
+          const key = DE_REQUIRED_DESIGN;
           const g = useStore.getState().game;
           if (g) useStore.getState().dispatch({ type: "setChoice", playerId: g.humanId, key: "design", value: key });
-          const sum = live.current.pack?.designs[key]?.summary;
-          if (sum) tried.current.set(key, `${sum.n_sig.toLocaleString("en")} genes at padj < 0.05`);
-          if (tried.current.size === 1) station("The lines above \"estimating size factors\" are R loading its packages. They are not errors.");
-          if (tried.current.size > 1) {
-            station("Designs you have run so far:");
-            for (const [k, v] of tried.current) term.write(`\r\n     ${FORMULA[k].padEnd(27)} ${v}${k === key ? "   ← on your drive now" : ""}`);
+          const designs = live.current.pack?.designs;
+          const sigOf = (k: DesignKey) => {
+            const sum = designs?.[k]?.summary;
+            return sum ? uiText("term_design_sig", { n: sum.n_sig.toLocaleString("en") }) : uiText("term_design_unfit");
+          };
+          station(uiText("term_r_loading"));
+          station(uiText(designs?.[key]?.summary ? "term_deseq_saved" : "term_deseq_saved_plain", { formula: FORMULA[key], sig: sigOf(key) }));
+          // the same counts with every design the sample table allows: the scenario builder ran this script with each
+          if (designs) {
+            station(uiText("term_designs_compared"));
+            for (const d of DESIGNS) term.write(`\r\n     ${d.formula.padEnd(27)} ${sigOf(d.key)}${d.key === key ? `   ${uiText("term_design_yours")}` : ""}`);
           }
-          station(`de/deseq2_results.csv now holds the result of ${FORMULA[key]}${sum ? `: ${sum.n_sig.toLocaleString("en")} genes at padj < 0.05` : ""}. A copy of this summary is kept in de/runs/${key}.txt. The last design you run is the one you carry forward.`);
         }
         const wasOptional = !!toolConsole && !!stepsOf(toolConsole).find((st) => st.id === res.step)?.optional;
         if (toolConsole && wasDone && !wasOptional && !looksDone()) {
@@ -507,7 +506,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       if (!looksDone()) return;
       const toolConsole = isToolConsole(consoleId) ? consoleId : null;
       if (toolConsole ? consoleDone(t.vfs, toolConsole) : consoleId === "launch") {
-        station(toolConsole ? "Every requirement of this station is met." : "You know what the reads look like. Take the data drive to the QC Observatory.");
+        station(uiText(toolConsole ? "term_requirements_met" : "term_launch_done"));
         setSuccess(true);
         onDone();
       }
@@ -518,7 +517,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         t.history.push(cmd);
         histIdx = t.history.length;
       }
-      const res = runShell(t.vfs, cmd, samtoolsCtx);
+      const res = runShell(t.vfs, cmd, { ...shellCtx, cols: term.cols });
       print(res.out);
       print(res.err.map((e) => `\u001b[31m${e}\u001b[0m`));
       for (const eff of res.effects) {
@@ -530,7 +529,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         }
         if (eff.type === "nextflow") {
           if (consoleId === "autode") await runNextflowDe(eff.argv);
-          else if (eff.argv.includes(DE_PIPELINE.name)) station(`${DE_PIPELINE.name} is launched from the Flow Engine console (second pipeline) in the Launch Bay, after you have done its steps by hand.`);
+          else if (eff.argv.includes(DE_PIPELINE.name)) station(uiText("term_de_pipeline_elsewhere", { pipeline: DE_PIPELINE.name }));
           else await runNextflow(eff.argv);
         }
         if (eff.type === "tool") await runTool(eff.argv);
@@ -709,6 +708,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         }
         return lines.join("\n");
       };
+      // Test hook: the terminal's width in columns (output cut to the width must not wrap).
+      (window as unknown as { __TTT_TERM_COLS__?: () => number }).__TTT_TERM_COLS__ = () => term.cols;
     }
 
     return () => {
@@ -755,12 +756,15 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       const b = scriptBlanks(template, text);
       if (b.ok) term.write(`\r\n\u001b[32m◆ ${base}: every blank is filled in. Run it: Rscript ${path}\u001b[0m`);
       else if (b.reason === "blanks") term.write(`\r\n\u001b[33m◆ ${base}: ${b.left} blank${b.left === 1 ? "" : "s"} (____) left.\u001b[0m`);
-      else term.write(`\r\n\u001b[33m◆ ${base}: line ${b.line} is no longer as it was. Only the ____ blanks may change ("Put back the file" in the file box restores the script).\u001b[0m`);
+      else term.write(`\r\n\u001b[33m${uiText("term_script_line_changed", { file: base, line: b.line ?? "" })}\u001b[0m`);
     } else if (base === DE_PIPELINE.contrasts && term) {
       const c = checkContrasts(text);
       if (c.problems.length) {
         term.write("\r\n\u001b[33m◆ contrasts.csv is not usable yet:\u001b[0m");
         c.problems.forEach((x) => term.write(`\r\n   \u001b[33m✗\u001b[0m ${x}`));
+      } else if (c.design !== DE_REQUIRED_DESIGN) {
+        // the launch accepts one design (ADR-0024): say so as soon as the file is saved
+        term.write(`\r\n\u001b[33m◆ ${uiText("de_design_required", { formula: FORMULA[c.design!] })}\u001b[0m`);
       } else term.write(`\r\n\u001b[32m◆ contrasts.csv describes the model ${FORMULA[c.design!]}, ${CONTRAST.target} against ${CONTRAST.reference}.\u001b[0m`);
     } else if (base === DE_PIPELINE.params && term) {
       const { params, errors } = parseParamsYaml(text);
@@ -952,7 +956,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           )}
           {extraSteps.length > 0 && (
             <div className="task extra-box" data-testid="extra-steps">
-              <strong>Going deeper (not needed in class)</strong>
+              <strong>{uiText("term_going_deeper")}</strong>
               {extraSteps.map((st) => {
                 const code = toolSteps.find((x) => x.id === st.id);
                 const done = !!code && stepDone(vfs, code);
@@ -1181,7 +1185,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         </div>
       )}
       {deeper && GUIDES.has(deeper) && (
-        <div className="editor" role="dialog" aria-label="Going deeper" data-testid="deeper-viewer">
+        <div className="editor" role="dialog" aria-label={uiText("term_going_deeper_label")} data-testid="deeper-viewer">
           <div className="box doc-box wide">
             <GuideView id={deeper} onClose={() => { setDeeper(null); setTimeout(() => termRef.current?.focus(), 30); }} />
           </div>

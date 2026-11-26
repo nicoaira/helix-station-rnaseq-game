@@ -10,6 +10,9 @@
 - Superseded in part by [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md)
   (2026-11-25): LO5 is retired (its number stays unused) instead of being deferred; the
   confounded-design story (the Haste Lab) is removed.
+- Superseded in part by [ADR-0024](ADR-0024-one-design-line-batch-condition.md) (2026-11-26,
+  instructor's decision): the class route runs `~ line + batch + condition` only, not
+  `~ condition` and `~ line + condition` (Consequences).
 
 ## Context
 

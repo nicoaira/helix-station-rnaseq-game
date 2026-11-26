@@ -4,10 +4,12 @@ import {
   referenceFiles,
   playbackDelay,
   executeNextflow,
+  lsColumns,
   parseParamsYaml,
   runShell,
   SAMPLES,
   SAMPLESHEET_COMPLETE,
+  SHELL_TEXTS,
   starterParams,
   tokenize,
   validateParams,
@@ -21,6 +23,8 @@ const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, READ.re
 /** File sizes and read pairs as the content package ships them (libraries.json). */
 const libraries = Object.fromEntries(SAMPLES.map((s) => [s.name, { read_pairs: s.name === "HM27_sensitive_rep1" ? 25253437 : 25000000, bytes: [1264231066, 1302820347] as const }]));
 const strip = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "");
+/** Stand-in for ui.yaml's shell texts: each id, then its placeholders filled in (the real texts are checked in the content tests). */
+const ECHO_TEXT = Object.fromEntries(Object.entries(SHELL_TEXTS).map(([id, ps]) => [id, [id, ...ps.map((p) => `${p}={${p}}`)].join(" ")]));
 
 /** The workstation once the reference files are downloaded and unpacked. */
 function station(): Vfs {
@@ -42,6 +46,21 @@ describe("shell", () => {
   it("hands tool commands and man pages to the console", () => {
     expect(runShell(station(), "fastqc --threads 2 x").effects).toEqual([{ type: "tool", argv: ["fastqc", "--threads", "2", "x"] }]);
     expect(runShell(station(), "man STAR").effects).toEqual([{ type: "manual", tool: "STAR" }]);
+  });
+  it("lays out ls in columns like GNU ls on a terminal, one name per line in a pipe", () => {
+    // Column-major, each column as wide as its longest name plus two spaces, as many columns as fit.
+    const names = ["alpha", "b", "charlie_long_name", "d", "echo"];
+    expect(lsColumns(names, 80)).toEqual(["alpha  b  charlie_long_name  d  echo"]);
+    expect(lsColumns(names, 31)).toEqual(["alpha  charlie_long_name  echo", "b      d"]);
+    expect(lsColumns(names, 30)).toEqual(["alpha              d", "b                  echo", "charlie_long_name"]);
+    expect(lsColumns(names, 10)).toEqual(names);
+    const vfs = station();
+    vfs.write("fastq/zz_extra.txt", "");
+    const screen = runShell(vfs, "ls fastq", { cols: 60 }).out.map(strip);
+    expect(screen.length).toBeGreaterThan(1);
+    expect(screen.every((l) => l.length < 60)).toBe(true);
+    const piped = runShell(vfs, "ls fastq | head -n 3").out.map(strip);
+    expect(piped).toEqual(vfs.list("fastq").slice(0, 3).map(([name]) => name));
   });
   it("tokenizes quotes and pipes", () => {
     expect(tokenize(`zcat a.gz | head -n 4`)).toEqual([["zcat", "a.gz"], ["head", "-n", "4"]]);
@@ -68,11 +87,11 @@ describe("shell", () => {
   it("cuts a long file on the screen after 50 lines and says so; head and tail print what was asked for", () => {
     const vfs = station();
     vfs.write("gene_counts.tsv", Array.from({ length: 300 }, (_, i) => `ENSG${i}\t${i}`).join("\n") + "\n");
-    const r = runShell(vfs, "cat gene_counts.tsv");
+    const r = runShell(vfs, "cat gene_counts.tsv", { text: ECHO_TEXT });
     expect(r.out).toHaveLength(52);
     expect(r.out[49]).toBe("ENSG49\t49");
-    expect(strip(r.out[50]!)).toMatch(/^◆ Output cut after 50 of 300 lines/);
-    expect(strip(r.out[51]!)).toContain("head -n 20 <file>");
+    expect(strip(r.out[50]!)).toBe("shell_cut max=50 total=300");
+    expect(strip(r.out[51]!)).toBe("shell_cut_file");
     expect(runShell(vfs, "head -n 120 gene_counts.tsv").out).toHaveLength(120);
     expect(runShell(vfs, "cat gene_counts.tsv | tail -n 60").out).toHaveLength(60);
     expect(runShell(vfs, "cat gene_counts.tsv | wc -l").out).toEqual(["300"]);
@@ -85,6 +104,12 @@ describe("shell", () => {
     expect(runShell(station(), "cat nope.txt").err[0]).toBe("cat: nope.txt: No such file or directory");
     expect(runShell(station(), "multiqc .").err[0]).toBe("bash: multiqc: command not found");
     expect(runShell(station(), "star --help").err[0]).toMatch(/^bash: star: command not found/); // STAR is upper-case
+  });
+  it("takes its own texts (help, notes) from the client, and shows the id of a text it was not given", () => {
+    const help = runShell(station(), "help", { text: { shell_help: "Title\n  ls  list files\n" } }).out;
+    expect(help.map(strip)).toEqual(["Title", "  ls  list files"]);
+    expect(runShell(station(), "star --help", { text: ECHO_TEXT }).err[0]).toBe("bash: star: command not found  shell_case_sensitive");
+    expect(runShell(station(), "man").err[0]).toBe("[shell_man_missing]");
   });
 });
 

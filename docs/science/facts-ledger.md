@@ -1,6 +1,9 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.25** (2026-11-26, ADR-0021: F-SIM-013 (the keepers' runs are the full run's outputs, edited to
+> Status: **v0.26** (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
+> count reads that are not written without `--retain_unpaired`; checked against trimgalore.com and the
+> `trimgalore.run` recording. Author's reading, not yet reviewed.)
+> v0.25 (2026-11-26, ADR-0021: F-SIM-013 (the keepers' runs are the full run's outputs, edited to
 > the typed command), F-TRIM-013 (`_val_`: validated pairs), F-ALIGN-002 (SAM alignment lines, CIGAR),
 > F-ALIGN-003 (STAR's tags and MAPQ), F-TOOL-011 (`samtools view`) added. Checked against SAMv1 of 12 Aug
 > 2025, SAMtags of 9 Sep 2024, the STAR 2.7.11b manual, trimgalore.com and the recordings. Author's
@@ -1242,9 +1245,21 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   ("validated R1"). Read 2's trimming report counts the pairs under
   "=== Paired-end validation ===": in the practice run, 5,379 of 2,000,000
   pairs removed (0.27%). Trim Galore 2.3.0 `--help` on `--length`: "In
-  paired-end mode, both reads must pass". *Simplify:* "val = validated: both
+  paired-end mode, both reads must pass". The same block on the terminal
+  also prints "Unpaired R1 kept: 2628" and "Unpaired R2 kept: 2643" (in the
+  JSON report: `pair_validation.r1_unpaired` and `r2_unpaired`). The docs do
+  not define these two counters; read with the docs' `--retain_unpaired`
+  ("keeps the surviving read in a separate file", per-side cutoffs
+  `--length_1`/`--length_2`, default 35 bp), they count removed pairs whose
+  read 1 (or read 2) survived on its own. Nothing of a removed pair is
+  written unless `--retain_unpaired` is given (files `…_unpaired_1.fq.gz`,
+  `…_unpaired_2.fq.gz`); the game's command does not give it, and the
+  recording's outputs have no unpaired file, so these reads leave with their
+  pair despite the word "kept". 5,379 − 2,628 − 2,643 = 108 removed pairs are
+  in neither count. *Simplify:* "val = validated: both
   reads of the pair are still long enough after trimming." *Avoid:* "val
-  means the reads were checked for quality." *Source:*
+  means the reads were checked for quality"; "the unpaired reads are kept
+  in another file" (only with `--retain_unpaired`). *Source:*
   https://www.trimgalore.com/guide/paired-end/ and
   https://www.trimgalore.com/guide/outputs/ (read 2026-11-26); `trim_galore
   --help` in the pipeline's Trim Galore 2.3.0 container; `manual_runs.json`
@@ -1872,12 +1887,17 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   PLOT_DIFFERENTIAL, SHINYNGS_APP, GPROFILER2_GOST, QUARTONOTEBOOK. The stub
   run stopped at QUARTONOTEBOOK (no Quarto on the capture machine), so any
   later process was not observed. The process tags of the stub
-  (`contrast1_…`) come from a placeholder contrasts file the stub writes: a
-  real run's tags are not known. No run with containers was made: the game
-  shows no timings and no result files of this pipeline, and its message for
-  a design DESeq2 cannot fit is reconstructed. *Source:*
-  `app/tools/nfcore-capture/captured/differentialabundance-2.0.0_stub/`.
-  *Verified:* [run] (stub) 2026-11-12.
+  (`contrast1_…`) come from a placeholder contrasts file the stub writes.
+  A real run with Docker on the class split (2026-11-26, Nextflow 26.04.6)
+  ran 13 tasks and completed: the twelve above (DESEQ2_DIFFERENTIAL's module
+  runs as DESEQ2_NORM and DESEQ2_DIFFERENTIAL) and MAKE_REPORT_BUNDLE. Its
+  log lists 30 process lines; the 17 without a task show `[-        ]`. The
+  tags are the study name, the samples file name, `<contrast id>_<study name>`
+  and, for PLOT_EXPLORATORY, the contrast variable. The game replays that
+  run; its message for a design DESeq2 cannot fit is still reconstructed.
+  *Source:* `app/tools/nfcore-capture/captured/differentialabundance-2.0.0_stub/`
+  and `…/differentialabundance-2.0.0_nextflow-26.04.6/` (ADR-0024).
+  *Verified:* [run] (stub) 2026-11-12; [run] 2026-11-26.
 - **F-DA-003 — The low-count filter (the Sieve, ADR-0019).** Before DESeq2,
   nf-core/differentialabundance 2.0.0 runs `CUSTOM_MATRIXFILTER`: a gene is
   kept when at least `filtering_min_samples` samples have a count of at least

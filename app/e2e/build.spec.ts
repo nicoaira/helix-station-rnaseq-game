@@ -9,8 +9,8 @@ import { expect, test } from "./fixtures";
 // BUILD_URL is the exact classroom build (no test API). BUILD_E2E_URL is the same production build made
 // with `--mode e2e`, which keeps window.__TTT__ so the Oracle flow can be scripted.
 const BUILD = process.env.BUILD_URL;
-/** The tube split every game starts with (crossed, mask 170: ADR-0014): genes at padj < 0.05 for ~ line + condition (real DESeq2). */
-const N_SIG_LINE = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8")).designs.line_condition.summary.n_sig;
+/** The tube split every game starts with (crossed, mask 170: ADR-0014): genes at padj < 0.05 for ~ line + batch + condition, the one design students run (ADR-0024; real DESeq2). */
+const N_SIG_LINE = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8")).designs.line_batch_condition.summary.n_sig;
 const BUILD_E2E = process.env.BUILD_E2E_URL;
 
 function trackErrors(page: Page): string[] {
@@ -66,7 +66,7 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   const rows = page.locator(".xterm-rows");
   await expect.poll(async () => { await term("ls scripts"); return rows.innerText(); }).toContain("01_deseq2.R");
   let k = 0;
-  const values = ["~ line + condition", "resistant", "sensitive"];
+  const values = ["~ line + batch + condition", "resistant", "sensitive"];
   const script = readFileSync(new URL("../packages/content/data/de/01_deseq2.R", import.meta.url), "utf8")
     .split("\n")
     .map((line) => (line.trim().startsWith("#") ? line : line.replace(/____/g, () => values[k++] ?? "____")))

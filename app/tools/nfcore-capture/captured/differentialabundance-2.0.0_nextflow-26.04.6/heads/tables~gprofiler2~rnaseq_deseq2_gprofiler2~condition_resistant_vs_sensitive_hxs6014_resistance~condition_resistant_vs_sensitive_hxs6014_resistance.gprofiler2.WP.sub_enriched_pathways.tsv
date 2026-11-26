@@ -1,0 +1,6 @@
+Pathway_name	Pathway_code	DE_genes	Pathway_size	Fraction_DE	Padj	DE_genes_names
+WIKIPATHWAYS	WP:000000	176	6836	0.0257460503218256	2.75878844078858e-09	176
+GPR143 in melanocytes and retinal pigment epithelium cells	WP:WP4941	8	27	0.296296296296296	2.49705876980073e-06	8
+TGF beta receptor signaling	WP:WP560	8	49	0.163265306122449	0.000365256905256359	8
+16p11 2 proximal deletion syndrome	WP:WP4949	9	66	0.136363636363636	0.000392043728901363	9
+TGF beta receptor signaling in skeletal dysplasias	WP:WP4816	8	52	0.153846153846154	0.000582857650325724	8

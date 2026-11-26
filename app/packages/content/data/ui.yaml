@@ -116,3 +116,76 @@ landing_terminal_body: Run commands in a simulated terminal, check the quality r
 landing_terminal_alt: The in-game terminal showing FastQC output beside a checklist.
 
 helper_privacy: K-mer sends your question and recent chat to Anthropic. Please leave out personal information.
+
+# --- the workstation's shell (shared/src/terminal/shell.ts: SHELL_TEXTS lists the ids and the {placeholders} each may use).
+# Messages of real programs (bash, ls, head, samtools …) stay in the code, word for word as the programs print them.
+shell_help: |-
+  Helix Station workstation — available commands
+    ls [-l] [dir]         list files            cd <dir>      change directory
+    cat <file>            print a file          pwd           where am I?
+    head [-n N] <file>    first lines           tail [-n N]   last lines
+    zcat <file.gz>        decompress to screen  wc -l <file>  count lines
+    grep <text> [file]    find lines            clear         clear screen
+    edit <file>           open the built-in editor (or use ⬇/⬆ to edit on your computer)
+    open <report.html>    view an HTML report (e.g. results/fastqc/raw/…_fastqc.html)
+    mkdir <dir>           make a directory      man <tool>    this station's manual page
+    wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Alignment Starfield, Salmon Run)
+    fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station
+    samtools view <file.bam> | head        a BAM file's first alignments, as text (Alignment Starfield)
+    Rscript <script.R>                     run an R script (Observatory Deck)
+    nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]
+  Pipes work too:  zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 8
+shell_gzip_binary: "(binary gzip data — try: zcat {path} | head)"
+shell_head_partial: "only the first {shown} of {total} lines are loaded in the game"
+shell_tail_partial: "tail: only the first {shown} lines of this file are loaded in the simulation (the real file has {total} lines)"
+shell_grep_partial: "grep searched only the {shown} lines loaded in the game, not all {total}"
+shell_case_sensitive: "(tool names are case-sensitive)"
+shell_man_missing: "What manual page do you want?\nFor example, try 'man STAR'."
+shell_samtools_missing: "samtools: not recorded in this build"
+shell_cut: "◆ Output cut after {max} of {total} lines: a real terminal would print them all, and you could not read them."
+shell_cut_samtools: "  To see the first lines, send them to head: {typed} | head   (the last ones: {typed} | tail)"
+shell_cut_file: "  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>."
+
+# --- the terminal's station messages (TerminalStep.tsx)
+term_loading_pack: "The station is still loading your class's count table. Try again in a moment."
+term_de_launched: "◆ {n} tasks ran on their own: DESeq2 with your contrast, the plots, the enrichment, and the report. One command now does the work of your three scripts."
+term_de_stops: "The results are in the outdir folder of de_params.yaml: the tables, plots and report of the analysis you did by hand. Look inside with ls."
+term_de_pipeline_elsewhere: "{pipeline} is launched from the Flow Engine console (second pipeline) in the Launch Bay, after you have done its steps by hand."
+# the Flow Engine's launch accepts one design (instructor's decision B8, 2026-11-26; shared/src/terminal/de-pipeline.ts:
+# DE_TEXTS). {formula} is the design the student's contrasts file describes.
+de_design_required: "This contrasts file describes {formula}. Write the design you ran at the Oracle, the one that says how the experiment was done: each tube came from one cell line (the column line), and its library was made with one of two kits (the column batch). Name both in blocking, joined with a semicolon."
+term_wrong_station_script: "{script} belongs to another station of the Observatory Deck. This one runs: {files}."
+term_not_installed: "{tool} is not installed at this console."
+term_not_installed_home: "{tool} is not installed at this console — it lives in the {room}."
+term_opening_manual: "Opening the {manual} manual (also: the Manual button on the right)."
+term_script_missing: "That is R's real message. The scripts are in the folder {dir}: ls {dir}"
+term_script_changed: "Not run: line {line} of {file} is no longer as it was. Only the ____ blanks may change: the station's recordings are of this exact script. Put the script back with \"Put back the file\" in the file box, then fill in the blanks again."
+term_script_line_changed: "◆ {file}: line {line} is no longer as it was. Only the ____ blanks may change (\"Put back the file\" in the file box restores the script)."
+term_script_blanks_one: "Not run: 1 blank (____) still in {file}. Open it with: edit {dir}/{file}"
+term_script_blanks_many: "Not run: {n} blanks (____) still in {file}. Open it with: edit {dir}/{file}"
+term_script_needs: "Not run: this script reads {file}, which is not on the workstation yet. Finish the station before this one first."
+term_unknown_option: "{tool} has no option {option}. Option names are case-sensitive: check the spelling in the manual."
+term_missing_value: "{option} needs a value after it (see the manual)."
+term_usage: "That is not a complete {tool} command. Type: man {tool}"
+term_environment: "That is the tool's real error message. Check the path with ls — and whether a directory must be made first (mkdir)."
+term_not_recorded: "{option} is a real option, but it would change the result, and this station holds one recording: of the standard command. Leave it out here."
+term_not_captured: "The command is right, but this build has no recorded run for it yet (run tools/manual-capture, or the scenario builder for the R stations)."
+term_deseq_error: "That is DESeq2's real error for this design with your class's tube split. One column of de/samples.csv can be worked out from the others, so DESeq2 cannot separate their effects. Look at the table (cat de/samples.csv). If both tubes of each cell line used the same kit, {formula} already accounts for the kit. If every resistant tube used one kit, no design can separate kit from condition."
+term_r_error: "That is R's real error message for this script."
+term_unmet_script: "Not run: as filled in, this script would not do what the station needs:"
+term_unmet_command: "Not run: as written, this command would not do what the station needs:"
+term_fix_script: "Fix the blank in the script (edit {script}), save, then run it again (↑ brings the command back)."
+term_fix_command: "Fix the command (↑ brings it back). The manual's example is the same kind of command: copy its shape and change the names."
+term_r_loading: "The lines above \"estimating size factors\" are R loading its packages. They are not errors."
+# after the Oracle's run (one design, ADR-0024): the same counts with each design the sample table allows, as the
+# scenario builder ran this script with each one (real DESeq2)
+term_designs_compared: "The same counts, the same script, with each design the sample table allows (run with real DESeq2 when your class's data was prepared):"
+term_design_sig: "{n} genes at padj < 0.05"
+term_design_unfit: "DESeq2 cannot fit it with this tube split"
+term_design_yours: "← yours"
+term_deseq_saved: "de/deseq2_results.csv now holds the result of {formula}: {sig}. It goes on to the Volcano and the Pathway Gardens."
+term_deseq_saved_plain: "de/deseq2_results.csv now holds the result of {formula}. It goes on to the Volcano and the Pathway Gardens."
+term_requirements_met: "Every requirement of this station is met."
+term_launch_done: "You know what the reads look like. Take the data drive to the QC Observatory."
+term_going_deeper: "Going deeper (not needed in class)"
+term_going_deeper_label: "Going deeper"

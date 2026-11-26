@@ -305,7 +305,8 @@ export function renderHeader(params: Params, name: string, profile: string): str
   const out = [
     " N E X T F L O W   ~  version 26.04.6",
     "",
-    `Launching \`https://github.com/nf-core/rnaseq\` [${name}] - revision: a1fcdddd3b [3.27.0]`,
+    // ANSI log (passD_ansi-rendered.txt): no " - " before "revision:" (the classic log has one)
+    `Launching \`https://github.com/nf-core/rnaseq\` [${name}] revision: a1fcdddd3b [3.27.0]`,
     "",
     ...BANNER,
     "",

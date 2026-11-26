@@ -96,7 +96,7 @@ real melanoma treatment pairs BRAF and MEK blockers (F-BIO-008, F-CLIN-004). A
 higher dose is wrong (the drug still binds BRAF; the signal goes around it),
 and so is SOX10 (losing SOX10 is what raises EGFR, F-BIO-006). Vega's closing
 pages explain which parts of the study are fictional and how the hypothesis
-relates to real experiments and treatments (F-SIM-001, F-CLIN-002–004).
+relates to real experiments and treatments (F-SIM-001, F-CLIN-003, F-CLIN-004).
 
 **The mystery** *(retired 2026-11-25, ADR-0019, instructor's decision)*. The
 Haste Lab and its confounded study are no longer part of the story. The
@@ -298,7 +298,7 @@ a rack of eight tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§
 | The count cartridge between the panels | nf-core/rnaseq's `results/star_salmon/salmon.merged.gene_counts.tsv` (with `salmon.merged.gene_lengths.tsv`) becoming nf-core/differentialabundance's `matrix` and `feature_length_matrix`. |
 | Command Deck screens | The full differential abundance results. |
 | The two roads (Microscope scene `bypass`) | The MAPK pathway: BRAF V600E → MEK → ERK, and EGFR → RAS → CRAF meeting it at MEK (F-BIO-004, F-BIO-008). |
-| Vega's closing pages | The fictional study and its links to real genes, pathways and treatments (F-SIM-001, F-CLIN-002–004). |
+| Vega's closing pages | The fictional study and its links to real genes, pathways and treatments (F-SIM-001, F-CLIN-003, F-CLIN-004). |
 
 Retired with the Checkpoint Protocol (2026-11-11, ADR-0007, §3): the rows
 "Blast doors" (a stage finishing with exit status 0), "Cache Vault" (`work/`,

@@ -143,6 +143,13 @@ The `Completed at … Cached` footer above appeared in a capture made with
 agent-detection variables set and was absent in a capture with them unset;
 whether an ordinary interactive terminal prints it is [UNVERIFIED] — do not
 show it in the game until confirmed in a real terminal.
+The nf-core/differentialabundance 2.0.0 capture of 2026-11-26 (Nextflow 26.04.6,
+agent variables unset, recorded in a pseudo-terminal with `script`) did print it,
+after its `Outputs:` block (`app/tools/nfcore-capture/captured/differentialabundance-2.0.0_nextflow-26.04.6/`);
+the Command Deck replays that run. For nf-core/rnaseq the rule above still holds.
+
+In the ANSI log the `Launching` line has no ` - ` before `revision:`
+(`passD_ansi-rendered.txt`); the classic log above has one.
 
 Nextflow ≥ 26.04 switches to an **agent logging mode** when it detects a
 coding agent (`CLAUDECODE`, `AI_AGENT` env vars). Students never see that

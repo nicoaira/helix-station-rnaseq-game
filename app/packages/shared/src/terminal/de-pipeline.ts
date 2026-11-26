@@ -1,20 +1,34 @@
 /**
- * Dummy run of nf-core/differentialabundance 2.0.0 (ADR-0007 §7): after
+ * Replay of nf-core/differentialabundance 2.0.0 (ADR-0007 §7, ADR-0024): after
  * DESeq2, the volcano plot and the enrichment were done by hand, two small
  * files (a contrasts file and a params file) let the pipeline repeat them.
  *
  * What is real: parameter names, the contrasts-file columns and the analysis
- * profiles (docs/usage.md and nextflow_schema.json of release 2.0.0); the
- * header layout, the process names and their order up to the report step, and
- * the shape of an error block (a stub run of 2.0.0: app/tools/nfcore-capture/
- * captured/differentialabundance-2.0.0_stub). What is NOT recorded, and
- * therefore reconstructed or left out: a full run with containers (no
- * timings, no result files), processes after the report step, the process
- * tags of a real run (the stub's placeholder contrast is called "contrast1"),
- * and how the pipeline reports a design DESeq2 cannot fit.
+ * profiles (docs/usage.md and nextflow_schema.json of release 2.0.0); and, from
+ * one real run with containers of the class's launch (2026-11-26,
+ * app/tools/nfcore-capture/capture_de.sh; captured/differentialabundance-2.0.0_nextflow-26.04.6):
+ * the header and its colours, every process line in display order with the
+ * tags of the 13 tasks that run, the closing lines, the "Outputs:" block (each
+ * line cut at the terminal width and marked "…", instructor's decision), and
+ * the result folder: every file's name and real size
+ * (packages/content/data/manual/de_run.json, from build_de_run.py).
+ * The tests check the replay against the recording. Not shown: the contents of
+ * the result files. The pipeline's DESeq2 numbers differ a little from the
+ * trainee's by-hand ones, and the game presents them as the same (instructor,
+ * 2026-11-26; ADR-0024 "Recording", issue #5). The recording's tables have gene
+ * IDs without their version (see capture_de.sh; issue #4).
+ * Simulated: the playback timing, the run name, the task hashes, the launch
+ * time. Left out: two lines that depend on the recording machine, not on the
+ * launch ("Nextflow 26.10.7 is available", and a WARN about the multi-revision
+ * strategy for a pipeline first pulled by an older Nextflow). Reconstructed:
+ * how the pipeline reports a design DESeq2 cannot fit (masks 204 and 240,
+ * instructor preview only; the error text is DESeq2's own).
+ *
+ * The launch accepts one design, as the Oracle's station does: DE_REQUIRED_DESIGN
+ * (decision B8, ADR-0024).
  */
 import { BLOCK_COLUMNS, CONTRAST } from "../samples";
-import { designFormula, designKey, PRACTICE, type DesignKey } from "./tools";
+import { DE_REQUIRED_DESIGN, designFormula, designKey, PRACTICE, type DesignKey } from "./tools";
 import { parseCsv, parseParamsYaml, type Params } from "./params";
 import { runName, taskHash } from "./pipeline";
 import type { Vfs } from "./vfs";
@@ -39,23 +53,74 @@ export const DE_PIPELINE = {
 
 const DP = DE_PIPELINE;
 
-/** Processes a 2.0.0 run with `-profile rnaseq_deseq2_gprofiler2` submits, in order, with their tags (stub run, 2026-11-12). */
-const DE_PROCESSES: ReadonlyArray<{ name: string; tag: "study" | "input" | "contrast" | "variable" }> = [
+type DeTag = "study" | "input" | "contrast" | "variable";
+const F = "ABUNDANCE_DIFFERENTIAL_FILTER:";
+const E = "DIFFERENTIAL_FUNCTIONAL_ENRICHMENT:";
+/**
+ * Every process line of a 2.0.0 run with `-profile rnaseq_deseq2_gprofiler2`, in display order (the real run of
+ * 2026-11-26). Processes with a tag run one task each (13); the others are created but get no task ("[-        ]").
+ */
+export const DE_PROCESSES: ReadonlyArray<{ name: string; tag?: DeTag }> = [
+  { name: "UNTAR" },
+  { name: "AFFY_JUSTRMA_RAW" },
+  { name: "AFFY_JUSTRMA_NORM" },
+  { name: "PROTEUS" },
+  { name: "GEOQUERY_GETGEO" },
+  { name: "GUNZIP_GTF" },
   { name: "GTF_TO_TABLE", tag: "study" },
   { name: "VALIDATOR", tag: "input" },
   { name: "CUSTOM_MATRIXFILTER", tag: "study" },
-  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL", tag: "contrast" },
-  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_NORM", tag: "study" },
-  { name: "ABUNDANCE_DIFFERENTIAL_FILTER:CUSTOM_FILTERDIFFERENTIALTABLE", tag: "contrast" },
+  { name: `${F}LIMMA_NORM` },
+  { name: `${F}LIMMA_DIFFERENTIAL` },
+  { name: `${F}DESEQ2_NORM`, tag: "study" },
+  { name: `${F}DESEQ2_DIFFERENTIAL`, tag: "contrast" },
+  { name: `${F}PROPR_PROPD` },
+  { name: `${F}DREAM_NORM` },
+  { name: `${F}VARIANCEPARTITION_DREAM` },
+  { name: `${F}CUSTOM_FILTERDIFFERENTIALTABLE`, tag: "contrast" },
   { name: "CSVTK_JOIN", tag: "contrast" },
+  { name: `${E}GPROFILER2_GOST`, tag: "contrast" },
+  { name: `${E}CUSTOM_TABULARTOGSEAGCT` },
+  { name: `${E}CUSTOM_TABULARTOGSEACLS` },
+  { name: `${E}CUSTOM_TABULARTOGSEACHIP` },
+  { name: `${E}GSEA_GSEA` },
+  { name: `${E}DECOUPLER_DECOUPLER` },
+  { name: `${E}PROPR_GREA` },
   { name: "PLOT_EXPLORATORY", tag: "variable" },
   { name: "PLOT_DIFFERENTIAL", tag: "contrast" },
   { name: "SHINYNGS_APP", tag: "study" },
-  { name: "DIFFERENTIAL_FUNCTIONAL_ENRICHMENT:GPROFILER2_GOST", tag: "contrast" },
   { name: "QUARTONOTEBOOK", tag: "study" },
+  { name: "MAKE_REPORT_BUNDLE", tag: "study" },
 ];
 const PREFIX = "NFCORE_DIFFERENTIALABUNDANCE:DIFFERENTIALABUNDANCE:";
-const DESEQ2 = "ABUNDANCE_DIFFERENTIAL_FILTER:DESEQ2_DIFFERENTIAL";
+const DESEQ2 = `${F}DESEQ2_DIFFERENTIAL`;
+
+/** The recorded run, as build_de_run.py writes it (packages/content/data/manual/de_run.json). */
+export interface DeRunCapture {
+  /** The recorded study_name and contrast id: file names and lines with them get the trainee's own. */
+  study: string;
+  contrast: string;
+  /** Launch timestamp of the recording (trace_report_suffix); file names hold {ts} and {ts_params}. */
+  ts: string;
+  params_offset_s: number;
+  completed_offset_s: number;
+  closing: { Duration: string; "CPU hours": string; Succeeded: string };
+  /** The "Outputs:" block: each line (cut at 240 characters) with its real length. */
+  outputs: Array<[string, number]>;
+  /** The result folder: path under the outdir and real size (no contents, see executeNextflowDe). */
+  files: Array<{ path: string; size: number }>;
+}
+
+const two = (n: number) => String(n).padStart(2, "0");
+/** Nextflow's launch timestamp (trace_report_suffix and the pipeline_info file names): 2026-11-26_18-22-12. */
+const nfStamp = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Completed at: 26-Nov-2026 18:24:59" */
+const nfDate = (d: Date) => `${two(d.getDate())}-${MONTHS[d.getMonth()]}-${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+const fromStamp = (s: string) => {
+  const [y, mo, d, h, mi, se] = s.split(/[-_]/).map(Number);
+  return new Date(y!, mo! - 1, d!, h!, mi!, se!);
+};
 
 const CONSOLE = (msg: string) => `\u001b[36m◆\u001b[0m ${msg}`;
 
@@ -107,6 +172,8 @@ export interface ContrastCheck {
   problems: string[];
   /** The design this contrast describes (variable + blocking factors). */
   design?: DesignKey;
+  /** The comparison's id: the pipeline names its result files and tags after it. */
+  id?: string;
 }
 
 /** Check a contrasts file against the documented 2.0.0 CSV format and this experiment's columns. */
@@ -134,15 +201,24 @@ export function checkContrasts(text: string): ContrastCheck {
   if (unknown.length) problems.push(`blocking: ${unknown.join(", ")} ${unknown.length > 1 ? "are" : "is"} not a column of ${DP.samples} (the columns are ${BLOCK_COLUMNS.line}, ${CONTRAST.variable}, ${BLOCK_COLUMNS.batch}).`);
   if (new Set(blocking).size !== blocking.length) problems.push("blocking names the same column twice.");
   if (problems.length) return { problems };
-  return { problems: [], design: designKey(blocking) };
+  return { problems: [], design: designKey(blocking), id: row.id };
 }
 
+/** The launch's own texts, from ui.yaml (content as data): the client passes them in. */
+export const DE_TEXTS = { de_design_required: ["formula"] } as const satisfies Record<string, readonly string[]>;
+export type DeTextId = keyof typeof DE_TEXTS;
+
 export interface DeContext {
-  /** Design of the last DESeq2 run made by hand (the Oracle's station). */
-  design: DesignKey | null;
   /** Designs DESeq2 cannot fit with this class's tube split, with its real error text. */
   failing: Partial<Record<DesignKey, string>>;
   seed: number;
+  text?: Partial<Record<DeTextId, string>>;
+  /** The recorded run (de_run.json); without it the result folder gets a note instead of the real files. */
+  run?: DeRunCapture | null;
+  /** Terminal width: the lines of the "Outputs:" block are cut to it. */
+  cols?: number;
+  /** Launch time (the run's timestamps); the recording's own when absent. */
+  now?: Date;
 }
 
 export interface DeRunResult {
@@ -151,7 +227,7 @@ export interface DeRunResult {
   /** The run was launched but DESeq2 stopped it (a design that cannot be fitted). */
   failed?: boolean;
   submitted: number;
-  files: Array<{ path: string; content: string; size?: number }>;
+  files: Array<{ path: string; content: string; size?: number; note?: string }>;
 }
 
 const BANNER = [
@@ -165,16 +241,24 @@ const BANNER = [
   "-\u001b[2m----------------------------------------------------\u001b[0m-",
 ];
 
-/** Header as nf-core/differentialabundance 2.0.0 prints it (groups and order from the stub run). */
-function renderHeader(p: Params, name: string, profile: string): string[] {
-  const row = (k: string, v: unknown) => `  \u001b[34m${k.padEnd(28)}\u001b[0m: \u001b[32m${String(v)}\u001b[0m`;
+const HOME = "/home/trainee";
+const PROJECT_DIR = `${HOME}/.nextflow/assets/${DP.name}`;
+
+/** Header as nf-core/differentialabundance 2.0.0 prints it, with its colours (the real run of 2026-11-26). */
+function renderHeader(p: Params, name: string, profile: string, ts: string): string[] {
+  const row = (k: string, v: unknown) => `  \u001b[0;34m${k.padEnd(28)}: \u001b[0;32m${String(v)}\u001b[0m`;
   const group = (title: string, rows: string[]) => [`\u001b[1m${title}\u001b[0m`, ...rows, ""];
   return [
-    " N E X T F L O W   ~  version 26.04.6",
+    "\u001b[1m\u001b[38;5;232m\u001b[48;5;43m N E X T F L O W \u001b[0;2m  ~  \u001b[mversion 26.04.6\u001b[m",
     "",
-    `Launching \`https://github.com/${DP.name}\` [${name}] - revision: ${DP.revision} [${DP.release}]`,
+    `Launching\u001b[35m \`https://github.com/${DP.name}\` \u001b[0;2m[\u001b[0;1;36m${name}\u001b[0;2m] \u001b[0;36mrevision: \u001b[0;36m${DP.revision} [${DP.release}]\u001b[m`,
+    "",
+    // nf-schema's warnings about two settings of the pipeline's config, printed by Nextflow 26.04.6
+    "WARN: Unrecognized config option 'validation.defaultIgnoreParams'",
+    "WARN: Unrecognized config option 'validation.monochromeLogs'",
     "",
     ...BANNER,
+    "",
     ...group("[base] Input/output options", [row("study_name", p.study_name ?? "study"), row("input", p.input), row("contrasts", p.contrasts), row("outdir", p.outdir), row("study_abundance_type", "counts")]),
     ...group("[base] Abundance values", [row("matrix", p.matrix), row("feature_length_matrix", p.feature_length_matrix)]),
     ...group("[base] Observations (e.g. samples) options", [row("observations_name_col", "sample")]),
@@ -185,9 +269,29 @@ function renderHeader(p: Params, name: string, profile: string): string[] {
     ...group("[differential] Limma specific options", [row("limma_p_value", "1.0")]),
     ...group("[functional] Functional analysis options", [row("functional_method", "gprofiler2")]),
     ...group("[functional] gprofiler2", [row("gprofiler2_organism", p.gprofiler2_organism)]),
-    ...group("Core Nextflow options", [row("revision", DP.release), row("runName", name), row("containerEngine", "docker"), row("launchDir", "/home/trainee/helix-station"), row("workDir", "/home/trainee/helix-station/work"), row("profile", profile)]),
+    ...group("Generic options", [row("trace_report_suffix", ts)]),
+    ...group("Core Nextflow options", [
+      row("revision", DP.release),
+      row("runName", name),
+      row("containerEngine", "docker"),
+      row("container.QUARTONOTEBOOK", "(dynamic resolved)"),
+      row("launchDir", `${HOME}/helix-station`),
+      row("workDir", `${HOME}/helix-station/work`),
+      row("projectDir", PROJECT_DIR),
+      row("userName", "trainee"),
+      row("profile", profile),
+      row("configFiles", `${HOME}/.nextflow/config, ${PROJECT_DIR}/nextflow.config`),
+    ]),
     "!! Only displaying parameters that differ from the pipeline defaults !!",
-    "------------------------------------------------------",
+    BANNER[0]!,
+    "",
+    "* The pipeline",
+    "    https://doi.org/10.5281/zenodo.7568000",
+    "",
+    "* The nf-core framework",
+    "    https://doi.org/10.1038/s41587-020-0439-x",
+    "* Software dependencies",
+    `    https://github.com/${DP.name}/blob/master/CITATIONS.md`,
     "",
   ];
 }
@@ -252,7 +356,9 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
   if (missing.length) return say(`${a.paramsFile} has no line for: ${missing.join(", ")}.`);
 
   const name = runName(ctx.seed + 3);
-  res.lines.push(...renderHeader(p, name, profiles.join(",")));
+  const run = ctx.run ?? null;
+  const t0 = ctx.now ?? (run ? fromStamp(run.ts) : new Date(2026, 10, 26, 18, 22, 12));
+  res.lines.push(...renderHeader(p, name, profiles.join(","), nfStamp(t0)));
 
   // ---- parameter validation (nf-schema's wording for missing files)
   const errors: string[] = [];
@@ -278,21 +384,28 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
     return res;
   }
   const design = c.design!;
-  if (ctx.design && design !== ctx.design) {
-    return say(`By hand you fitted ${designFormula(ctx.design)}. This contrasts file describes ${designFormula(design)}. Write the same model: blocking = ${blockingOf(ctx.design) || "(empty)"} — or go back and run DESeq2 by hand with the model you prefer.`);
+  if (design !== DE_REQUIRED_DESIGN) {
+    const text = ctx.text?.de_design_required ?? "[de_design_required]";
+    return say(text.replace(/\{formula\}/g, designFormula(design)));
   }
 
-  // ---- the run
-  const tagOf = { study: String(p.study_name ?? "study"), input: String(p.input).split("/").pop() ?? "", contrast: `contrast1_${String(p.study_name ?? "study")}`, variable: CONTRAST.variable };
-  const line = (d: (typeof DE_PROCESSES)[number]) =>
-    `[\u001b[34m${taskHash(`${d.name}|${design}|${ctx.seed}`)}\u001b[0m] process > ${PREFIX}${d.name} (${tagOf[d.tag]}) [100%] 1 of 1 \u001b[32m✔\u001b[0m`;
+  // ---- the run (process lines in the real run's format and colours, without its column padding and links)
+  const study = String(p.study_name ?? "study");
+  const contrastId = c.id ?? DP.contrastId;
+  const tagOf: Record<DeTag, string> = { study, input: String(p.input).split("/").pop() ?? "", contrast: `${contrastId}_${study}`, variable: CONTRAST.variable };
+  const idle = (d: (typeof DE_PROCESSES)[number]) => `\u001b[2m[\u001b[0;34m-        \u001b[0;2m] \u001b[0;2mprocess > \u001b[0;2m${PREFIX}\u001b[m${d.name} -\u001b[0m`;
+  const ran = (d: (typeof DE_PROCESSES)[number], mark = "1 of 1\u001b[32m ✔\u001b[m") =>
+    `\u001b[2m[\u001b[0;34m${taskHash(`${d.name}|${design}|${ctx.seed}`)}\u001b[0;2m] \u001b[0;2mprocess > \u001b[0;2m${PREFIX}\u001b[m${d.name}\u001b[33;2m (\u001b[0;33m${tagOf[d.tag!]}\u001b[2m)\u001b[m\u001b[2m [\u001b[0;32m100%\u001b[0;2m]\u001b[m ${mark}`;
   const failing = ctx.failing[design];
   if (failing !== undefined) {
+    // reconstructed: the steps before DESeq2 done, DESeq2 failed (DESEQ2_NORM is not claimed either way)
     const upTo = DE_PROCESSES.findIndex((d) => d.name === DESEQ2);
-    res.lines.push(`executor >  local (${upTo + 1})`, ...DE_PROCESSES.slice(0, upTo).map(line));
+    const before = DE_PROCESSES.slice(0, upTo);
+    const doneBefore = new Set(["GTF_TO_TABLE", "VALIDATOR", "CUSTOM_MATRIXFILTER"]);
+    res.lines.push(`executor >  local (${doneBefore.size + 1})`, ...before.map((d) => (doneBefore.has(d.name) ? ran(d) : idle(d))));
     const full = `${PREFIX}${DESEQ2} (${tagOf.contrast})`;
     res.lines.push(
-      `[\u001b[34m${taskHash(`${DESEQ2}|${design}|${ctx.seed}`)}\u001b[0m] process > ${full} [100%] 1 of 1, failed: 1 \u001b[31m✘\u001b[0m`,
+      ran(DE_PROCESSES[upTo]!, "1 of 1, failed: 1\u001b[31m ✘\u001b[m"),
       `\u001b[31mERROR ~ Error executing process > '${full}'\u001b[0m`,
       "",
       "Caused by:",
@@ -310,22 +423,55 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
     res.failed = true;
     return res;
   }
-  res.submitted = DE_PROCESSES.length;
-  res.lines.push(`executor >  local (${res.submitted})`, ...DE_PROCESSES.map(line), `-\u001b[0;35m[${DP.name}]\u001b[0;32m Pipeline completed successfully\u001b[0m-`, "");
-  // No run with containers was recorded: the result folder gets one note, not invented file names.
-  res.files = [
-    {
-      path: `${String(p.outdir)}/README.txt`,
-      content: [
-        "nf-core/differentialabundance 2.0.0 writes its results here:",
-        "  report/   an HTML report (PCA, volcano plot, result tables, enrichment)",
-        "  tables/   differential/ (DESeq2 results per contrast), gprofiler2/ (enrichment), processed_abundance/",
-        "  plots/    the figures as files",
-        "(Folder names from the pipeline's documentation. No full run was recorded for the game, so the files are not shown.)",
-        "",
-      ].join("\n"),
-    },
-  ];
+  res.submitted = DE_PROCESSES.filter((d) => d.tag).length;
+  res.lines.push(
+    `executor >  local (${res.submitted})`,
+    ...DE_PROCESSES.map((d) => (d.tag ? ran(d) : idle(d))),
+    `-\u001b[0;35m[${DP.name}]\u001b[0;32m Pipeline completed successfully\u001b[0m-`,
+    "",
+  );
+  const outdir = String(p.outdir);
   res.ok = true;
+  if (!run) {
+    // without the recording's data (de_run.json not generated): a note, not invented file names
+    res.files = [
+      {
+        path: `${outdir}/README.txt`,
+        content: [
+          "nf-core/differentialabundance 2.0.0 writes its results here:",
+          "  report/   an HTML report (PCA, volcano plot, result tables, enrichment)",
+          "  tables/   differential/ (DESeq2 results per contrast), gprofiler2/ (enrichment), processed_abundance/",
+          "  plots/    the figures as files",
+          "(Folder names from the pipeline's documentation; the recorded run's files are not loaded.)",
+          "",
+        ].join("\n"),
+      },
+    ];
+    return res;
+  }
+  // the trainee's names where the recording has its own (the pipeline names files and tags after them)
+  const sub = (s: string) => s.split(run.study).join(study).split(run.contrast).join(contrastId).split("results_de").join(outdir);
+  // the "Outputs:" block, each line cut at the terminal width (instructor's decision, 2026-11-26)
+  const width = Math.max(20, (ctx.cols ?? 100) - 1);
+  for (const [text, length] of run.outputs) {
+    const shown = sub(text);
+    res.lines.push(length > text.length || shown.length > width ? `${shown.slice(0, width - 1)}…` : shown);
+  }
+  const at = new Date(t0.getTime() + run.completed_offset_s * 1000);
+  res.lines.push(
+    "",
+    `\u001b[32;1mCompleted at: ${nfDate(at)}`,
+    `Duration    : ${run.closing.Duration}`,
+    `CPU hours   : ${run.closing["CPU hours"]}`,
+    `Succeeded   : ${run.closing.Succeeded}\u001b[22;39m`,
+  );
+  const ts = nfStamp(t0);
+  const tsParams = nfStamp(new Date(t0.getTime() + run.params_offset_s * 1000));
+  // names and sizes only: the game does not show the pipeline's numbers (instructor, 2026-11-26; issue #5)
+  res.files = run.files.map((f) => ({
+    path: `${outdir}/${sub(f.path).replace("{ts}", ts).replace("{ts_params}", tsParams)}`,
+    content: "(not loaded in the game)\n",
+    size: f.size,
+  }));
   return res;
 }

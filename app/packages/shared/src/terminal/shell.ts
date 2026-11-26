@@ -33,6 +33,64 @@ interface Stream {
 /** What the shell can play back beyond the files: samtools on the BAM files (ADR-0021). */
 export interface ShellContext {
   samtools?: SamtoolsContext;
+  /** The terminal's width in characters: `ls` lays out its names to fit it (80 if not given). */
+  cols?: number;
+  /** The shell's own texts, from ui.yaml (content as data): the client passes them in. */
+  text?: Partial<Record<ShellTextId, string>>;
+}
+
+/**
+ * The shell's own texts (help, notes about what the game loads, the screen cap) live in
+ * ui.yaml under these ids; each may use only the {placeholders} listed. Real tools' and
+ * bash's messages stay here, word for word as the real programs print them.
+ */
+export const SHELL_TEXTS = {
+  shell_help: [],
+  shell_gzip_binary: ["path"],
+  shell_head_partial: ["shown", "total"],
+  shell_tail_partial: ["shown", "total"],
+  shell_grep_partial: ["shown", "total"],
+  shell_case_sensitive: [],
+  shell_man_missing: [],
+  shell_samtools_missing: [],
+  shell_cut: ["max", "total"],
+  shell_cut_samtools: ["typed"],
+  shell_cut_file: [],
+} as const satisfies Record<string, readonly string[]>;
+export type ShellTextId = keyof typeof SHELL_TEXTS;
+
+/** A text of the shell with its placeholders filled; a text the client did not pass shows its id. */
+function say(ctx: ShellContext, id: ShellTextId, vars: Record<string, string | number> = {}): string {
+  const text = ctx.text?.[id] ?? `[${id}]`;
+  return text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole));
+}
+
+/**
+ * `ls` on a terminal, as GNU ls does it (`-C`): the names fill columns from top
+ * to bottom, each column as wide as its longest name plus two spaces, with as
+ * many columns as fit the width. Sent into a pipe, `ls` prints one name per line.
+ */
+export function lsColumns(names: string[], width: number, shown: (name: string) => string = (n) => n): string[] {
+  const n = names.length;
+  if (n === 0) return [];
+  for (let rows = 1; rows <= n; rows++) {
+    const cols = Math.ceil(n / rows);
+    const widths = Array.from({ length: cols }, (_, c) => Math.max(...names.slice(c * rows, (c + 1) * rows).map((s) => s.length)));
+    const lineLen = widths.reduce((sum, w) => sum + w, 0) + 2 * (cols - 1);
+    if (lineLen < width || rows === n) {
+      return Array.from({ length: rows }, (_, r) => {
+        const cells: string[] = [];
+        for (let c = 0; c < cols; c++) {
+          const name = names[c * rows + r];
+          if (name === undefined) break;
+          const last = c === cols - 1 || names[(c + 1) * rows + r] === undefined;
+          cells.push(shown(name) + (last ? "" : " ".repeat(widths[c]! + 2 - name.length)));
+        }
+        return cells.join("");
+      });
+    }
+  }
+  return [];
 }
 
 /** True when a stream holds only the first lines of a longer output. */
@@ -116,10 +174,10 @@ function lineOpt(args: string[], fallback: number): { n: number; rest: string[] 
   return { n: Number.isFinite(n) ? n : fallback, rest };
 }
 
-function readStream(vfs: Vfs, cmd: string, path: string, gunzip: boolean): Stream {
+function readStream(vfs: Vfs, cmd: string, path: string, gunzip: boolean, ctx: ShellContext): Stream {
   const f = vfs.readFile(path);
   if (f.gz && !gunzip) {
-    return { lines: ["\u001b[2m(binary gzip data — try: zcat " + path + " | head)\u001b[0m"] };
+    return { lines: [`\u001b[2m${say(ctx, "shell_gzip_binary", { path })}\u001b[0m`] };
   }
   if (!f.gz && gunzip && cmd === "zcat") {
     throw new FsError(`${path}: not in gzip format`);
@@ -128,7 +186,7 @@ function readStream(vfs: Vfs, cmd: string, path: string, gunzip: boolean): Strea
   return { lines, virtualLines: f.lines, note: f.note };
 }
 
-function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, ctx: ShellContext): Stream {
+function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, ctx: ShellContext, toScreen: boolean): Stream {
   const [cmd, ...args] = argv;
   const fail = (msg: string): Stream => {
     res.err.push(msg);
@@ -149,8 +207,10 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
       case "history":
         res.effects.push({ type: "history" });
         return { lines: [] };
-      case "help":
-        return { lines: HELP };
+      case "help": {
+        const [title = "", ...rest] = say(ctx, "shell_help").replace(/\n+$/, "").split("\n");
+        return { lines: [`\u001b[1m${title}\u001b[0m`, ...rest] };
+      }
       case "ls": {
         const long = args.some((a) => a.startsWith("-") && a.includes("l"));
         const targets = args.filter((a) => !a.startsWith("-"));
@@ -164,7 +224,12 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
               const kind = node.kind === "dir" ? "d" : "-";
               out.push(`${kind}rw-r--r-- 1 trainee helix ${humanSize(size).padStart(6)} Nov  8 09:00 ${colourName(name, node.kind === "dir")}`);
             }
-          } else out.push(entries.map(([name, node]) => colourName(name, node.kind === "dir")).join("  "));
+          } else {
+            const isDir = new Set(entries.filter(([, node]) => node.kind === "dir").map(([name]) => name));
+            const names = entries.map(([name]) => name);
+            if (toScreen) out.push(...lsColumns(names, ctx.cols ?? 80, (name) => colourName(name, isDir.has(name))));
+            else out.push(...names);
+          }
         }
         return { lines: out };
       }
@@ -173,7 +238,7 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
       case "zcat": {
         if (args.length === 0 && stdin) return stdin;
         if (args.length === 0) return fail(`${cmd}: missing file operand`);
-        const streams = args.map((p) => readStream(vfs, cmd, p, cmd === "zcat"));
+        const streams = args.map((p) => readStream(vfs, cmd, p, cmd === "zcat", ctx));
         const lines = streams.flatMap((s) => s.lines);
         const virtualLines = streams.every((s) => s.virtualLines !== undefined)
           ? streams.reduce((n, s) => n + (s.virtualLines ?? 0), 0)
@@ -183,21 +248,20 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
       case "head":
       case "tail": {
         const { n, rest } = lineOpt(args, 10);
-        const src = rest.length ? readStream(vfs, cmd, rest[0]!, false) : stdin;
+        const src = rest.length ? readStream(vfs, cmd, rest[0]!, false, ctx) : stdin;
         if (!src) return fail(`${cmd}: missing file operand`);
         if (cmd === "tail" && src.tailLines && n <= src.tailLines.length) return { lines: src.tailLines.slice(-n) };
-        if (cmd === "tail" && partial(src)) {
-          return fail(`tail: only the first ${src.lines.length} lines of this file are loaded in the simulation (the real file has ${src.virtualLines!.toLocaleString("en")} lines)`);
-        }
+        const loaded = { shown: src.lines.length, total: (src.virtualLines ?? 0).toLocaleString("en") };
+        if (cmd === "tail" && partial(src)) return fail(say(ctx, "shell_tail_partial", loaded));
         if (cmd === "head" && partial(src) && n > src.lines.length) {
-          return { lines: [...src.lines, dimNote(`only the first ${src.lines.length} of ${src.virtualLines!.toLocaleString("en")} lines are loaded in the game`)] };
+          return { lines: [...src.lines, dimNote(say(ctx, "shell_head_partial", loaded))] };
         }
         return { lines: cmd === "head" ? src.lines.slice(0, n) : src.lines.slice(-n) };
       }
       case "wc": {
         const flag = args.find((a) => a.startsWith("-")) ?? "";
         const files = args.filter((a) => !a.startsWith("-"));
-        const src = files.length ? readStream(vfs, cmd, files[0]!, false) : stdin;
+        const src = files.length ? readStream(vfs, cmd, files[0]!, false, ctx) : stdin;
         if (!src) return fail("wc: missing file operand");
         const nLines = src.virtualLines ?? src.lines.length;
         const label = files[0] ? ` ${files[0]}` : "";
@@ -214,14 +278,14 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
         const pattern = args.find((a) => !a.startsWith("-"));
         if (!pattern) return fail("Usage: grep PATTERN [FILE]");
         const files = args.filter((a) => !a.startsWith("-") && a !== pattern);
-        const src = files.length ? readStream(vfs, cmd, files[0]!, false) : stdin;
+        const src = files.length ? readStream(vfs, cmd, files[0]!, false, ctx) : stdin;
         if (!src) return fail("grep: missing input");
         const count = args.includes("-c");
         const pool = src.tailLines ? [...src.lines, ...src.tailLines] : src.lines;
         const matched = pool.filter((l) => l.includes(pattern));
         const out = count ? [String(matched.length)] : matched;
         // grep searches what is loaded: say so when that is only part of the real output
-        if (partial(src)) out.push(dimNote(`grep searched only the ${pool.length} lines loaded in the game, not all ${src.virtualLines!.toLocaleString("en")}`));
+        if (partial(src)) out.push(dimNote(say(ctx, "shell_grep_partial", { shown: pool.length, total: src.virtualLines!.toLocaleString("en") })));
         return { lines: out };
       }
       case "edit":
@@ -240,7 +304,7 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
         res.effects.push({ type: "nextflow", argv: args });
         return { lines: [] };
       case "samtools": {
-        if (!ctx.samtools) return fail("samtools: not recorded in this build");
+        if (!ctx.samtools) return fail(say(ctx, "shell_samtools_missing"));
         const o = runSamtools(vfs, argv, ctx.samtools);
         res.err.push(...o.err);
         return { lines: o.lines, virtualLines: o.virtualLines, tailLines: o.tailLines };
@@ -262,7 +326,7 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
         return { lines: [] };
       }
       case "man": {
-        if (!args[0]) return fail("What manual page do you want?\nFor example, try 'man STAR'.");
+        if (!args[0]) return fail(say(ctx, "shell_man_missing"));
         res.effects.push({ type: "manual", tool: args[0] });
         return { lines: [] };
       }
@@ -272,7 +336,7 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
           return { lines: [] };
         }
         // a classic slip: tool names are case-sensitive (STAR, not star)
-        if (cmd !== undefined && [...TOOLS].some((t) => t.toLowerCase() === cmd.toLowerCase())) return fail(`bash: ${cmd}: command not found  (tool names are case-sensitive)`);
+        if (cmd !== undefined && [...TOOLS].some((t) => t.toLowerCase() === cmd.toLowerCase())) return fail(`bash: ${cmd}: command not found  ${say(ctx, "shell_case_sensitive")}`);
         return fail(`bash: ${cmd}: command not found`);
     }
   } catch (e) {
@@ -297,10 +361,10 @@ export function runShell(vfs: Vfs, line: string, ctx: ShellContext = {}): ShellR
   const res: ShellResult = { out: [], err: [], effects: [] };
   const segments = tokenize(line);
   let stream: Stream | null = null;
-  for (const argv of segments) {
-    stream = run(vfs, expandGlobs(vfs, argv), stream, res, ctx);
+  for (let i = 0; i < segments.length; i++) {
+    stream = run(vfs, expandGlobs(vfs, segments[i]!), stream, res, ctx, i === segments.length - 1);
   }
-  if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1] ?? []));
+  if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1] ?? [], ctx));
   return res;
 }
 
@@ -316,34 +380,14 @@ export const MAX_SCREEN_LINES = 50;
  * note repeats the typed command (`-H` included) with `| head` and `| tail`.
  */
 const PRINTS_FILES = new Set(["cat", "zcat", "less", "grep", "samtools"]);
-function capScreen(stream: Stream, last: string[]): string[] {
+function capScreen(stream: Stream, last: string[], ctx: ShellContext): string[] {
   const lastCmd = last[0];
   if (!lastCmd || !PRINTS_FILES.has(lastCmd) || stream.lines.length <= MAX_SCREEN_LINES) return stream.lines;
   const total = Math.max(stream.virtualLines ?? 0, stream.lines.length);
-  const typed = last.join(" ");
+  const yellow = (s: string) => `\u001b[33m${s}\u001b[0m`;
   return [
     ...stream.lines.slice(0, MAX_SCREEN_LINES),
-    `\u001b[33m◆ Output cut after ${MAX_SCREEN_LINES} of ${total.toLocaleString("en")} lines: a real terminal would print them all, and you could not read them.\u001b[0m`,
-    lastCmd === "samtools"
-      ? `\u001b[33m  To see the first lines, send them to head: ${typed} | head   (the last ones: ${typed} | tail)\u001b[0m`
-      : "\u001b[33m  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>.\u001b[0m",
+    yellow(say(ctx, "shell_cut", { max: MAX_SCREEN_LINES, total: total.toLocaleString("en") })),
+    yellow(lastCmd === "samtools" ? say(ctx, "shell_cut_samtools", { typed: last.join(" ") }) : say(ctx, "shell_cut_file")),
   ];
 }
-
-const HELP = [
-  "\u001b[1mHelix Station workstation — available commands\u001b[0m",
-  "  ls [-l] [dir]         list files            cd <dir>      change directory",
-  "  cat <file>            print a file          pwd           where am I?",
-  "  head [-n N] <file>    first lines           tail [-n N]   last lines",
-  "  zcat <file.gz>        decompress to screen  wc -l <file>  count lines",
-  "  grep <text> [file]    find lines            clear         clear screen",
-  "  edit <file>           open the built-in editor (or use ⬇/⬆ to edit on your computer)",
-  "  open <report.html>    view an HTML report (e.g. results/fastqc/raw/…_fastqc.html)",
-  "  mkdir <dir>           make a directory      man <tool>    this station's manual page",
-  "  wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Alignment Starfield, Salmon Run)",
-  "  fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station",
-  "  samtools view <file.bam> | head        a BAM file's first alignments, as text (Alignment Starfield)",
-  "  Rscript <script.R>                     run an R script (Observatory Deck)",
-  "  nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]",
-  "Pipes work too:  zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 8",
-];

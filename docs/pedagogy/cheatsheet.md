@@ -69,19 +69,19 @@ Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
 > The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the later stations (PCA, DESeq2, the full results); see the table below.
 
-1. Read: "Eight tubes, two pairs of hands".
+1. Read: "Eight sample tubes".
 2. **The tube split (fixed).** Kit A: tubes 1, 3, 5, 7. Kit B: tubes 2, 4, 6, 8. In solo play the trainee has Kit A and the partner Kit B.
     - Each kit gets one culture of every cell line and condition, so the kit is not tied to the cell line or to the condition, and DESeq2 can separate the three.
     - The eight tubes: 1 = HM27 sensitive rep1; 2 = HM27 sensitive rep2; 3 = HM27 resistant rep1; 4 = HM27 resistant rep2; 5 = HM41 sensitive rep1; 6 = HM41 sensitive rep2; 7 = HM41 resistant rep1; 8 = HM41 resistant rep2.
 
     What the split gives later (real DESeq2 runs; genes with padj < 0.05, seven samples, tube 6 left out). The second row is the other split that "Jump to a station" can load:
 
-    | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ line + batch + condition` |
-    |---|---|---|---|---|---|---|
-    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 374 | 681 | 2,436 |
-    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 641 | 2,591 | DESeq2 stops: the model matrix is not full rank |
+    | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ batch + condition` | `~ line + batch + condition` |
+    |---|---|---|---|---|---|---|---|
+    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 374 | 681 | 926 | 2,436 |
+    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 641 | 2,591 | 2,591 | DESeq2 stops: the model matrix is not full rank |
 
-    The class route asks for the first two designs only.
+    Students run only `~ line + batch + condition` (ADR-0024); the Oracle's console then shows the first row of this table.
 
 ### 3. Building the library
 
@@ -467,7 +467,7 @@ Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve.
 
 Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Opens after checkpoint `filter`. Gives checkpoint `design`.
 
-> DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. Same counts, different model, different number of genes: the design has to describe how the experiment was done.
+> DESeq2 by hand: an R script with three blanks. One design is accepted, the one that describes how the experiment was done: `~ line + batch + condition` (decision B8, ADR-0024). After the run the console shows the number of genes each design allowed by the sample table gives with the same counts; the question asks which one a scientist chooses.
 
 1. Read: "What you carried down".
 2. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
@@ -485,42 +485,25 @@ Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the
 
 8. **Console: Oracle's console (R).**
 
-    **1. Run DESeq2 with the condition only: design ~ condition. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)**
+    **Run DESeq2 with the design that describes how the experiment was done. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)**
     Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
     ```r
-    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ condition)
+    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ line + batch + condition)
     res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
     ```
     ```bash
     Rscript scripts/01_deseq2.R
     ```
     What the blanks have to say:
-    - The design is a formula made of column names of de/samples.csv. For this first run, the condition only: ~ condition.
+    - The design is a formula made of column names of de/samples.csv. Name each column that says how a tube was made (its cell line, and the kit of its library), then the condition, last.
     - Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.
 
-    **2. Run it again with the cell line added: design ~ line + condition. Compare the number of genes.**
-    Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
-    ```r
-    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ line + condition)
-    res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
-    ```
-    ```bash
-    Rscript scripts/01_deseq2.R
-    ```
-    What the blanks have to say:
-    - Add the cell line to the design: the column line of de/samples.csv, before the condition. The condition stays in the formula.
-    - The same comparison as before: resistant first, sensitive last.
-
-    Worth doing, not needed to finish:
-    - Then try the kit in the design as well: ~ line + batch + condition.
-    - Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.
-
-    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment and the Flow Engine console (second pipeline): if you try `~ line + batch + condition`, the contrasts file must say so later (blocking `line;batch`), or run `~ line + condition` again.
+    - The station is finished after one run. Any other design (`~ condition`, `~ line + condition`, `~ batch + condition`) is refused before R runs; the three terms may come in any order. After the run the console lists the genes at padj < 0.05 of all four designs, the student's marked "← yours". The result goes on to the volcano, the enrichment and the Flow Engine console (second pipeline, blocking `line;batch`).
     - Any change outside the blanks is refused ("is no longer as it was"): restore the file with the file box.
 
     *Finish, then go back to **The Oracle of Dispersion** for the questions about what you found.*
 
-9. **Question** (The Oracle of Dispersion): The same counts gave different numbers of genes with different designs. Which design should a scientist keep?
+9. **Question** (The Oracle of Dispersion): My station showed the same counts with every design the table allows: each gave a different number of genes. Which design should a scientist choose?
     - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
     - Why: The design is decided from the experiment, before looking at the results: which cell line each tube came from, and which kit made its library.
 
@@ -698,12 +681,12 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)**
 3. **Console: Flow Engine console (second pipeline).**
     Two files to complete, then one command (file box, or `edit contrasts.csv` and `edit de_params.yaml`).
 
-    `contrasts.csv`: replace the four `____` of the row. For the design `~ line + condition`:
+    `contrasts.csv`: replace the four `____` of the row. For the design `~ line + batch + condition`:
     ```csv
     id,variable,reference,target,blocking
-    condition_resistant_vs_sensitive,condition,sensitive,resistant,line
+    condition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch
     ```
-    - Why: `variable` is the column of the sample table that holds the condition; the reference group (sensitive) comes first here, the target (resistant) second; `blocking` lists the other columns of your design. The file must describe the last design you ran at the Oracle's console: with `~ condition` the last field stays empty, with `~ line + batch + condition` it is `line;batch`.
+    - Why: `variable` is the column of the sample table that holds the condition; the reference group (sensitive) comes first here, the target (resistant) second; `blocking` lists the other columns of the design, joined with a semicolon. The file must describe the design run at the Oracle's console: with any other `blocking` the console warns when the file is saved, and the launch is refused.
 
     `de_params.yaml`: replace the three `____`. The lines to complete:
     ```yaml
@@ -749,7 +732,7 @@ Where: **Dr. Vega**, Launch Bay. Opens after checkpoint `results`. Gives checkpo
 2. **Magic Microscope: The bypass: a side road around the blocked BRAF** (5 steps). Press Step until the last one: Next waits for it.
 3. **Question** (Dr. Vega): The team wants a second drug to give together with HXS-6014. Which protein do your results suggest it should block?
     - **Answer: EGFR, where the bypass starts.** (third of 4 options)
-    - Why: If the bypass starts at EGFR, blocking it should stop EGFR switching on RAS and close the side road around BRAF. Other receptors, such as PDGFRB and AXL, rose too, so EGFR may not be the only road. Only an experiment can show whether the cells stop growing again. Next I will tell you what happened when real labs tried.
+    - Why: If the bypass starts at EGFR, blocking it should stop EGFR switching on RAS and close the side road around BRAF. Other receptors, such as PDGFRB and AXL, rose too, so EGFR may not be the only road. Only an experiment can show whether the cells stop growing again. Soon I will show you how real treatments block two points at once.
 4. Read: "What is invented, what is real", "Blocking two proteins", "The Master Launch Key".
 
 ## Quizzes the Station Director can broadcast

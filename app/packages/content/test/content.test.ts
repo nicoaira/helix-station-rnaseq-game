@@ -2,15 +2,24 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   allocationFromMask,
+  ANALYSED_SAMPLES,
   buildStation,
   CHECKPOINT_IDS,
   CHECKPOINTS,
   CLASS_SPLIT_MASK,
   CONDUIT,
   consoleDone,
+  contrastsComplete,
   crossCheck,
+  DE_PIPELINE,
+  DE_REQUIRED_DESIGN,
   DE_SCRIPTS,
+  DE_TEXTS,
+  DE_USAGE,
+  deParamsComplete,
+  executeNextflowDe,
   executeTool,
+  runName,
   expandGlobs,
   KEEPER_OUT_DIR,
   KEEPER_STEPS,
@@ -19,11 +28,12 @@ import {
   readyIndexFiles,
   runShell,
   SAMPLES,
+  SHELL_TEXTS,
   tokenize,
   TOOL_STEPS,
   type ToolConsoleId,
 } from "@ttt/shared";
-import { DATASET_INTRO, FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
+import { DATASET_INTRO, DE_RUN, FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
 
 const ledger = readFileSync(new URL("../../../../docs/science/facts-ledger.md", import.meta.url), "utf8");
 const FACTS = new Set([...ledger.matchAll(/\*\*(F-[A-Z]+-\d{3})/g)].map((m) => m[1]!));
@@ -346,12 +356,11 @@ describe("manual tool stations (ADR-0007)", () => {
     const scripts = MANUAL_RUNS!.scripts!;
     const answers: Record<string, string[]> = {
       "filter.keep": ["10", "3"],
-      "deseq.fit": ["~ condition", "resistant", "sensitive"],
-      "deseq.block": ["~ line + condition", "resistant", "sensitive"],
+      "deseq.fit": ["~ line + batch + condition", "resistant", "sensitive"],
       "volcano.plot": ["0.05", "1", "log2FoldChange", "padj"],
       "enrich.go": ["up", "tested", "BH"],
     };
-    const scriptOf: Record<string, string> = { "filter.keep": DE_SCRIPTS.filter, "deseq.fit": DE_SCRIPTS.deseq, "deseq.block": DE_SCRIPTS.deseq, "volcano.plot": DE_SCRIPTS.volcano, "enrich.go": DE_SCRIPTS.enrich };
+    const scriptOf: Record<string, string> = { "filter.keep": DE_SCRIPTS.filter, "deseq.fit": DE_SCRIPTS.deseq, "volcano.plot": DE_SCRIPTS.volcano, "enrich.go": DE_SCRIPTS.enrich };
     const fill = (template: string, values: string[]) => {
       let k = 0;
       return template
@@ -374,9 +383,7 @@ describe("manual tool stations (ADR-0007)", () => {
       runs: {
         ...MANUAL_RUNS!.runs,
         "filter.keep": fake("f", [DE_SCRIPTS.filtered, DE_SCRIPTS.kept]),
-        "deseq.fit:condition": fake("condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/condition.txt`]),
-        "deseq.block:line_condition": fake("line_condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/line_condition.txt`]),
-        "deseq.block:line_batch_condition": { ...fake("Error", []), fails: true },
+        "deseq.fit": fake("line_batch_condition", [DE_SCRIPTS.results]),
         "volcano.plot": fake("v", [DE_SCRIPTS.plot]),
         "enrich.go:up": fake("e", [DE_SCRIPTS.enrichment]),
       },
@@ -407,23 +414,25 @@ describe("manual tool stations (ADR-0007)", () => {
       // the last hint names every answer
       const hints = c.terminal.find((t) => t.id === s.console)!.steps.find((x) => x.id === s.id)!.hints.map((h) => (typeof h === "string" ? h : h.en));
       for (const a of answers[s.id]!) expect(hints.at(-1), `${s.id}: last hint gives ${a}`).toContain(a);
-      // the DESeq2 station needs both of its runs
-      if (s.id === "deseq.fit") expect(consoleDone(vfs, "deseq")).toBe(false);
-      if (s.id === "deseq.block") expect(consoleDone(vfs, "deseq")).toBe(true);
+      // one run finishes the DESeq2 station (ADR-0024)
+      if (s.id === "deseq.fit") expect(consoleDone(vfs, "deseq")).toBe(true);
     }
-    // a wrong answer is named by its requirement; a design DESeq2 cannot fit gives the real error
+    // a wrong answer is named by its requirement: any design but the one of the experiment (ADR-0024)
     const deseq = `${DE_SCRIPTS.dir}/${DE_SCRIPTS.deseq}`;
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ line + condition", "sensitive", "resistant"]));
-    expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["block.contrast"]);
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ treatment", "resistant", "sensitive"]));
-    expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["fit.design"]);
+    const unmet = (values: string[]) => {
+      vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, values));
+      return executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet;
+    };
+    for (const weaker of ["~ condition", "~ line + condition", "~ batch + condition"]) expect(unmet([weaker, "resistant", "sensitive"]), weaker).toEqual(["fit.design"]);
+    expect(unmet(["~ line + batch + condition", "sensitive", "resistant"])).toEqual(["fit.contrast"]);
+    expect(unmet(["~ treatment", "resistant", "sensitive"])).toEqual(["fit.design"]);
     // the names of the airway data are not columns or groups any more
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ cell + dex", "trt", "untrt"]));
-    expect(executeTool(vfs, ["Rscript", deseq], fx, "deseq").unmet).toEqual(["fit.design", "fit.contrast"]);
-    vfs.write(deseq, fill(scripts[DE_SCRIPTS.deseq]!, ["~ batch+line + condition", "resistant", "sensitive"]));
-    const bad = executeTool(vfs, ["Rscript", deseq], fx, "deseq");
-    expect(bad.variant).toBe("line_batch_condition");
-    expect(bad.problem?.kind).toBe("tool-error");
+    expect(unmet(["~ cell + dex", "trt", "untrt"])).toEqual(["fit.design", "fit.contrast"]);
+    // any order of the terms names the same design
+    expect(unmet(["~ batch+line + condition", "resistant", "sensitive"])).toEqual([]);
+    // a tube split where DESeq2 cannot fit it (instructor preview only) gives the real error
+    const failing = { ...fx, runs: { ...fx.runs, "deseq.fit": { ...fake("Error", []), fails: true } } };
+    expect(executeTool(vfs, ["Rscript", deseq], failing, "deseq").problem?.kind).toBe("tool-error");
   });
 
   it("offers a manual with a link to the official documentation at every tool console", () => {
@@ -556,5 +565,96 @@ describe("samtools view at the Alignment Starfield: the first alignments of the 
     const log = R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.Log.final.out")!.text!;
     const splices = Number(/Number of splices: Total \|\s+(\d+)/.exec(log)![1]);
     expect(align).toContain(`STAR counted ${splices.toLocaleString("en")} such splits`);
+  });
+});
+
+describe("the shell's own texts (ui.yaml, content as data)", () => {
+  const ui = loadContent().ui as Record<string, unknown>;
+  it("every text the shell and the DE launch ask for is in ui.yaml and uses only the placeholders they fill", () => {
+    for (const [id, allowed] of Object.entries({ ...SHELL_TEXTS, ...DE_TEXTS })) {
+      const text = ui[id];
+      expect(typeof text, id).toBe("string");
+      const used = [...(text as string).matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+      expect(used.filter((p) => !(allowed as readonly string[]).includes(p)), id).toEqual([]);
+    }
+  });
+  it("the samtools cut note repeats the typed command with | head and | tail (playtest 2026-11-26)", () => {
+    const text = Object.fromEntries(Object.keys(SHELL_TEXTS).map((id) => [id, ui[id] as string]));
+    const vfs = buildStation({});
+    vfs.write("big.txt", Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n") + "\n");
+    const out = runShell(vfs, "cat big.txt", { text }).out.map((l) => l.replace(/\u001b\[[0-9;]*m/g, ""));
+    expect(out[50]).toBe("◆ Output cut after 50 of 80 lines: a real terminal would print them all, and you could not read them.");
+    expect(String(ui.shell_cut_samtools)).toContain("{typed} | head");
+    expect(String(ui.shell_cut_samtools)).toContain("{typed} | tail");
+    expect(runShell(vfs, "help", { text }).out.length).toBeGreaterThan(10);
+  });
+});
+
+describe("the Command Deck replays the recorded nf-core/differentialabundance run (ADR-0024, decision 5)", () => {
+  const CAPTURE = "../../../tools/nfcore-capture/captured/differentialabundance-2.0.0_nextflow-26.04.6/";
+  const read = (f: string) => readFileSync(new URL(CAPTURE + f, import.meta.url), "utf8");
+  const plain = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "");
+  const recorded = read("run_ansi-rendered.txt").split("\n").map((l) => l.trimEnd());
+  const D = DE_PIPELINE;
+  function launch() {
+    const vfs = buildStation({});
+    for (const f of [D.samples, D.matrix, D.lengths, D.gtf]) vfs.write(f, "x");
+    vfs.write(D.contrasts, contrastsComplete(DE_REQUIRED_DESIGN));
+    vfs.write(D.params, deParamsComplete());
+    return executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, cols: 120, now: new Date(2026, 10, 26, 18, 22, 12) });
+  }
+  it("was launched with the files the game expects at the end of the station", () => {
+    expect(DE_RUN, "run tools/nfcore-capture/build_de_run.py").not.toBeNull();
+    expect(read("inputs/contrasts.csv")).toBe(contrastsComplete(DE_REQUIRED_DESIGN));
+    expect(read("inputs/de_params.yaml")).toBe(deParamsComplete());
+    // the class's tube split: the batch column of its scenario pack (as deFixture.ts writes de/samples.csv)
+    const pack = JSON.parse(readFileSync(new URL(`../../client/public/data/scenarios/alloc_${CLASS_SPLIT_MASK}.json`, import.meta.url), "utf8")) as { batch: string[] };
+    const samples = ["sample,line,condition,batch", ...ANALYSED_SAMPLES.map((s, i) => `${s.name},${s.line},${s.condition},${pack.batch[i]}`), ""].join("\n");
+    expect(read("inputs/samples.csv")).toBe(samples);
+  });
+  it("prints the recorded header (without the two lines that depend on the recording machine)", () => {
+    const res = launch();
+    expect(res.ok).toBe(true);
+    const name = recorded.find((l) => l.startsWith("  runName"))!.split(": ")[1]!;
+    const from = recorded.findIndex((l) => l.includes("N E X T F L O W"));
+    const to = recorded.findIndex((l) => l.startsWith("executor >"));
+    const header = recorded.slice(from, to).filter((l) => !l.startsWith("WARN: This Nextflow version supports a new Multi-revision"));
+    const game = res.lines.slice(0, header.length).map((l) => plain(l).trimEnd().replaceAll(`[${runName(14)}]`, `[${name}]`).replace(/(runName\s+: ).*/, `$1${name}`));
+    expect(game).toEqual(header);
+  });
+  it("prints every process line of the recording, in its order, with its tags", () => {
+    const res = launch();
+    const norm = (l: string) => plain(l).trimEnd().replace(/^\[(-        |[0-9a-f]{2}\/[0-9a-f]{6})\]/, "[#]").replace(/ {2,}/g, " ");
+    const rec = recorded.filter((l) => l.includes("] process > ")).map(norm);
+    const game = res.lines.filter((l) => plain(l).includes("] process > ")).map(norm);
+    expect(game.length).toBe(rec.length);
+    rec.forEach((r, i) => {
+      const [head, tail] = r.split("…"); // Nextflow shortens long process names in the middle
+      if (tail === undefined) expect(game[i]).toBe(r);
+      else expect(game[i]!.startsWith(head!) && game[i]!.endsWith(tail), `${game[i]} ~ ${r}`).toBe(true);
+    });
+    expect(res.submitted).toBe(Number(recorded.find((l) => l.startsWith("Succeeded"))!.split(": ")[1]));
+  });
+  it("prints the recorded outputs and closing lines, and fills the result folder with the recorded files", () => {
+    const res = launch();
+    const text = res.lines.map((l) => plain(l).trimEnd());
+    const from = recorded.indexOf("Outputs:");
+    const to = recorded.findIndex((l) => l.startsWith("Completed at:"));
+    const shown = text.slice(text.indexOf("Outputs:"), text.findIndex((l) => l.startsWith("Completed at:")));
+    expect(shown.length).toBe(to - from);
+    shown.forEach((l, i) => {
+      const r = recorded[from + i]!;
+      if (r.length <= 119) expect(l).toBe(r);
+      else expect(l).toBe(`${r.slice(0, 118)}…`); // cut at the terminal width (instructor, 2026-11-26)
+    });
+    for (const k of ["Completed at", "Duration    ", "CPU hours   ", "Succeeded   "]) expect(text).toContain(recorded.find((l) => l.startsWith(k)));
+    const files = read("results_files.tsv").trim().split("\n").map((r) => r.split("\t"));
+    expect(res.files.map((f) => [f.path, f.size])).toEqual(files.map(([p, s]) => [`results_de/${p}`, Number(s)]));
+    // g:Profiler found terms (issue #4): its table has rows under the header
+    expect(read(`heads/${files.find(([p]) => p!.endsWith(".gprofiler2.all_enriched_pathways.tsv"))![0]!.replaceAll("/", "~")}`).split("\n")[1]).toMatch(/\tTRUE\t.*\tGO:\d{7}\t/);
+    // the game shows no contents of the pipeline's results: their numbers differ a little from the trainee's by-hand
+    // ones, and the game presents them as the same (instructor, 2026-11-26; issue #5)
+    expect(new Set(res.files.map((f) => f.content))).toEqual(new Set(["(not loaded in the game)\n"]));
+    expect(JSON.stringify(DE_RUN)).not.toMatch(/log2FoldChange|padj|GO:\d{7}/);
   });
 });

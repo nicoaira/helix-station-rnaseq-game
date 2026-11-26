@@ -31,7 +31,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Acts III–IV | Enrichment, by hand (`pathway_gardens`) | 2 | 1 | 0 | 1 |
 | Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | The whole experiment at once (`control_room`) | 0 | 0 | 0 | 0 |
-| Acts III–IV | Teach the Flow Engine, again (`flow_engine_de`) | 0 | 1 | 0 | 1 |
+| Acts III–IV | Teach the Flow Engine, again (`flow_engine_de`) | 0 | 0 | 0 | 1 |
 | Acts III–IV | The full results (`results`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | Back to the oncology team (`finale`) | 0 | 0 | 1 | 0 |
 
@@ -102,7 +102,7 @@ No detailed-route material: Simple and Advanced are the same here.
 **Extra steps (Advanced only):**
 
 - Chart: fastqc
-- Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 2,000,000 reads of tube 1, passes. What is the most likely reason?
+- Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice slice, 2,000,000 reads of tube 1, passes. What is the most likely reason?
 - Question — Phred: In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are …
 
 **Microscope detail lines — How to read a FastQC report**:
@@ -219,10 +219,6 @@ No detailed-route material: Simple and Advanced are the same here.
 ### Teach the Flow Engine, again
 
 `flow_engine_de` · completes `autode`
-
-**Extra pages in the guides of this challenge:**
-
-- guide **The second pipeline: your three scripts, automated**: extra page **Why its numbers differ from yours** — Not measured here: no full run of this pipeline was recorded. From its documentation: It drops genes with no reads, uses Salmon's gene …
 
 **At the console:**
 

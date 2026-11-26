@@ -403,34 +403,33 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await editFile(page, script, fillScript("01_deseq2.R", ["~ cell + dex", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
   await expect(page.getByTestId("req-fit.design")).toHaveClass(/bad/);
-  // run 1: the condition only. The station is not finished yet.
+  // a weaker design is refused (ADR-0024): nothing runs, and the requirement says what is missing
   await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition", "resistant", "sensitive"]));
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ line + condition", "resistant", "sensitive"]));
   await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText(NONZERO("condition"));
+  await expect(page.getByTestId("req-fit.design")).toHaveClass(/bad/);
+  await expect(screenText(page)).toContainText("Not run");
+  await expect(page.getByTestId("req-step-deseq.fit")).not.toHaveClass(/done/);
+  // the design that describes the experiment, in any order: the real summary, then the four designs compared
+  await term(page, "clear");
+  await editFile(page, script, fillScript("01_deseq2.R", ["~ batch + line + condition", "resistant", "sensitive"]));
+  await term(page, `Rscript ${script}`);
+  await expect(screenText(page)).toContainText(NONZERO("line_batch_condition"));
   await expect(page.getByTestId("req-step-deseq.fit")).toHaveClass(/done/);
-  await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
-  // run 2: with the cell line. Real summaries, and a comparison.
-  await term(page, "clear");
-  await editFile(page, script, fillScript("01_deseq2.R", ["~ condition + line", "resistant", "sensitive"]));
-  await term(page, `Rscript ${script}`);
-  await expect(screenText(page)).toContainText("Designs you have run so far");
-  await expect(screenText(page)).toContainText(new RegExp(`~ condition\\s+${N_SIG("condition").toLocaleString("en")} genes`));
-  await expect(screenText(page)).toContainText(new RegExp(`~ line \\+ condition\\s+${N_SIG("line_condition").toLocaleString("en")} genes`));
-  await expect(screenText(page)).toContainText("de/deseq2_results.csv now holds the result of");
+  await expect(screenText(page)).toContainText("de/deseq2_results.csv now holds the result of ~ line + batch + condition");
+  await expect(screenText(page)).toContainText("with each design the sample table allows");
+  for (const key of ["condition", "line_condition", "batch_condition", "line_batch_condition"] as const) {
+    const formula = `~ ${key.split("_").join(" \\+ ")}`;
+    await expect(screenText(page)).toContainText(new RegExp(`${formula}\\s+${N_SIG(key).toLocaleString("en")} genes`));
+  }
+  await expect(screenText(page)).toContainText("← yours");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await shot(page, "18-deseq-by-hand");
   await term(page, "clear");
-  await term(page, "ls de/runs");
-  await expect(screenText(page)).toContainText("condition.txt");
-  await expect(screenText(page)).toContainText("line_condition.txt");
-  await term(page, "cat de/runs/condition.txt");
-  await expect(screenText(page)).toContainText("design = ~ condition");
-  await expect(screenText(page)).toContainText("LFC > 0 (up)");
   await term(page, "head -n 2 de/deseq2_results.csv");
   await expect(screenText(page)).toContainText("log2FoldChange");
-  expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("line_condition");
-  await next(page); // back to the Oracle, for the question about the two runs
+  expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("line_batch_condition");
+  await next(page); // back to the Oracle, for the question about the designs
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*design/);
@@ -530,18 +529,38 @@ test("Command Deck: nf-core/differentialabundance from a contrasts file and a pa
     .toContain("still has blanks (____) for: contrasts, matrix, gtf");
   await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v50.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
   await term(page, "clear");
-  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line\n");
+  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line;batch\n");
   await expect(screenText(page)).toContainText("reference and target are swapped");
+  // one design only (ADR-0024): without the kit, the file is refused when saved and at the launch
   await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line\n");
-  await expect(screenText(page)).toContainText("describes the model ~ line + condition, resistant against sensitive");
+  await expect(screenText(page)).toContainText("This contrasts file describes ~ line + condition. Write the design you ran at the Oracle");
+  await term(page, "clear");
+  await term(page, LAUNCH);
+  await expect(screenText(page)).toContainText("This contrasts file describes ~ line + condition");
+  await expect(screenText(page)).not.toContainText("Pipeline completed");
+  await term(page, "clear");
+  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch\n");
+  await expect(screenText(page)).toContainText("describes the model ~ line + batch + condition, resistant against sensitive");
   await term(page, "clear");
   await term(page, "nextflow run nf-core/differentialabundance -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml");
   await expect(screenText(page)).toContainText("Pin the release");
   await term(page, LAUNCH);
-  await expect(screenText(page)).toContainText("Pipeline completed successfully");
-  await expect(screenText(page)).toContainText("GPROFILER2_GOST");
-  await expect(screenText(page)).toContainText("DESEQ2_DIFFERENTIAL (contrast1_hxs6014_resistance)");
+  // the recorded run (ADR-0024, decision 5): its "Outputs:" block pushes the process lines off the visible rows
+  await expect.poll(() => termText(page), { timeout: 60000 }).toContain("Succeeded   : 13");
+  const run = await termText(page);
+  expect(run).toContain("Pipeline completed successfully");
+  expect(run).toContain("GPROFILER2_GOST (condition_resistant_vs_sensitive_hxs6014_resistance)");
+  expect(run).toContain("DESEQ2_DIFFERENTIAL (condition_resistant_vs_sensitive_hxs6014_resistance)");
+  // the "Outputs:" lines are cut at the terminal width (instructor, 2026-11-26): none wraps
+  const cols = (await page.evaluate(() => (window as any).__TTT_TERM_COLS__())) as number;
+  const outputs = run.slice(run.indexOf("Outputs:"), run.indexOf("Completed at:")).split("\n");
+  expect(outputs.some((l) => l.endsWith("…"))).toBe(true);
+  for (const l of outputs) expect(l.length, l).toBeLessThan(cols);
   await shot(page, "54-differentialabundance");
+  await term(page, "clear");
+  await term(page, "ls results_de/tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance");
+  expect(await termText(page)).toContain("condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.all_enriched_pathways.tsv");
+  await shot(page, "54c-differentialabundance-results");
   await next(page);
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-finish").click();

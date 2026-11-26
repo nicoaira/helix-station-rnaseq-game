@@ -51,8 +51,6 @@ export const DE_SCRIPTS = {
   filtered: "de/filtered_counts.tsv",
   kept: "de/kept_genes.txt",
   results: "de/deseq2_results.csv",
-  /** The station keeps a copy of each design's summary here, so that runs can be compared. */
-  runs: "de/runs",
   plot: "de/volcano.png",
   enrichment: "de/enrichment.csv",
 } as const;
@@ -344,10 +342,17 @@ export function scriptBlanks(template: string, text: string): ScriptBlanks {
 }
 
 /**
- * The four recorded designs, named after the columns of de/samples.csv they use
- * (in the order line, batch, condition). Also the names of the summaries kept in de/runs/.
+ * The four designs the scenario builder runs, named after the columns of de/samples.csv they use (in the order
+ * line, batch, condition). Students run only DE_REQUIRED_DESIGN; the Oracle's station prints the four results.
  */
 export type DesignKey = "condition" | "line_condition" | "batch_condition" | "line_batch_condition";
+
+/**
+ * The one design students run, by hand and with nf-core/differentialabundance (instructor, 2026-11-26, decision
+ * B8; ADR-0024): the design that describes how the experiment was done, with each tube's cell line and its
+ * library's kit as blocking factors.
+ */
+export const DE_REQUIRED_DESIGN: DesignKey = "line_batch_condition";
 
 /** Columns a design formula may name, in the order of a design key. */
 const DESIGN_TERMS: readonly string[] = [BLOCK_COLUMNS.line, BLOCK_COLUMNS.batch, CONTRAST.variable];
@@ -516,9 +521,6 @@ const blank = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null, name: string, i: 
   return b?.ok ? (b.values[i] ?? "") : "";
 };
 const unquote = (v: string): string => v.replace(/^["']|["']$/g, "");
-/** Does the design written in 01_deseq2.R name the cell line? */
-const hasLine = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean =>
-  blank(a, vfs, fx, D.deseq, 0).replace(/\s+/g, "").replace(/^~/, "").split("+").includes(BLOCK_COLUMNS.line);
 /** Blanks 2 and 3 of 01_deseq2.R: the group of interest, then the reference group. */
 const contrastOk = (a: ParsedTool, vfs: Vfs, fx: ManualRuns | null): boolean =>
   unquote(blank(a, vfs, fx, D.deseq, 1)) === CONTRAST.target && unquote(blank(a, vfs, fx, D.deseq, 2)) === CONTRAST.reference;
@@ -688,39 +690,22 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: D.filtered,
     recorded: {},
   },
-  // The Oracle's station asks for two runs of the same script: the condition alone, then with the cell line added,
-  // so that the two results can be compared (course outcome: the design changes what the test can see).
+  // The Oracle's station accepts one design (decision B8, ADR-0024): the one that describes how the experiment was
+  // done. Any other design is refused with the requirement it misses; the station then prints what the other
+  // designs give on the same counts (the scenario builder ran them all with this script).
   {
     id: "deseq.fit",
     console: "deseq",
     tool: "Rscript",
-    match: (a, vfs, fx) => scriptOf(a) === D.deseq && !hasLine(a, vfs, fx),
+    match: (a) => scriptOf(a) === D.deseq,
     pre: scriptPre(D.deseq, D.counts),
     checks: {
-      "fit.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key !== undefined,
+      "fit.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key === DE_REQUIRED_DESIGN,
       "fit.contrast": contrastOk,
     },
     needs: () => [],
-    doneFile: `${D.runs}/condition.txt`,
-    done: (vfs) => vfs.exists(`${D.runs}/condition.txt`) || vfs.exists(`${D.runs}/batch_condition.txt`),
+    doneFile: D.results,
     recorded: {},
-    variant: (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key ?? "",
-  },
-  {
-    id: "deseq.block",
-    console: "deseq",
-    tool: "Rscript",
-    match: (a, vfs, fx) => scriptOf(a) === D.deseq && hasLine(a, vfs, fx),
-    pre: scriptPre(D.deseq, D.counts),
-    checks: {
-      "block.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key !== undefined,
-      "block.contrast": contrastOk,
-    },
-    needs: () => [],
-    doneFile: `${D.runs}/line_condition.txt`,
-    done: (vfs) => vfs.exists(`${D.runs}/line_condition.txt`) || vfs.exists(`${D.runs}/line_batch_condition.txt`),
-    recorded: {},
-    variant: (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key ?? "",
   },
   {
     id: "volcano.plot",

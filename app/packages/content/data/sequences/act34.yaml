@@ -322,16 +322,17 @@
         DESeq2 is a package for R, a language for statistics. I know the
         formula, but I never typed the code. The script has blanks: the
         design says what explains the counts; the contrast says which two
-        groups to compare. Run it twice: first design = ~ condition, then
-        design = ~ line + condition. Same counts, two questions. Watch the
-        numbers change.
+        groups to compare. Write the design from how the experiment was done:
+        each tube came from one cell line, and its library was made with one
+        of two kits. Then I will show you what other designs would have said.
     - type: terminal
       console: deseq
     - type: mcq
       speaker: oracle
       prompt: >-
-        The same counts gave different numbers of genes with different
-        designs. Which design should a scientist keep?
+        My station showed the same counts with every design the table
+        allows: each gave a different number of genes. Which design should a
+        scientist choose?
       facts: [F-DE-003, F-DE-014, F-BATCH-001]
       options:
         - text: The one that describes how the experiment was done, such as cell-line pairs and kits.
@@ -344,7 +345,8 @@
           misconception: design-shopping
           feedback: >-
             Choosing the model by its result is a way to fool yourself. More
-            genes can also mean more false discoveries.
+            genes can also mean more false discoveries. If the right design
+            also finds the most genes, that is not why it is chosen.
         - text: The simplest one, ~ condition, because extra terms change the data.
           feedback: >-
             Extra terms do not change the counts. They tell the model about
@@ -752,7 +754,7 @@
         prepared with which kit.
     - type: chart
       chart: pca
-    # ADR-0019: the Oracle comes before this map now, so the feedback looks back to the design chosen by hand.
+    # ADR-0019: the Oracle comes before this map now, so the feedback looks back to the design written by hand (one design, ADR-0024).
     - type: decision
       speaker: vega
       key: pca_guess
@@ -760,10 +762,10 @@
       options:
         - value: treatment
           text: Condition — sensitive vs resistant cells
-          feedback: Recorded. Compare it with the design you chose by hand at the Oracle.
+          feedback: Recorded. Compare it with the design you wrote at the Oracle.
         - value: kit
           text: The library kit (Kit A vs Kit B)
-          feedback: Recorded. If a technical factor drives PC1, the design must account for it, as you tried at the Oracle.
+          feedback: Recorded. If a technical factor drives PC1, the design must account for it, as yours did at the Oracle by naming the kit.
         - value: donor
           text: The cell line the cells came from
           feedback: Recorded. Cell lines differ in many genes — that is why each line gives both samples.
@@ -823,7 +825,7 @@
       body: >-
         The second run used all the reads of the seven tubes, not a slice.
         This screen shows DESeq2's results on those full counts, with the
-        design you chose and the cut-offs you set by hand.
+        design you wrote and the cut-offs you set by hand.
     - type: info
       speaker: vega
       title: Three names from the first day
@@ -840,8 +842,9 @@
         marked on the plot: click each one. Which went up in the resistant
         cells, which went down?
     - type: controls
-    # The pipeline's own g:Profiler table is shown once a real nf-core/differentialabundance run has been captured
-    # (ADR-0019, data work step 3). Until then the comparison is asked without it.
+    # A real nf-core/differentialabundance run was captured on 2026-11-26 (ADR-0024, "Recording"); its g:Profiler
+    # table is in the trainee's result folder. Showing it here is for the instructor to decide (worksheet B5/B6,
+    # issue #4); until then the comparison is asked without it.
     - type: mcq
       speaker: vega
       prompt: >-
@@ -870,7 +873,7 @@
   completes: launchkey
   requires: results
   lo: [LO17, LO18]
-  facts: [F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001, F-SIM-002, F-SIM-003, F-SIM-013]
+  facts: [F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-003, F-CLIN-004, F-SIM-001, F-SIM-002, F-SIM-003, F-SIM-013]
   steps:
     - type: info
       speaker: vega
@@ -910,8 +913,8 @@
             switching on RAS and close the side road around BRAF. Other
             receptors, such as PDGFRB and AXL, rose too, so EGFR may not be
             the only road. Only an experiment can show whether the cells stop
-            growing again. Next I will tell you what happened when real
-            labs tried.
+            growing again. Soon I will show you how real treatments block two
+            points at once.
         - text: SOX10, the switch of the pigment genes that fell.
           feedback: >-
             SOX10 is already low in the resistant cells; blocking it would
@@ -925,9 +928,7 @@
       body: >-
         We invented HXS-6014, the two cell lines and the reads, and chose
         which genes change in the experiment. The genes and pathways are
-        real. In one study, some resistant melanoma cells made more EGFR and
-        kept growing when an EGFR blocker was added to the BRAF blocker. The
-        keepers' results are the pipeline's results, labelled with your
+        real. The keepers' results are the pipeline's results, labelled with your
         command. The pipeline used a few extra options, so some numbers differ
         a little.
     - type: info

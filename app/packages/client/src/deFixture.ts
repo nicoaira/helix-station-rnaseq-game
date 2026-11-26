@@ -5,8 +5,8 @@
  * chooses which recording to play.
  */
 import { MANUAL_RUNS } from "@ttt/content";
-import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_SCRIPTS, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
-import { DEFAULT_DESIGN, DESIGNS, type AllocationPack, type ScenarioManifest } from "./scenario";
+import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_REQUIRED_DESIGN, DE_SCRIPTS, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
+import { DEFAULT_DESIGN, type AllocationPack, type ScenarioManifest } from "./scenario";
 
 const D = DE_SCRIPTS;
 const NOTE = "only the first rows of this file are loaded in the game";
@@ -23,20 +23,15 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
   if (!pack || !manifest?.rscript) return MANUAL_RUNS;
   const pre = manifest.rscript.preamble;
   const runs: Record<string, ManualRun> = { ...MANUAL_RUNS.runs };
-  for (const d of DESIGNS) {
-    const r = pack.designs[d.key];
-    const file = resultsFile(pack, d.key);
-    // runs without the cell line belong to the station's first step, runs with it to the second
-    const key = `${d.key.split("_").includes(BLOCK_COLUMNS.line) ? "deseq.block" : "deseq.fit"}:${d.key}`;
-    if (r.status === "ok" && r.console && file) {
-      const summary = r.console.deseq.lines.slice(r.console.deseq.lines.findIndex((l) => l.startsWith("out of")));
-      const copy: ManualRunFile = { path: `${D.runs}/${d.key}.txt`, size: 0, text: [`design = ${d.formula}`, ...summary, ""].join("\n") };
-      copy.size = copy.text!.length;
-      runs[key] = { command: `Rscript ${D.dir}/${D.deseq}`, output: [...pre.deseq, ...r.console.deseq.lines], seconds: r.console.deseq.seconds, files: [file, copy] };
-    } else {
-      // DESeq2 stops: the real error text of this situation (the model matrix is not full rank)
-      runs[key] = { command: `Rscript ${D.dir}/${D.deseq}`, output: [...pre.deseq, ...manifest.rscript.error.lines], seconds: manifest.rscript.error.seconds ?? 0, files: [], fails: true };
-    }
+  // The Oracle's station runs one design (ADR-0024); the other three are only printed as a comparison.
+  const r = pack.designs[DE_REQUIRED_DESIGN];
+  const file = resultsFile(pack, DE_REQUIRED_DESIGN);
+  if (r.status === "ok" && r.console && file) {
+    runs["deseq.fit"] = { command: `Rscript ${D.dir}/${D.deseq}`, output: [...pre.deseq, ...r.console.deseq.lines], seconds: r.console.deseq.seconds, files: [file] };
+  } else {
+    // DESeq2 stops: the real error text of this situation (the model matrix is not full rank; only in two tube
+    // splits the instructor's preview can load, never in the class's split)
+    runs["deseq.fit"] = { command: `Rscript ${D.dir}/${D.deseq}`, output: [...pre.deseq, ...manifest.rscript.error.lines], seconds: manifest.rscript.error.seconds ?? 0, files: [], fails: true };
   }
   const c = design ? pack.designs[design]?.console : undefined;
   if (c) {
