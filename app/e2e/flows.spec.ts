@@ -296,7 +296,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   // nothing is added after FastQC's own output (instructor's note, 2026-11-24) but Phred's repeat of the command on
   // the full files of all eight tubes (ADR-0020, ADR-0021): the list on the right shows the station is done, and the
   // Conduit lights up only after Phred's questions
-  await page.waitForTimeout(300);
+  await expect.poll(() => termText(page)).toMatch(/Phred ran your command on the full files of all 8 tubes[\s\S]*trainee@helix:~\$\s*$/);
   const all = await termText(page);
   for (const never of ["Every requirement of this station is met", "Conduit lights up", "FastQC wrote two reports"]) expect(all).not.toContain(never);
   const lines = all.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -313,6 +313,8 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=phred/);
   expect(await api(page, "window.__TTT__.text()")).not.toMatch(/checkpoints=\S*qc/); // the questions still stand before the door
   await api(page, "window.__TTT__.open('phred')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Once on a slice, then on all");
+  await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("How to read it");
   await next(page);
   await expect(page.getByTestId("microscope-qc_report")).toBeVisible();

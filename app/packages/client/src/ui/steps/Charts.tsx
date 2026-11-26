@@ -308,10 +308,11 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
       grid: { left: 55, right: 20, top: 34, bottom: 45 },
       xAxis: { ...AXIS, type: "value", name: `log2 fold change (${CONTRAST.target} vs ${CONTRAST.reference})`, nameLocation: "middle", nameGap: 28 },
       yAxis: { ...AXIS, type: "value", name: "−log10(padj)", nameLocation: "middle", nameGap: 36 },
+      // Finish painting before the player can switch pages and dispose the canvas.
       series: [
-        { name: "not significant", type: "scatter", symbolSize: 3, data: ns, itemStyle: { color: "#bfae98" } },
-        { name: "up (padj < 0.05)", type: "scatter", symbolSize: 4, data: up, itemStyle: { color: "#d4483c" } },
-        { name: "down (padj < 0.05)", type: "scatter", symbolSize: 4, data: down, itemStyle: { color: "#2f7fc1" } },
+        { name: "not significant", type: "scatter", progressive: 0, symbolSize: 3, data: ns, itemStyle: { color: "#bfae98" } },
+        { name: "up (padj < 0.05)", type: "scatter", progressive: 0, symbolSize: 4, data: up, itemStyle: { color: "#d4483c" } },
+        { name: "down (padj < 0.05)", type: "scatter", progressive: 0, symbolSize: 4, data: down, itemStyle: { color: "#2f7fc1" } },
         { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e", borderColor: INK }, labelLayout: { moveOverlap: "shiftY" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a5536", type: "dashed" }, label: { formatter: "padj = 0.05", color: LABEL }, data: [{ yAxis: 1.301 }] } },
       ],
     };
