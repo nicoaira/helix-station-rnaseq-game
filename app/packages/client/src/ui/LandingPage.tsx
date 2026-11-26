@@ -26,16 +26,11 @@ export function LandingPage() {
               <span>{uiText("landing_trail")}</span>
             </h1>
             <p className="landing-lede">{uiText("landing_lede")}</p>
-            <div className="landing-actions">
-              {status === "signed-out" && (
-                <a className="landing-sign-in" href="/api/account/login" data-testid="sign-in">
-                  {uiText("account_sign_in")}
-                </a>
-              )}
-              <a className="landing-explore" href="#inside-station" data-testid="landing-explore">
-                {uiText("landing_explore")}
+            {status === "signed-out" && (
+              <a className="landing-sign-in" href="/api/account/login" data-testid="sign-in">
+                {uiText("account_sign_in")}
               </a>
-            </div>
+            )}
             <p className="landing-account-note" role="status">
               {uiText(status === "loading" ? "account_loading" : status === "unavailable" ? "account_unavailable" : failed ? "account_sign_in_failed" : "landing_account_note")}
             </p>
@@ -46,7 +41,7 @@ export function LandingPage() {
           </figure>
         </section>
 
-        <section className="landing-gallery" aria-labelledby="inside-title" id="inside-station" tabIndex={-1}>
+        <section className="landing-gallery" aria-labelledby="inside-title">
           <div className="landing-gallery-head">
             <h2 id="inside-title">{uiText("landing_inside")}</h2>
             <p>{uiText("landing_inside_intro")}</p>

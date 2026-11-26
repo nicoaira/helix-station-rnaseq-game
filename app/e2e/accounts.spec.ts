@@ -38,8 +38,8 @@ test("requires login before showing the expedition", async ({ page }) => {
   await expect(page.getByTestId("sign-in")).toHaveAttribute("href", "/api/account/login");
   const previews = page.getByTestId("landing").getByRole("img");
   await expect(previews).toHaveCount(4);
-  await page.getByTestId("landing-explore").click();
-  await expect(page.getByRole("heading", { name: "Inside the station" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "See how it plays" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Inside the station" })).toBeVisible();
   for (const preview of await previews.all()) {
     await preview.scrollIntoViewIfNeeded();
     await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

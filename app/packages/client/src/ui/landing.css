@@ -45,7 +45,6 @@
 }
 .landing h1 span { display: block; margin-top: .15em; color: var(--mint); font-size: .62em; letter-spacing: -.025em; }
 .landing-lede { max-width: 42ch; margin: 26px 0; color: var(--soft); font-size: clamp(1rem, 1.45vw, 1.2rem); line-height: 1.57; }
-.landing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
 .landing-sign-in {
   display: inline-flex;
   align-items: center;
@@ -59,13 +58,11 @@
   text-decoration: none;
 }
 .landing-sign-in:hover { background: #c1f7e5; }
-.landing-explore { padding-block: 12px; color: var(--ivory); text-underline-offset: 4px; }
-.landing-explore:hover { color: var(--mint); }
 .landing-account-note { max-width: 45ch; min-height: 2.8em; margin: 17px 0 0; color: var(--soft); font-size: .88rem; }
 .landing-docking { margin: 0; border: 1px solid #758896; background: #202b43; box-shadow: 0 12px 0 #101528; }
 .landing-docking img { display: block; width: 100%; height: auto; image-rendering: auto; }
 .landing-docking figcaption { padding: 10px 14px; border-top: 1px solid #758896; color: var(--ivory); font-size: .86rem; font-weight: 620; }
-.landing-gallery { border-top: 1px solid var(--space-line); padding: 30px 0 42px; scroll-margin-top: 0; }
+.landing-gallery { border-top: 1px solid var(--space-line); padding: 30px 0 42px; }
 .landing-gallery-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 26px; margin-bottom: 20px; }
 .landing h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.35rem); letter-spacing: -.025em; line-height: 1.15; }
 .landing-gallery-head p, .landing-preview p, .landing-footer p { margin: 0; color: var(--soft); }

@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "app/packages/content/data/ui.yaml": {
-    "mtime": 1795653723.609069,
-    "seen": 1795653804.0028837,
-    "ast_hash": "1dd7fce3fca87b30a8fc7d509b1c078e",
+    "mtime": 1795684298.2410693,
+    "seen": 1795684305.5067844,
+    "ast_hash": "d0f1b757fb155d1c8f650644118d37e1",
     "semantic_hash": ""
   },
   "app/packages/content/package.json": {
@@ -1512,9 +1512,9 @@
     "semantic_hash": ""
   },
   "app/e2e/accounts.spec.ts": {
-    "mtime": 1795653854.7780228,
-    "seen": 1795653881.7301965,
-    "ast_hash": "f995604ce56351f7c15b2da6031904c3",
+    "mtime": 1795684298.241183,
+    "seen": 1795684305.5031984,
+    "ast_hash": "b68adaf740f576a990eaf6020138f0ac",
     "semantic_hash": ""
   },
   "app/packages/accounts/src/accounts.ts": {
@@ -1572,9 +1572,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/LandingPage.tsx": {
-    "mtime": 1795650485.4180758,
-    "seen": 1795650939.2951365,
-    "ast_hash": "b62efa958bbd87b1d88d9f4bfd118eb9",
+    "mtime": 1795684298.24068,
+    "seen": 1795684305.504957,
+    "ast_hash": "63e53d66fa7648363035f51deaaba8f4",
     "semantic_hash": ""
   },
   "app/tools/deploy-cloudflare.mjs": {
