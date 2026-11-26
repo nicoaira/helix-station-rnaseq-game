@@ -56,11 +56,6 @@ export function LandingPage() {
             ))}
           </div>
         </section>
-
-        <footer className="landing-footer">
-          <p>{uiText("landing_simulation_note")}</p>
-          <p>{uiText("landing_class_note")}</p>
-        </footer>
       </div>
     </main>
   );

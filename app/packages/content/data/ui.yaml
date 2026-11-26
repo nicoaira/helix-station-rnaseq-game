@@ -102,5 +102,3 @@ landing_microscope_alt: A Magic Microscope scene showing adapters attached to a 
 landing_terminal_title: Work with the reads
 landing_terminal_body: Run commands in a simulated terminal, check the quality reports, and interpret differences in gene expression.
 landing_terminal_alt: The in-game terminal showing FastQC output beside a checklist.
-landing_simulation_note: The experiment and sequencing reads are simulated. The genes and pathways are real.
-landing_class_note: Your instructor can unlock later parts of the game as the class progresses.
