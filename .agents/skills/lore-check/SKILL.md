@@ -1,9 +1,9 @@
 ---
 name: lore-check
-description: Keep the game world of Helix Station ("Tube to Truth") consistent — character voices, place names, the Conduit (manual-first pipeline), the Haste Lab mystery, naming rules, tone, and spoiler order. Use when writing or reviewing NPC dialogue, room descriptions, quest text, item names, UI copy, trailers, or any story element, and before adding a new character, room, or lore fact.
+description: Keep the game world of Helix Station ("Tube to Truth") consistent — character voices, place names, the Conduit (manual-first pipeline), the Observatory line and the Command Deck panels, naming rules, tone, and spoiler order. Use when writing or reviewing NPC dialogue, room descriptions, quest text, item names, UI copy, trailers, or any story element, and before adding a new character, room, or lore fact.
 metadata:
   project: rnaseq-game
-  version: "0.1"
+  version: "0.2"
 ---
 
 # Lore check
@@ -29,16 +29,34 @@ instructor's approval), then the content.
 ## Consistency checks
 
 - **Voices** match world-bible §5 (Phred: dry Q-score humour; Polly: cheerful,
-  counts cycles; the Oracle: cryptic but always shows the formula; the Haste
-  Lab hologram: candid, never mocked).
-- **Spoiler order**: the Haste Lab first tells its story in Act IV
-  (Council Chamber). Earlier stations can show clues about batch effects.
+  counts cycles; the Oracle: cryptic but always shows the formula; Tally:
+  brisk and exact, a bookkeeper).
+- **Removed canon** (ADR-0019, 2026-11-25): the Haste Lab and its confounded
+  study, the Twin Wardens, the FDR Gate and the Council Chamber are gone. No
+  content may name them; the FDR is taught at the Volcano's cut-offs.
+- **Spoiler order**: Dr. Vega names Genes A–C only on the Command Deck, with
+  the full results; tube 6 is flagged at the QC Observatory, kept out of the
+  pilot count table, and confirmed and left out only in the MultiQC Room, on
+  the full run's report after the first launch (ADR-0020).
 - **The Conduit** (world bible §3, ADR-0007): every tool is run by hand once,
   at its own station, before anything is automated; a tool run by hand lights
   its segment of the Conduit, and one `nextflow run` at the Flow Engine then
   does it all. The earlier "Checkpoint Protocol" (staged `nextflow run` with
   `-resume` at each chamber's console) is retired: no content may use it. The
   Master Launch Key is still earned only at the end.
+- **The Observatory line** (world bible §9, ADR-0019): the statistics are run
+  by hand on the pilot count table (a labelled subsample of the seven
+  unflagged tubes) in nf-core/differentialabundance's order — the Sieve
+  (Tally), the Oracle, the Volcano, the Pathway Gardens (two g:Profiler
+  lists, up and down). Both `nextflow run` launches come only afterwards, at
+  the Launch Bay on the Command Deck.
+- **The Command Deck panels** are text-free metro maps shaped like the decks
+  (left: the Flow Deck rooms; right: the Observatory rooms), lit in replay
+  order; dark side branches are options the run does not take. The count
+  cartridge stands for `salmon.merged.gene_counts.tsv` (with
+  `salmon.merged.gene_lengths.tsv`) becoming the second pipeline's `matrix`
+  and `feature_length_matrix`. Never put words, tool names or numbers on the
+  panels.
 - **Geography**: rooms and decks match the map in world-bible §4.
 - **Sample identity**: tubes use the dataset's names `<line>_<condition>_rep<culture>` (HM27, HM41; ADR-0009, ADR-0010; world bible §8); never invent other sample names.
 - **Tone**: warm, curious, lightly funny sci-fi for adults; explanations stay precise.

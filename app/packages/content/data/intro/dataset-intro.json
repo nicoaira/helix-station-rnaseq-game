@@ -1,84 +1,84 @@
 {
   "source": "Simulated reads (ADR-0009, ADR-0010) quantified by the real nf-core/rnaseq: tools/dataset-sim/pipeline-output/kitA/salmon.merged.gene_counts.tsv.gz",
-  "method": "DESeq2 1.42.1, design ~ line + condition (sensitive reference); the 7 analysed tubes, Kit A libraries; counts rounded; genes with >= 10 counts in >= 3 of the 7 samples with either kit (14137 genes); means of DESeq2-normalised counts per condition",
+  "method": "DESeq2 1.42.1, design ~ line + condition (sensitive reference); the 7 analysed tubes, Kit A libraries; counts rounded; genes with >= 10 counts in >= 3 of the 7 samples with either kit (14171 genes); means of DESeq2-normalised counts per condition",
   "generator": "tools/scenario-builder/build_intro.R",
   "genes": [
     {
       "symbol": "EGFR",
       "id": "ENSG00000146648",
-      "sensitive_mean": 186,
-      "resistant_mean": 2635,
-      "sensitive": [201, 168, 190],
-      "resistant": [2975, 2214, 2703, 2647],
-      "log2fc": 3.81,
-      "padj": 1.96e-160,
-      "baseMean": 1585
+      "sensitive_mean": 193,
+      "resistant_mean": 2646,
+      "sensitive": [217, 182, 180],
+      "resistant": [2918, 2232, 2878, 2557],
+      "log2fc": 3.78,
+      "padj": 5.07e-152,
+      "baseMean": 1595
     },
     {
       "symbol": "SDHB",
       "id": "ENSG00000117118",
-      "sensitive_mean": 2671,
-      "resistant_mean": 2565,
-      "sensitive": [2977, 2780, 2256],
-      "resistant": [2695, 3366, 2159, 2038],
-      "log2fc": 0,
-      "padj": 0.996,
-      "baseMean": 2610
+      "sensitive_mean": 2654,
+      "resistant_mean": 2591,
+      "sensitive": [2898, 2832, 2231],
+      "resistant": [2678, 3470, 2189, 2026],
+      "log2fc": 0.03,
+      "padj": 0.955,
+      "baseMean": 2618
     },
     {
       "symbol": "PMEL",
       "id": "ENSG00000185664",
-      "sensitive_mean": 4904,
+      "sensitive_mean": 4833,
       "resistant_mean": 114,
-      "sensitive": [6312, 6837, 1563],
-      "resistant": [175, 165, 65, 49],
-      "log2fc": -5.1,
-      "padj": 1.52e-267,
-      "baseMean": 2167
+      "sensitive": [6035, 6887, 1578],
+      "resistant": [187, 172, 41, 55],
+      "log2fc": -5.12,
+      "padj": 0,
+      "baseMean": 2136
     }
   ],
   "depth": {
     "gene": "PGK1",
     "id": "ENSG00000102144",
-    "log2fc": 0.05,
-    "padj": 0.868,
+    "log2fc": 0.06,
+    "padj": 0.853,
     "samples": [
       {
         "sample": "HM27_resistant_rep1",
         "line": "HM27",
         "condition": "resistant",
-        "counted_reads": 24157824,
+        "counted_reads": 24060076,
         "size_factor": 1.036,
-        "raw": 40369,
-        "normalised": 38984
+        "raw": 39961,
+        "normalised": 38589
       },
       {
         "sample": "HM27_resistant_rep2",
         "line": "HM27",
         "condition": "resistant",
-        "counted_reads": 20870503,
-        "size_factor": 0.895,
-        "raw": 36373,
-        "normalised": 40663
+        "counted_reads": 20788211,
+        "size_factor": 0.894,
+        "raw": 36262,
+        "normalised": 40567
       }
     ]
   },
   "library_sizes": {
-    "HM27_sensitive_rep1": 25062919,
-    "HM27_sensitive_rep2": 22297823,
-    "HM27_resistant_rep1": 24157824,
-    "HM27_resistant_rep2": 20870503,
-    "HM41_sensitive_rep1": 23814912,
-    "HM41_resistant_rep1": 22628668,
-    "HM41_resistant_rep2": 25221305
+    "HM27_sensitive_rep1": 24957742,
+    "HM27_sensitive_rep2": 22206762,
+    "HM27_resistant_rep1": 24060076,
+    "HM27_resistant_rep2": 20788211,
+    "HM41_sensitive_rep1": 23717839,
+    "HM41_resistant_rep1": 22537944,
+    "HM41_resistant_rep2": 25118693
   },
   "size_factors": {
-    "HM27_sensitive_rep1": 1.098,
+    "HM27_sensitive_rep1": 1.1,
     "HM27_sensitive_rep2": 0.974,
     "HM27_resistant_rep1": 1.036,
-    "HM27_resistant_rep2": 0.895,
-    "HM41_sensitive_rep1": 1.023,
-    "HM41_resistant_rep1": 0.949,
+    "HM27_resistant_rep2": 0.894,
+    "HM41_sensitive_rep1": 1.022,
+    "HM41_resistant_rep1": 0.951,
     "HM41_resistant_rep2": 1.063
   }
 }

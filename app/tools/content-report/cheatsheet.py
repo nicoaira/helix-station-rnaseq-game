@@ -41,7 +41,8 @@ ACTS = [
      "The wet lab: from the question to a pair of FASTQ files per sample. No terminal yet: dialogue, Magic Microscope scenes, "
      "questions and decisions (no bench exercises since 2026-11-23, ADR-0013). It ends at the sequencer's workstation, with the data drive."),
     ("Act II — Flow Deck: reads, quality, trimming", "sequences/act2.yaml",
-     "The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 200,000 read pairs of tube 1)."),
+     "The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 2,000,000 read pairs of tube 1); "
+     "the station's keeper then repeats the same command on the other seven tubes, changing only the sample name (ADR-0020)."),
     ("Acts III–IV — Flow Deck and Observatory Deck", "sequences/act34.yaml",
      "Alignment and counting by hand, then one pipeline run for all samples; after that the statistics, by hand in R, then a second pipeline."),
 ]
@@ -55,7 +56,7 @@ PART = {
     "briefing_allocation": "The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, "
                            "ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the "
                            "batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the "
-                           "later stations (PCA, DESeq2, the Council); see the table below.",
+                           "later stations (PCA, DESeq2, the full results); see the table below.",
     "library_liga": "RNA becomes a sequencing library in three steps, each shown in a Microscope scene: catch the mRNA by its "
                     "poly(A) tail, cut it and copy it into double-stranded cDNA, then join the adapters to both ends.",
     "pcr_polly": "PCR copies the fragments that carry an adapter on both ends, so that there is enough library to load on the sequencer. "
@@ -67,24 +68,34 @@ PART = {
                         "to the data drive, which it keeps to the end of the game.",
     "launch_bay": "A first look inside a FASTQ file, in the terminal: one read takes four lines, and the quality line stores Q + 33 as "
                   "one character per base. From here on, every tool is run by hand once before anything is automated.",
-    "qc_console": "Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. "
+    "qc_console": "Run FastQC by hand on the practice file; Phred then repeats the command on the other seven tubes and explains "
+                  "why: try a command on one sample, check it, then run it unchanged on every sample, as the pipeline does for "
+                  "each row of the samplesheet. Then Phred's illustrated guide and the real reports for all 16 files. "
                   "Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and "
                   "look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the "
                   "pipeline, and it is left out at the MultiQC Room (ADR-0015).",
     "trim_console": "Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. "
                     "A Microscope scene shows its three steps in order on six made-up reads: quality, then adapter, then length. "
                     "The guide shows how to read its report (most \"reads with adapters\" lost a single base); the question is "
-                    "on one read with adapter, then the quality cutoff is chosen.",
+                    "on one read with adapter, then the quality cutoff is chosen. After the run Cutter repeats it on the other "
+                    "tubes, and the last page explains why trimming changes read length (read 1 now 20–100 bases: Sequence Length "
+                    "Distribution warns, Adapter Content passes).",
     "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
-                     "reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made.",
+                     "reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made. "
+                     "Nav then repeats the command on the other tubes.",
     "salmon_salma": "A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's "
                     "strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds "
                     "them up per gene (tximport). "
-                    "The counts (NumReads), not TPM, are what DESeq2 will need.",
-    "practice_multiqc": "MultiQC gathers the reports of the practice run (FastQC, Trim Galore, STAR, Salmon) into one page. "
-                        "Compare read 1's Sequence Length Distribution before and after trimming: the raw reads are all 100 "
-                        "bases, the trimmed ones have several lengths. Finishing this review opens the Launch Bay door at FASTQ "
-                        "Intake (ADR-0016).",
+                    "The counts (NumReads), not TPM, are what DESeq2 will need. "
+                    "Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the "
+                    "experiment: it goes into the full run) and hands over the pilot count table: "
+                    "seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way "
+                    "down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first "
+                    "launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the "
+                    "Pathway Gardens (ADR-0019).",
+    "sieve": "Tally's low-count filter, by hand in R: keep a gene when at least 3 tubes (the smallest group) have at least 10 reads. "
+             "The same rule as nf-core/differentialabundance's filtering_min_abundance and filtering_min_samples. The kept "
+             "genes go to the Oracle, and later become the background at the Pathway Gardens.",
     "flow_engine": "Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params "
                    "file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.",
     "control_room": "Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than "
@@ -94,16 +105,19 @@ PART = {
                     "along PC1: with the game's tube split it is the kit (see the sample table, station 2).",
     "oracle": "DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. "
               "Same counts, different model, different number of genes: the design has to describe how the experiment was done.",
-    "fdr_wardens": "One test per gene means many false discoveries at p < 0.05. The adjusted p-value (padj, Benjamini–Hochberg) "
-                   "controls the share of false discoveries in the list of reported genes.",
-    "volcano": "The results table drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. "
-               "The size of a change and the evidence for it are two different things. Then you find the marked genes on your own plot.",
+    "volcano": "First the false discovery rate: one test per gene means many false discoveries at p < 0.05, so DESeq2 reports padj "
+               "(Benjamini–Hochberg). Then the pipeline's two cut-offs (padj at most 0.05, at least a doubling or halving), and the "
+               "results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, "
+               "not the final answer.",
     "pathway_gardens": "Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than "
-                       "chance would give. One direction at a time, the tested genes as background, adjusted p-values.",
+                       "chance would give. Two lists, up and down, one at a time, with adjusted p-values. Finishing it opens the "
+                       "Launch Bay hatch at FASTQ Intake.",
     "flow_engine_de": "The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file "
                       "and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.",
-    "council": "The ending. The Haste Lab's gene list could not be reproduced because kit and condition were confounded. "
-               "Your results point to a bypass through EGFR, around the blocked BRAF: a hypothesis for a second drug, not a proof.",
+    "results": "The full results on the Command Deck: DESeq2 on all the reads of the seven tubes, with the design and cut-offs "
+               "the team chose. Genes A, B and C are named (EGFR, SDHB, PMEL), then the team finds seven marked genes on its plot.",
+    "finale": "The ending, on the Command Deck. The results point to a bypass through EGFR, around the blocked BRAF: a hypothesis "
+              "for a second drug, not a proof. What is invented and what is real, then the four files that make the Master Launch Key.",
 }
 
 # Decisions have no wrong answer (they are recorded in the Lab Notebook). value = the option to suggest, or None.
@@ -114,6 +128,7 @@ DECISIONS = {
 
 # The values of the ____ blanks of each R script, in order (the same values as app/e2e/flows.spec.ts).
 R_ANSWERS = {
+    "filter.keep": ("00_filter.R", ["10", "3"]),
     "deseq.fit": ("01_deseq2.R", ["~ condition", "resistant", "sensitive"]),
     "deseq.block": ("01_deseq2.R", ["~ line + condition", "resistant", "sensitive"]),
     "volcano.plot": ("02_volcano.R", ["0.05", "1", "log2FoldChange", "padj"]),
@@ -253,7 +268,9 @@ def hint_commands(step: dict) -> list[str]:
 def look_command(task: dict) -> str:
     """The command a task with a `match` asks for: the piece of its text that the pattern accepts."""
     pieces = [p.strip() for p in re.split(r": | — ", text(task["text"]))]
-    hits = [p for p in pieces if re.search(task["match"], p)]
+    # a command can end a sentence: "…: samtools view … | head. Each alignment is…" (ADR-0021)
+    pieces += [p.split(". ")[0] for p in pieces if ". " in p]
+    hits = list(dict.fromkeys(p for p in pieces if re.search(task["match"], p)))
     assert len(hits) == 1, f"task command not found: {task['text']}"
     return hits[0]
 
@@ -464,7 +481,7 @@ def r_terminal(step, seq_id: str) -> list[str]:
     if cid == "deseq":
         out += ["",
                 "    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment "
-                "and the Council console: if you try `~ line + batch + condition`, the contrasts file must say so later "
+                "and the Flow Engine console (second pipeline): if you try `~ line + batch + condition`, the contrasts file must say so later "
                 "(blocking `line;batch`), or run `~ line + condition` again.",
                 "    - Any change outside the blanks is refused (\"is no longer as it was\"): restore the file with the file box."]
     return out
@@ -492,8 +509,6 @@ def render(step, seq_id: str, pca_value: str) -> list[str]:
         return r_terminal(step, seq_id)
     if t == "controls":
         return r_controls()
-    if t == "council":
-        return ["**The Council's two panels**: your tube split beside the Haste Lab's, with the results of each. Nothing to answer."]
     if t == "microscope":
         sc = scenes[step["scene"]]
         return [f"**Magic Microscope: {text(sc['title'])}** ({len(sc['steps'])} steps). Press Step until the last one: Next waits for it."]

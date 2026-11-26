@@ -62,20 +62,20 @@
           feedback: Phred scores are not percentages. Q30 means 1 error in 1,000 and Q40 1 in 10,000, so Q37 is about 1 in 5,000.
     - type: info
       speaker: vega
-      title: A practice file
+      title: A practice slice
       body: >-
         This sample holds about 28 million read pairs: each tool needs
         minutes on it, and eight samples add up to hours. By hand you will use
-        the practice files in raw_reads/: the first 200,000 read pairs of
-        sample HM27_sensitive_rep1. Analysts test every command on a small file
-        first.
+        the practice slice in raw_reads/: the first 2,000,000 read pairs of
+        sample HM27_sensitive_rep1. Analysts test every command on a small
+        slice first.
 
 - id: qc_console
   title: FastQC, by hand
   completes: qc
   requires: reads
-  lo: [LO8, LO3]
-  facts: [F-QC-001, F-QC-002, F-SIM-009, F-SIM-010, F-QC-006, F-LIB-010, F-TOOL-001]
+  lo: [LO8]
+  facts: [F-QC-001, F-QC-002, F-SIM-009, F-SIM-010, F-QC-006, F-LIB-010, F-TOOL-001, F-NF-006, F-FASTQ-002, F-SIM-013]
   steps:
     - type: info
       speaker: phred
@@ -88,6 +88,20 @@
       guide: guide_fastqc
     - type: terminal
       console: fastqc
+    # ADR-0020, ADR-0021: the keeper repeats the trainee's command on the full files of all eight tubes (played back
+    # in the terminal; the full run's outputs, F-SIM-013). Phred is the first keeper, so Phred alone says why. Cutter,
+    # Nav and Salma say it in their terminal line.
+    - type: info
+      speaker: phred
+      title: Once on a slice, then on all
+      body: >-
+        You saw me run your command on the full files of all eight tubes,
+        tube 1 included. I changed only the sample name and the folders: the
+        reads come from fastq/, my reports go into full/qc. The options are
+        yours. That is how a command earns trust: test it on a practice slice,
+        check what it made, then run the same command on every sample,
+        changing only the names. Cutter, Nav and Salma will do the same with
+        your next commands, and later the Flow Engine does it for every step.
     - type: info
       speaker: phred
       title: How to read it
@@ -107,7 +121,8 @@
         direction. The grid shows pass (✔), warning (!) or fail (✖) for each
         check. Sequence-content and duplication flags are common in RNA-seq,
         so compare each check across tubes and look for an unusual quality
-        flag or far fewer reads.
+        flag or far fewer reads. A tool called MultiQC gathers such reports
+        into one view; you meet it after the full run.
     - type: report
       report: fastqc_raw
       labels:
@@ -156,20 +171,20 @@
       title: A suspect, not a verdict
       body: >-
         The Earth team's notes say tube 6's cells waited a night on a bench
-        before they were frozen for the trip. I rate that night Q3: a coin
-        toss. If the RNA broke, its pieces would be short (adapter in the
+        before they were frozen for the trip. I rate that night Q3: one chance
+        in two. If the RNA broke, its pieces would be short (adapter in the
         reads) and few (duplicates, fewer reads). That fits. But short pieces
         have other causes, and trimming will cut the adapter off anyway. What
-        trimming cannot do is bring back lost parts of the genes. Only after
+        trimming cannot do is bring back lost parts of each RNA. Only after
         alignment can we see where the reads fall along each gene. So tube 6
-        goes on with the others, flagged. Look at it again at the Control
-        Room.
+        goes on with the others, flagged. We look at it again on the full
+        run's report, in the MultiQC Room.
     - type: mcq
       advanced: true
       speaker: phred
       prompt: >-
         Sequence Duplication Levels warns or fails in the healthy files too,
-        but your practice file, 200,000 reads of tube 1, passes. What is the
+        but your practice slice, 2,000,000 reads of tube 1, passes. What is the
         most likely reason?
       facts: [F-LIB-010, F-SIM-009]
       options:
@@ -179,8 +194,8 @@
             Yes. FastQC was designed for DNA, where each place in the genome is
             read about equally often. In RNA-seq, highly expressed genes give
             many identical reads, and the more reads a file holds, the more
-            often a sequence comes back. That is why your 200,000-read
-            practice file passes and the 25-million-read files do not.
+            often a sequence comes back. That is why your 2,000,000-read
+            practice slice passes and the 25-million-read files do not.
         - text: Too many PCR cycles copied the same molecules. The library must be made again.
           misconception: pcr-causes-duplicates
           feedback: >-
@@ -229,7 +244,7 @@
   title: Trim Galore, by hand
   completes: trim
   requires: qc
-  lo: [LO9]
+  lo: [LO9, LO8]
   facts: [F-TRIM-001, F-TRIM-002, F-TRIM-003, F-TRIM-004, F-LIB-015, F-TRIM-005, F-TRIM-006, F-TRIM-007, F-TRIM-008, F-TRIM-009, F-TRIM-010, F-FASTQ-002, F-TOOL-002]
   steps:
     - type: info
@@ -250,6 +265,18 @@
         is on the console. Help me write the command.
     - type: terminal
       console: trimgalore
+    # ADR-0020: moved here from the practice MultiQC report (removed); the console's last task opens the trimmed report.
+    - type: info
+      speaker: cutter
+      title: Trimming changes read length
+      body: >-
+        Before trimming, every read was 100 bases long. The shears cut a
+        different amount from each read, often nothing, so the lengths now
+        vary, from 20 to 100 bases. That is why the trimmed report warns on
+        Sequence Length Distribution: expected after trimming, not a problem.
+        Adapter Content passes now: the adapter is gone. Per base sequence
+        content now fails at the last base: every read that ended in A lost
+        that A. Also expected.
     - type: mcq
       speaker: cutter
       prompt: >-

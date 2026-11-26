@@ -3,7 +3,7 @@
  * Solo games are saved to localStorage; class rehearsals are not.
  */
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, cleanTeamName, createGame, DEFAULT_TEAM_NAME, partKey, reduce, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, cleanTeamName, createGame, DEFAULT_TEAM_NAME, partKey, reduce, RETIRED_CHECKPOINTS, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
 import { loadAvatar, loadGuideLevel, loadTeam, loadTextSpeed, saveAvatar, saveGuideLevel, saveTeam, saveTextSpeed, type AvatarId, type GuideLevel, type TextSpeed } from "./ui/prefs";
 
 export interface Toast {
@@ -129,9 +129,14 @@ export const useStore = create<Store>((set, get) => ({
         player.parts ??= [];
         // The FASTQ terminal used to finish before its questions. Resume that work at the computer.
         if (!player.checkpoints.includes("reads")) player.parts = player.parts.filter((part) => part !== partKey("launch_bay", "work"));
-        // Players who already automated the run can continue to the full-run report.
-        const auto = player.checkpoints.indexOf("auto");
-        if (auto >= 0 && !player.checkpoints.includes("manual_qc")) player.checkpoints.splice(auto, 0, "manual_qc");
+        // A save from before ADR-0019 (2026-11-25): the FDR Gate and the Council Chamber are gone, and the Sieve
+        // comes before the Oracle. Someone past the Oracle has passed the Sieve's place on the route. A save from
+        // before ADR-0020 (2026-11-26) loses `manual_qc`: the practice report is gone and `quant` opens the way down.
+        player.checkpoints = player.checkpoints.filter((cp) => !RETIRED_CHECKPOINTS.includes(cp));
+        const design = player.checkpoints.indexOf("design");
+        if (design >= 0 && !player.checkpoints.includes("filter")) player.checkpoints.splice(design, 0, "filter");
+        const movedRoom: Record<string, string> = { fdr: "oracle", council: "pathways" };
+        if (player.room && movedRoom[player.room]) player.room = movedRoom[player.room]!;
       }
       // a save from before 2026-11-24 in which the sample table had not been used yet: the split is fixed now (ADR-0014)
       if (!game.allocation?.locked) game.allocation = { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK };

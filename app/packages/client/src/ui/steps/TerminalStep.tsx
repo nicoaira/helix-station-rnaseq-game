@@ -24,10 +24,16 @@ import {
   executeTool,
   insertText,
   INVISIBLE,
+  isKeeperStep,
+  KEEPER_CHANGED,
+  KEEPER_OUT_DIR,
+  keeperCommand,
+  keeperRuns,
   MANUAL_OF,
   parseCsv,
   parseParamsYaml,
   playbackDelay,
+  PRACTICE,
   runShell,
   SAMPLES,
   SAMPLE_CHECK_HEADER,
@@ -43,15 +49,20 @@ import {
   TOOLS_OF,
   validateParams,
   validateSamplesheet,
+  writeKeeperRun,
   type ChamberId,
   type ConsoleId,
   type DesignKey,
+  type KeeperStep,
   type ManualRuns,
+  type ShellContext,
   type ToolConsoleId,
+  type ToolStepText,
 } from "@ttt/shared";
 import { MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
-import { CONSOLES, GUIDES, MANUALS, ROOMS, uiText } from "../../content";
-import { deFixture, prepareDeFiles } from "../../deFixture";
+import { CONSOLES, GUIDES, MANUALS, ROOMS, SPEAKERS, uiText } from "../../content";
+import { deFixture, prepareDeFiles, type DeConsole } from "../../deFixture";
+import { libraryKey } from "../../libraries";
 import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
 import { prepareUpTo, save, terminal } from "../../terminalState";
@@ -64,16 +75,20 @@ import { FastqcReport, knownReport } from "./Reports";
 const isToolConsole = (c: ConsoleId): c is ToolConsoleId => (TOOL_CONSOLE_IDS as readonly string[]).includes(c);
 const chamberOf = (c: ConsoleId): ChamberId | null => (c === "auto" || c === "launchkey" ? c : null);
 /** Consoles whose recordings depend on the class's tube split (loaded with the scenario pack). */
-const DE_CONSOLES: readonly ConsoleId[] = ["deseq", "volcano", "enrich", "autode"];
+const DE_CONSOLES: readonly ConsoleId[] = ["filter", "deseq", "volcano", "enrich", "autode"];
 /** Room where each tool lives (for "not installed here" messages). */
 const TOOL_HOME: Record<string, string> = { fastqc: "qc", trim_galore: "trim", STAR: "align", salmon: "salmon" };
 const baseName = (p: string): string => p.split("/").pop() ?? p;
+/** samtools on the station's BAM files (ADR-0021): the capture's records, and the class's libraries for the keepers' BAMs. */
+const samtoolsCtx: ShellContext = MANUAL_RUNS?.samtools ? { samtools: { rec: MANUAL_RUNS.samtools, libraryOf: (s) => libraryKey(s) } } : {};
 const FORMULA: Record<DesignKey, string> = Object.fromEntries(DESIGNS.map((d) => [d.key, d.formula])) as Record<DesignKey, string>;
 
 const PROMPT_COLOR = "\u001b[1;32mtrainee@helix\u001b[0m:\u001b[1;34m";
 
 /** How long a replayed tool run takes on screen (ms), whatever its real duration. */
 const replayMs = (realSeconds: number): number => Math.round(Math.min(9, Math.max(2.5, realSeconds)) * 1000);
+/** How long each of a keeper's runs takes on screen (ms): quicker than the trainee's own (ADR-0020). */
+const KEEPER_REPLAY_MS = 1200;
 const MAX_UPLOAD = 200_000;
 
 /** Turn whatever a text editor saved into plain LF text; null if it is not a text file. */
@@ -230,6 +245,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     // about a second per process, alignment/quantification a few seconds. Any key skips ahead.
     let skipAhead = false;
     let fastNext = false;
+    // the test hook's instant replay also covers the keepers' runs that follow the trainee's (ADR-0020, ADR-0021)
+    let fastKeepers = false;
     const stream = async (lines: string[]) => {
       busy = true;
       skipAhead = fastNext || reducedRef.current;
@@ -265,6 +282,49 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     };
 
     const station = (msg: string) => term.write(`\r\n\u001b[36m◆\u001b[0m ${msg}`);
+
+    /**
+     * ADR-0020, ADR-0021: once the trainee's command works on the practice slice of tube 1, the station's keeper runs
+     * the same command on the full files in fastq/, for all eight tubes (the libraries of the class's tube split), and
+     * writes to full/. Played back quickly from the capture's records; any key skips ahead. The keeper's output files
+     * are written to the workstation.
+     */
+    const keepersRepeat = async (step: KeeperStep, keeper: NonNullable<ToolStepText["keeper"]>, command: string) => {
+      const name = SPEAKERS.get(keeper.speaker)?.name ?? keeper.speaker;
+      const runs = keeperRuns(MANUAL_RUNS, step, (s) => libraryKey(s));
+      if (runs.some((k) => !k.run)) {
+        // the capture's keeper pass (tools/manual-capture) has not run for this build: say so in the log, not to students
+        console.warn(`[keepers] no recording of the ${step} keeper runs in manual_runs.json`);
+        station(uiText("keeper_not_recorded", { keeper: name }));
+        return;
+      }
+      term.write(`\r\n\r\n\u001b[1;35m${name}:\u001b[0m ${tr(keeper.line)}`);
+      term.write(`\r\n\u001b[2m${uiText("keeper_skip")}\u001b[0m`);
+      busy = true;
+      skipAhead = fastKeepers || reducedRef.current;
+      fastKeepers = false;
+      const keeperPrompt = `\u001b[1;35m${name.toLowerCase()}@helix\u001b[0m:\u001b[1;34m${t.vfs.prettyCwd()}\u001b[0m$ `;
+      for (const k of runs) {
+        const kit = k.library.split(".kit").pop() ?? "";
+        term.write(`\r\n\r\n\u001b[2m${uiText("keeper_tube", { tube: k.sample.tube, sample: k.sample.name, kit })}\u001b[0m`);
+        // what the keeper changed (the sample name, fastq/ and full/) in bold and underlined
+        const shown = keeperCommand(command, k.sample).replace(KEEPER_CHANGED, (m) => (m === PRACTICE.sample ? m : `\u001b[1;4m${m}\u001b[22;24m`));
+        term.write(`\r\n${keeperPrompt}${shown}`);
+        const out = k.run!.output;
+        const wait = KEEPER_REPLAY_MS / Math.max(1, out.length);
+        for (const l of out) {
+          term.write(l.startsWith("\r") ? `\r\u001b[2K${l.slice(1)}` : `\r\n${l}`);
+          if (!skipAhead) await new Promise((r) => setTimeout(r, wait));
+        }
+        writeKeeperRun(t.vfs, MANUAL_RUNS, step, k);
+      }
+      busy = false;
+      save();
+      setFsTick((n) => n + 1);
+      // {own}: the trainee's folder of the same step (full/qc → qc)
+      const dir = KEEPER_OUT_DIR[step];
+      station(uiText("keeper_done", { keeper: name, n: runs.length, dir, own: dir.replace(/^full\//, "") }));
+    };
 
     // nf-core/differentialabundance: the by-hand R steps, repeated from a contrasts file and a params file.
     const runNextflowDe = async (argv: string[]) => {
@@ -400,6 +460,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         for (const f of res.files) t.vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, note: f.note });
         save();
         setFsTick((n) => n + 1);
+        if (isKeeperStep(res.step) && stepText?.keeper) await keepersRepeat(res.step, stepText.keeper, argv.join(" "));
         const wasDone = toolConsole ? consoleDone(t.vfs, toolConsole) : false;
         const stepIsDone = !!toolConsole && stepsOf(toolConsole).some((st) => st.id === res.step && stepDone(t.vfs, st));
         if (stepIsDone && stepText?.done) term.write(`\r\n\u001b[1;32m◆ ${tr(stepText.done)}\u001b[0m`);
@@ -419,7 +480,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           station(`de/deseq2_results.csv now holds the result of ${FORMULA[key]}${sum ? `: ${sum.n_sig.toLocaleString("en")} genes at padj < 0.05` : ""}. A copy of this summary is kept in de/runs/${key}.txt. The last design you run is the one you carry forward.`);
         }
         const wasOptional = !!toolConsole && !!stepsOf(toolConsole).find((st) => st.id === res.step)?.optional;
-        if (toolConsole && wasDone && !wasOptional && !looksDone()) station("The commands are done. One thing is left in the list on the right: look at what you made.");
+        if (toolConsole && wasDone && !wasOptional && !looksDone()) {
+          const left = lookTasks.filter((x) => !tasksDone.current.has(x.k)).length;
+          station(left === 1 ? uiText("looks_left_one") : uiText("looks_left_many", { n: left }));
+        }
         // No line is added after the tool's own output: the list on the right shows that the station's requirements are
         // met. (The Conduit segment lights up later, when the station's questions are answered.)
         if (toolConsole && wasDone && !wasOptional && looksDone()) {
@@ -452,7 +516,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         t.history.push(cmd);
         histIdx = t.history.length;
       }
-      const res = runShell(t.vfs, cmd);
+      const res = runShell(t.vfs, cmd, samtoolsCtx);
       print(res.out);
       print(res.err.map((e) => `\u001b[31m${e}\u001b[0m`));
       for (const eff of res.effects) {
@@ -464,7 +528,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         }
         if (eff.type === "nextflow") {
           if (consoleId === "autode") await runNextflowDe(eff.argv);
-          else if (eff.argv.includes(DE_PIPELINE.name)) station(`${DE_PIPELINE.name} is launched from the Council Chamber console, after you have done its steps by hand.`);
+          else if (eff.argv.includes(DE_PIPELINE.name)) station(`${DE_PIPELINE.name} is launched from the Flow Engine console (second pipeline) in the Launch Bay, after you have done its steps by hand.`);
           else await runNextflow(eff.argv);
         }
         if (eff.type === "tool") await runTool(eff.argv);
@@ -474,14 +538,21 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           else term.write(`\r\nNo manual entry for ${eff.tool}`);
         }
         if (eff.type === "open") {
-          const name = eff.path.split("/").pop() ?? "";
-          if (knownReport(name)) {
+          let name = eff.path.split("/").pop() ?? "";
+          // ADR-0021, How 8: a keeper's FastQC report of a full file (full/qc/) is the full run's report of that library,
+          // the one the QC Observatory shows (its pipeline name has "_raw"); the keepers' reports of their trimmed reads
+          // are not in the game
+          const keeperRaw = /\/full\/qc\/(.+)_([12])_fastqc\.html$/.exec(t.vfs.normalize(eff.path));
+          if (keeperRaw) name = `${keeperRaw[1]}_raw_${keeperRaw[2]}_fastqc.html`;
+          const keeperReport = /\/full\//.test(t.vfs.normalize(eff.path)) && !keeperRaw && name.endsWith("_fastqc.html");
+          if (keeperReport) station(uiText("keeper_report"));
+          else if (knownReport(name)) {
             term.write(`\r\n\u001b[2m(opening ${name} in the report viewer)\u001b[0m`);
             setViewing(name);
           } else if (name === "volcano.png") {
             term.write("\r\n\u001b[2m(opening the plot: drawn by the game from the same numbers, so you can point at genes)\u001b[0m");
             setPlot(true);
-          } else term.write(`\r\n\u001b[33mopen: this simulation can show FastQC HTML reports (qc/ after you ran FastQC; results/fastqc/raw/ after the pipeline ran) and de/volcano.png.\u001b[0m`);
+          } else term.write(`\r\n\u001b[33mopen: this simulation can show FastQC HTML reports (qc/ after you ran FastQC, full/qc/ after Phred ran it on the full files, results/fastqc/raw/ after the pipeline ran) and de/volcano.png.\u001b[0m`);
         }
       }
       if (!res.err.length) noteTask(cmd);
@@ -614,13 +685,27 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     }, 30);
 
     if (TEST_API) {
-      // Test hook: replays run instantly unless { realtime: true } is passed.
+      // Test hook: replays run instantly (the keepers' too) unless { realtime: true } is passed.
       (window as unknown as { __TTT_TERM__?: (s: string, o?: { realtime?: boolean }) => Promise<void> }).__TTT_TERM__ = async (s, o) => {
         line = "";
         cursor = 0;
-        fastNext = !o?.realtime;
+        fastNext = fastKeepers = !o?.realtime;
         term.write(s);
         await execute(s);
+      };
+      // Test hook: the whole scrollback as text, one line per written line (wrapped rows joined). The keepers' runs
+      // push the trainee's own output off the visible rows (.xterm-rows), so tests read it here.
+      (window as unknown as { __TTT_TERM_TEXT__?: () => string }).__TTT_TERM_TEXT__ = () => {
+        const b = term.buffer.active;
+        const lines: string[] = [];
+        for (let i = 0; i < b.length; i++) {
+          const row = b.getLine(i);
+          if (!row) continue;
+          const text = row.translateToString(true);
+          if (row.isWrapped && lines.length) lines[lines.length - 1] += text;
+          else lines.push(text);
+        }
+        return lines.join("\n");
       };
     }
 
@@ -631,7 +716,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       termRef.current = null;
       term.dispose();
       useStore.getState().setUi({ helper: null });
-      if (TEST_API) delete (window as unknown as { __TTT_TERM__?: unknown }).__TTT_TERM__;
+      if (TEST_API) {
+        delete (window as unknown as { __TTT_TERM__?: unknown }).__TTT_TERM__;
+        delete (window as unknown as { __TTT_TERM_TEXT__?: unknown }).__TTT_TERM_TEXT__;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consoleId, onDone]);
@@ -640,7 +728,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   useEffect(() => {
     if (!needsPack || !pack) return;
     const t = terminal();
-    prepareDeFiles(t.vfs, pack, manifest?.n_genes ?? 0, { console: consoleId as "deseq" | "volcano" | "enrich" | "autode", design });
+    prepareDeFiles(t.vfs, pack, manifest?.n_genes ?? 0, { console: consoleId as DeConsole, design });
     save();
     if (opened.current === null) {
       const templates = MANUAL_RUNS?.scripts ?? {};

@@ -111,7 +111,7 @@ function GameScreen() {
             </>
           ) : (
             <>
-              <span className="kbd">E</span> {uiText(near.kind === "npc" || near.kind === "hologram" || near.part === "talk" ? "prompt_talk" : "prompt_use", { station: t(near.name) })}
+              <span className="kbd">E</span> {uiText(near.kind === "npc" || near.part === "talk" ? "prompt_talk" : "prompt_use", { station: t(near.name) })}
             </>
           )}
         </div>

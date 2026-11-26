@@ -8,12 +8,13 @@
 import * as Phaser from "phaser";
 import type { Station } from "@ttt/shared";
 import { avatarLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, DIRECTOR_LOOK, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, teamLook, TRAINEE_LOOKS, type CharSpec } from "./gfx/characters";
-import { CART_H, CART_W, cart, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
-import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
+import { CART_H, CART_W, cart, countCartridge, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
+import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, metroPanel, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
 import { makeCanvas } from "./gfx/paint";
 import { PX, Pix, sheet } from "./gfx/pixel";
 import { CONSOLE_RISE, consoleDeskFrame, drawPropFrame, PROP_ANIM, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
 import { DECALS, type DecalKind, DOORS, EXTRAS, type FloorKind, MAP_FLOORS, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
+import type { MetroLine } from "./panels";
 
 export const PLAYER_KEY = "ch-player";
 export const DIRECTOR_KEY = "ch-director";
@@ -108,7 +109,7 @@ function addCharacter(scene: Phaser.Scene, key: string, spec: CharSpec): void {
   const s = paintSheet(spec);
   addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
   if (spec.kind === "human") charAnims(scene, key, spec.walker, !spec.walker && !!spec.look.hold);
-  else specialAnims(scene, key, spec.kind === "polly" ? 3 : spec.kind === "hologram" ? 6 : 4);
+  else specialAnims(scene, key, spec.kind === "polly" ? 3 : 4);
 }
 
 /** Walk sheet of an avatar ("player", "trainee0"…) wearing a team-coloured lab coat; built on first use. */
@@ -125,6 +126,15 @@ export function plainCharacter(scene: Phaser.Scene, avatarId: string): string {
   if (!look || avatarId === "player") return PLAYER_KEY;
   const key = `ch-${avatarId}`;
   if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look, walker: true });
+  return key;
+}
+
+export const COUNT_CARTRIDGE_KEY = "count-cartridge";
+
+/** One stage of a Command Deck metro-map panel (`W` art pixels wide); built on first use. */
+export function metroTexture(scene: Phaser.Scene, line: MetroLine, lit: number, docked: boolean, W: number): string {
+  const key = `metro-${line}-${W}-${lit}${docked ? "-docked" : ""}`;
+  addPix(scene, key, () => metroPanel(line, lit, docked, W));
   return key;
 }
 
@@ -164,11 +174,12 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   addCharacter(scene, PLAYER_KEY, { kind: "human", look: PLAYER_LOOK, walker: true });
   addCharacter(scene, DIRECTOR_KEY, { kind: "human", look: DIRECTOR_LOOK, walker: true });
   TRAINEE_LOOKS.forEach((look, i) => addCharacter(scene, BOT_KEYS[i]!, { kind: "human", look, walker: true }));
+  // the keepers (Phred, Cutter, Nav, Salma, Tally…): `ch-<id>`, as their stations' `sprite` names them
   for (const id of Object.keys(NPC_LOOKS)) {
     const spec = specFor(id);
     if (spec) addCharacter(scene, `ch-${id}`, spec);
   }
-  for (const id of ["polly", "oracle", "wardens", "haste"]) addCharacter(scene, `ch-${id}`, specFor(id)!);
+  for (const id of ["polly", "oracle"]) addCharacter(scene, `ch-${id}`, specFor(id)!);
 
   // floors, walls, doors
   for (const f of Object.keys(FLOOR_PATTERN) as FloorKind[]) addPix(scene, `floor-${f}`, () => floor(f));
@@ -210,6 +221,7 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
       const W = spot.wall!.w * 16;
       addPixSheet(scene, key, sheet([[0, 1, 2, 3].map((f) => screenWall(W, f * 2))], W, 32), 4, 1, W, 32);
       specialAnims(scene, key, 1.5);
+      addPix(scene, `${key}-off`, () => screenWall(W, 0, true)); // dark until the first launch (ADR-0020)
     } else if (spot.look === "sequencer") {
       const frames = [0, 1, 2, 3].map((f) => sequencer(spot.w * 16, spot.d * 16, f));
       addPixSheet(scene, key, sheet([frames], frames[0]!.w, frames[0]!.h), 4, 1, frames[0]!.w, frames[0]!.h);
@@ -224,6 +236,7 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
 
   // the Conduit: data drives and the courier cart
   for (const kind of DRIVE_KINDS) addPix(scene, `drive-${kind}`, () => drive(kind));
+  addPix(scene, COUNT_CARTRIDGE_KEY, () => countCartridge());
   if (!scene.textures.exists("cart")) {
     addPixSheet(scene, "cart", sheet([[cart(0), cart(1)]], CART_W, CART_H), 2, 1, CART_W, CART_H);
     scene.anims.create({ key: "cart-roll", frames: [0, 1].map((f) => ({ key: "cart", frame: f })), frameRate: 5, repeat: -1 });

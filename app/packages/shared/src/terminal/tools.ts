@@ -20,9 +20,11 @@
  *   clusterProfiler on the class's own counts; tools/scenario-builder).
  */
 import { BLOCK_COLUMNS, CONTRAST } from "../samples";
+import { isKeeperStep, keeperRuns, writeKeeperRun, type LibraryOf } from "./keepers";
+import type { SamtoolsRecording } from "./samtools";
 import type { Vfs } from "./vfs";
 
-export type ToolConsoleId = "fastqc" | "trimgalore" | "star" | "salmon" | "deseq" | "volcano" | "enrich";
+export type ToolConsoleId = "fastqc" | "trimgalore" | "star" | "salmon" | "filter" | "deseq" | "volcano" | "enrich";
 
 /** The reference files of the game: GENCODE human release 50 (GRCh38), as nf-core/rnaseq was run with (ADR-0009). */
 export const GENCODE = {
@@ -39,11 +41,15 @@ export const GENCODE = {
 /** The R scripts of the differential-abundance stations (templates: packages/content/data/de/). */
 export const DE_SCRIPTS = {
   dir: "scripts",
+  filter: "00_filter.R",
   deseq: "01_deseq2.R",
   volcano: "02_volcano.R",
   enrich: "03_enrichment.R",
   counts: "de/gene_counts.tsv",
   samples: "de/samples.csv",
+  /** Written by the Sieve (00_filter.R): the genes kept, as a count table and as a list (the enrichment background). */
+  filtered: "de/filtered_counts.tsv",
+  kept: "de/kept_genes.txt",
   results: "de/deseq2_results.csv",
   /** The station keeps a copy of each design's summary here, so that runs can be compared. */
   runs: "de/runs",
@@ -51,7 +57,7 @@ export const DE_SCRIPTS = {
   enrichment: "de/enrichment.csv",
 } as const;
 
-/** Canonical paths of the practice run (the first 200,000 read pairs of HM27_sensitive_rep1; tools/manual-capture). */
+/** Canonical paths of the practice run (the first 2,000,000 read pairs of HM27_sensitive_rep1; tools/manual-capture). */
 export const PRACTICE = {
   sample: "HM27_sensitive_rep1",
   r1: "raw_reads/HM27_sensitive_rep1_1.fastq.gz",
@@ -114,6 +120,15 @@ export interface ManualRuns {
   errors: Record<string, string[]>;
   /** R script templates (file name -> text with ____ blanks), for the Rscript stations. */
   scripts?: Record<string, string>;
+  /**
+   * ADR-0020, ADR-0021: the keepers' runs. For each per-sample step (KEEPER_STEPS), the trainee's command on the full
+   * files of each library ("<sample>.kit<A|B>"), all eight tubes, with the outputs under `full/`. Assembled by
+   * tools/manual-capture from the full nf-core/rnaseq run's per-sample outputs and the 2,000,000-pair recordings of
+   * the same command (ADR-0021, How 4). Absent until the capture has assembled them.
+   */
+  keepers?: Record<string, Record<string, ManualRun>>;
+  /** ADR-0021: samtools 1.24 on the trainee's BAMs and the keepers' BAM headers (`samtools view` playback). */
+  samtools?: SamtoolsRecording;
 }
 
 // ------------------------------------------------------------------- parsing
@@ -655,7 +670,24 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: `${P.salmonIndex}/info.json`,
     recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
   },
-  // ---- differential abundance by hand (ADR-0007 §7): three R scripts with blanks
+  // ---- differential abundance by hand (ADR-0007 §7, ADR-0019): four R scripts with blanks, in the order of
+  // nf-core/differentialabundance. The Sieve first: the pipeline's CUSTOM_MATRIXFILTER rule (F-DA-003), with the
+  // DESeq2 vignette's numbers: at least 10 reads in at least as many samples as the smallest group (3 in the count table of seven tubes).
+  // No run is recorded until the scenario builder runs this script on the count table (the station then says so).
+  {
+    id: "filter.keep",
+    console: "filter",
+    tool: "Rscript",
+    match: (a) => scriptOf(a) === D.filter,
+    pre: scriptPre(D.filter, D.counts),
+    checks: {
+      "filt.abund": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 0)) === 10,
+      "filt.samples": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 1)) === 3,
+    },
+    needs: () => [],
+    doneFile: D.filtered,
+    recorded: {},
+  },
   // The Oracle's station asks for two runs of the same script: the condition alone, then with the cell line added,
   // so that the two results can be compared (course outcome: the design changes what the test can see).
   {
@@ -729,6 +761,7 @@ export const TOOLS_OF: Record<ToolConsoleId, readonly string[]> = {
   trimgalore: ["trim_galore"],
   star: ["wget", "gunzip", "STAR"],
   salmon: ["wget", "gunzip", "salmon"],
+  filter: ["Rscript"],
   deseq: ["Rscript"],
   volcano: ["Rscript"],
   enrich: ["Rscript"],
@@ -736,7 +769,7 @@ export const TOOLS_OF: Record<ToolConsoleId, readonly string[]> = {
 export const TOOL_CONSOLE_IDS = Object.keys(TOOLS_OF) as ToolConsoleId[];
 export const TOOL_NAMES: readonly string[] = ["wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript"];
 /** Manual page (manuals.yaml id) of a tool. Rscript's page depends on the station (its console lists it). */
-export const MANUAL_OF: Record<string, string> = { wget: "wget", gunzip: "gunzip", fastqc: "fastqc", trim_galore: "trimgalore", STAR: "star", salmon: "salmon" };
+export const MANUAL_OF: Record<string, string> = { wget: "wget", gunzip: "gunzip", fastqc: "fastqc", trim_galore: "trimgalore", STAR: "star", salmon: "salmon", samtools: "samtools" };
 
 export function stepsOf(consoleId: ToolConsoleId): ToolStep[] {
   return TOOL_STEPS.filter((s) => s.console === consoleId);
@@ -871,18 +904,26 @@ export function executeTool(vfs: Vfs, argv: string[], fx: ManualRuns | null, con
   return res;
 }
 
-/** The exact commands of the real runs, for previews and tests ("jump to a later station"). Optional steps are left undone. */
-export function replayUpTo(vfs: Vfs, fx: ManualRuns | null, consoles: readonly ToolConsoleId[]): void {
+/**
+ * The exact commands of the real runs, for previews and tests ("jump to a later station"). Optional steps are left
+ * undone. With `libraryOf` (the class's tube split), the keepers' runs of each per-sample step are written too
+ * (ADR-0020), when this build holds them.
+ */
+export function replayUpTo(vfs: Vfs, fx: ManualRuns | null, consoles: readonly ToolConsoleId[], libraryOf?: LibraryOf): void {
   if (!fx) return;
   for (const c of consoles) {
     for (const step of stepsOf(c)) {
       const run = fx.runs[step.run ?? step.id];
-      if (!run || step.optional || stepDone(vfs, step)) continue;
-      if (step.id === "fastqc.run") vfs.mkdirp(P.qcDir);
-      if (step.tool === "wget") continue; // the unpacked files (the gunzip step) are what later stations need
-      // gunzip: the shared recording lists all three reference files; this station unpacks its own
-      const files = step.unpacks ? run.files.filter((f) => step.unpacks!.some((u) => vfs.normalize(u) === vfs.normalize(f.path))) : run.files;
-      for (const f of files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note });
+      if (!run || step.optional) continue;
+      if (!stepDone(vfs, step)) {
+        if (step.id === "fastqc.run") vfs.mkdirp(P.qcDir);
+        if (step.tool === "wget") continue; // the unpacked files (the gunzip step) are what later stations need
+        // gunzip: the shared recording lists all three reference files; this station unpacks its own
+        const files = step.unpacks ? run.files.filter((f) => step.unpacks!.some((u) => vfs.normalize(u) === vfs.normalize(f.path))) : run.files;
+        for (const f of files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note });
+      }
+      // the keepers' runs on the full files of all eight tubes (ADR-0021), also when the trainee's own run is already there
+      if (libraryOf && isKeeperStep(step.id)) for (const k of keeperRuns(fx, step.id, libraryOf)) if (k.run && !vfs.exists(k.run.files[0]?.path ?? "")) writeKeeperRun(vfs, fx, step.id, k);
     }
   }
 }

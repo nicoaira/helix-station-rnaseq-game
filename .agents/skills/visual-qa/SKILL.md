@@ -26,7 +26,8 @@ Column *v0* = implemented in prototype v0; the rest is the target contract.
 | `goto(roomId)` | Teleport to a room (for a synthetic save state use the title screen's jump-to-checkpoint) | yes |
 | `open(stationId)` | Use a station, as pressing E beside it does: a character plays its dialogue, a computer opens its terminal (or says it is locked until its character has explained the task, ADR-0013) | yes |
 | `grant(checkpoint)` | Give the local player a checkpoint (as the GM would) | yes |
-| `window.__TTT_TERM__(text)` | Type a line into the open terminal and run it (target name: `terminal.type`) | yes |
+| `window.__TTT_TERM__(text)` | Type a line into the open terminal and run it (target name: `terminal.type`); the replay, and the keepers' repeats after it, run instantly unless `{ realtime: true }` is passed | yes |
+| `window.__TTT_TERM_TEXT__(): string` | The open terminal's whole scrollback, one line per written line (wrapped rows joined; tabs show as spaces). `.xterm-rows` holds only the visible rows: after a keeper step the trainee's own output has scrolled off them (e2e helper `termText`) | yes |
 | `fps(): number` | Frames per second measured by the game loop (headless software rendering is far slower than a real GPU) | yes |
 | `zoom(n \| null)` | Screen pixels per art pixel: `zoom(1)` shows a whole deck on a 1280 × 720 screen (overview screenshots of the layout); `null` restores the normal zoom | yes |
 | `screenOf(stationId \| {tx, ty})` | Where a station or a tile is on screen, in CSS pixels of the canvas: for click and tap tests (`page.mouse.click`) | yes |

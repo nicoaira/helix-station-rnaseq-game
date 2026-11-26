@@ -91,10 +91,13 @@ export function prepareUpTo(checkpoints: readonly string[]): void {
     ["align", "star"],
     ["quant", "salmon"],
   ];
+  // with the keepers' runs of the other tubes (ADR-0020), for the class's tube split
+  const alloc = currentAllocation();
   replayUpTo(
     t.vfs,
     MANUAL_RUNS,
     manual.filter(([cp]) => has(cp)).map(([, c]) => c),
+    (s) => libraryKey(s, alloc),
   );
   if (has("auto") && t.runIndex === 0) {
     t.vfs.write("samplesheet.csv", SAMPLESHEET_COMPLETE);

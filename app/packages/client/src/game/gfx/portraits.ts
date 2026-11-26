@@ -9,7 +9,7 @@
  * is crawling. Show them with `image-rendering: pixelated`.
  */
 import { avatarLook, NPC_LOOKS, type HairStyle, type Look } from "./characters";
-import { col, INK, mixC, Pix, ramp, shift, type Ramp } from "./pixel";
+import { col, mixC, Pix, ramp, shift, type Ramp } from "./pixel";
 
 /** Portrait size in art pixels. */
 export const PORTRAIT_W = 64;
@@ -49,10 +49,9 @@ const EYES: Record<string, string> = {
   salma: "#7a5a2a",
   nav: "#3f8a6a",
   cutter: "#6b4630",
-  haste: "#4a5f7a",
   archivist: "#5f7a8a",
   player: "#3f6f9f",
-  warden: "#6b4630",
+  tally: "#2f7f72",
 };
 
 // ---------------------------------------------------------------- masks
@@ -437,15 +436,6 @@ function body(p: Pix, look: Look, skin: Ramp): void {
       p.rect(CX - 26, 53, 9, 2, Rr.b);
       p.rect(CX + 17, 53, 9, 2, Rr.s);
       break;
-    case "armor":
-      p.ell(CX - 21, 55, 8, 5, T.l);
-      p.ell(CX + 21, 55, 8, 5, T.b);
-      p.hl(CX - 28, CX - 14, 59, Rr.s);
-      p.hl(CX + 14, CX + 28, 59, Rr.d);
-      p.rect(CX - 10, 52, 20, 12, T.b);
-      p.frame(CX - 10, 52, 20, 12, Rr.s);
-      p.ell(CX, 58, 3, 3, Rr.l);
-      break;
   }
 }
 
@@ -559,22 +549,7 @@ function humanPortrait(look: Look, id: string, state: Mouth, blink: boolean): Pi
       p.hl(gx, gx + 5, 19, K("#5fb6dc"));
     }
   }
-  if (look.helmet && look.kind === "armor") {
-    // the Wardens' crested guard helm (as on their sprite): dome, ridge, cheek guards, red crest
-    const hm = ramp(look.helmet);
-    const crest = ramp("#c8423a");
-    const dome = new Mask().ell(CX, 22, 17.5, 13).keep((_x, y) => y < 24);
-    paintHair(p, dome, hm, { shine: true, cy: 22 });
-    const cheeks = new Mask().poly([[CX - 18, 22], [CX - 12, 22], [CX - 12, 32], [CX - 16, 36], [CX - 18, 34]]).poly([[CX + 11, 22], [CX + 17, 22], [CX + 17, 34], [CX + 15, 36], [CX + 11, 32]]);
-    paintHair(p, cheeks, hm, {});
-    p.hl(CX - 18, CX + 17, 23, hm.d);
-    p.hl(CX - 18, CX + 17, 22, hm.s);
-    p.vl(CX - 1, 10, 21, hm.l);
-    p.vl(CX, 10, 21, hm.s);
-    const plume = new Mask().ell(CX, 9, 4, 7).ell(CX + 3, 5, 3, 4);
-    paintHair(p, plume, crest, { shine: false });
-    for (const y of [5, 8, 11]) p.px(CX - 1, y, crest.h);
-  } else if (look.helmet) {
+  if (look.helmet) {
     const hm = ramp(look.helmet);
     const m = new Mask().ell(CX, 20, 18, 12).keep((_x, y) => y < 21);
     paintHair(p, m, hm, { shine: true, cy: 20 });
@@ -593,6 +568,35 @@ function humanPortrait(look: Look, id: string, state: Mouth, blink: boolean): Pi
     p.px(CX - 17, 29, K("#6a6a7a"));
     p.line(CX - 15, 36, CX - 7, 43, band);
     p.rect(CX - 8, 42, 3, 2, K("#f2c14e"));
+  }
+  if (look.visor) {
+    // a bookkeeper's eyeshade (as on the sprite): the band round the sides of the head, a stiff brim
+    // over the brow lit along its top-left, darker at its front edge, and a line of shadow under it
+    const V = ramp(look.visor);
+    const top = 15;
+    const bot = 22;
+    const brim = new Mask().poly([[CX - 14, top], [CX + 14, top], [CX + 20, bot + 1], [CX - 20, bot + 1]]);
+    for (const [x0, x1] of [[CX - 20, CX - 14], [CX + 14, CX + 20]] as const)
+      for (let x = x0; x <= x1; x++) if (p.get(x, top) >>> 24) p.px(x, top, V.s).px(x, top + 1, V.d);
+    for (let y = top; y <= bot; y++)
+      for (let x = 0; x < W; x++) {
+        if (!brim.has(x, y)) continue;
+        let c = x > CX + 13 ? V.s : V.b;
+        if (!brim.has(x, y - 1)) c = x < CX ? V.h : V.l;
+        else if (!brim.has(x, y + 1)) c = V.d;
+        else if (!brim.has(x, y + 2)) c = V.s;
+        else if (!brim.has(x - 1, y)) c = V.l;
+        p.px(x, y, c);
+      }
+    // a sheen across the celluloid
+    for (let x = CX - 13; x <= CX - 4; x++) p.px(x, top + 2, V.l);
+    // the brim's shadow on the hair and the brow
+    const under: Array<[number, number]> = [[skin.b, skin.s], [skin.l, skin.s], [hairR.b, hairR.s], [hairR.l, hairR.s]];
+    for (let x = 0; x < W; x++) {
+      const c = p.get(x, bot + 1);
+      const hit = under.find(([from]) => from === c);
+      if (hit && brim.has(x, bot)) p.px(x, bot + 1, hit[1]);
+    }
   }
   p.outline();
   return p;
@@ -710,26 +714,6 @@ function oraclePortrait(state: Mouth, blink: boolean): Pix {
   return p;
 }
 
-function hologramPortrait(state: Mouth, blink: boolean): Pix {
-  const base = humanPortrait(NPC_LOOKS.haste!, "haste", state, blink);
-  const tint = K("#5ad1c8");
-  return base.map((c, _x, y) => {
-    const m = mixC(c, tint, 0.6);
-    const lit = y % 3 === 0 ? shift(m, 0.12) : m;
-    return ((lit & 0x00ffffff) | ((y % 3 === 1 ? 190 : 230) << 24)) >>> 0;
-  });
-}
-
-function wardensPortrait(state: Mouth, blink: boolean): Pix {
-  const look = NPC_LOOKS.warden!;
-  const back = humanPortrait({ ...look, hold: undefined }, "warden", state, blink).map((c) => mixC(c, INK, 0.35));
-  const front = humanPortrait({ ...look, hold: undefined }, "warden", state, blink);
-  const p = new Pix(W, H);
-  p.blit(back, 12, -2, true);
-  p.blit(front, -10, 2);
-  return p;
-}
-
 // ---------------------------------------------------------------- API
 
 const cache = new Map<string, PortraitFrames>();
@@ -738,8 +722,6 @@ function paint(id: string, state: Mouth, blink: boolean): Pix {
   if (id === "polly") return pollyPortrait(state, blink);
   if (id === "lumen") return lumenPortrait(state, blink);
   if (id === "oracle") return oraclePortrait(state, blink);
-  if (id === "haste") return hologramPortrait(state, blink);
-  if (id === "wardens") return wardensPortrait(state, blink);
   const look = avatarLook(id) ?? NPC_LOOKS[id] ?? avatarLook("player")!;
   return humanPortrait(look, id, state, blink);
 }

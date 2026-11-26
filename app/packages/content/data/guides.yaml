@@ -105,8 +105,8 @@
     - type: slide
       title: Reading the real report
       bullets:
-        - "Practice run: 200,000 read pairs in; 509 pairs (0.25%) removed as too short."
-        - "Reads with adapters: 39.6% of read 1. That sounds alarming, but 44,761 of those 79,238 reads lost a single base."
+        - "Practice run: 2,000,000 read pairs in; 5,379 pairs (0.27%) removed as too short."
+        - "Reads with adapters: 39.5% of read 1. That sounds alarming, but 445,337 of those 790,809 reads lost a single base."
         - "With stringency 1, one base that happens to match the adapter's first letter is cut. One read in four ends in that letter by chance."
       params:
         - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
@@ -114,7 +114,7 @@
 - id: guide_star
   title: "STAR: find where each read came from"
   lo: [LO10, LO11]
-  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001, F-TOOL-006, F-QC-003]
+  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001, F-TOOL-006, F-QC-003, F-ALIGN-002, F-ALIGN-003, F-TOOL-011]
   pages:
     - type: slide
       title: The job
@@ -147,11 +147,28 @@
       table:
         head: [Line, Value, Meaning]
         rows:
-          - [Number of input reads, "199,491", "read pairs that survived trimming"]
-          - [Uniquely mapped reads %, "82.75%", "pairs with exactly one place in the genome"]
-          - ["% of reads mapped to multiple loci", "8.12%", "pairs that fit 2 to 10 places"]
-          - ["% of reads unmapped: too short", "8.97%", "less than two thirds of the pair could be aligned"]
-          - ["Number of splices: Total", "89,444", "times a uniquely mapped read was split across an intron; all but 19 at annotated junctions"]
+          - [Number of input reads, "1,994,621", "read pairs that survived trimming"]
+          - [Uniquely mapped reads %, "82.55%", "pairs with exactly one place in the genome"]
+          - ["% of reads mapped to multiple loci", "8.29%", "pairs that fit 2 to 10 places"]
+          - ["% of reads unmapped: too short", "9.01%", "less than two thirds of the pair could be aligned"]
+          - ["Number of splices: Total", "890,621", "times a uniquely mapped read was split across an intron; all but 120 at annotated junctions"]
+    # ADR-0021, pedagogy review 2026-11-26: a worked example before the samtools task. Line 5 of the recorded genome BAM
+    # (manual_runs.json, samtools.records; F-ALIGN-002, F-ALIGN-003, F-TOOL-011). It leaves the CIGAR's N to Nav's question.
+    - type: slide
+      title: Reading one alignment (line 5 of your BAM)
+      bullets:
+        - "samtools view prints a BAM as text: one line per alignment, columns separated by tabs. Each line is long: on screen it wraps over several rows. A new one starts with the read's name, A00001:…"
+        - "A read that fits several places has one line per place; both reads of a pair have their own line."
+      table:
+        head: [Column, Line 5, Meaning]
+        rows:
+          - ["1 read name", "A00001:…:5115:1000", "the same for both reads of a pair (line 6 is its mate)"]
+          - ["3 reference", "chr17", "the chromosome"]
+          - ["4 position", "42314258", "where the alignment starts: its leftmost base, counted from 1"]
+          - ["5 MAPQ", "255", "STAR's code for one place only (3 means two places)"]
+          - ["6 CIGAR", "75M", "75 bases aligned in a row (M: aligned, matching or not)"]
+          - ["10 sequence", "AGTGCCACTG…", "the read's 75 bases"]
+          - ["tag NH", "NH:i:1", "in how many places the read fits"]
 
 - id: guide_star_index
   title: "Going deeper: how STAR's index is built and used"
@@ -220,7 +237,7 @@
       title: "Checking the library type yourself"
       bullets:
         - "Salmon can map the reads with its own index and report the library type without counting."
-        - "In the practice run 174,524 fragments had read 1 on the opposite strand and 9,246 on the sense strand: reverse-stranded (ISR)."
+        - "In the practice run 1,743,939 fragments had read 1 on the opposite strand and 91,479 on the sense strand: reverse-stranded (ISR)."
       code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
       params:
         - { flag: "--skipQuant", note: "map and report the type only" }
@@ -249,7 +266,7 @@
       title: Three details of the pipeline
       bullets:
         - "Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped."
-        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 177,324 read pairs in 65,305 groups)."
+        - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 1,772,664 read pairs in 238,829 groups)."
         - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
 
 - id: guide_salmon_index
@@ -288,8 +305,8 @@
     - type: slide
       title: Why automate
       bullets:
-        - "By hand you ran 5 tool commands for one sample, on a practice file."
-        - "Eight samples: 40 commands, typed without a mistake. And the two indexes must exist first."
+        - "By hand you ran each tool once, on a slice of tube 1. The keepers then ran the four per-sample commands on the full files of all eight tubes, changing the sample name and folders."
+        - "Eight samples: 32 commands, each typed without a mistake. And the two indexes must exist first."
         - "A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
     - type: slide
       title: Your commands, inside the pipeline
@@ -338,16 +355,50 @@
       params:
         - { flag: "-resume", note: "reuse finished tasks; run only what changed" }
 
-# ---- Observatory Deck: the statistics by hand, then the second pipeline
-- id: guide_deseq
-  title: "DESeq2: which genes changed?"
-  lo: [LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011, F-DE-014, F-BATCH-001]
+# ---- Observatory Deck: the statistics by hand, in nf-core/differentialabundance's order (ADR-0019), then the second pipeline
+- id: guide_filter
+  title: "The Sieve: which genes were measured?"
+  lo: [LO14, LO17]
+  facts: [F-DA-003, F-ENRICH-003]
   pages:
     - type: slide
       title: The job
       bullets:
-        - "The pipeline gave one table: a row per gene, a column per sample, a count in each cell."
+        - "The count table has a row for every gene of the annotation: tens of thousands. Many have no reads, or a few in one tube."
+        - "A gene with almost no reads carries almost no information about change. The Sieve keeps the genes this experiment could detect."
+        - "The rule looks only at the counts, not at which group changed: genes are kept or dropped before any test."
+    - type: slide
+      title: One rule, two numbers
+      bullets:
+        - "Keep a gene when at least s samples have at least a reads of it."
+        - "DESeq2's guide suggests a = 10, and s = the number of samples in the smallest group."
+      code: "keep <- rowSums(counts >= 10) >= 3"
+      params:
+        - { flag: "counts >= 10", note: "TRUE where a sample has at least 10 reads of the gene" }
+        - { flag: "rowSums( )", note: "how many samples passed, gene by gene" }
+        - { flag: ">= 3", note: "the samples in the smallest group of the table" }
+    - type: slide
+      title: The same rule in the pipeline
+      bullets:
+        - "nf-core/differentialabundance runs it before DESeq2, in its step CUSTOM_MATRIXFILTER."
+        - "filtering_min_abundance is a and filtering_min_samples is s. The defaults are 1 and 1: keep a gene with at least one read in one sample."
+        - "With gprofiler2_background_file set to auto, the genes kept become g:Profiler's background."
+    - type: slide
+      advanced: true
+      title: Why not ask for every sample?
+      bullets:
+        - "A gene switched on in one group only has reads in that group's samples. Asking for more samples than the smallest group has would drop it."
+        - "DESeq2 runs without this filter: when it adjusts the p-values it sets aside genes with low counts by itself. The filter makes the table smaller and says which genes count as measured."
+
+- id: guide_deseq
+  title: "DESeq2: which genes changed?"
+  lo: [LO14, LO15]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-014, F-BATCH-001]
+  pages:
+    - type: slide
+      title: The job
+      bullets:
+        - "Tally's sieve left one table: a row per gene, a column per sample, a count in each cell."
         - "For each gene DESeq2 asks: do the counts differ between resistant and sensitive cells by more than the differences between replicates explain?"
         - "It needs two more things from you: which samples belong to which group, and what else differs between samples."
     - type: slide
@@ -364,7 +415,6 @@
       bullets:
         - "Read ~ line + condition as: the counts depend on the cell line and on the condition."
         - "Naming the line lets DESeq2 compare each resistant sample with the sensitive sample of the same line. A column added only to account for it, like the line or the kit, is called a blocking factor."
-        - "If two columns say the same thing about the samples, their effects cannot be separated, and DESeq2 stops."
       table:
         head: [Design, What DESeq2 takes into account]
         rows:

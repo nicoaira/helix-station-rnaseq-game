@@ -1,6 +1,17 @@
 # ADR-0016 — Launch Bay on a separate Command Deck
 
 - Status: **ACCEPTED** (instructor request, 2026-11-25). The return passage is an implementation choice.
+- Superseded in part by [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md)
+  (2026-11-25): the MultiQC Room keeps one screen (the practice report) and opens the way to the
+  Observatory Deck; the full-run MultiQC and PCA move to the Command Deck screens; the Launch Bay
+  hatch opens after the last Observatory step (`enrich`), not after the practice report.
+  *Amended 2026-11-26 (instructor decision, ADR-0019 "Amendment"): the full-run MultiQC and PCA are
+  back on the MultiQC Room's second screen, read between the two launches; only the full
+  differential abundance results stay on the Command Deck.*
+- Amended by [ADR-0020](ADR-0020-keepers-repeat-the-command-no-practice-report.md) (2026-11-26):
+  there is no practice report. The MultiQC Room has one screen wall, the full run's MultiQC report
+  and PCA, after the first launch. Finishing Salmon Run (`quant`) opens the passage to FASTQ Intake
+  and the way down to the Observatory Deck.
 - Updates the room layout in [ADR-0012](ADR-0012-world-and-explanations-pass.md), the hand-run sequence in [ADR-0007](ADR-0007-manual-first-pipeline.md) and where the FASTQ questions open in [ADR-0013](ADR-0013-characters-explain-computers-work.md).
 
 ## Context

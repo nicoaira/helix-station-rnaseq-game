@@ -8,6 +8,12 @@
   and the Flow Engine refuses a samplesheet that lists it. That followed the instructor's request
   of 2026-11-13 ("we shouldnt allow them to proceed using that sample"), which the instructor
   changed on 2026-11-24.
+- Superseded in part by [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md)
+  (2026-11-25), for where tube 6 is left out: it is kept out of the pilot count table on the
+  Observatory Deck, then confirmed and left out on the Command Deck screens after the automated
+  run (there is no Control Room). The flag at the QC Observatory and the samplesheet of all eight
+  tubes are unchanged. *Amended 2026-11-26 (instructor decision, ADR-0019 "Amendment"): tube 6 is
+  confirmed and left out in the MultiQC Room, on the full run's report, between the two launches.*
 
 ## Context
 

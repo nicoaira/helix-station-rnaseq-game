@@ -3,6 +3,15 @@
 - Status: **ACCEPTED** by the instructor's request of 2026-11-11 ("the game is
   too simple … run each tool manually, then automate with a single Nextflow
   pipeline"); details below are the implementation of that request.
+- Superseded in part by [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md)
+  (2026-11-25), for addendum A: enrichment by hand uses g:Profiler (gprofiler2), not
+  clusterProfiler; there is no Council console (both launches are at the Launch Bay workstation);
+  the design list is gone. The statistics are run by hand on a pilot count table before either
+  launch.
+- Amended by [ADR-0020](ADR-0020-keepers-repeat-the-command-no-practice-report.md) (2026-11-26):
+  the trainee still runs each tool once, on tube 1; the station's keeper then runs the same command,
+  with only the sample name changed, on the other seven tubes, at the same depth (the pilot depth).
+  There is no practice MultiQC report.
 - Amended by ADR-0009 (2026-11-13): the practice reads are now the first
   200,000 read pairs of the simulated library HM27_sensitive, in `raw_reads/`,
   with GENCODE release 50; on the class route Salmon counts with

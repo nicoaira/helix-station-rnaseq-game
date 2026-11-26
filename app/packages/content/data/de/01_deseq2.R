@@ -14,7 +14,7 @@ dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = __
 dds <- DESeq(dds)
 
 # contrast: the column to compare, then the group of interest, then the reference group
-# alpha: the false discovery rate we accept (explained at the FDR Gate)
+# alpha: the false discovery rate we accept (explained at the Volcano)
 res <- results(dds, contrast = c("condition", "____", "____"), alpha = 0.05)
 summary(res)
 write.csv(as.data.frame(res), "de/deseq2_results.csv")

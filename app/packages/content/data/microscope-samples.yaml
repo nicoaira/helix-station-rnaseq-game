@@ -61,6 +61,7 @@
   - F-BIO-003
   - F-BIO-005
   - F-SIM-001
+  - F-SIM-004
   - F-SIM-005
   - F-RNA-003
   lo:
@@ -82,7 +83,7 @@
     caption: 'One tube is one sample. Two lines, two dishes each of sensitive and resistant cells, give eight tubes: these are our samples.'
   - title: The question
     caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
-    detail: 'In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
+    detail: 'In this dataset, 14,171 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
   simplifies: 'The drawing uses illustrative RNA copy counts to show relative differences for three genes. The gene names are revealed in Act IV.'
   labels:
     untreated: sensitive

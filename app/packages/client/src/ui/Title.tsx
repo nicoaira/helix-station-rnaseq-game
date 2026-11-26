@@ -233,7 +233,6 @@ export function Title() {
             <select value={previewMask} onChange={(e) => setPreviewMask(Number(e.target.value))} data-testid="jump-design" aria-label="Design used for the preview">
               <option value={CLASS_SPLIT_MASK}>Design: crossed (the game's tube split)</option>
               <option value={240}>Design: blocked (each cell line with one kit)</option>
-              <option value={204}>Design: confounded (Haste Lab)</option>
             </select>
             <button className="btn" onClick={jumpTo} data-testid="btn-jump">
               Jump

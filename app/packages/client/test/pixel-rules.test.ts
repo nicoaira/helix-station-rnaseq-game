@@ -2,7 +2,7 @@
  * The art bible as tests (skill `pixel-art`, ADR-0011). Every painter is run
  * and checked for the rules a reviewer would otherwise check by eye:
  * - no antialiasing: at most a few translucent alpha levels (shadows, glass,
- *   the hologram), never the dozens a smoothed edge produces;
+ *   glow), never the dozens a smoothed edge produces;
  * - a colour budget per kind of texture (pixel art uses few tones; noise or
  *   gradients blow the budget);
  * - characters wear a dark contour all round;
@@ -75,16 +75,16 @@ describe("pixel-art rules: characters", () => {
     const s = paintSheet({ kind: "human", look: PLAYER_LOOK, walker: true });
     expect(s.pix.w).toBe(AW * COLS_WALKER);
     expect(s.pix.h).toBe(AH * 8);
-    for (const id of ["polly", "oracle", "wardens", "haste"]) expectPixelClean(`special ${id}`, paintSheet(specFor(id)!).pix, id === "haste" ? 128 : 96);
+    for (const id of ["polly", "oracle"]) expectPixelClean(`special ${id}`, paintSheet(specFor(id)!).pix, 96);
   });
 
-  it("portraits are 64 × 64 and clean (composites and the hologram get a larger colour budget)", () => {
-    for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", "player", "trainee2"])
+  it("portraits are 64 × 64 and clean", () => {
+    for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "tally", "oracle", "player", "trainee2"])
       for (const st of ["closed", "half", "open"] as const) {
         const p = portraitPix(id, st);
         expect(p.w).toBe(PORTRAIT_W);
         expect(p.h).toBe(PORTRAIT_H);
-        expectPixelClean(`portrait ${id} ${st}`, p, id === "wardens" || id === "haste" ? 128 : 72);
+        expectPixelClean(`portrait ${id} ${st}`, p, 72);
       }
   });
 });
@@ -128,6 +128,16 @@ describe("pixel-art rules: the world", () => {
       expect([p.w, p.h]).toEqual([w.w * 16, 32]);
       expectPixelClean(`decor ${w.kind}${w.sight ? ` (${w.sight})` : ""}`, p, 128);
     }
+    // every stage the Command Deck's metro-map panels go through (ADR-0019)
+    for (const [kind, line, rooms] of [["metro_rnaseq", "rnaseq", 6], ["metro_de", "de", 4]] as const) {
+      const W = WALL_DECOR.find((w) => w.kind === kind)!.w * 16;
+      for (let lit = 0; lit <= rooms; lit++)
+        for (const docked of [false, true]) {
+          const p = env.metroPanel(line, lit, docked, W);
+          expect([p.w, p.h]).toEqual([W, 32]);
+          expectPixelClean(`panel ${line} ${lit}${docked ? " docked" : ""}`, p, 64);
+        }
+    }
     for (const d of DECALS) {
       const p = env.decal(d.kind, d.w * 16, d.d * 16);
       expect([p.w, p.h]).toEqual([d.w * 16, d.d * 16]);
@@ -157,6 +167,9 @@ describe("pixel-art rules: the world", () => {
     expect([conduit.tubeRack(5).w, conduit.tubeRack(5).h]).toEqual([conduit.RACK_W, conduit.RACK_H]);
     expect([conduit.tubeTable("#6ec6ff", 8).w, conduit.tubeTable(null, 0).h]).toEqual([conduit.TABLE_W, conduit.TABLE_H]);
     expect([conduit.kmer("#b28dff", 0).w, conduit.cart(0).w]).toEqual([conduit.KMER_W, conduit.CART_W]);
+    const cartridge = conduit.countCartridge();
+    expect([cartridge.w, cartridge.h]).toEqual([conduit.COUNT_CARTRIDGE_W, conduit.COUNT_CARTRIDGE_H]);
+    expectPixelClean("count cartridge", cartridge, 16);
   });
 });
 

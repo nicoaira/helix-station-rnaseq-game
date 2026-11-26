@@ -60,4 +60,12 @@ export async function next(page: import("@playwright/test").Page, times = 1): Pr
   }
 }
 
+/**
+ * The open terminal's whole scrollback, one line per written line (test hook). The keepers repeat each per-sample
+ * command on all eight tubes (ADR-0020, ADR-0021), so the trainee's own output scrolls off the visible rows.
+ */
+export async function termText(page: import("@playwright/test").Page): Promise<string> {
+  return page.evaluate(() => (window as any).__TTT_TERM_TEXT__() as string);
+}
+
 export { expect };

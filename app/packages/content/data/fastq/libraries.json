@@ -1,6 +1,6 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the gzip-compressed FASTQ files (size in bytes, read 1 and read 2) and read pairs per library",
- "date": "2026-11-25",
+ "date": "2026-11-26",
  "generator": "tools/qc-reports/build_qc_assets.py",
  "libraries": {
   "HM27_sensitive_rep1.kitA": {

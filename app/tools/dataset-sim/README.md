@@ -83,7 +83,7 @@ Rscript check_pilot.R PILOT PILOT/pilot_gene_counts.tsv.gz   # what the game wou
 | Tubes 1–8 (samples) | `HM27_sensitive_rep1`, `HM27_sensitive_rep2`, `HM27_resistant_rep1`, `HM27_resistant_rep2`, `HM41_sensitive_rep1`, `HM41_sensitive_rep2` (fails QC), `HM41_resistant_rep1`, `HM41_resistant_rep2` |
 | Libraries | `<sample>.kitA`, `<sample>.kitB` (keys of the game's QC assets); files in `OUT/fastq/kit<A|B>/` |
 | Full FASTQ files | `fastq/<sample>_1.fastq.gz`, `fastq/<sample>_2.fastq.gz` (the kit the players chose for that tube) |
-| Reads for the by-hand stations | `raw_reads/HM27_sensitive_rep1_1.fastq.gz` and `_2`: the first 200,000 read pairs of tube 1's Kit A library (tube 1 always goes to Kit A; the instructor's note: not a folder called `practice`) |
+| Reads for the by-hand stations | `raw_reads/HM27_sensitive_rep1_1.fastq.gz` and `_2`: the first 2,000,000 read pairs of tube 1's Kit A library (tube 1 always goes to Kit A; the instructor's note: not a folder called `practice`) |
 | Sample table columns | `sample` (the seven that passed QC), `line` (HM27, HM41), `condition` (`sensitive` = reference, `resistant`), `batch` (Kit A / Kit B, from the players' tube split) |
 | Design formulas | `~ condition`, `~ line + condition`, `~ batch + condition`, `~ line + batch + condition`; contrast `c("condition", "resistant", "sensitive")` |
 | Reference | GENCODE human release 50: `genome/gencode.v50.annotation.gtf`, `genome/GRCh38.primary_assembly.genome.fa`, `genome/gencode.v50.transcripts.fa` |
@@ -113,24 +113,39 @@ times as many genes as the naive one).
 In the crossed split the kit is on PC1 (airway: hidden) and `~ line + condition`
 finds only 328 genes against 2,461 with the kit in the formula (25 M reads).
 
-`pipeline-output/` holds what the real nf-core/rnaseq 3.27.0 run produced from
-the second-version reads (2026-11-13) and the game needs as input:
-`salmon.merged.gene_counts.tsv.gz` (the pipeline's gene count table, 78,733
-genes × 8 samples, unchanged), `software_versions.yml` (the same pipeline and
-containers as the first-version run), and `design.json` (the simulation's
-sample list and library sizes). Check of that run (`check_dataset.R
---counts`): with `~ line + condition`, DESeq2 finds 2,623 genes at adjusted
-p < 0.05, all 53 signature genes among them; STAR mapped 97.8–98.0% of the
-read pairs uniquely; the library type was inferred as reverse-stranded (ISR)
-in all eight libraries. The run stopped at its last Qualimap job (killed for
-memory while other work ran on the machine), so it made no MultiQC report;
-nothing the game uses comes from those steps. Any new run uses
-`use_rustqc: true` (`run_pipeline.sh`).
+The table above describes the second-version data (2026-11-13) and is kept as
+the record of the tuning.
 
-## What the game uses (2026-11-13)
+`pipeline-output/kit{A,B}/` holds what the real nf-core/rnaseq 3.27.0 runs
+(`use_rustqc: true`, `run_pipeline.sh`) produced from the current reads, one
+run per kit (run_v4b, 2026-11-25/26, 138 tasks completed and none failed in
+each), and the game needs as input: `salmon.merged.gene_counts.tsv.gz` (the
+pipeline's gene count table, 78,733 genes × 8 samples, unchanged apart from
+the gzip), `software_versions.yml` (the pipeline and containers), and, beside
+them, `design.json` (the simulation's sample list and library sizes). Check of
+these runs: with `~ line + condition` on the seven tubes that pass QC (Kit A
+libraries), DESeq2 finds 2,693 genes at adjusted p < 0.05, all 53 signature
+genes among them (`build_scenarios.R`, `truth.json`); STAR mapped 81.8–82.0%
+of the read pairs uniquely in the healthy libraries and 80.5% / 80.6% in tube 6
+(facts ledger F-SIM-010); the library type was inferred as reverse-stranded
+(ISR) in all sixteen libraries. Each run made its MultiQC report
+(`multiqc/star_salmon/multiqc_report.html`, about 4 MB); it is not copied into
+the game.
+
+## What the game uses (2026-11-26)
 
 Built from the outputs above: the scenario packs and the intro numbers
 (`tools/scenario-builder`), the FASTQ previews, FastQC reports and file sizes
-(`tools/qc-reports/build_qc_assets.py`), and the by-hand tool recordings on
-the first 200,000 read pairs of HM27_sensitive
-(`tools/manual-capture/capture_manual.py`).
+(`tools/qc-reports/build_qc_assets.py`), and the by-hand tool recordings
+(`tools/manual-capture/capture_manual.py`): the trainee's on the first
+2,000,000 read pairs of HM27_sensitive_rep1 (tube 1, Kit A), recorded line by
+line in the pipeline's containers. The keepers' runs on the full files of all
+eight tubes (fifteen libraries: tube 1 is made with Kit A only) are not run
+again: the capture assembles them from the per-sample outputs of the full
+nf-core/rnaseq runs above (run_v4b), edited to the trainee's command (ADR-0021; facts ledger F-SIM-013). The statistics by
+hand use the full run's count table above; the pilot count tables of ADR-0020
+are retired.
+
+`pilot_depths.sh` stays as the record of ADR-0020's feasibility test (the
+students' analysis on the first N read pairs of each library, for several N;
+`TTT_PIPELINE_OUTPUT` points `build_scenarios.R` at one depth, dev only).

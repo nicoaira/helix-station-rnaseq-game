@@ -204,7 +204,7 @@ salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_re
      --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009)
 ```
 
-The practice reads are the first 200,000 read pairs of the simulated library
+The practice reads are the first 2,000,000 read pairs of the simulated library
 `HM27_sensitive_rep1` (tube 1, Kit A, ADR-0010). The station's ready indexes are `index/star` and
 `index/salmon`. Differences from what the pipeline runs (stated in the
 game's manuals and guides): the pipeline adds `--gzip` to Trim Galore and

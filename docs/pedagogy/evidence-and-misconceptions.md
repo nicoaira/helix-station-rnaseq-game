@@ -1,6 +1,6 @@
 # Evidence base, design principles & misconceptions
 
-> Status: **DRAFT v1.3** (2026-11-23: debrief uses reports and scenes, ADR-0013). v1.2 (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
+> Status: **DRAFT v1.4** (2026-11-26: spliced and multi-mapping reads row, ADR-0021). v1.3 (2026-11-23: debrief uses reports and scenes, ADR-0013). v1.2 (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
 > ADR-0009 — cell lines as replicates, strandedness on the detailed route,
 > the qPCR side-quest example). v1.0 2026-11-08. Citations are keys in
 > `docs/science/references.bib` (DOIs verified via Crossref). Used by the
@@ -76,6 +76,7 @@ canonical wording rules are in
 | Any red FastQC flag = bad data | Random-hexamer bias makes per-base content "fail" for RNA-seq (Hansen_2010) | QC Observatory |
 | Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Detailed route only (strandedness is not taught in class, ADR-0009): Salmon Run strand check; the samplesheet's `auto` |
 | Alignment is a "search" that should map 100% | Placement on a reference incl. splicing; ~70–90% typical (Conesa_2016) | Alignment Starfield |
+| Reads that span an intron fail to align and are lost; multi-mapping reads are thrown away | A splice-aware aligner places the read's parts on two exons and writes the intron as `N` in the CIGAR; a read that fits several places gets one line per place (Dobin_2012; F-ALIGN-001, F-ALIGN-002, F-ALIGN-003, F-TOOL-006; wording in `simplification-rules.md`) | Alignment Starfield: Nav's questions on line 7 and lines 1–4 of the trainee's own BAM (ADR-0021) |
 | Batch correction can rescue any design | Confounding is fatal (Leek_2010); corrections can inflate confidence (Nygaard_2015) | Council Chamber |
 
 RNA-seq-specific education research is sparse; several rows rest on methods

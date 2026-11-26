@@ -79,6 +79,32 @@ export function drive(kind: DriveKind): Pix {
   return p;
 }
 
+export const COUNT_CARTRIDGE_W = 10;
+export const COUNT_CARTRIDGE_H = 6;
+
+/**
+ * The count cartridge (ADR-0019, decision 10): nf-core/rnaseq's gene counts in a capsule, sent along the glass tube
+ * on the Command Deck to the second pipeline. The counts drive's colour and glyph, so it reads as the same data.
+ */
+export function countCartridge(): Pix {
+  const p = new Pix(COUNT_CARTRIDGE_W, COUNT_CARTRIDGE_H);
+  const { body, glyph } = DRIVE_LOOK.counts;
+  const B = ramp(body);
+  p.rrect(0, 0, 10, 6, B.d, 1);
+  p.rect(1, 1, 8, 4, B.b);
+  p.hl(1, 8, 1, B.l);
+  p.px(1, 1, B.h);
+  p.vl(1, 2, 4, B.l);
+  p.hl(2, 8, 4, B.s);
+  p.vl(8, 2, 4, B.s);
+  // label window with the counts glyph
+  p.rect(3, 1, 5, 3, c("#1e2440"));
+  glyph.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) if (row[i] === "1") p.px(3 + i, 1 + j, c("#e6f5ff"));
+  });
+  return p;
+}
+
 // ---------------------------------------------------------------- the courier cart
 
 export const CART_W = 20;

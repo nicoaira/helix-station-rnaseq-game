@@ -15,4 +15,6 @@ export * from "./terminal/chambers";
 export * from "./terminal/station";
 export * from "./terminal/trim";
 export * from "./terminal/tools";
+export * from "./terminal/keepers";
+export * from "./terminal/samtools";
 export * from "./terminal/de-pipeline";

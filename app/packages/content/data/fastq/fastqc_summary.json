@@ -1,6 +1,6 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): the reports nf-core/rnaseq 3.27.0 made of the whole raw files",
- "date": "2026-11-25",
+ "date": "2026-11-26",
  "generator": "tools/qc-reports/build_qc_assets.py",
  "fastqc": "FastQC v0.12.1",
  "reports": {

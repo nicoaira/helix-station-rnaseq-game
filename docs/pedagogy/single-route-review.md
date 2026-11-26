@@ -1,4 +1,6 @@
-> DRAFT v0.4 (2026-11-25) — instructor worksheet. A checked box records your choice. Items 1–9 are applied in `dev` (uncommitted); the science, pedagogy and lore reviews are in, their fixes applied, and `verify` plus the affected browser tests pass. "Keep brief" items change nothing yet: their Advanced material goes when the toggle is retired. Items 10–14 are still open.
+> DRAFT v0.5 (2026-11-25) — instructor worksheet. A checked box records your choice. Items 1–9 are applied and committed (0a402ed, on `dev` and `main`); the science, pedagogy and lore reviews are in, their fixes applied, and `verify` plus the affected browser tests pass. "Keep brief" items change nothing yet: their Advanced material goes when the toggle is retired. Items 10–14 are still open.
+>
+> **ADR-0019 (2026-11-25) rebuilds Act IV**, so items 9–13 describe stations that are changing. Item 9's decision stands, but its station moves: the eight-sample QC, the PCA and leaving tube 6 out are now on the Command Deck screens, after the automated run (there is no Control Room). Items 10–13 describe the old Oracle, Volcano, Pathway Gardens and Council stations. They will be rewritten against the rebuilt stations (the Sieve, the Oracle, the Volcano with the FDR, g:Profiler with two lists, both launches on the Command Deck) before you choose; until then, leave them blank. Item 14 (the `bypass` scene) is unchanged.
 
 # One route: what should students see?
 

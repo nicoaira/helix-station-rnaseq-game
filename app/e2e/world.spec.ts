@@ -14,7 +14,8 @@ test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to 
   await page.waitForTimeout(450);
   const walking = await text(page);
   await page.screenshot({ path: "e2e/artifacts/03-walking.png" });
-  await page.waitForTimeout(900);
+  // walk until Dr. Vega is in reach (not a fixed time: a busy machine walks fewer frames per second)
+  await expect.poll(() => text(page), { timeout: 8000 }).toContain("near=vega");
   await page.keyboard.up("d");
   await page.waitForTimeout(300);
   const stopped = await text(page);
@@ -50,7 +51,7 @@ test("every area renders (tour)", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
-  for (const room of ["briefing", "library", "pcr", "sequencing", "launch", "qc", "trim", "align", "salmon", "control", "oracle", "fdr", "volcano", "pathways", "council"]) {
+  for (const room of ["briefing", "library", "pcr", "sequencing", "launch", "qc", "trim", "align", "salmon", "control", "sieve", "oracle", "volcano", "pathways", "launch_bay"]) {
     await page.evaluate((r) => (window as any).__TTT__.goto(r), room);
     await page.waitForTimeout(500);
     expect(await text(page)).toContain(`room=${room}`);
@@ -184,9 +185,12 @@ test("click or tap to move: a click on the floor walks there; a click on a stati
 
 test("Lab Notebook: the station map says where you are; finished stations' Microscope scenes can be watched again", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("jump-select").selectOption("pca");
+  // in the MultiQC Room after Salmon Run: the Observatory (and its Microscope scenes) still ahead (ADR-0019, ADR-0020);
+  // a jump to the Sieve is a jump to just after Salmon Run
+  await page.getByTestId("jump-select").selectOption("filter");
   await page.getByTestId("btn-jump").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
+  await page.evaluate(() => (window as any).__TTT__.goto("control"));
   // entering an area shows its title card for a few seconds
   await expect(page.getByTestId("room-banner")).toContainText("MultiQC Room");
   await expect(page.getByTestId("hud")).toContainText("Flow Deck");
@@ -209,7 +213,7 @@ test("Lab Notebook: the station map says where you are; finished stations' Micro
 
 test("Magic Microscope: Enter steps a scene and scrubbing to the end unlocks Next", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("jump-select").selectOption("fdr");
+  await page.getByTestId("jump-select").selectOption("volcano");
   await page.getByTestId("btn-jump").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   // N opens the Lab Notebook and closes it again
@@ -217,7 +221,8 @@ test("Magic Microscope: Enter steps a scene and scrubbing to the end unlocks Nex
   await expect(page.getByTestId("station-map")).toBeVisible();
   await page.keyboard.press("n");
   await expect(page.getByTestId("station-map")).toHaveCount(0);
-  await page.evaluate(() => (window as any).__TTT__.open("wardens"));
+  // the FDR is taught at the Volcano's cut-offs (ADR-0019)
+  await page.evaluate(() => (window as any).__TTT__.open("npc_vega_volcano"));
   await page.getByTestId("option-1").click(); // about 1,000 of 20,000 tests pass p < 0.05 by chance
   await page.getByTestId("seq-next").click();
   await page.getByTestId("seq-next").click();

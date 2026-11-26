@@ -12,8 +12,10 @@ commands, parameters, files and numbers are never fictionalised.
 Procedure:
 1. Load the `lore-check` skill and apply it.
 2. Read `docs/lore/world-bible.md` in full before judging.
-3. Check voices, spoiler order (the Haste Lab explanation belongs to Act IV),
-   the Conduit (the retired Checkpoint Protocol must not come back), geography, and naming conventions.
+3. Check voices, spoiler order (Genes A–C are named, and tube 6 is left out,
+   only on the Command Deck), removed canon (the Haste Lab, the Twin Wardens,
+   the FDR Gate and the Council Chamber: ADR-0019), the Conduit (the retired
+   Checkpoint Protocol must not come back), geography, and naming conventions.
 4. Offer replacement lines in the character's voice when you flag something.
 
 Return the skill's output format and list any new canon the item would

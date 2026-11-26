@@ -71,20 +71,23 @@ export function countsTsv(pack: AllocationPack): string {
   return [["gene_id", ...ANALYSED_SAMPLES.map((s) => s.name)].join("\t"), ...h.ids.map((id, k) => [id, ...h.counts[k]!].join("\t")), ""].join("\n");
 }
 
+/** The consoles of the R stations (the Sieve, the Oracle, the Volcano, the Pathway Gardens) and the second pipeline's. */
+export type DeConsole = "filter" | "deseq" | "volcano" | "enrich" | "autode";
+
 /**
  * Put on the workstation what the R stations need: the scripts with their
  * blanks, the count table and the sample table; and, for a station entered
  * out of order (instructor preview), the results of the earlier scripts.
  */
-export function prepareDeFiles(vfs: Vfs, pack: AllocationPack, nGenes: number, opts: { console: "deseq" | "volcano" | "enrich" | "autode"; design: DesignKey | undefined }): void {
+export function prepareDeFiles(vfs: Vfs, pack: AllocationPack, nGenes: number, opts: { console: DeConsole; design: DesignKey | undefined }): void {
   const scripts = MANUAL_RUNS?.scripts ?? {};
-  for (const name of [D.deseq, D.volcano, D.enrich]) {
+  for (const name of [D.filter, D.deseq, D.volcano, D.enrich]) {
     const path = `${D.dir}/${name}`;
     if (!vfs.exists(path) && scripts[name]) vfs.write(path, scripts[name]!);
   }
   if (!vfs.exists(D.counts)) vfs.write(D.counts, countsTsv(pack), { lines: nGenes + 1, note: `only the ${pack.counts_head.ids.length} most expressed genes are loaded in the game; the real table has ${nGenes.toLocaleString("en")} genes` });
   vfs.write(D.samples, samplesCsv(pack));
-  if (opts.console !== "deseq" && !vfs.exists(D.results)) {
+  if (opts.console !== "filter" && opts.console !== "deseq" && !vfs.exists(D.results)) {
     const file = resultsFile(pack, opts.design ?? DEFAULT_DESIGN) ?? resultsFile(pack, "condition");
     if (file) vfs.write(file.path, file.text ?? "", { size: file.size, note: file.note });
   }

@@ -32,7 +32,7 @@
   version: "2.3.0"
   docs_url: https://github.com/FelixKrueger/TrimGalore
   docs_label: Trim Galore repository and user guide (GitHub)
-  facts: [F-TOOL-002, F-TRIM-004, F-TRIM-005, F-TRIM-006, F-TRIM-009, F-TRIM-010]
+  facts: [F-TOOL-002, F-TRIM-004, F-TRIM-005, F-TRIM-006, F-TRIM-009, F-TRIM-010, F-TRIM-013]
   summary: >-
     Trim Galore cuts adapter sequence and low-quality bases from the 3′ end of
     reads and writes new FASTQ files plus a report. The command is trim_galore.
@@ -66,6 +66,7 @@
     - "trim_galore --paired --cores 4 --output_dir clean sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:
     - "Paired outputs are named READ1_val_1.fq.gz and READ2_val_2.fq.gz; each input also gets a _trimming_report.txt."
+    - "val = validated: both reads of the pair are still at least --length long after trimming. A pair with a read that became shorter is removed (read 2's report counts them, under Paired-end validation)."
     - "In nf-core/rnaseq this is the process TRIMGALORE; extra options go in the parameter extra_trimgalore_args."
     - "With --fastqc, Trim Galore 2.3.0 does the quality check itself (built in since 2.1.0; older versions start the FastQC program), in FastQC's report format. nf-core/rnaseq asks Trim Galore for the same check."
 
@@ -138,6 +139,37 @@
   notes:
     - "Outputs of an alignment: PREFIXAligned.out.bam (genome), PREFIXAligned.toTranscriptome.out.bam (transcripts), PREFIXLog.final.out (summary), PREFIXSJ.out.tab (junctions found)."
     - "In nf-core/rnaseq these are the processes STAR_GENOMEGENERATE and STAR_ALIGN."
+
+- id: samtools
+  name: samtools
+  version: "1.24"
+  docs_url: https://www.htslib.org/doc/samtools-view.html
+  docs_label: samtools view manual page (htslib.org)
+  facts: [F-TOOL-011, F-ALIGN-002, F-ALIGN-003]
+  summary: >-
+    samtools reads and writes alignment files (SAM, BAM, CRAM). A BAM file is
+    compressed; samtools view turns it back into text: one line per alignment,
+    its columns separated by tabs.
+  synopsis:
+    - "samtools view [options] FILE.bam"
+  options:
+    - flag: "-h"
+      what: "Print the header first, then the alignments. Long form: --with-header"
+    - flag: "-H"
+      what: "Print only the header: the lines starting with @ (the reference sequences, and the commands that made the file). Long form: --header-only"
+    - flag: "-c"
+      what: "Print only the number of alignment lines. Long form: --count"
+    - flag: "--no-PG"
+      what: "When a header is printed, samtools adds a line with its own command (@PG). This option leaves it out."
+  examples:
+    - "samtools view out/sampleA.Aligned.out.bam | head"
+    - "samtools view -H out/sampleA.Aligned.out.bam"
+  notes:
+    - "Without an option, samtools view prints the alignments only, not the header."
+    - "Columns: 1 read name, 2 flag (a number that says, for example, read 1 or read 2 and which strand), 3 reference sequence (a chromosome, or a transcript), 4 position of the leftmost aligned base (counted from 1), 5 mapping quality, 6 CIGAR, 7–9 the mate's reference (= for the same), its position and the fragment length, 10 sequence, 11 base qualities; then tags."
+    - "CIGAR: a number before each letter. M: bases aligned (matching or not), N: a stretch of the genome jumped over (in RNA-seq, an intron), I: inserted bases, D: deleted bases, S: bases at a read end left unaligned (still in the sequence)."
+    - "STAR's tags: NH, in how many places the read fits; HI, which of them this line is; AS, the alignment score; nM, the mismatches of the pair. STAR's mapping quality: 255 for one place, 3 for two, 1 for three or four, 0 for more."
+    - "A read that fits several places has one line per place. In STAR's unsorted BAM, all the lines of a pair come together (both reads, at each place); a sorted BAM orders the lines by position."
 
 - id: salmon
   name: Salmon
@@ -239,6 +271,31 @@
     - "gunzip downloads/*.gz"
   notes:
     - "A star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz."
+
+- id: rowsums
+  name: rowSums (base R)
+  version: "4.3.3"
+  docs_url: https://stat.ethz.ch/R-manual/R-patched/library/base/html/colSums.html
+  docs_label: "R documentation: Form Row and Column Sums and Means"
+  facts: [F-DA-003]
+  summary: >-
+    The Sieve's rule needs no package: plain R can do it. Compare every count
+    with a number, then count, for each gene, how many samples passed.
+  synopsis:
+    - "keep <- rowSums(COUNTS >= MIN_ABUNDANCE) >= MIN_SAMPLES"
+  options:
+    - flag: "COUNTS >= 10"
+      what: "Compares every cell of the table with 10: TRUE where a sample has at least 10 reads of that gene, FALSE elsewhere."
+    - flag: "rowSums()"
+      what: "Adds up each row. TRUE counts as 1 and FALSE as 0, so the sum is the number of samples that passed."
+    - flag: "table()"
+      what: "Counts how many times each value appears in a column, for example how many samples each condition has."
+    - flag: "counts[keep, ]"
+      what: "Keeps only the rows (genes) where keep is TRUE."
+  examples:
+    - "keep <- rowSums(counts >= 10) >= 3\nsum(keep)   # how many genes are kept"
+  notes:
+    - "In nf-core/differentialabundance the two numbers are the parameters filtering_min_abundance and filtering_min_samples (defaults 1 and 1). With filtering_grouping_var, the pipeline sets the number of samples to the size of the smallest group of that column."
 
 - id: deseq2
   name: DESeq2 (R)
@@ -347,7 +404,7 @@
   version: "2.0.0"
   docs_url: https://nf-co.re/differentialabundance/2.0.0/docs/usage
   docs_label: nf-core/differentialabundance usage and parameters (nf-co.re)
-  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  facts: [F-DA-001, F-DA-002, F-DA-003, F-ENRICH-003, F-NF-003]
   summary: >-
     A second pipeline, for the statistics. It takes the count table made by
     nf-core/rnaseq, runs DESeq2 for each comparison you list, draws the plots,
@@ -376,6 +433,10 @@
     - flag: "gtf:"
       arg: FILE
       what: "de_params.yaml — the annotation the counts were made with (it gives the gene names)."
+    - flag: "filtering_min_abundance: / filtering_min_samples:"
+      arg: "1 / 1"
+      what: "de_params.yaml — the Sieve's rule (step CUSTOM_MATRIXFILTER): keep a gene when at least this many samples have at least this many reads (defaults)."
+      advanced: true
     - flag: "deseq2_shrink_lfc:"
       arg: "true"
       what: "de_params.yaml — shrink the fold changes of genes with few reads (default: true)."

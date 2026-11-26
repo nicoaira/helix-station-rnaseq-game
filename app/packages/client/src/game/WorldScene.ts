@@ -17,6 +17,8 @@ import {
   buildGrid,
   CONDUIT_NODES,
   conduitSegment,
+  type ConduitNode,
+  OBSERVATORY_NODES,
   Cell,
   type CellType,
   DECALS,
@@ -49,7 +51,8 @@ import {
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
-import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt, wallCapsKey } from "./textures";
+import { CARTRIDGE_TRIP_MS, type MetroLine, nextPanelStep, PANEL_PX, PANEL_STEP_MS, panelGoesBack, panelState, type PanelState, pipePorts } from "./panels";
+import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, COUNT_CARTRIDGE_KEY, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, metroTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt, wallCapsKey } from "./textures";
 
 const PLAYER_SPEED = 150;
 const doorId = (d: DoorDef): string => `${d.x},${d.y}`;
@@ -165,6 +168,38 @@ export function offsetPath(pts: ReadonlyArray<[number, number]>, o: number): Arr
   });
 }
 
+/** A floor line in world pixels: its points, the distance at each point and at each node, and each node's segment. */
+interface FloorRoute {
+  pts: Array<[number, number]>;
+  cum: number[];
+  stops: number[];
+  total: number;
+  /** For each node, the first and last point (indexes into `pts`) of the segment that leads to it. */
+  seg: Array<[number, number]>;
+}
+
+function routeOf(nodes: readonly ConduitNode[]): FloorRoute {
+  const pts: Array<[number, number]> = [];
+  const stops: number[] = [];
+  const cum: number[] = [];
+  const seg: Array<[number, number]> = [];
+  let total = 0;
+  nodes.forEach((_, i) => {
+    const from = Math.max(0, pts.length - 1);
+    for (const [x, y] of conduitSegment(i, nodes)) {
+      const p: [number, number] = [x * TILE, y * TILE];
+      const last = pts[pts.length - 1];
+      if (last && last[0] === p[0] && last[1] === p[1]) continue;
+      if (last) total += Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]);
+      pts.push(p);
+      cum.push(total);
+    }
+    stops.push(total);
+    seg.push([from, pts.length - 1]);
+  });
+  return { pts, cum, stops, total, seg };
+}
+
 /** Vertical bob of a walking sprite (world units): the body rises one art pixel on frames 2 and 4 of a walk cycle. */
 function bobOf(s: Phaser.GameObjects.Sprite): number {
   const key = s.anims.currentAnim?.key ?? "";
@@ -186,7 +221,7 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private stations: StationRuntime[] = [];
   private turners: Turner[] = [];
-  /** Everyone who stands at a station (keepers, robots, the hologram): the speech bubble appears beside the one in reach. */
+  /** Everyone who stands at a station (keepers and robots): the speech bubble appears beside the one in reach. */
   private people: Phaser.GameObjects.Sprite[] = [];
   /** Spots of the characters who are in one place at a time (Dr. Vega): only the spot where the trainee needs them is shown. */
   private roamers: Array<{ id: string; who: string; sprite: Phaser.GameObjects.Sprite; tag: Phaser.GameObjects.Image; tx: number; ty: number; zone: string | null }> = [];
@@ -230,12 +265,27 @@ export class WorldScene extends Phaser.Scene {
   private tableSig = "";
   /** One helper robot per team (only while the helper bot is switched on). */
   private robots = new Map<string, { sprite: Phaser.GameObjects.Sprite; x: number; y: number }>();
+  /** The Command Deck's metro-map panels and the count cartridge (ADR-0019, decisions 9–10). */
+  private metro: Partial<Record<MetroLine, { img: Phaser.GameObjects.Image; w: number }>> = {};
+  private panelShown: PanelState = { rnaseq: 0, de: 0, docked: false };
+  /** A panel step is playing (a room about to light, or the cartridge on its way). */
+  private panelBusy = false;
+  private panelTimer: Phaser.Time.TimerEvent | null = null;
+  private cartridge: Phaser.GameObjects.Image | null = null;
+  private cartridgePath = { x0: 0, x1: 0, y: 0 };
+  /** The MultiQC Room's screen wall: dark until the first launch (ADR-0020, decision 4). */
+  private screenWalls: Array<{ img: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image; key: string }> = [];
+  private screensLit: boolean | null = null;
+  /** The floor glow under that wall: shown only while the screens are lit. */
+  private screenGlows: Phaser.GameObjects.Image[] = [];
   private cartOn = false;
   private cartDist = 0;
   private cartPause = 0;
   private cartStop = 0;
-  /** Courier route in world pixels, with the distance at which each node is reached. */
-  private route: { pts: Array<[number, number]>; cum: number[]; stops: number[]; total: number; seg: Array<[number, number]> } = { pts: [], cum: [], stops: [], total: 0, seg: [] };
+  /** Courier route (the Conduit) in world pixels, with the distance at which each node is reached. */
+  private route: FloorRoute = { pts: [], cum: [], stops: [], total: 0, seg: [] };
+  /** The Observatory line (ADR-0019): drawn like the Conduit; no cart or packets run on it. */
+  private obsRoute: FloorRoute = { pts: [], cum: [], stops: [], total: 0, seg: [] };
   private reduced = false;
   private inputOn = true;
   /** Click-to-move: the walk in progress, the mark on its destination, the tile grid it is planned on. */
@@ -393,6 +443,8 @@ export class WorldScene extends Phaser.Scene {
         this.checkCelebrate();
         this.syncDoors();
         this.syncConduit();
+        this.syncPanels();
+        this.syncScreens();
         this.updateObjective();
       }),
     );
@@ -406,6 +458,8 @@ export class WorldScene extends Phaser.Scene {
     this.nCheckpoints = me(useStore.getState().game)?.checkpoints.length ?? 0;
     this.syncDoors(true);
     this.syncConduit(true);
+    this.syncPanels(true);
+    this.syncScreens();
     this.updateObjective();
     // name tags are drawn with the bundled pixel font: redraw them once it has loaded
     document.fonts?.load('600 9px "Pixelify Sans"').then(() => this.redrawTags(), () => {});
@@ -449,8 +503,25 @@ export class WorldScene extends Phaser.Scene {
       const img = this.add.image(x, y, tag.key).setOrigin(0.5, 1).setScale(tagScale()).setDepth(9000);
       this.tags.push({ img, id: hatch.id, text, accent, rect: new Phaser.Geom.Rectangle(x - tag.w / 2, y - tag.h, tag.w, tag.h), baseY: y });
     }
-    for (const w of WALL_DECOR) this.add.image(w.tx * T, w.ty * T, decorKey(w)).setOrigin(0).setScale(1 / R).setDepth(-70);
-    for (const d of DECALS) this.add.image(d.tx * T, d.ty * T, `decal-${d.kind}-${d.w}x${d.d}`).setOrigin(0).setScale(1 / R).setDepth(-90);
+    for (const w of WALL_DECOR) {
+      const img = this.add.image(w.tx * T, w.ty * T, decorKey(w)).setOrigin(0).setScale(1 / R).setDepth(-70);
+      if (w.kind === "metro_rnaseq") this.metro.rnaseq = { img, w: w.w * 16 };
+      if (w.kind === "metro_de") this.metro.de = { img, w: w.w * 16 };
+      if (w.kind === "count_pipe") {
+        // the cartridge rides in the glass tube, from under Salmon's node to the right panel's entry
+        const ports = pipePorts();
+        const y = (w.ty * 16 + (PANEL_PX.pipeTop + PANEL_PX.pipeBottom + 1) / 2) * PX;
+        this.cartridgePath = { x0: (w.tx * 16 + ports.left + 0.5) * PX, x1: (w.tx * 16 + ports.right + 0.5) * PX, y };
+        this.cartridge = this.add.image(this.cartridgePath.x0, y, COUNT_CARTRIDGE_KEY).setScale(1 / R).setDepth(-69).setVisible(false);
+      }
+    }
+    // a screen wall's floor glow (same columns, the row of its use spot) follows the wall: dark until the first launch
+    const walls = Object.values(STATION_SPOTS).filter((s) => s.look === "screen_wall" && s.wall);
+    this.screenGlows = [];
+    for (const d of DECALS) {
+      const img = this.add.image(d.tx * T, d.ty * T, `decal-${d.kind}-${d.w}x${d.d}`).setOrigin(0).setScale(1 / R).setDepth(-90);
+      if (d.kind === "screen_glow" && walls.some((s) => s.wall!.tx === d.tx && s.wall!.w === d.w && s.ty === d.ty)) this.screenGlows.push(img);
+    }
   }
 
   private buildProps(R: number): void {
@@ -472,6 +543,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private buildStations(R: number): void {
+    this.screenWalls = [];
+    this.screensLit = null;
     for (const st of CONTENT.stations) {
       const spot = STATION_SPOTS[st.id];
       if (!spot) continue;
@@ -484,6 +557,7 @@ export class WorldScene extends Phaser.Scene {
             ? this.add.sprite(spot.wall.tx * T, (spot.ty - 2) * T, stationTexture(st.id), 0).play(`${stationTexture(st.id)}-idle`)
             : this.add.image(spot.wall.tx * T, (spot.ty - 2) * T, stationTexture(st.id));
         img.setOrigin(0).setScale(1 / R).setDepth(-70);
+        if (spot.look === "screen_wall") this.screenWalls.push({ img, key: stationTexture(st.id) });
         topY = (spot.ty - 2) * T + 6;
       } else if (spot.look === "tube_table") {
         // drawn with the other team tables (buildTables); only the name tag and the use zone are set here
@@ -720,26 +794,8 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------ the Conduit
 
   private buildRoute(): void {
-    const pts: Array<[number, number]> = [];
-    const stops: number[] = [];
-    const cum: number[] = [];
-    /** For each node, the first and last point (indexes into `pts`) of the segment that leads to it. */
-    const seg: Array<[number, number]> = [];
-    let total = 0;
-    CONDUIT_NODES.forEach((_, i) => {
-      const from = Math.max(0, pts.length - 1);
-      for (const [x, y] of conduitSegment(i)) {
-        const p: [number, number] = [x * T, y * T];
-        const last = pts[pts.length - 1];
-        if (last && last[0] === p[0] && last[1] === p[1]) continue;
-        if (last) total += Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]);
-        pts.push(p);
-        cum.push(total);
-      }
-      stops.push(total);
-      seg.push([from, pts.length - 1]);
-    });
-    this.route = { pts, cum, stops, total, seg };
+    this.route = routeOf(CONDUIT_NODES);
+    this.obsRoute = routeOf(OBSERVATORY_NODES);
   }
 
   /** Position on the courier route at distance `d` from its start. */
@@ -756,75 +812,42 @@ export class WorldScene extends Phaser.Scene {
     return { x: end[0], y: end[1] };
   }
 
-  /** Redraw the Conduit when a station is completed or a door opens; start the cart once the pipeline is automated. */
+  /**
+   * Redraw the floor lines (the Conduit and the Observatory line) when a station is completed or a door opens; start
+   * the cart once the pipeline is automated.
+   */
   private syncConduit(initial = false): void {
     if (!this.conduit) return;
     const g = useStore.getState().game;
     const p = me(g);
     const reached = p?.checkpoints ?? [];
     // Solo: one green lane. A class: one lane per team, in the team's colour, lit as far as the whole team has got.
-    const lanes = this.conduitLanes(g, reached);
-    const lit = CONDUIT_NODES.map((n, i) => lanes.every((lane) => lane.lit[i]));
-    this.litNodes = lit;
+    const lines = [
+      { nodes: CONDUIT_NODES, route: this.route },
+      { nodes: OBSERVATORY_NODES, route: this.obsRoute },
+    ].map((line) => {
+      const lanes = this.conduitLanes(g, reached, line.nodes);
+      return { ...line, lanes, lit: line.nodes.map((_, i) => lanes.every((lane) => lane.lit[i])) };
+    });
+    const lit = lines.flatMap((l) => l.lit);
+    const nodes = lines.flatMap((l) => l.nodes);
+    this.litNodes = lines[0]!.lit;
     const closed = new Set<string>();
     for (const d of DOORS) if (!this.doorState.get(`${d.x},${d.y}`)) for (const c of doorCells(d)) closed.add(`${c.tx},${c.ty}`);
-    const sig = lit.map((v) => (v ? 1 : 0)).join("") + "|" + lanes.map((l) => l.color.toString(16) + l.lit.map((v) => (v ? 1 : 0)).join("")).join(",") + "|" + [...closed].join(";");
+    const bits = (v: readonly boolean[]) => v.map((b) => (b ? 1 : 0)).join("");
+    const sig = bits(lit) + "|" + lines.map((l) => l.lanes.map((ln) => ln.color.toString(16) + bits(ln.lit)).join(",")).join("/") + "|" + [...closed].join(";");
     const before = this.conduitLit;
     if (sig !== before) {
       this.conduitLit = sig;
       const gfx = this.conduit;
       gfx.clear();
-      // widths on the art-pixel grid (PX = one art pixel)
-      const gap = lanes.length > 1 ? 2 * PX : 0;
-      const width = lanes.length > 1 ? PX : 2 * PX;
-      const route = this.route.pts;
-      // A channel sunk into the floor, drawn once along the whole route: a dark rim, the bed, a shaded upper edge and
-      // a lit lower edge (light from the top-left), joints every tile, a riveted plate at every bend and at the start.
-      const w = 4 * PX + gap * (lanes.length - 1);
-      this.strokeConduit(gfx, route, w + 2 * PX, 0x0b0e16, 0.9, closed, true);
-      this.strokeConduit(gfx, route, w, 0x1b2233, 1, closed, true);
-      this.strokeConduit(gfx, route.map(([x, y]) => [x - w / 2 + PX / 2, y - w / 2 + PX / 2] as [number, number]), PX, 0x05070c, 0.55, closed);
-      this.strokeConduit(gfx, route.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.4, closed);
-      this.conduitJoints(gfx, route, w, closed);
-      // Each team's lane is a parallel copy of the route (not a diagonal shift): the lanes keep their order round
-      // every bend and end flush, side by side.
-      const lanePts = lanes.map((_, k) => offsetPath(route, (k - (lanes.length - 1) / 2) * gap));
-      CONDUIT_NODES.forEach((n, i) => {
-        const [from, to] = this.route.seg[i]!;
-        lanes.forEach((lane, k) => {
-          const pts = lanePts[k]!.slice(from, to + 1);
-          if (lane.lit[i]) this.strokeConduit(gfx, pts, width + 2 * PX, lane.color, 0.22, closed, true);
-          this.strokeConduit(gfx, pts, width, lane.lit[i] ? lane.color : CONDUIT_OFF, lane.lit[i] ? 1 : 0.75, closed, true);
-        });
-      });
-      this.conduitPlates(gfx, route, w, closed);
-      CONDUIT_NODES.forEach((n, i) => {
-        const x = n.x * T;
-        const y = n.y * T;
-        // a square pixel hatch: dark plate, coloured rim, a lit core
-        const s = 6 * PX;
-        if (lit[i]) {
-          gfx.fillStyle(CONDUIT_ON, 0.22);
-          gfx.fillRect(x - s - PX * 2, y - s - PX * 2, 2 * s + PX * 4, 2 * s + PX * 4);
-        }
-        gfx.fillStyle(lit[i] ? CONDUIT_ON : CONDUIT_OFF, 1);
-        gfx.fillRect(x - s, y - s + PX, 2 * s, 2 * s - 2 * PX);
-        gfx.fillRect(x - s + PX, y - s, 2 * s - 2 * PX, 2 * s);
-        gfx.fillStyle(0x1b2030, 1);
-        gfx.fillRect(x - s + PX, y - s + PX, 2 * s - 2 * PX, 2 * s - 2 * PX);
-        gfx.fillStyle(lit[i] ? CONDUIT_ON : CONDUIT_OFF, lit[i] ? 1 : 0.7);
-        gfx.fillRect(x - 2 * PX, y - 2 * PX, 4 * PX, 4 * PX);
-        if (lit[i]) {
-          gfx.fillStyle(0xe8fff4, 1);
-          gfx.fillRect(x - 2 * PX, y - 2 * PX, PX, PX);
-        }
-      });
+      for (const line of lines) this.drawFloorLine(gfx, line.nodes, line.route, line.lanes, line.lit, closed);
       // a node that just lit up: one expanding ring
       if (!initial && !this.reduced && before && before.split("|")[0]!.length === lit.length) {
         const was = before.split("|")[0]!;
         lit.forEach((v, i) => {
           if (!v || was[i] === "1") return;
-          const n = CONDUIT_NODES[i]!;
+          const n = nodes[i]!;
           const ring = this.add.rectangle(n.x * T, n.y * T, 12 * PX, 12 * PX).setStrokeStyle(PX, CONDUIT_ON, 1).setDepth(-58);
           this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 900, ease: "Cubic.easeOut", onComplete: () => ring.destroy() });
         });
@@ -885,14 +908,153 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Lanes of the Conduit: one green lane in solo play; in a class, one per team in its colour. */
-  private conduitLanes(g: GameState | null, reached: readonly string[]): Array<{ color: number; lit: boolean[] }> {
+  /**
+   * The MultiQC Room's screen wall stays dark until the first launch (`auto`), then shows the full run's report
+   * (ADR-0020, decision 4). Going back (a reset, a jump to an earlier station) switches it off again.
+   */
+  private syncScreens(): void {
+    const lit = (me(useStore.getState().game)?.checkpoints ?? []).includes("auto");
+    if (lit === this.screensLit) return;
+    this.screensLit = lit;
+    for (const glow of this.screenGlows) glow.setVisible(lit);
+    for (const { img, key } of this.screenWalls) {
+      const animated = img instanceof Phaser.GameObjects.Sprite ? img : null;
+      if (!lit) {
+        animated?.stop();
+        img.setTexture(`${key}-off`);
+      } else if (animated) animated.setTexture(key, 0).play(`${key}-idle`);
+      else img.setTexture(key, 0);
+    }
+  }
+
+  /**
+   * The Command Deck's panels follow the player's checkpoints (ADR-0019, decisions 9–10): after a launch its panel's
+   * rooms light one by one in the run's order; after the first launch the count cartridge then travels along the
+   * tube and docks at the right panel. A launch's terminal covers the deck while its log plays, so this runs once
+   * the dialogue has closed and the checkpoint is granted. Loading, reduced motion and going back (a reset, a jump
+   * to an earlier station) show the result at once.
+   */
+  private syncPanels(initial = false): void {
+    if (!this.metro.rnaseq || !this.metro.de) return;
+    const want = panelState(me(useStore.getState().game)?.checkpoints ?? []);
+    if (initial || this.reduced || panelGoesBack(this.panelShown, want)) {
+      this.panelTimer?.remove();
+      this.panelTimer = null;
+      if (this.cartridge) this.tweens.killTweensOf(this.cartridge);
+      this.panelBusy = false;
+      this.showPanels(want);
+      return;
+    }
+    if (!this.panelBusy) this.stepPanels();
+  }
+
+  /** Play the next panel step, then the one after it, until the panels show what the checkpoints say. */
+  private stepPanels(): void {
+    const step = nextPanelStep(this.panelShown, panelState(me(useStore.getState().game)?.checkpoints ?? []));
+    this.panelBusy = step !== null;
+    if (!step) return;
+    if (step === "cartridge" && this.cartridge) {
+      const { x0, x1, y } = this.cartridgePath;
+      this.cartridge.setPosition(x0, y).setVisible(true);
+      this.tweens.add({
+        targets: this.cartridge,
+        x: x1,
+        duration: CARTRIDGE_TRIP_MS,
+        ease: "Sine.easeInOut",
+        onComplete: () => {
+          this.showPanels({ ...this.panelShown, docked: true });
+          this.stepPanels();
+        },
+      });
+      return;
+    }
+    this.panelTimer = this.time.delayedCall(PANEL_STEP_MS, () => {
+      this.panelTimer = null;
+      const next = { ...this.panelShown };
+      if (step === "rnaseq") next.rnaseq++;
+      else if (step === "de") next.de++;
+      else next.docked = true;
+      this.showPanels(next);
+      this.stepPanels();
+    });
+  }
+
+  private showPanels(s: PanelState): void {
+    this.panelShown = s;
+    for (const line of ["rnaseq", "de"] as const) {
+      const m = this.metro[line];
+      if (m) m.img.setTexture(metroTexture(this, line, s[line], line === "de" && s.docked, m.w));
+    }
+    if (this.cartridge) {
+      this.cartridge.setVisible(s.docked);
+      if (s.docked) this.cartridge.setPosition(this.cartridgePath.x1, this.cartridgePath.y);
+    }
+  }
+
+  /** One floor line: a channel sunk into the floor, the lanes in it, and a hatch at every node. */
+  private drawFloorLine(
+    gfx: Phaser.GameObjects.Graphics,
+    nodes: readonly ConduitNode[],
+    floorRoute: FloorRoute,
+    lanes: ReadonlyArray<{ color: number; lit: boolean[] }>,
+    lit: readonly boolean[],
+    closed: Set<string>,
+  ): void {
+    // widths on the art-pixel grid (PX = one art pixel)
+    const gap = lanes.length > 1 ? 2 * PX : 0;
+    const width = lanes.length > 1 ? PX : 2 * PX;
+    const route = floorRoute.pts;
+    // A channel sunk into the floor, drawn once along the whole route: a dark rim, the bed, a shaded upper edge and
+    // a lit lower edge (light from the top-left), joints every tile, a riveted plate at every bend and at the start.
+    const w = 4 * PX + gap * (lanes.length - 1);
+    this.strokeConduit(gfx, route, w + 2 * PX, 0x0b0e16, 0.9, closed, true);
+    this.strokeConduit(gfx, route, w, 0x1b2233, 1, closed, true);
+    this.strokeConduit(gfx, route.map(([x, y]) => [x - w / 2 + PX / 2, y - w / 2 + PX / 2] as [number, number]), PX, 0x05070c, 0.55, closed);
+    this.strokeConduit(gfx, route.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.4, closed);
+    this.conduitJoints(gfx, route, w, closed);
+    // Each team's lane is a parallel copy of the route (not a diagonal shift): the lanes keep their order round
+    // every bend and end flush, side by side.
+    const lanePts = lanes.map((_, k) => offsetPath(route, (k - (lanes.length - 1) / 2) * gap));
+    nodes.forEach((_, i) => {
+      const [from, to] = floorRoute.seg[i]!;
+      lanes.forEach((lane, k) => {
+        const pts = lanePts[k]!.slice(from, to + 1);
+        if (lane.lit[i]) this.strokeConduit(gfx, pts, width + 2 * PX, lane.color, 0.22, closed, true);
+        this.strokeConduit(gfx, pts, width, lane.lit[i] ? lane.color : CONDUIT_OFF, lane.lit[i] ? 1 : 0.75, closed, true);
+      });
+    });
+    this.conduitPlates(gfx, route, w, closed);
+    nodes.forEach((n, i) => {
+      const x = n.x * T;
+      const y = n.y * T;
+      // a square pixel hatch: dark plate, coloured rim, a lit core
+      const s = 6 * PX;
+      if (lit[i]) {
+        gfx.fillStyle(CONDUIT_ON, 0.22);
+        gfx.fillRect(x - s - PX * 2, y - s - PX * 2, 2 * s + PX * 4, 2 * s + PX * 4);
+      }
+      gfx.fillStyle(lit[i] ? CONDUIT_ON : CONDUIT_OFF, 1);
+      gfx.fillRect(x - s, y - s + PX, 2 * s, 2 * s - 2 * PX);
+      gfx.fillRect(x - s + PX, y - s, 2 * s - 2 * PX, 2 * s);
+      gfx.fillStyle(0x1b2030, 1);
+      gfx.fillRect(x - s + PX, y - s + PX, 2 * s - 2 * PX, 2 * s - 2 * PX);
+      gfx.fillStyle(lit[i] ? CONDUIT_ON : CONDUIT_OFF, lit[i] ? 1 : 0.7);
+      gfx.fillRect(x - 2 * PX, y - 2 * PX, 4 * PX, 4 * PX);
+      if (lit[i]) {
+        gfx.fillStyle(0xe8fff4, 1);
+        gfx.fillRect(x - 2 * PX, y - 2 * PX, PX, PX);
+      }
+    });
+  }
+
+  /** Lanes of a floor line: one green lane in solo play; in a class, one per team in its colour. */
+  private conduitLanes(g: GameState | null, reached: readonly string[], nodes: readonly ConduitNode[]): Array<{ color: number; lit: boolean[] }> {
     const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
     const teams = g?.mode === "rehearsal" ? (g.teams ?? []).slice(0, 6) : [];
-    if (!g || teams.length === 0) return [{ color: CONDUIT_ON, lit: CONDUIT_NODES.map((n) => reached.includes(n.cp)) }];
+    if (!g || teams.length === 0) return [{ color: CONDUIT_ON, lit: nodes.map((n) => reached.includes(n.cp)) }];
     return teams.map((team) => {
       const done = teamCheckpoints(g, team.id);
-      return { color: hex(team.color), lit: CONDUIT_NODES.map((n) => done.includes(n.cp)) };
+      return { color: hex(team.color), lit: nodes.map((n) => done.includes(n.cp)) };
     });
   }
 
@@ -1769,13 +1931,16 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const markerY = this.marker?.visible ? Math.round((this.marker.y - cam.worldView.y) * cam.zoom) : "-";
     const guide = `markerY=${markerY} arrow=${this.arrow?.visible ? "on" : "off"}`;
-    const lanes = (this.conduitLit.split("|")[1] ?? "").split(",").filter(Boolean).length;
+    // lanes of the Conduit line only; the Observatory line ("/"-separated) has one lane per team too
+    const lanes = ((this.conduitLit.split("|")[1] ?? "").split("/")[0] ?? "").split(",").filter(Boolean).length;
     const gNow = useStore.getState().game;
     const myTeam = gNow ? teamOf(gNow, gNow.humanId) : null;
     const robot = myTeam && this.robots.has(myTeam.id) ? (robotTarget(gNow!, myTeam) ?? "?") : "none";
     const conduit = `conduit=${this.conduitLit.split("|")[0] || "-"} robots=${this.robots.size} robot=${robot} lanes=${lanes} drive=${this.drive?.visible ? this.driveKind : "none"} tubes=${this.rack?.visible ? this.rackKey.replace("rack-", "") : "none"} partner=${this.partner ? "yes" : "no"} cart=${this.cartOn ? "on" : "off"}`;
+    const ps = this.panelShown;
+    const panels = `panels=${ps.rnaseq}/${ps.de} cartridge=${ps.docked ? "docked" : this.cartridge?.visible ? "moving" : "none"} screens=${this.screensLit ? "lit" : "dark"}`;
     const walk = this.auto ? `to:${this.auto.use ?? "floor"}:${this.auto.i + 1}/${this.auto.pts.length}` : "off";
-    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} bubble=${this.bubble?.visible ? "on" : "off"} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
+    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} bubble=${this.bubble?.visible ? "on" : "off"} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} ${panels} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
   }
 }
 

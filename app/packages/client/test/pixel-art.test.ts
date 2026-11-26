@@ -2,7 +2,7 @@
  * Pixel-art painters (ADR-0011): pure buffers, so they are tested without a DOM.
  */
 import { describe, expect, it } from "vitest";
-import { AH, AW, CARRY_ROW, COLS_WALKER, customLook, DEFAULT_CUSTOM, human, NPC_LOOKS, paintSheet, PLAYER_LOOK, TRAINEE_LOOKS } from "../src/game/gfx/characters";
+import { AH, AW, CARRY_ROW, COLS_NPC, COLS_WALKER, customLook, DEFAULT_CUSTOM, human, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, TRAINEE_LOOKS } from "../src/game/gfx/characters";
 import { bottomDoor, floor, FLOOR_PATTERN, sideDoor, wallFace } from "../src/game/gfx/environment";
 import { col, Pix, ramp, rgbaOf } from "../src/game/gfx/pixel";
 import { PORTRAIT_H, PORTRAIT_W, portraitPix } from "../src/game/gfx/portraits";
@@ -89,11 +89,22 @@ describe("characters", () => {
   it("every editor look paints", () => {
     expect(human(customLook(DEFAULT_CUSTOM), "left", 2, true).bounds()).not.toBeNull();
   });
+
+  it("Tally (the Sieve) has an NPC sheet, wears the teal eyeshade and slides an abacus bead on the action frame", () => {
+    const tally = NPC_LOOKS.tally!;
+    const s = paintSheet(specFor("tally")!);
+    expect([s.cols, s.rows]).toEqual([COLS_NPC, 4]);
+    const visor = ramp(tally.visor!);
+    expect(human(tally, "down", null).get(7, 7)).toBe(visor.b);
+    // in side view the brim juts out ahead of the face (which starts at x 3)
+    expect(human(tally, "left", null).get(1, 7)).toBe(visor.l);
+    for (const dir of ["down", "left", "right"] as const) expect(differs(human(tally, dir, null), human(tally, dir, null, false, false, false, true), 0, 14, 15, 19), dir).toBe(true);
+  });
 });
 
 describe("portraits", () => {
   it("are 64 × 64 busts whose mouth moves and whose eyes blink", () => {
-    for (const id of ["vega", "liga", "polly", "lumen", "oracle", "wardens", "haste", "player", "trainee2"]) {
+    for (const id of ["vega", "liga", "polly", "lumen", "oracle", "phred", "tally", "player", "trainee2"]) {
       const closed = portraitPix(id, "closed");
       expect(closed.w).toBe(PORTRAIT_W);
       expect(closed.h).toBe(PORTRAIT_H);

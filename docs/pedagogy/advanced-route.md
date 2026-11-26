@@ -1,6 +1,6 @@
 # The detailed route: what Advanced adds, challenge by challenge
 
-> Generated 2026-11-25 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-26 by `app/tools/content-report/advanced_route.py` from the content files (`app/packages/content/data/`). Do not edit by hand: rerun the script after content changes.
 
 In class the game runs on the **class route** ("Simple"). The **Simple / Advanced** switch (Lab Notebook, guides, Microscope and manual pages) turns on the **detailed route** for students who want more after class. Advanced adds:
 
@@ -25,15 +25,15 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 | Act II | Trim Galore, by hand (`trim_console`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | STAR, by hand (`align_console`) | 0 | 0 | 0 | 4 |
 | Acts III–IV | Salmon, by hand (`salmon_salma`) | 0 | 0 | 0 | 5 |
-| Acts III–IV | Review the practice run (`practice_multiqc`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | The Sieve, by hand (`sieve`) | 0 | 1 | 0 | 1 |
+| Acts III–IV | DESeq2, by hand (`oracle`) | 3 | 2 | 0 | 1 |
+| Acts III–IV | The cut-offs and the volcano plot, by hand (`volcano`) | 1 | 1 | 0 | 0 |
+| Acts III–IV | Enrichment, by hand (`pathway_gardens`) | 2 | 1 | 0 | 1 |
 | Acts III–IV | Teach the Flow Engine (`flow_engine`) | 0 | 0 | 0 | 0 |
 | Acts III–IV | The whole experiment at once (`control_room`) | 0 | 0 | 0 | 0 |
-| Acts III–IV | DESeq2, by hand (`oracle`) | 3 | 2 | 0 | 1 |
-| Acts III–IV | The FDR Gate (`fdr_wardens`) | 0 | 0 | 0 | 0 |
-| Acts III–IV | The volcano plot, by hand (`volcano`) | 1 | 1 | 0 | 0 |
-| Acts III–IV | Enrichment, by hand (`pathway_gardens`) | 2 | 1 | 0 | 1 |
 | Acts III–IV | Teach the Flow Engine, again (`flow_engine_de`) | 0 | 1 | 0 | 1 |
-| Acts III–IV | The Council Chamber (`council`) | 0 | 0 | 1 | 0 |
+| Acts III–IV | The full results (`results`) | 0 | 0 | 0 | 0 |
+| Acts III–IV | Back to the oncology team (`finale`) | 0 | 0 | 1 | 0 |
 
 ## Act I — Bench Deck
 
@@ -45,7 +45,7 @@ In class the game runs on the **class route** ("Simple"). The **Simple / Advance
 
 - step 1: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
 - step 3: The copy counts in the drawing illustrate the pattern in the simulated dataset. You will learn the names of Genes A, B and C at the Volcano.
-- step 7: In this dataset, 13,780 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
+- step 7: In this dataset, 14,171 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.
 
 ### The sample tubes
 
@@ -102,7 +102,7 @@ No detailed-route material: Simple and Advanced are the same here.
 **Extra steps (Advanced only):**
 
 - Chart: fastqc
-- Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
+- Question — Phred: Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 2,000,000 reads of tube 1, passes. What is the most likely reason?
 - Question — Phred: In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are …
 
 **Microscope detail lines — How to read a FastQC report**:
@@ -144,23 +144,17 @@ No detailed-route material: Simple and Advanced are the same here.
 - "Going deeper" guide **The reference: three files from one release** (3 pages: Three files, One release, From link to file)
 - manual **Salmon**, Advanced shows 2 more option(s): `--transcripts FILE`, `--kmerLen K`
 
-### Review the practice run
+### The Sieve, by hand
 
-`practice_multiqc` · completes `manual_qc`
+`sieve` · completes `filter`
 
-No detailed-route material: Simple and Advanced are the same here.
+**Extra pages in the guides of this challenge:**
 
-### Teach the Flow Engine
+- guide **The Sieve: which genes were measured?**: extra page **Why not ask for every sample?** — A gene switched on in one group only has reads in that group's samples. Asking for more samples than the smallest group has would drop it. …
 
-`flow_engine` · completes `auto`
+**At the console:**
 
-No detailed-route material: Simple and Advanced are the same here.
-
-### The whole experiment at once
-
-`control_room` · completes `pca`
-
-No detailed-route material: Simple and Advanced are the same here.
+- manual **nf-core/differentialabundance**, Advanced shows 3 more option(s): `filtering_min_abundance: / filtering_min_samples: 1 / 1`, `deseq2_shrink_lfc: true`, `differential_min_fold_change: / differential_max_qval: 2 / 0.05`
 
 ### DESeq2, by hand
 
@@ -181,13 +175,7 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - manual **DESeq2 (R)**, Advanced shows 1 more option(s): `lfcShrink()`
 
-### The FDR Gate
-
-`fdr_wardens` · completes `fdr`
-
-No detailed-route material: Simple and Advanced are the same here.
-
-### The volcano plot, by hand
+### The cut-offs and the volcano plot, by hand
 
 `volcano` · completes `volcano`
 
@@ -216,6 +204,18 @@ No detailed-route material: Simple and Advanced are the same here.
 
 - manual **clusterProfiler (R)**, Advanced shows 1 more option(s): `minGSSize / maxGSSize N`
 
+### Teach the Flow Engine
+
+`flow_engine` · completes `auto`
+
+No detailed-route material: Simple and Advanced are the same here.
+
+### The whole experiment at once
+
+`control_room` · completes `pca`
+
+No detailed-route material: Simple and Advanced are the same here.
+
 ### Teach the Flow Engine, again
 
 `flow_engine_de` · completes `autode`
@@ -226,11 +226,17 @@ No detailed-route material: Simple and Advanced are the same here.
 
 **At the console:**
 
-- manual **nf-core/differentialabundance**, Advanced shows 2 more option(s): `deseq2_shrink_lfc: true`, `differential_min_fold_change: / differential_max_qval: 2 / 0.05`
+- manual **nf-core/differentialabundance**, Advanced shows 3 more option(s): `filtering_min_abundance: / filtering_min_samples: 1 / 1`, `deseq2_shrink_lfc: true`, `differential_min_fold_change: / differential_max_qval: 2 / 0.05`
 
-### The Council Chamber
+### The full results
 
-`council` · completes `launchkey`
+`results` · completes `results`
+
+No detailed-route material: Simple and Advanced are the same here.
+
+### Back to the oncology team
+
+`finale` · completes `launchkey`
 
 **Microscope detail lines — The bypass: a side road around the blocked BRAF**:
 

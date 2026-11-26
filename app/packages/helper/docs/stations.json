@@ -1,10 +1,10 @@
 {
  "launch": {
-  "title": "Launch Bay workstation",
+  "title": "FASTQ inspection computer",
   "tasks": [
-   "",
-   "",
-   ""
+   "List the files the sequencer delivered, two per sample: ls -l fastq",
+   "Look at one read: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4",
+   "How many reads does that file hold? This counts its lines: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l"
   ],
   "steps": [],
   "hints": [
@@ -19,9 +19,9 @@
   "steps": [
    {
     "id": "fastqc.run",
-    "goal": "Run FastQC on the practice reads.",
+    "goal": "Run FastQC on the practice slice.",
     "requirements": {
-     "fastqc.reads": "Check both read files of the practice sample (read 1 and read 2, in raw_reads/).",
+     "fastqc.reads": "Check both read files of the practice slice (read 1 and read 2, in raw_reads/).",
      "fastqc.outdir": "Put the reports in a folder called qc. FastQC does not create folders, so make it first."
     },
     "command": "fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz"
@@ -38,26 +38,27 @@
  "trimgalore": {
   "title": "Trimming Mill console",
   "tasks": [
-   "",
+   "Open the quality report of the trimmed read 1: open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/HM27_sensitive_rep1_1_fastqc.html)",
    "Read what was cut: cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt"
   ],
   "steps": [
    {
     "id": "trimgalore.run",
-    "goal": "Trim the practice reads with Trim Galore.",
+    "goal": "Trim the practice slice with Trim Galore.",
     "requirements": {
      "trim.paired": "Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.",
-     "trim.defaults": "Add no quality or length option: the standard settings (quality 20, length 20, adapter found automatically) are what we want.",
+     "trim.adapter": "Tell Trim Galore which adapter to cut: AGATCGGAAGAGC, the letters you saw where the read ran on into the adapter.",
+     "trim.defaults": "Add no quality or length option: the default settings (quality 20, length 20) are what we want.",
      "trim.outdir": "Write the results into a folder called trimmed.",
      "trim.cores": "Use 4 cores (4 processor cores work at once: faster).",
      "trim.fastqc": "Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file)."
     },
-    "command": "trim_galore --paired --cores 4 --fastqc --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz"
+    "command": "trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz"
    }
   ],
   "hints": [
-   "Standard settings need no option at all: leave them out. Look in the manual for paired reads, the output folder, the number of cores and the quality check of the trimmed reads.",
-   "Shape of the command: trim_galore --paired --cores __ --fastqc --output_dir __ READ1 READ2"
+   "Default settings need no option at all: leave them out. Look in the manual for paired reads, the adapter, the output folder, the number of cores and the quality check of the trimmed reads.",
+   "Shape of the command: trim_galore --paired --cores __ --fastqc --adapter __ --output_dir __ READ1 READ2"
   ],
   "manuals": [
    "trimgalore"
@@ -66,7 +67,8 @@
  "star": {
   "title": "Alignment Starfield console",
   "tasks": [
-   ""
+   "Look at the first lines of the annotation: head -n 7 genome/gencode.v50.annotation.gtf — the lines starting with ## describe the file: find the version. Each of the other lines places one feature (a gene, a transcript, an exon…) on a chromosome.",
+   "After aligning, look at the first alignments STAR wrote: samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head. Each alignment is one long line: it wraps over several rows and starts with the read's name, A00001:…. Find line 7 and its CIGAR (column 6): Nav will ask about it."
   ],
   "steps": [
    {
@@ -103,7 +105,7 @@
     "requirements": {
      "align.index": "Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.",
      "align.reads": "Align the two trimmed read files from trimmed/, read 1 first.",
-     "align.zcat": "The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at the Launch Bay).",
+     "align.zcat": "The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at FASTQ Intake).",
      "align.prefix": "Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.",
      "align.bam": "Write the alignments as a BAM file, unsorted.",
      "align.quant": "Also write the alignments translated to transcript positions. Salmon needs that file.",
@@ -139,13 +141,14 @@
   "manuals": [
    "wget",
    "gunzip",
-   "star"
+   "star",
+   "samtools"
   ]
  },
  "salmon": {
   "title": "Salmon Run console",
   "tasks": [
-   ""
+   "Look at the first lines of the transcript file: head -n 3 genome/gencode.v50.transcripts.fa — a line starting with > names a transcript; the lines after it are its sequence."
   ],
   "steps": [
    {
@@ -184,7 +187,7 @@
     "requirements": {
      "strand.index": "Use the station's ready-made Salmon index, in the folder index/salmon.",
      "strand.reads": "Map the two trimmed read files (read 1 and read 2).",
-     "strand.auto": "Let Salmon detect the library type automatically (its standard behaviour).",
+     "strand.auto": "Let Salmon detect the library type automatically (its default behaviour).",
      "strand.skip": "Only map the reads and report the library type. Skip the counting.",
      "strand.out": "Write the result into a folder called strandcheck."
     },
@@ -196,7 +199,7 @@
     "requirements": {
      "sidx.transcripts": "Index the transcript sequences (the transcripts FASTA file in genome/).",
      "sidx.dir": "Store your index in a folder called salmon_index.",
-     "sidx.k": "Keep Salmon's standard word length (31 letters): no option is needed for it.",
+     "sidx.k": "Keep Salmon's default word length (31 letters): no option is needed for it.",
      "sidx.threads": "Use 8 threads."
     },
     "command": "salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --threads 8"
@@ -223,14 +226,14 @@
  "auto": {
   "title": "Flow Engine console",
   "tasks": [
-   "samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. One tube failed QC at the QC Observatory: remove its row. Set strandedness to auto on every row. Load the file back.",
+   "samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. All eight tubes go in, the flagged one too. Set strandedness to auto on every row. Load the file back.",
    "params.yaml: replace each ____ with the files and tools of the earlier stations. Load the file back.",
    "Launch: nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml"
   ],
   "steps": [],
   "hints": [
-   "Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Which tube did you leave out at the QC Observatory? Its row must go.",
-   "A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2; the tube that failed QC is HM41_sensitive_rep2.",
+   "Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Every tube needs a row, the one Phred flagged too.",
+   "A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2.",
    "params.yaml: input is the samplesheet; fasta and gtf are the genome and the annotation you downloaded into genome/; trimmer is trimgalore; aligner is star_salmon.",
    "Complete params.yaml: input: samplesheet.csv · outdir: results · fasta: genome/GRCh38.primary_assembly.genome.fa · gtf: genome/gencode.v50.annotation.gtf · trimmer: trimgalore · aligner: star_salmon (one per line)."
   ],
@@ -238,10 +241,33 @@
    "nextflow"
   ]
  },
+ "filter": {
+  "title": "Sieve console (R)",
+  "tasks": [],
+  "steps": [
+   {
+    "id": "filter.keep",
+    "goal": "Fill in the script, then keep the genes with enough reads to count as measured.",
+    "requirements": {
+     "filt.abund": "A sample has \"seen\" a gene when it has at least 10 reads of it: the number DESeq2's guide suggests.",
+     "filt.samples": "Keep a gene when at least as many samples have seen it as your smallest group has. Count the samples of each condition in de/samples.csv."
+    },
+    "command": ""
+   }
+  ],
+  "hints": [
+   "Open the script: edit scripts/00_filter.R. It has two blanks. The condition of each sample is in the sample table: cat de/samples.csv",
+   "min_abundance <- __ (the reads)    min_samples <- __ (the samples in the smallest group)"
+  ],
+  "manuals": [
+   "rowsums",
+   "differentialabundance"
+  ]
+ },
  "deseq": {
   "title": "Oracle's console (R)",
   "tasks": [
-   "Add the kit to the design as well: ~ line + batch + condition. DESeq2 may stop: read its message.",
+   "Then try the kit in the design as well: ~ line + batch + condition.",
    "Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations."
   ],
   "steps": [
@@ -322,7 +348,7 @@
   ]
  },
  "autode": {
-  "title": "Council console (Flow Engine)",
+  "title": "Flow Engine console (second pipeline)",
   "tasks": [
    "contrasts.csv: one row says which groups to compare. Replace each ____ with the same choices you made in 01_deseq2.R (the design and the contrast). Load the file back.",
    "de_params.yaml: replace each ____ with the right file: your contrasts file, the count table the first pipeline made, and the annotation. Load the file back.",

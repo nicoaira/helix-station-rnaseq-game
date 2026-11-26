@@ -7,7 +7,7 @@
   completes: align
   requires: trim
   lo: [LO10, LO11]
-  facts: [F-ALIGN-001, F-QC-003, F-IDX-001, F-IDX-008, F-REF-001, F-REF-002, F-REF-003, F-TOOL-003, F-TOOL-004, F-TOOL-006, F-TOOL-007]
+  facts: [F-ALIGN-001, F-ALIGN-002, F-ALIGN-003, F-QC-003, F-IDX-001, F-IDX-008, F-REF-001, F-REF-002, F-REF-003, F-TOOL-003, F-TOOL-004, F-TOOL-006, F-TOOL-007, F-TOOL-011]
   steps:
     - type: info
       speaker: nav
@@ -32,44 +32,59 @@
       speaker: nav
       prompt: >-
         STAR's summary of your run (Log.final.out) says: "Uniquely mapped
-        reads % | 82.75%" and "% of reads mapped to multiple loci | 8.12%".
-        What happened to that 8.12%?
-      facts: [F-TOOL-006, F-QUANT-001]
+        reads % | 82.55%" and "% of reads mapped to multiple loci | 8.29%".
+        What happened to that 8.29%?
+      facts: [F-TOOL-006, F-QUANT-001, F-ALIGN-003]
       options:
         - text: They fit several places in the genome equally well, and STAR reported each place.
           correct: true
           feedback: >-
             Yes. Genes with close copies give such reads. STAR lists every
-            place; later Salmon decides how to share them.
+            place; later Salmon decides how to share them. Your BAM starts
+            with one: NH:i:2, a pair that fits two places on chromosome 8.
+            Each read has one line per place: lines 1 to 4.
         - text: They were thrown away as errors.
           misconception: multimappers-discarded
           feedback: >-
             They are kept. Only reads that fit more than 10 places were dropped
-            here ("too many loci": 0.12%).
+            here ("too many loci": 0.13%).
         - text: They did not match the genome at all.
           feedback: >-
-            Those are the unmapped reads, listed lower in the file (8.97% "too
+            Those are the unmapped reads, listed lower in the file (9.01% "too
             short"). Multi-mapping reads match well, in more than one place.
+    # ADR-0021: Nav's question on the first alignments (samtools view … | head, the console's last task). Line 7
+    # of the recorded BAM is read 1 of a spliced pair: 76M137N23M (manual_runs.json, samtools.records; the
+    # content test checks it). It replaces the earlier hypothetical question on a read across two exons.
     - type: mcq
       speaker: nav
-      prompt: A read starts at the end of exon 2 and finishes at the start of exon 3. What does STAR do with it?
-      facts: [F-ALIGN-001, F-TOOL-006]
+      prompt: >-
+        Line 7 of your BAM is my favourite kind of line. It is one read of a
+        pair, and its CIGAR (column 6) is 76M137N23M: 76 bases aligned, then
+        137N, then 23 bases aligned. What is the 137N?
+      facts: [F-ALIGN-001, F-ALIGN-002, F-ALIGN-003, F-TOOL-006]
       options:
-        - text: It splits the read, placing one part on each exon and jumping over the intron.
+        - text: 137 bases of the genome that the read jumps over, an intron spliced out of the mRNA.
           correct: true
           feedback: >-
-            Yes. STAR is splice-aware: it places both parts and records the
-            jump as a splice junction. In your run, reads were split like this
-            89,444 times; the file SJ.out.tab lists the 37,273 different
-            junctions found.
-        - text: It discards the read, because it does not match the genome in one piece.
+            Yes: a jump across an intron! STAR is splice-aware: it placed the
+            read's two parts on two exons. Its mate, on line 8, jumps the same
+            intron (35M137N53M). In your run STAR counted 890,621 such splits
+            in reads that fit one place; SJ.out.tab lists the 109,987
+            different junctions.
+        - text: 137 unknown bases (N) in the read.
+          misconception: cigar-n-unknown-base
           feedback: >-
-            A plain DNA aligner might, but STAR was built for RNA: it splits
-            reads across introns.
-        - text: It places the read inside the intron between the two exons.
+            An N in the sequence (column 10) is a base the sequencer could not
+            read. In the CIGAR, N counts bases of the genome that the read
+            skips, not bases of the read.
+        # the documented misconception (rnaseq-science-check simplification rules: "Reads spanning exons fail to align
+        # and are lost"), pedagogy review 2026-11-26
+        - text: 137 bases of the read that STAR could not align, so they were dropped.
+          misconception: spliced-reads-lost
           feedback: >-
-            The intron was spliced out of the mRNA, so the read's bases do not
-            match it.
+            Nothing was dropped: the read has 76 + 23 = 99 bases (the letters
+            in column 10), and all of them are aligned. The 137 bases are in
+            the genome, between the read's two parts: an intron.
     - type: mcq
       speaker: nav
       prompt: A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
@@ -90,7 +105,7 @@
   completes: quant
   requires: align
   lo: [LO11, LO12]
-  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004]
+  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-QUANT-006, F-QUANT-007, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004, F-NF-006, F-SIM-010, F-SIM-013, F-QC-001]
   steps:
     - type: info
       speaker: salma
@@ -133,53 +148,434 @@
             sample. Only NumReads says how many reads were seen.
     # The strand scene stays; its question was removed (instructor, 2026-11-25): no learning outcome covers
     # strandedness, and the question tested the slide's 20% rule rather than reasoning.
+    # ADR-0020, ADR-0021: Salma hands over the count table here, made from the keepers' runs on the full files (the
+    # full run's per-sample outputs, F-SIM-013). Split in two after the pedagogy review of 2026-11-26 (one concept per page).
+    - type: info
+      speaker: salma
+      title: Seven tubes, one table
+      # facts: F-NF-006, F-QUANT-003, F-QUANT-006, F-QUANT-007, F-SIM-013 (listed on the sequence; info steps carry no facts field)
+      body: >-
+        Phred, Cutter, Nav and I ran your commands on the full files of all
+        eight tubes; our results are in full/. I joined seven of the eight
+        quant.sf files with tximport, the R package the pipeline uses after
+        Salmon: it adds up each gene's transcripts. The result is one table of
+        counts per gene, the counts DESeq2 needs, from the full files of
+        those seven tubes, not a slice.
+    - type: info
+      speaker: salma
+      title: Tube 6 waits
+      # facts: F-SIM-010, F-QC-001 (ADR-0015: flagged early, confirmed later)
+      body: >-
+        Tube 6 is not in the table. You flagged it at the QC Observatory, and in our runs it had
+        about half the reads of the other tubes. A test should not rest on a
+        suspect. It is not thrown out: it goes through the pipeline with the
+        others, where its evidence is checked. The table is on your drive now.
+        Take it down through the door in the MultiQC Room's floor: it leads to
+        the Observatory Deck.
 
-- id: practice_multiqc
-  title: Review the practice run
-  completes: manual_qc
+# ---- Act IV, Observatory Deck (ADR-0019): nf-core/differentialabundance's steps by hand, in the pipeline's order,
+# on the count table of the full files (ADR-0021).
+
+- id: sieve
+  title: The Sieve, by hand
+  completes: filter
   requires: quant
-  lo: [LO8]
-  facts: [F-QC-002, F-TOOL-001, F-TOOL-002, F-TOOL-006, F-TRIM-009]
-  review: pedagogy-reviewed
+  lo: [LO14, LO17]
+  facts: [F-DA-003, F-ENRICH-003]
   steps:
     - type: info
-      title: One report for the practice run
+      speaker: tally
+      title: A tally of every gene
       body: >-
-        MultiQC gathers reports from several tools into one place. Under
-        FastQC, open Sequence Length Distribution and compare read 1 before
-        and after trimming. Which file has more than one read length?
-    - type: report
-      report: multiqc_practice
-      labels:
-        title: MultiQC report for the manual practice run
-        note: MultiQC 1.35 report from real tool runs on a subset of the simulated reads from tube 1.
+        Tally, keeper of the Sieve. I keep a tally of every gene in every tube
+        of your count table. Most genes are busy. Some turn up once, in one
+        tube, and never again. Seen once, it's a rumour. Seen in every tube,
+        it's a record. Before anyone tests a gene for change, we decide which
+        genes were measured at all.
+    - type: mcq
+      speaker: tally
+      prompt: >-
+        One gene has 0, 0, 1, 0, 2, 0 and 0 reads in the seven tubes. What
+        can a test say about whether it changed between the sensitive and the
+        resistant cells?
+      facts: [F-DA-003]
+      options:
+        - text: Almost nothing. With so few reads, any difference could be chance.
+          correct: true
+          feedback: >-
+            Right. Three reads in seven tubes carry almost no information
+            about change. The gene may be expressed a little; this experiment
+            did not measure it well enough to say.
+        - text: It went up in the tube with 2 reads.
+          feedback: >-
+            Two reads against none is not a change you can trust. With so few
+            reads, one read more or less happens by chance.
+        - text: It is switched off in these cells. Report it as off.
+          feedback: >-
+            Few reads do not prove that a gene is off. The experiment did not
+            see enough of it to say either way.
     - type: info
-      title: Trimming changes read length
+      speaker: tally
+      title: The rule
       body: >-
-        The raw reads are all 100 bases long. Trimming leaves reads of several
-        lengths because different amounts were cut. The STAR section shows
-        the alignment summary for the same practice library.
+        The rule has two numbers: keep a gene when at least s tubes have at
+        least a reads. nf-core/differentialabundance applies the same rule
+        before DESeq2, in its step CUSTOM_MATRIXFILTER, with the parameters
+        filtering_min_abundance (a) and filtering_min_samples (s). DESeq2's
+        own guide suggests at least 10 reads, in at least as many samples as
+        your smallest group. Count your groups first.
+    - type: terminal
+      console: filter
+    - type: mcq
+      speaker: tally
+      prompt: >-
+        Your table has four resistant tubes and three sensitive ones. Why does
+        the guide set the number of samples by the smallest group?
+      facts: [F-DA-003]
+      options:
+        - text: So that a gene on in only one group, in all of its tubes, still passes.
+          correct: true
+          feedback: >-
+            Yes. A gene switched on only in the sensitive cells has reads in
+            three tubes. Ask for four and you would throw out exactly the kind
+            of gene you are looking for.
+        - text: Because DESeq2 cannot run with fewer samples.
+          feedback: >-
+            DESeq2 runs without any filter: it sets aside genes with very low
+            counts on its own when it adjusts the p-values. This filter decides
+            which genes count as measured.
+        - text: To keep as many genes as possible.
+          feedback: >-
+            Keeping as many as possible would mean no filter at all. The
+            smallest group is the most you can ask for without losing genes
+            that are on in one group only.
     - type: info
-      title: Next stop, Launch Bay
+      speaker: tally
+      title: Keep the list
       body: >-
-        Finish this review to unlock the Launch Bay door. Take the passage to
-        the left of the screens back to FASTQ Intake. After the run, come back
-        here for the report on all eight samples.
+        The genes you kept are the genes this experiment could detect. They go
+        to the Oracle to be tested. Keep the list: at the Pathway Gardens it
+        becomes your background, the genes that could have made your list of
+        changed genes. The pipeline does the same when
+        gprofiler2_background_file is set to auto.
+
+- id: oracle
+  title: DESeq2, by hand
+  completes: design
+  requires: filter
+  lo: [LO12, LO14, LO15]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-014, F-SIM-006, F-DE-011, F-DE-012]
+  steps:
+    - type: info
+      speaker: oracle
+      title: What you carried down
+      body: >-
+        You bring me the table Tally sifted: seven tubes, only the genes
+        with enough reads to count as measured. Every number in it counts
+        reads. Before I fit anything, a question about the file itself.
+    - type: mcq
+      speaker: oracle
+      prompt: Which pipeline output should go into DESeq2 for differential expression?
+      facts: [F-DE-001]
+      options:
+        - text: salmon.merged.gene_counts.tsv (estimated counts)
+          correct: true
+          feedback: Yes. DESeq2 needs counts because it estimates its own size factors.
+        - text: salmon.merged.gene_tpm.tsv (already normalised)
+          misconception: tpm-for-de
+          feedback: TPM is normalised within each sample to compare genes; it is not suitable DESeq2 input.
+        - text: The BAM files, one per sample
+          feedback: BAMs hold alignments, not counts. Quantification turns them into a matrix first.
+    - type: info
+      speaker: oracle
+      title: First, fair comparisons
+      advanced: true
+      body: >-
+        Samples are sequenced to different depths. DESeq2 first computes a
+        size factor for each sample, so that a gene's counts can be compared
+        fairly between samples.
+    - type: microscope
+      scene: depth
+      advanced: true
+    - type: mcq
+      advanced: true
+      speaker: oracle
+      prompt: >-
+        Sample B was sequenced twice as deeply as sample A. Gene X has 100
+        reads in A and 200 in B. After normalisation, gene X is…
+      facts: [F-DE-002]
+      options:
+        - text: about equally expressed in A and B
+          correct: true
+          feedback: Yes — twice the depth gives twice the reads. Size factors remove that difference.
+        - text: twice as expressed in B
+          misconception: counts-are-expression
+          feedback: Raw counts grow with sequencing depth. Normalisation removes that difference first.
+        - text: half as expressed in B
+          feedback: Normalisation divides by depth; it doesn't reverse the direction.
+    - type: guide
+      guide: guide_deseq
+    - type: info
+      speaker: oracle
+      title: Ask the right question
+      body: >-
+        DESeq2 is a package for R, a language for statistics. I know the
+        formula, but I never typed the code. The script has blanks: the
+        design says what explains the counts; the contrast says which two
+        groups to compare. Run it twice: first design = ~ condition, then
+        design = ~ line + condition. Same counts, two questions. Watch the
+        numbers change.
+    - type: terminal
+      console: deseq
+    - type: mcq
+      speaker: oracle
+      prompt: >-
+        The same counts gave different numbers of genes with different
+        designs. Which design should a scientist keep?
+      facts: [F-DE-003, F-DE-014, F-BATCH-001]
+      options:
+        - text: The one that describes how the experiment was done, such as cell-line pairs and kits.
+          correct: true
+          feedback: >-
+            Yes. The design is decided from the experiment, before looking at
+            the results: which cell line each tube came from, and which kit
+            made its library.
+        - text: The one that gives the most genes.
+          misconception: design-shopping
+          feedback: >-
+            Choosing the model by its result is a way to fool yourself. More
+            genes can also mean more false discoveries.
+        - text: The simplest one, ~ condition, because extra terms change the data.
+          feedback: >-
+            Extra terms do not change the counts. They tell the model about
+            differences that are really there, such as the cell line.
+
+# The FDR is taught where it is used, at the cut-offs (ADR-0019: no FDR Gate, the Twin Wardens retired).
+- id: volcano
+  title: The cut-offs and the volcano plot, by hand
+  completes: volcano
+  requires: design
+  lo: [LO16]
+  facts: [F-DE-004, F-DE-005, F-DE-006, F-DE-013, F-DA-004]
+  steps:
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none
+        of them truly changed. About how many would still have p < 0.05?
+      facts: [F-DE-004]
+      options:
+        - text: None. Without a real change, no test passes.
+          misconception: p-means-real
+          feedback: >-
+            A p-value below 0.05 happens by chance in 5% of the tests where
+            nothing changed. With 20,000 tests, that is many genes.
+        - text: About 1,000.
+          correct: true
+          feedback: >-
+            Yes: 5% of 20,000. Each one is a false discovery: it looks
+            significant with nothing behind it. The Microscope shows what
+            DESeq2 does about it.
+        - text: One or two. 0.05 is the chance of a mistake in the whole table.
+          misconception: p-whole-table
+          feedback: >-
+            The 5% holds for each test, not for the whole table. Over 20,000
+            tests it adds up to many genes.
+        - text: It cannot be known without the data.
+          feedback: >-
+            Which genes cannot be known, but how many can: p < 0.05 lets
+            through about 5% of the tests where nothing changed.
+    - type: info
+      speaker: vega
+      title: Thousands of tests at once
+      body: >-
+        So DESeq2 also reports an adjusted p-value, padj, which controls the
+        false discovery rate (FDR): the share of false discoveries to expect,
+        on average, among the genes you report. It is the last column of the
+        table you made at the Oracle. Watch what the adjustment does.
+    - type: microscope
+      scene: fdr
+    - type: mcq
+      speaker: vega
+      prompt: Suppose your list has 200 genes with padj < 0.05. What can you say about it?
+      facts: [F-DE-004]
+      options:
+        - text: About 10 of them or fewer are expected to be false; I cannot tell which.
+          correct: true
+          feedback: >-
+            Yes: 5% of 200 is 10. padj controls the share of false discoveries
+            in the whole list, on average. It does not point at them.
+        - text: Each gene in the list has a 95% chance of being truly changed.
+          misconception: padj-probability
+          feedback: padj is about the list as a whole, not a probability for a single gene.
+        - text: "All 200 are real: the adjustment removed the chance results."
+          misconception: padj-removes-all
+          feedback: >-
+            The adjustment removes most false discoveries, not all of them: up
+            to about 5% of the list can still be false.
+    - type: info
+      speaker: vega
+      title: Two cut-offs
+      body: >-
+        The pipeline calls a gene changed when two things hold. Its padj is at
+        most differential_max_qval, 0.05 by default. And it at least doubles
+        or halves: differential_min_fold_change is 2 by default, a log2 fold
+        change of at least 1 either way. Your script asks for the same two
+        numbers.
+    - type: info
+      speaker: vega
+      title: Effect size meets evidence
+      body: >-
+        A table with one row per gene is hard to read. Draw it: one dot per
+        gene. Dots on the right are higher in the resistant cells, dots on the
+        left lower; dots near the top have stronger evidence. The script needs
+        your two cut-offs and the two columns to plot.
+    - type: guide
+      guide: guide_volcano
+    - type: terminal
+      console: volcano
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Consider two example genes. Example 1 has log2 fold change 3 and padj
+        0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which
+        gene changes more?
+      facts: [F-DE-005]
+      options:
+        - text: Example 1 changes about 8-fold (2³)
+          correct: true
+          feedback: Yes. The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
+        - text: Example 2 has the smaller adjusted p-value
+          misconception: smallest-p-most-important
+          feedback: A log2 fold change of 0.2 is about 1.15-fold. The adjusted p-value tells you about the evidence for a change.
+        - text: They change by the same amount because both are significant
+          feedback: Both pass the threshold. Example 1 changes about 8-fold and Example 2 changes about 1.15-fold.
+    - type: microscope
+      scene: volcano
+      advanced: true
+    - type: info
+      speaker: vega
+      title: From a plot to a list
+      body: >-
+        This plot holds every gene Tally kept, from every read of seven tubes.
+        The genes past both cut-offs are your list of changed genes. Take it
+        on to the Pathway Gardens. The genes get their names later, on the
+        Command Deck.
+
+- id: pathway_gardens
+  title: Enrichment, by hand
+  completes: enrich
+  requires: volcano
+  lo: [LO17]
+  facts: [F-ENRICH-001, F-ENRICH-002, F-ENRICH-003, F-DA-003, F-BIO-004, F-BIO-005]
+  steps:
+    - type: info
+      speaker: vega
+      title: A list is not an answer
+      body: >-
+        You have a list of changed genes, some up and some down. The Pathway
+        Gardens group genes by what they do. Ask which biological processes
+        hold more of your genes than chance would give. Four rules keep this
+        test correct; the guide lists them. You already hold one of them:
+        Tally's list, the genes this experiment could detect, is the
+        background.
+    - type: guide
+      guide: guide_enrich
+    - type: terminal
+      console: enrich
+    - type: chart
+      chart: enrichment
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Your table lists "epidermal growth factor receptor signaling pathway"
+        among the processes of the genes that go up. What can you write in
+        your report?
+      facts: [F-ENRICH-001]
+      options:
+        - text: The resistant cells grow because of EGFR signalling.
+          misconception: enrichment-is-proof
+          feedback: >-
+            That is a good hypothesis, but more than the test shows. More EGFR
+            mRNA does not prove that the receptor is active, or that the cells
+            need it. A second drug that blocks EGFR would test it.
+        - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
+          correct: true
+          feedback: >-
+            Yes. The test says the overlap is larger than chance. It does not
+            say what the cells do. An experiment has to show that.
+        - text: Nothing — enrichment results cannot be trusted.
+          feedback: >-
+            They can guide the next experiment, when the test is done
+            correctly: right background, one direction, adjusted p-values.
+    - type: mcq
+      advanced: true
+      speaker: vega
+      prompt: >-
+        A colleague runs the same test with all human genes as background and
+        finds many more enriched processes. Which result do you trust?
+      facts: [F-ENRICH-001]
+      options:
+        - text: The one with the genes this experiment could detect as background.
+          correct: true
+          feedback: >-
+            Yes. Genes that are silent in these melanoma cells could never be
+            in your list. Counting them in the background makes everything
+            these cells express look enriched.
+        - text: The colleague's — more enriched processes means a better analysis.
+          misconception: wrong-background
+          feedback: >-
+            More is not better here. With the whole genome as background, most
+            of the extra processes only say "this is a melanoma cell".
+        - text: The colleague's — all human genes is the neutral choice.
+          misconception: wrong-background
+          feedback: >-
+            It is not neutral: it compares your list with genes these cells
+            never use. That is one of the most common reasons for false
+            enrichment results.
+    - type: mcq
+      advanced: true
+      speaker: vega
+      prompt: >-
+        Process A: 19 of your genes, 3.6 times more than expected, adjusted p
+        0.002. Process B: 3 of your genes, 12 times more than expected,
+        adjusted p 0.04. Which deserves more trust?
+      facts: [F-ENRICH-001, F-ENRICH-002]
+      options:
+        - text: Process A — many genes, a clear excess and strong evidence.
+          correct: true
+          feedback: >-
+            Yes. Look at the size of the enrichment, the number of genes behind
+            it and the adjusted p together. Three genes can give a large ratio
+            by chance.
+        - text: Process B — it has the largest fold enrichment.
+          feedback: >-
+            Twelve times sounds large, but it rests on three genes. One gene
+            more or less would change it a lot.
+        - text: Neither — an enrichment only counts below p 0.001.
+          feedback: There is no such rule. Both pass the usual threshold; they differ in how much they rest on.
+
+# ---- Act IV, Command Deck (ADR-0019): both launches, the full results, then the ending.
 
 - id: flow_engine
   title: Teach the Flow Engine
   completes: auto
-  requires: manual_qc
+  requires: enrich
   lo: [LO7, LO18]
   facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
   steps:
     - type: info
       speaker: vega
-      title: One practice library. Eight samples to run.
+      title: Every step by hand. Eight samples to run.
       body: >-
-        You ran each step by hand on one practice library and reviewed the report.
-        Now set up one run for all eight samples, including flagged tube 6.
-        The Flow Engine runs Nextflow.
+        You ran each tool by hand on a slice of tube 1, and the keepers
+        repeated your commands on the full files of all eight tubes; then you
+        ran the statistics on their count table. Now set up one run that
+        repeats the read processing, FastQC to Salmon, for all eight samples,
+        flagged tube 6 included. It adds more checks of its own: that is where
+        tube 6's evidence is checked. The Flow Engine runs Nextflow with nf-core/rnaseq. Watch the
+        left panel as the run goes; its report waits for you in the MultiQC
+        Room.
     - type: guide
       guide: guide_nextflow
     - type: terminal
@@ -198,14 +594,16 @@
             and the params file keeps a record of it.
         - text: Run trim_galore again by hand on each of the 16 files.
           feedback: >-
-            That works once, but it is slow, easy to get wrong, and leaves no
-            record. The pipeline exists to avoid exactly this.
+            That is what the keepers did, one tube at a time. It works, but it
+            is slow, easy to get wrong, and leaves no record of the setting.
+            The pipeline exists to avoid exactly this.
         - text: Nothing — a pipeline cannot change a tool's options.
           misconception: pipeline-black-box
           feedback: >-
             It can. Each tool's options are reachable through pipeline
             parameters; you saw the same options by hand.
 
+# In the MultiQC Room, between the two launches (instructor decision, 2026-11-26).
 - id: control_room
   title: The whole experiment at once
   completes: pca
@@ -303,7 +701,7 @@
           feedback: >-
             Yes. The damage changed its counts, and by a different amount for
             each gene: no setting repairs that. Leaving a sample out is a
-            decision. Take it now, before you look at any result, and write
+            decision. Take it now, before you see the full results, and write
             down why.
         - text: Keep it. Eight samples give more power than seven.
           misconception: more-samples-always-better
@@ -354,6 +752,7 @@
         prepared with which kit.
     - type: chart
       chart: pca
+    # ADR-0019: the Oracle comes before this map now, so the feedback looks back to the design chosen by hand.
     - type: decision
       speaker: vega
       key: pca_guess
@@ -361,327 +760,31 @@
       options:
         - value: treatment
           text: Condition — sensitive vs resistant cells
-          feedback: Recorded. The Oracle will tell us whether the statistics agree.
+          feedback: Recorded. Compare it with the design you chose by hand at the Oracle.
         - value: kit
           text: The library kit (Kit A vs Kit B)
-          feedback: Recorded. If a technical factor drives PC1, the design formula will matter a lot.
+          feedback: Recorded. If a technical factor drives PC1, the design must account for it, as you tried at the Oracle.
         - value: donor
           text: The cell line the cells came from
           feedback: Recorded. Cell lines differ in many genes — that is why each line gives both samples.
 
-- id: oracle
-  title: DESeq2, by hand
-  completes: design
-  lo: [LO12, LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-SIM-006, F-DE-011, F-DE-012]
-  steps:
-    - type: info
-      speaker: oracle
-      title: The cart stops here
-      body: >-
-        Past this door no step has been run by hand yet, so the rule holds
-        again. Your drive holds the count table, de/gene_counts.tsv, for
-        13,780 genes with enough reads in the seven samples you kept.
-    - type: mcq
-      speaker: oracle
-      prompt: Which pipeline output should go into DESeq2 for differential expression?
-      facts: [F-DE-001]
-      options:
-        - text: salmon.merged.gene_counts.tsv (estimated counts)
-          correct: true
-          feedback: Yes. DESeq2 needs counts because it estimates its own size factors.
-        - text: salmon.merged.gene_tpm.tsv (already normalised)
-          misconception: tpm-for-de
-          feedback: TPM is normalised within each sample to compare genes; it is not suitable DESeq2 input.
-        - text: The BAM files, one per sample
-          feedback: BAMs hold alignments, not counts. Quantification turns them into a matrix first.
-    - type: info
-      speaker: oracle
-      title: First, fair comparisons
-      advanced: true
-      body: >-
-        Samples are sequenced to different depths. DESeq2 first computes a
-        size factor for each sample, so that a gene's counts can be compared
-        fairly between samples.
-    - type: microscope
-      scene: depth
-      advanced: true
-    - type: mcq
-      advanced: true
-      speaker: oracle
-      prompt: >-
-        Sample B was sequenced twice as deeply as sample A. Gene X has 100
-        reads in A and 200 in B. After normalisation, gene X is…
-      facts: [F-DE-002]
-      options:
-        - text: about equally expressed in A and B
-          correct: true
-          feedback: Yes — twice the depth gives twice the reads. Size factors remove that difference.
-        - text: twice as expressed in B
-          misconception: counts-are-expression
-          feedback: Raw counts grow with sequencing depth. Normalisation removes that difference first.
-        - text: half as expressed in B
-          feedback: Normalisation divides by depth; it doesn't reverse the direction.
-    - type: guide
-      guide: guide_deseq
-    - type: info
-      speaker: oracle
-      title: Ask the right question
-      body: >-
-        DESeq2 is a package for R, a language for statistics. I know the
-        formula, but I never typed the code. The script has blanks: the
-        design says what explains the counts; the contrast says which two
-        groups to compare. Run it twice: first design = ~ condition, then
-        design = ~ line + condition. Same counts, two questions. Watch the
-        numbers change.
-    - type: terminal
-      console: deseq
-    - type: mcq
-      speaker: oracle
-      prompt: >-
-        The same counts gave different numbers of genes with different
-        designs. Which design should a scientist keep?
-      facts: [F-DE-003, F-BATCH-001]
-      options:
-        - text: The one that describes how the experiment was done, such as cell-line pairs and kits.
-          correct: true
-          feedback: >-
-            Yes. The design is decided from the experiment, before looking at
-            the results. If DESeq2 stops when you add the kit, the kit cannot
-            be separated from the cell line or the condition in your tube
-            split. The Council comes back to this.
-        - text: The one that gives the most genes.
-          misconception: design-shopping
-          feedback: >-
-            Choosing the model by its result is a way to fool yourself. More
-            genes can also mean more false discoveries.
-        - text: The simplest one, ~ condition, because extra terms change the data.
-          feedback: >-
-            Extra terms do not change the counts. They tell the model about
-            differences that are really there, such as the cell line.
-
-- id: fdr_wardens
-  title: The FDR Gate
-  completes: fdr
-  lo: [LO16]
-  facts: [F-DE-004]
-  steps:
-    - type: mcq
-      speaker: wardens
-      prompt: >-
-        DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none
-        of them truly changed. About how many would still have p < 0.05?
-      facts: [F-DE-004]
-      options:
-        - text: None. Without a real change, no test passes.
-          misconception: p-means-real
-          feedback: >-
-            A p-value below 0.05 happens by chance in 5% of the tests where
-            nothing changed. With 20,000 tests, that is many genes.
-        - text: About 1,000.
-          correct: true
-          feedback: >-
-            Yes: 5% of 20,000. Each one is a false discovery: it looks
-            significant with nothing behind it. The Microscope shows what
-            DESeq2 does about it.
-        - text: One or two. 0.05 is the chance of a mistake in the whole table.
-          misconception: p-whole-table
-          feedback: >-
-            The 5% holds for each test, not for the whole table. Over 20,000
-            tests it adds up to many genes.
-        - text: It cannot be known without the data.
-          feedback: >-
-            Which genes cannot be known, but how many can: p < 0.05 lets
-            through about 5% of the tests where nothing changed.
-    - type: info
-      speaker: wardens
-      title: Twenty thousand tests at once
-      body: >-
-        So DESeq2 also reports an adjusted p-value, padj, which controls the
-        false discovery rate (FDR): the share of false discoveries to expect,
-        on average, among the genes you report. It is the last column of the
-        table you just made. Watch what the adjustment does.
-    - type: microscope
-      scene: fdr
-    - type: mcq
-      speaker: wardens
-      prompt: Suppose your list has 200 genes with padj < 0.05. What can you say about it?
-      facts: [F-DE-004]
-      options:
-        - text: About 10 of them or fewer are expected to be false; I cannot tell which.
-          correct: true
-          feedback: >-
-            Yes: 5% of 200 is 10. padj controls the share of false discoveries
-            in the whole list, on average. It does not point at them.
-        - text: Each gene in the list has a 95% chance of being truly changed.
-          misconception: padj-probability
-          feedback: padj is about the list as a whole, not a probability for a single gene.
-        - text: "All 200 are real: the adjustment removed the chance results."
-          misconception: padj-removes-all
-          feedback: >-
-            The adjustment removes most false discoveries, not all of them: up
-            to about 5% of the list can still be false.
-
-- id: volcano
-  title: The volcano plot, by hand
-  completes: volcano
-  lo: [LO16]
-  facts: [F-DE-005, F-SIM-004, F-SIM-005, F-DE-013, F-BIO-004, F-BIO-005]
-  steps:
-    - type: info
-      speaker: vega
-      title: Effect size meets evidence
-      body: >-
-        A table of 13,780 rows is hard to read. Draw it: one dot
-        per gene. Dots on the right are higher in the resistant cells, dots
-        on the left lower; dots near the top have stronger evidence. The
-        script needs your two thresholds and the two columns to plot.
-    - type: guide
-      guide: guide_volcano
-    - type: terminal
-      console: volcano
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        Consider two example genes. Example 1 has log2 fold change 3 and padj
-        0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which
-        gene changes more?
-      facts: [F-DE-005]
-      options:
-        - text: Example 1 changes about 8-fold (2³)
-          correct: true
-          feedback: Yes. The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
-        - text: Example 2 has the smaller adjusted p-value
-          misconception: smallest-p-most-important
-          feedback: A log2 fold change of 0.2 is about 1.15-fold. The adjusted p-value tells you about the evidence for a change.
-        - text: They change by the same amount because both are significant
-          feedback: Both pass the threshold. Example 1 changes about 8-fold and Example 2 changes about 1.15-fold.
-    - type: info
-      speaker: vega
-      title: Three names from the first day
-      body: >-
-        Now we can name the three genes from the first day. Gene A is EGFR,
-        Gene B is SDHB and Gene C is PMEL.
-    - type: microscope
-      scene: volcano
-      advanced: true
-    - type: info
-      speaker: vega
-      title: Seven genes to look at
-      body: >-
-        EGFR and AXL are receptors that pick up growth signals. EREG and
-        HBEGF are growth factors that switch EGFR on. SOX10 and MITF drive
-        the pigment-cell programme; PMEL helps make pigment. All seven are
-        marked on the plot: click each one. Which went up in the resistant
-        cells, which went down?
-    - type: controls
-
-- id: pathway_gardens
-  title: Enrichment, by hand
-  completes: enrich
-  requires: volcano
-  lo: [LO17]
-  facts: [F-ENRICH-001, F-ENRICH-002, F-BIO-004, F-BIO-005]
-  steps:
-    - type: info
-      speaker: vega
-      title: A list is not an answer
-      body: >-
-        You have hundreds of changed genes. The Pathway Gardens group genes by
-        what they do. Ask which biological processes hold more of your genes
-        than chance would give. Four rules keep this test correct; the guide
-        lists them.
-    - type: guide
-      guide: guide_enrich
-    - type: terminal
-      console: enrich
-    - type: chart
-      chart: enrichment
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        Your table lists "epidermal growth factor receptor signaling pathway"
-        among the processes of the genes that go up. What can you write in
-        your report?
-      facts: [F-ENRICH-001]
-      options:
-        - text: The resistant cells grow because of EGFR signalling.
-          misconception: enrichment-is-proof
-          feedback: >-
-            That is a good hypothesis, but more than the test shows. More EGFR
-            mRNA does not prove that the receptor is active, or that the cells
-            need it. A second drug that blocks EGFR would test it.
-        - text: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.
-          correct: true
-          feedback: >-
-            Yes. The test says the overlap is larger than chance. It does not
-            say what the cells do. An experiment has to show that.
-        - text: Nothing — enrichment results cannot be trusted.
-          feedback: >-
-            They can guide the next experiment, when the test is done
-            correctly: right background, one direction, adjusted p-values.
-    - type: mcq
-      advanced: true
-      speaker: vega
-      prompt: >-
-        A colleague runs the same test with all human genes as background and
-        finds many more enriched processes. Which result do you trust?
-      facts: [F-ENRICH-001]
-      options:
-        - text: The one with the tested genes as background.
-          correct: true
-          feedback: >-
-            Yes. Genes that are silent in these melanoma cells could never be
-            in your list. Counting them in the background makes everything
-            these cells express look enriched.
-        - text: The colleague's — more enriched processes means a better analysis.
-          misconception: wrong-background
-          feedback: >-
-            More is not better here. With the whole genome as background, most
-            of the extra processes only say "this is a melanoma cell".
-        - text: The colleague's — all human genes is the neutral choice.
-          misconception: wrong-background
-          feedback: >-
-            It is not neutral: it compares your list with genes these cells
-            never use. That is one of the most common reasons for false
-            enrichment results.
-    - type: mcq
-      advanced: true
-      speaker: vega
-      prompt: >-
-        Process A: 19 of your genes, 3.6 times more than expected, adjusted p
-        0.002. Process B: 3 of your genes, 12 times more than expected,
-        adjusted p 0.04. Which deserves more trust?
-      facts: [F-ENRICH-001, F-ENRICH-002]
-      options:
-        - text: Process A — many genes, a clear excess and strong evidence.
-          correct: true
-          feedback: >-
-            Yes. Look at the size of the enrichment, the number of genes behind
-            it and the adjusted p together. Three genes can give a large ratio
-            by chance.
-        - text: Process B — it has the largest fold enrichment.
-          feedback: >-
-            Twelve times sounds large, but it rests on three genes. One gene
-            more or less would change it a lot.
-        - text: Neither — an enrichment only counts below p 0.001.
-          feedback: There is no such rule. Both pass the usual threshold; they differ in how much they rest on.
-
 - id: flow_engine_de
   title: Teach the Flow Engine, again
   completes: autode
-  requires: enrich
+  requires: pca
   lo: [LO15, LO18]
-  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  facts: [F-DA-001, F-DA-002, F-DA-003, F-ENRICH-003, F-NF-003]
   steps:
     - type: info
       speaker: vega
-      title: Three scripts, one comparison
+      title: Four scripts, one comparison
       body: >-
-        You ran three scripts by hand, for one comparison. A real study has
-        many comparisons, and someone else must be able to repeat yours.
-        Write down what you did once more: this time for a second pipeline,
-        nf-core/differentialabundance.
+        You ran four scripts by hand on the count table, for one comparison. A
+        real study has many comparisons, and someone else must be able to
+        repeat yours. Write down what you did once more, this time for a
+        second pipeline, nf-core/differentialabundance. Its input is already
+        docked: the first run's count table, the cartridge that slid to the
+        right panel.
     - type: guide
       guide: guide_autode
     - type: terminal
@@ -707,33 +810,68 @@
         - text: "resistant, sensitive, condition"
           feedback: The first field is the column of the sample table (condition), then its two values.
 
-- id: council
-  title: The Council Chamber
-  completes: launchkey
+- id: results
+  title: The full results
+  completes: results
   requires: autode
-  lo: [LO5, LO15, LO17, LO18]
-  facts: [F-BATCH-002, F-BATCH-005, F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001, F-SIM-002, F-SIM-003]
+  lo: [LO16, LO17]
+  facts: [F-DA-004, F-ENRICH-001, F-ENRICH-003, F-DE-013, F-BIO-004, F-BIO-005]
   steps:
     - type: info
-      speaker: haste
-      title: The Haste Lab's mistake
+      speaker: vega
+      title: All the reads, seven tubes
       body: >-
-        Last year we published a resistance signature for HXS-6014: thousands
-        of genes. Nobody could reproduce it. We had prepared every sensitive
-        sample with one kit on Monday, and every resistant sample with
-        another on Friday. Some of our genes were surely real. We could never
-        say which. Look at how your own tubes were divided, then look at ours.
-    - type: council
+        The second run used all the reads of the seven tubes, not a slice.
+        This screen shows DESeq2's results on those full counts, with the
+        design you chose and the cut-offs you set by hand.
     - type: info
       speaker: vega
-      title: The Master Launch Key
+      title: Three names from the first day
       body: >-
-        You ran every tool and every script by hand. Then you wrote four small
-        files: a samplesheet and a params file for the reads, a contrasts file
-        and a params file for the statistics. With the two pinned releases,
-        anyone can repeat your analysis with two commands. Note the date too:
-        the enrichment step asks a web service, whose gene sets change. Those
-        files are the Master Launch Key.
+        Now we can name the three genes from the first day. Gene A is EGFR,
+        Gene B is SDHB and Gene C is PMEL.
+    - type: info
+      speaker: vega
+      title: Seven genes to look at
+      body: >-
+        EGFR and AXL are receptors that pick up growth signals. EREG and
+        HBEGF are growth factors that switch EGFR on. SOX10 and MITF drive
+        the pigment-cell programme; PMEL helps make pigment. All seven are
+        marked on the plot: click each one. Which went up in the resistant
+        cells, which went down?
+    - type: controls
+    # The pipeline's own g:Profiler table is shown once a real nf-core/differentialabundance run has been captured
+    # (ADR-0019, data work step 3). Until then the comparison is asked without it.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        The pipeline sent g:Profiler one list, the up and the down genes
+        together. You sent two. What can the single list find that your two
+        lists can miss?
+      facts: [F-ENRICH-001, F-DA-004]
+      options:
+        - text: A process whose genes moved both ways, some up and some down.
+          correct: true
+          feedback: >-
+            Yes. Split in two, each half may be too small to pass; together
+            they can. The price: the single table cannot say which way the
+            process moved. Your two lists can.
+        - text: "Everything: one list is always better, because it has more genes."
+          feedback: >-
+            More genes is not better in itself. A process whose genes all went
+            up can be diluted among the genes that went down, and missed.
+        - text: Which way each process moved.
+          feedback: >-
+            The opposite: a single list mixes up and down, so it cannot tell.
+            That is what your two lists give.
+
+- id: finale
+  title: Back to the oncology team
+  completes: launchkey
+  requires: results
+  lo: [LO17, LO18]
+  facts: [F-NF-003, F-BIO-004, F-BIO-006, F-BIO-007, F-BIO-008, F-CLIN-002, F-CLIN-003, F-CLIN-004, F-SIM-001, F-SIM-002, F-SIM-003, F-SIM-013]
+  steps:
     - type: info
       speaker: vega
       title: Back to the oncology team
@@ -788,7 +926,10 @@
         We invented HXS-6014, the two cell lines and the reads, and chose
         which genes change in the experiment. The genes and pathways are
         real. In one study, some resistant melanoma cells made more EGFR and
-        kept growing when an EGFR blocker was added to the BRAF blocker.
+        kept growing when an EGFR blocker was added to the BRAF blocker. The
+        keepers' results are the pipeline's results, labelled with your
+        command. The pipeline used a few extra options, so some numbers differ
+        a little.
     - type: info
       speaker: vega
       title: Blocking two proteins
@@ -798,3 +939,13 @@
         BRAF blocker with a MEK blocker. After earlier treatment for
         metastatic BRAF V600E colorectal cancer, one approved combination
         pairs a BRAF blocker with an EGFR antibody, though resistance can still develop.
+    - type: info
+      speaker: vega
+      title: The Master Launch Key
+      body: >-
+        You ran every tool and every script by hand. Then you wrote four small
+        files: a samplesheet and a params file for the reads, a contrasts file
+        and a params file for the statistics. With the two pinned releases,
+        anyone can repeat your analysis with two commands. Note the date too:
+        the enrichment step asks a web service, whose gene sets change. Those
+        files are the Master Launch Key.

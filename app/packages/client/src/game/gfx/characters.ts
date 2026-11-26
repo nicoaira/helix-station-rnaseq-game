@@ -1,7 +1,6 @@
 /**
  * Pixel-art characters (ADR-0011): small chibi humans with 4-direction walk
- * cycles and an arms-up carry pose, plus Polly the robot, the Oracle, the
- * Twin Wardens and the Haste Lab hologram.
+ * cycles and an arms-up carry pose, plus Polly the robot and the Oracle.
  *
  * Frame: 16 × 26 art pixels (32 × 52 world units); the feet stand on art
  * row 22. Heads are hand-drawn character grids (one per hair style and view);
@@ -9,10 +8,10 @@
  * The large dialogue portraits live in `portraits.ts`.
  */
 import type { Dir } from "../map";
-import { col, groundShadow, INK, mixC, PX, Pix, ramp, sheet, shift, type C, type Ramp } from "./pixel";
+import { col, groundShadow, mixC, PX, Pix, ramp, sheet, shift, type C, type Ramp } from "./pixel";
 
 export type HairStyle = "short" | "bob" | "long" | "bun" | "ponytail" | "curly" | "buzz" | "hijab" | "spiky" | "bald";
-export type TopKind = "labcoat" | "jacket" | "cardigan" | "overalls" | "vest" | "armor" | "uniform";
+export type TopKind = "labcoat" | "jacket" | "cardigan" | "overalls" | "vest" | "uniform";
 
 export interface Look {
   skin: string;
@@ -30,7 +29,9 @@ export interface Look {
   beard?: boolean;
   helmet?: string;
   headset?: boolean;
-  hold?: "pipette" | "book" | "tablet" | "staff";
+  /** A bookkeeper's eyeshade in this colour: a band round the head and a stiff brim over the brow. */
+  visor?: string;
+  hold?: "pipette" | "book" | "tablet" | "abacus";
   /** Face details of the character editor: eyelashes, or heavier eyebrows. */
   face?: "lashes" | "brows";
   /** A knee-length skirt (in the `pants` colour) instead of trousers. */
@@ -156,8 +157,8 @@ export const NPC_LOOKS: Record<string, Look> = {
   salma: { skin: "#d7a07a", hair: "#4a2c1e", style: "ponytail", top: "#ff9fb2", kind: "overalls", shirt: "#f6f8fb", trim: "#ff9fb2", pants: "#ff9fb2", shoes: "#3c4a5c" },
   cutter: { skin: "#b97a56", hair: "#3a2a22", style: "short", top: "#e07a5f", kind: "vest", shirt: "#3e4a5e", trim: "#f2f2a0", pants: "#2b3446", shoes: "#3a2b2f", beard: true, helmet: "#f2c14e" },
   nav: { skin: "#efc7a2", hair: "#b5543c", style: "long", top: "#8ecae6", kind: "uniform", shirt: "#f4f7fb", trim: "#f2c14e", pants: "#2c3a55", shoes: "#3a2b2f", headset: true },
-  warden: { skin: "#a8714f", hair: "#2a1d1b", style: "short", top: "#ffd166", kind: "armor", shirt: "#7a5a1c", trim: "#c08a1e", pants: "#5b4a2a", shoes: "#3a2b2f", helmet: "#e9b949", hold: "staff" },
-  haste: { skin: "#e9c4a4", hair: "#3d2f28", style: "bob", top: COAT, kind: "labcoat", shirt: "#5ad1c8", trim: "#5ad1c8", pants: "#33415c", shoes: "#3a2b2f" },
+  // the Sieve's bookkeeper (Observatory Deck): brass waistcoat, teal eyeshade (their label colour), an abacus
+  tally: { skin: "#a8714f", hair: "#4a2a44", style: "curly", top: "#c9a14a", kind: "vest", shirt: "#f1e8d2", trim: "#4cc9b0", pants: "#2e3058", shoes: "#3a2b2f", visor: "#4cc9b0", hold: "abacus" },
 };
 
 // ---------------------------------------------------------------- head grids
@@ -759,10 +760,6 @@ function torso(p: Pix, look: Look, P: Pal, view: View, f: number | null, oy: num
       p.hl(5, 10, y + 5, T.s);
       p.hl(5, 6, y, R.b);
     }
-    if (k === "armor") {
-      p.hl(5, 10, y, R.b);
-      p.hl(5, 10, y + 5, R.s);
-    }
     // shading: a lit front edge, the back in shadow, a darker hem
     p.vl(5, y + 3, long ? hem : y + 5, T.l);
     p.hl(5, 10, long ? hem : y + 5, T.s);
@@ -826,7 +823,6 @@ function torso(p: Pix, look: Look, P: Pal, view: View, f: number | null, oy: num
       p.vl(9, y, y + 1, T.b);
     }
     if (k === "vest") p.hl(5, 10, y + 3, R.b);
-    if (k === "armor") p.hl(5, 10, y, R.b);
     return;
   }
   // front details per outfit
@@ -873,11 +869,6 @@ function torso(p: Pix, look: Look, P: Pal, view: View, f: number | null, oy: num
       p.px(7, y + 2, R.l);
       p.px(7, y + 4, R.l);
       p.hl(5, 10, y + 5, T.s);
-      break;
-    case "armor":
-      p.hl(5, 10, y, R.b);
-      p.rect(6, y + 2, 4, 2, T.l);
-      p.hl(5, 10, y + 5, R.s);
       break;
   }
 }
@@ -967,30 +958,6 @@ function accessories(p: Pix, look: Look, view: View, oy: number): void {
   if (look.helmet) {
     const Hm = ramp(look.helmet);
     const t = HEAD_Y0 + oy;
-    if (look.kind === "armor") {
-      // a guard's helm: rounded crown, cheek guards and a red crest
-      const crest = ramp("#c8423a");
-      if (view === "left") {
-        p.rect(4, t + 2, 8, 4, Hm.b);
-        p.hl(5, 10, t + 2, Hm.l);
-        p.vl(11, t + 3, t + 7, Hm.s);
-        p.px(10, t + 7, Hm.s);
-        p.hl(3, 11, t + 6, Hm.d);
-        p.hl(6, 10, t + 1, crest.b);
-        p.hl(6, 8, t + 1, crest.l);
-        p.px(11, t + 2, crest.s);
-      } else {
-        p.rect(4, t + 2, 8, 4, Hm.b);
-        p.hl(5, 10, t + 2, Hm.l);
-        p.vl(view === "up" ? 7 : 6, t + 2, t + 5, Hm.h);
-        p.hl(3, 12, t + 6, Hm.d);
-        p.vl(3, t + 6, t + 9, Hm.s);
-        p.vl(12, t + 6, t + 9, Hm.s);
-        p.rect(7, t + 1, 2, 2, crest.b);
-        p.px(7, t + 1, crest.l);
-      }
-      return;
-    }
     if (view === "left") {
       p.rect(4, t + 2, 8, 1, Hm.b);
       p.rect(3, t + 3, 10, 3, Hm.b);
@@ -1024,6 +991,35 @@ function accessories(p: Pix, look: Look, view: View, oy: number): void {
       p.rect(12, y - 1, 2, 3, band);
     }
   }
+  if (look.visor) {
+    // a bookkeeper's eyeshade: a band round the head and a stiff brim jutting over the brow,
+    // lit on its top surface, casting a line of shadow on the forehead
+    const V = ramp(look.visor);
+    const S = ramp(look.skin);
+    const shade = (x0: number, x1: number) => {
+      for (let x = x0; x <= x1; x++) if (p.get(x, y - 1) === S.b) p.px(x, y - 1, S.s);
+    };
+    if (view === "down") {
+      p.hl(4, 11, y - 3, V.l);
+      p.px(4, y - 3, V.h);
+      p.px(11, y - 3, V.b);
+      p.hl(1, 14, y - 2, V.b);
+      p.hl(12, 14, y - 2, V.s);
+      p.px(1, y - 2, V.l);
+      shade(4, 11);
+    } else if (view === "left") {
+      p.hl(5, 12, y - 3, V.s);
+      p.px(5, y - 3, V.b);
+      p.hl(1, 6, y - 2, V.b);
+      p.hl(1, 3, y - 2, V.l);
+      p.px(7, y - 2, V.s);
+      shade(2, 7);
+    } else {
+      p.hl(2, 13, y - 3, V.s);
+      p.px(1, y - 2, V.s);
+      p.px(14, y - 2, V.d);
+    }
+  }
 }
 
 /** Arms raised above the head, both hands holding whatever is carried. */
@@ -1055,9 +1051,9 @@ function raisedArms(p: Pix, look: Look, P: Pal, view: View, oy: number): void {
 
 /**
  * Small held items for NPCs who stand still (Liga's pipette, the Archivist's
- * book, Phred's tablet, the Wardens' staffs). `busy` is their idle action
- * frame: the plunger goes down and a drop falls, the tablet screen changes, a
- * page turns, the staff's tip glints.
+ * book, Phred's tablet, Tally's abacus). `busy` is their idle action frame:
+ * the plunger goes down and a drop falls, the tablet screen changes, a page
+ * turns, a bead slides across the abacus.
  */
 function heldItem(p: Pix, look: Look, view: View, oy: number, busy = false): void {
   if (!look.hold || view === "up") return;
@@ -1091,15 +1087,27 @@ function heldItem(p: Pix, look: Look, view: View, oy: number, busy = false): voi
       if (busy) p.px(x + 1, ty + 1, col("#d9ffe4"));
       break;
     }
-    case "staff": {
-      // held upright beside the body (in front of it in side view, never across the face)
-      const sx = view === "down" ? x + 1 : 2;
-      p.vl(sx, 5 + oy, 22, col("#8a5a2b"));
-      p.vl(sx, 6 + oy, 21, col("#a8743c"));
-      p.rect(sx - 1, 3 + oy, 3, 2, col("#f2c14e"));
-      p.px(sx, 3 + oy, col("#fff3b0"));
-      p.px(sx, 2 + oy, busy ? col("#ffffff") : col("#f2c14e"));
-      if (busy) p.px(sx + 1, 2 + oy, col("#fff3b0"));
+    case "abacus": {
+      // held in front in both hands (ahead of the near hand in side view): a walnut frame,
+      // two dark wires, ivory beads above and beads in the trim colour below
+      const wood = ramp("#7a4a30");
+      const ivory = col("#f4ead2");
+      const bead = col(look.trim);
+      const t = y - 1;
+      const [x0, x1] = view === "down" ? [5, 10] : [2, 6];
+      p.hl(x0, x1, t, wood.l);
+      p.hl(x0, x1, t + 3, wood.s);
+      p.vl(x0, t + 1, t + 2, wood.b);
+      p.vl(x1, t + 1, t + 2, wood.s);
+      p.hl(x0 + 1, x1 - 1, t + 1, wood.d);
+      p.hl(x0 + 1, x1 - 1, t + 2, wood.d);
+      if (view === "down") {
+        p.px(6, t + 1, ivory).px(busy ? 8 : 7, t + 1, ivory).px(9, t + 1, ivory);
+        p.px(6, t + 2, bead).px(8, t + 2, bead).px(9, t + 2, bead);
+      } else {
+        p.px(3, t + 1, ivory).px(busy ? 5 : 4, t + 1, ivory);
+        p.px(3, t + 2, bead).px(5, t + 2, bead);
+      }
       break;
     }
   }
@@ -1226,31 +1234,6 @@ export function oracle(frame: number): Pix {
   return withShadow(p, 8, 23, 4, 1.3);
 }
 
-/** The Twin Wardens: two guards facing each other across the gate (one 32 × 26 frame). */
-export function wardens(look: Look, frame: number): Pix {
-  const p = new Pix(AW * 2, AH);
-  p.blit(human(look, "right", null, false, frame === 3, false, frame === 2), 1, 0);
-  p.blit(human(look, "left", null, false, frame === 1, false, frame === 0), AW - 1, 0);
-  return p;
-}
-
-/** The Haste Lab hologram: a person in cyan light with flickering scanlines. */
-export function hologram(look: Look, frame: number): Pix {
-  const base = human(look, "down", null, false, frame === 2);
-  const tint = col("#5ad1c8");
-  const out = new Pix(AW, AH);
-  out.ell(8, 23.5, 5, 1.5, col("#3a6e78"));
-  out.hl(5, 10, 23, col("#8af5ea"));
-  const body = base.clone().map((c, _x, y) => {
-    if (c >>> 24 < 255) return 0;
-    const m = mixC(c, tint, 0.62);
-    const lit = (y + frame) % 3 === 0 ? shift(m, 0.12) : m;
-    return ((lit & 0x00ffffff) | ((frame === 3 && y % 2 ? 150 : 210) << 24)) >>> 0;
-  });
-  out.blit(body, 0, 0);
-  return out;
-}
-
 // ---------------------------------------------------------------- sheets
 
 export const DIRS: Dir[] = ["down", "left", "right", "up"];
@@ -1266,9 +1249,7 @@ export const CARRY_ROW = DIRS.length;
 export type CharSpec =
   | { kind: "human"; look: Look; walker: boolean }
   | { kind: "polly" }
-  | { kind: "oracle" }
-  | { kind: "wardens"; look: Look }
-  | { kind: "hologram"; look: Look };
+  | { kind: "oracle" };
 
 /**
  * Paint a sprite sheet (art pixels). Humans: rows DIRS (and, for walkers,
@@ -1287,19 +1268,14 @@ export function paintSheet(spec: CharSpec): { pix: Pix; cols: number; rows: numb
       }
     return { pix: sheet(rows, AW, AH), cols, rows: rows.length, fw: AW, fh: AH };
   }
-  const frames = [0, 1, 2, 3].map((f) =>
-    spec.kind === "polly" ? polly(f) : spec.kind === "oracle" ? oracle(f) : spec.kind === "hologram" ? hologram(spec.look, f) : wardens(spec.look, f),
-  );
-  const fw = spec.kind === "wardens" ? AW * 2 : AW;
-  return { pix: sheet([frames], fw, AH), cols: 4, rows: 1, fw, fh: AH };
+  const frames = [0, 1, 2, 3].map((f) => (spec.kind === "polly" ? polly(f) : oracle(f)));
+  return { pix: sheet([frames], AW, AH), cols: 4, rows: 1, fw: AW, fh: AH };
 }
 
 /** Which drawing each speaker / station uses. */
 export function specFor(id: string): CharSpec | null {
   if (id === "polly") return { kind: "polly" };
   if (id === "oracle") return { kind: "oracle" };
-  if (id === "wardens") return { kind: "wardens", look: NPC_LOOKS.warden! };
-  if (id === "haste") return { kind: "hologram", look: NPC_LOOKS.haste! };
   const look = NPC_LOOKS[id];
   return look ? { kind: "human", look, walker: false } : null;
 }

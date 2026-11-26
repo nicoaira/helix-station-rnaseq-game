@@ -7,6 +7,9 @@
 - Supersedes in part: ADR-0010 where it lets the trainees choose the tube split (the packs for all
   35 splits stay); ADR-0013 decision 1 where it lists "the tube split (the experimental design)" and
   "the RIN question" among the things the trainees still do in Act I.
+- Superseded in part by [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md)
+  (2026-11-25): LO5 is retired (its number stays unused) instead of being deferred; the
+  confounded-design story (the Haste Lab) is removed.
 
 ## Context
 

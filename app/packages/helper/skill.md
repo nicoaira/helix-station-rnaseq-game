@@ -73,7 +73,7 @@ lookups are usually enough.
   contrasts file (`id,variable,reference,target,blocking`; reference first)
   and `de_params.yaml`.
 - In the game the student first runs each tool by hand on a small practice
-  file (the first 200,000 read pairs of sample HM27_sensitive_rep1, tube 1's
+  file (the first 2,000,000 read pairs of sample HM27_sensitive_rep1, tube 1's
   Kit A library, in `raw_reads/`), carrying the
   data on a drive from station to station; then they automate everything
   with one `nextflow run`. The game does not execute the tools: it checks the

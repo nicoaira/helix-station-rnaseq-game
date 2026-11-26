@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-11-25 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-11-26 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -33,15 +33,15 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands, a decision |
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
-| 11 | Review the practice run | Practice MultiQC | MultiQC Room (Flow Deck) | `manual_qc` | reading only |
-| 12 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
-| 13 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
-| 14 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
-| 15 | The FDR Gate | The Twin Wardens | FDR Gate (Observatory Deck) | `fdr` | 2 questions |
-| 16 | The volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 1 question, console commands, genes to click |
-| 17 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 1 question, console commands |
-| 18 | Teach the Flow Engine, again | Dr. Vega | Council Chamber (Observatory Deck) | `autode` | 1 question, console commands |
-| 19 | The Council Chamber | Haste Lab hologram | Council Chamber (Observatory Deck) | `launchkey` | 1 question |
+| 11 | The Sieve, by hand | Tally | The Sieve (Observatory Deck) | `filter` | 2 questions, console commands |
+| 12 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
+| 13 | The cut-offs and the volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 3 questions, console commands |
+| 14 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 1 question, console commands |
+| 15 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
+| 16 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
+| 17 | Teach the Flow Engine, again | Dr. Vega | Launch Bay (Command Deck) | `autode` | 1 question, console commands |
+| 18 | The full results | Full results | Launch Bay (Command Deck) | `results` | 1 question, genes to click |
+| 19 | Back to the oncology team | Dr. Vega | Launch Bay (Command Deck) | `launchkey` | 1 question |
 
 ## Act I — Bench Deck
 
@@ -67,7 +67,7 @@ Where: **Dr. Vega (Station Director)**, Docking Bay. Gives no checkpoint.
 
 Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
-> The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the later stations (PCA, DESeq2, the Council); see the table below.
+> The eight tubes are already shared out between the two partners (nothing to choose since 2026-11-24, ADR-0014): tubes 1, 3, 5 and 7 with Kit A, tubes 2, 4, 6 and 8 with Kit B. The game does not mention the batch effect here. For the instructor: the kit is a batch, and this split decides the numbers of the later stations (PCA, DESeq2, the full results); see the table below.
 
 1. Read: "Eight tubes, two pairs of hands".
 2. **The tube split (fixed).** Kit A: tubes 1, 3, 5, 7. Kit B: tubes 2, 4, 6, 8. In solo play the trainee has Kit A and the partner Kit B.
@@ -78,8 +78,8 @@ Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
     | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ line + batch + condition` |
     |---|---|---|---|---|---|---|
-    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 370 | 672 | 2,467 |
-    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 626 | 2,584 | DESeq2 stops: the model matrix is not full rank |
+    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 374 | 681 | 2,436 |
+    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 641 | 2,591 | DESeq2 stops: the model matrix is not full rank |
 
     The class route asks for the first two designs only.
 
@@ -145,7 +145,7 @@ Where: **The Lumen sequencer** (who explains) and **Sequencer workstation** (the
 
 ## Act II — Flow Deck: reads, quality, trimming
 
-The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 200,000 read pairs of tube 1).
+The first terminal stations. Each tool is run by hand, once, on a small practice file (the first 2,000,000 read pairs of tube 1); the station's keeper then repeats the same command on the other seven tubes, changing only the sample name (ADR-0020).
 
 ### 6. Your reads have landed
 
@@ -185,13 +185,13 @@ Where: **Dr. Vega** (who explains) and **FASTQ inspection computer** (the comput
 5. **Question** (Dr. Vega): In the first read of HM27_sensitive_rep1_1, base 1 has the quality character 'F' (ASCII code 70). What is its Phred quality?
     - **Answer: Q37 — the ASCII code minus 33** (first of 3 options)
     - Why: 70 − 33 = 37. Q30 is 1 error in 1,000 and Q40 is 1 in 10,000, so Q37 is about 1 in 5,000.
-6. Read: "A practice file".
+6. Read: "A practice slice".
 
 ### 7. FastQC, by hand
 
 Where: **Phred** (who explains) and **QC Observatory console** (the computer), QC Observatory. Opens after checkpoint `reads`. Gives checkpoint `qc`.
 
-> Run FastQC by hand on the practice file, then see Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the MultiQC Room (ADR-0015).
+> Run FastQC by hand on the practice file; Phred then repeats the command on the other seven tubes and explains why: try a command on one sample, check it, then run it unchanged on every sample, as the pipeline does for each row of the samplesheet. Then Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the MultiQC Room (ADR-0015).
 
 1. Read: "I only ever pressed the button".
 2. **Guide: FastQC: look before you analyse.** Turn every page (Next page): Next waits for the last page.
@@ -200,18 +200,18 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
 3. **Console: QC Observatory console.**
 
-    **Run FastQC on the practice reads.**
+    **Run FastQC on the practice slice.**
     ```bash
     mkdir qc
     fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
     ```
     What the command has to do:
-    - Check both read files of the practice sample (read 1 and read 2, in raw_reads/).
+    - Check both read files of the practice slice (read 1 and read 2, in raw_reads/).
     - Put the reports in a folder called qc. FastQC does not create folders, so make it first.
 
     *Finish, then go back to **Phred** for the questions about what you found.*
 
-4. Read: "How to read it".
+4. Read: "Once on a slice, then on all", "How to read it".
 5. **Magic Microscope: How to read a FastQC report** (5 steps). Press Step until the last one: Next waits for it.
 6. *(Advanced only: the class route skips this step.)* Chart: the per-base quality of the practice file. Nothing to answer.
 7. Read: "Reading a real report".
@@ -220,9 +220,9 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
     - **Answer: Tube 6 (HM41_sensitive_rep2).** (third of 4 options)
     - Why: Only tube 6 fails Adapter Content, about three in four of its reads are duplicates (about half elsewhere), and it holds about 14 million read pairs, against 23 to 28 million. That makes it a suspect. These reports cannot say what went wrong in the tube.
 10. Read: "A suspect, not a verdict".
-11. *(Advanced only: the class route skips this step.)* **Question** (Phred): Sequence Duplication Levels warns or fails in the healthy files too, but your practice file, 200,000 reads of tube 1, passes. What is the most likely reason?
+11. *(Advanced only: the class route skips this step.)* **Question** (Phred): Sequence Duplication Levels warns or fails in the healthy files too, but your practice slice, 2,000,000 reads of tube 1, passes. What is the most likely reason?
     - **Answer: A few genes make a large share of the mRNA, so their reads often repeat.** (first of 3 options)
-    - Why: FastQC was designed for DNA, where each place in the genome is read about equally often. In RNA-seq, highly expressed genes give many identical reads, and the more reads a file holds, the more often a sequence comes back. That is why your 200,000-read practice file passes and the 25-million-read files do not.
+    - Why: FastQC was designed for DNA, where each place in the genome is read about equally often. In RNA-seq, highly expressed genes give many identical reads, and the more reads a file holds, the more often a sequence comes back. That is why your 2,000,000-read practice slice passes and the 25-million-read files do not.
 12. **Question** (Phred): Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
     - **Answer: Normal for Illumina reads — quality declines slightly along the read.** (first of 3 options)
     - Why: A gentle 3' drop is expected; a collapse below Q20 would worry us.
@@ -234,7 +234,7 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
 Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), Trimming Mill. Opens after checkpoint `qc`. Gives checkpoint `trim`.
 
-> Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. A Microscope scene shows its three steps in order on six made-up reads: quality, then adapter, then length. The guide shows how to read its report (most "reads with adapters" lost a single base); the question is on one read with adapter, then the quality cutoff is chosen.
+> Trim Galore cuts adapter sequence and poor-quality ends, and removes pairs that become shorter than 20 bases. A Microscope scene shows its three steps in order on six made-up reads: quality, then adapter, then length. The guide shows how to read its report (most "reads with adapters" lost a single base); the question is on one read with adapter, then the quality cutoff is chosen. After the run Cutter repeats it on the other tubes, and the last page explains why trimming changes read length (read 1 now 20–100 bases: Sequence Length Distribution warns, Adapter Content passes).
 
 1. Read: "The bits we glued on ourselves".
 2. **Guide: Trim Galore: cut what is not biology.** Turn every page (Next page): Next waits for the last page.
@@ -244,7 +244,7 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 
 4. **Console: Trimming Mill console.**
 
-    **Trim the practice reads with Trim Galore.**
+    **Trim the practice slice with Trim Galore.**
     ```bash
     trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
     ```
@@ -268,10 +268,11 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 
     *Finish, then go back to **Cutter** for the questions about what you found.*
 
-5. **Question** (Cutter): A read from HM27_sensitive_rep1_1 (its first 63 of 100 bases): ACCGGAAGGTCTCAGACTTCATATTCCAGCATAAACACAGTGCTCCCCTCAGATCGGAAGAGC… Bases 51 to 63 are AGATCGGAAGAGC. What does Trim Galore do with it?
+5. Read: "Trimming changes read length".
+6. **Question** (Cutter): A read from HM27_sensitive_rep1_1 (its first 63 of 100 bases): ACCGGAAGGTCTCAGACTTCATATTCCAGCATAAACACAGTGCTCCCCTCAGATCGGAAGAGC… Bases 51 to 63 are AGATCGGAAGAGC. What does Trim Galore do with it?
     - **Answer: It keeps the first 50 bases, and the read pair stays in the data.** (first of 3 options)
     - Why: Everything from the adapter start (base 51) on is cut. 50 bases is well above the 20-base minimum, so the pair is kept. The insert was shorter than the read, so the sequencer read on into the adapter.
-6. **Decision** (Cutter): Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you choose for this good-quality run?
+7. **Decision** (Cutter): Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you choose for this good-quality run?
     - **Suggested: 20 (Trim Galore's default)**
     - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain.
 
@@ -283,7 +284,7 @@ Alignment and counting by hand, then one pipeline run for all samples; after tha
 
 Where: **Nav** (who explains) and **Alignment Starfield console** (the computer), Alignment Starfield. Opens after checkpoint `trim`. Gives checkpoint `align`.
 
-> Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made.
+> Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made. Nav then repeats the command on the other tubes.
 
 1. Read: "Every read finds its place".
 2. **Guide: STAR: find where each read came from.** Turn every page (Next page): Next waits for the last page.
@@ -338,6 +339,11 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
     head -n 7 genome/gencode.v50.annotation.gtf
     ```
 
+    After aligning, look at the first alignments STAR wrote.
+    ```bash
+    samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head
+    ```
+
     Optional commands (detailed route; the station is complete without them):
     - Build a STAR index yourself.
       ```bash
@@ -346,12 +352,12 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
     *Finish, then go back to **Nav** for the questions about what you found.*
 
-5. **Question** (Nav): STAR's summary of your run (Log.final.out) says: "Uniquely mapped reads % | 82.75%" and "% of reads mapped to multiple loci | 8.12%". What happened to that 8.12%?
+5. **Question** (Nav): STAR's summary of your run (Log.final.out) says: "Uniquely mapped reads % | 82.55%" and "% of reads mapped to multiple loci | 8.29%". What happened to that 8.29%?
     - **Answer: They fit several places in the genome equally well, and STAR reported each place.** (first of 3 options)
-    - Why: Genes with close copies give such reads. STAR lists every place; later Salmon decides how to share them.
-6. **Question** (Nav): A read starts at the end of exon 2 and finishes at the start of exon 3. What does STAR do with it?
-    - **Answer: It splits the read, placing one part on each exon and jumping over the intron.** (first of 3 options)
-    - Why: STAR is splice-aware: it places both parts and records the jump as a splice junction. In your run, reads were split like this 89,444 times; the file SJ.out.tab lists the 37,273 different junctions found.
+    - Why: Genes with close copies give such reads. STAR lists every place; later Salmon decides how to share them. Your BAM starts with one: NH:i:2, a pair that fits two places on chromosome 8. Each read has one line per place: lines 1 to 4.
+6. **Question** (Nav): Line 7 of your BAM is my favourite kind of line. It is one read of a pair, and its CIGAR (column 6) is 76M137N23M: 76 bases aligned, then 137N, then 23 bases aligned. What is the 137N?
+    - **Answer: 137 bases of the genome that the read jumps over, an intron spliced out of the mRNA.** (first of 3 options)
+    - Why: A jump across an intron! STAR is splice-aware: it placed the read's two parts on two exons. Its mate, on line 8, jumps the same intron (35M137N53M). In your run STAR counted 890,621 such splits in reads that fit one place; SJ.out.tab lists the 109,987 different junctions.
 7. **Question** (Nav): A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
     - **Answer: No — gene coordinates differ between builds.** (first of 3 options)
     - Why: Always pair a FASTA and a GTF from the same build and compatible releases.
@@ -360,7 +366,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The counts (NumReads), not TPM, are what DESeq2 will need.
+> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The counts (NumReads), not TPM, are what DESeq2 will need. Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the experiment: it goes into the full run) and hands over the pilot count table: seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the Pathway Gardens (ADR-0019).
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
@@ -419,24 +425,196 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 5. **Question** (Salma): Your quant.sf has a NumReads column and a TPM column. Which one will DESeq2 need to compare a gene between sensitive and resistant cells?
     - **Answer: NumReads, the estimated number of reads.** (first of 3 options)
     - Why: DESeq2 works on counts and corrects for depth itself (size factors). TPM is for comparing genes within one sample.
+6. Read: "Seven tubes, one table", "Tube 6 waits".
 
-### 11. Review the practice run
+### 11. The Sieve, by hand
 
-Where: **Practice MultiQC**, MultiQC Room. Opens after checkpoint `quant`. Gives checkpoint `manual_qc`.
+Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve. Opens after checkpoint `quant`. Gives checkpoint `filter`.
 
-> MultiQC gathers the reports of the practice run (FastQC, Trim Galore, STAR, Salmon) into one page. Compare read 1's Sequence Length Distribution before and after trimming: the raw reads are all 100 bases, the trimmed ones have several lengths. Finishing this review opens the Launch Bay door at FASTQ Intake (ADR-0016).
+> Tally's low-count filter, by hand in R: keep a gene when at least 3 tubes (the smallest group) have at least 10 reads. The same rule as nf-core/differentialabundance's filtering_min_abundance and filtering_min_samples. The kept genes go to the Oracle, and later become the background at the Pathway Gardens.
 
-1. Read: "One report for the practice run".
-2. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
-3. Read: "Trimming changes read length", "Next stop, Launch Bay".
+1. Read: "A tally of every gene".
+2. **Question** (Tally): One gene has 0, 0, 1, 0, 2, 0 and 0 reads in the seven tubes. What can a test say about whether it changed between the sensitive and the resistant cells?
+    - **Answer: Almost nothing. With so few reads, any difference could be chance.** (first of 3 options)
+    - Why: Three reads in seven tubes carry almost no information about change. The gene may be expressed a little; this experiment did not measure it well enough to say.
+3. Read: "The rule".
 
-### 12. Teach the Flow Engine
+    *Finish, then go to **Sieve console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Opens after checkpoint `manual_qc`. Gives checkpoint `auto`.
+4. **Console: Sieve console (R).**
+
+    **Fill in the script, then keep the genes with enough reads to count as measured.**
+    Open the script (`edit scripts/00_filter.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
+    ```r
+    min_abundance <- 10
+    min_samples <- 3
+    ```
+    ```bash
+    Rscript scripts/00_filter.R
+    ```
+    What the blanks have to say:
+    - A sample has "seen" a gene when it has at least 10 reads of it: the number DESeq2's guide suggests.
+    - Keep a gene when at least as many samples have seen it as your smallest group has. Count the samples of each condition in de/samples.csv.
+
+    *Finish, then go back to **Tally** for the questions about what you found.*
+
+5. **Question** (Tally): Your table has four resistant tubes and three sensitive ones. Why does the guide set the number of samples by the smallest group?
+    - **Answer: So that a gene on in only one group, in all of its tubes, still passes.** (first of 3 options)
+    - Why: A gene switched on only in the sensitive cells has reads in three tubes. Ask for four and you would throw out exactly the kind of gene you are looking for.
+6. Read: "Keep the list".
+
+### 12. DESeq2, by hand
+
+Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Opens after checkpoint `filter`. Gives checkpoint `design`.
+
+> DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. Same counts, different model, different number of genes: the design has to describe how the experiment was done.
+
+1. Read: "What you carried down".
+2. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
+    - **Answer: salmon.merged.gene_counts.tsv (estimated counts)** (first of 3 options)
+    - Why: DESeq2 needs counts because it estimates its own size factors.
+3. *(Advanced only: the class route skips this step.)* Read: "First, fair comparisons".
+4. *(Advanced only: the class route skips this step.)* **Magic Microscope: Sequencing depth** (3 steps). Press Step until the last one: Next waits for it.
+5. *(Advanced only: the class route skips this step.)* **Question** (The Oracle of Dispersion): Sample B was sequenced twice as deeply as sample A. Gene X has 100 reads in A and 200 in B. After normalisation, gene X is…
+    - **Answer: about equally expressed in A and B** (first of 3 options)
+    - Why: Twice the depth gives twice the reads. Size factors remove that difference.
+6. **Guide: DESeq2: which genes changed?** Turn every page (Next page): Next waits for the last page.
+7. Read: "Ask the right question".
+
+    *Finish, then go to **Oracle's console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+
+8. **Console: Oracle's console (R).**
+
+    **1. Run DESeq2 with the condition only: design ~ condition. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)**
+    Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
+    ```r
+    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ condition)
+    res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
+    ```
+    ```bash
+    Rscript scripts/01_deseq2.R
+    ```
+    What the blanks have to say:
+    - The design is a formula made of column names of de/samples.csv. For this first run, the condition only: ~ condition.
+    - Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.
+
+    **2. Run it again with the cell line added: design ~ line + condition. Compare the number of genes.**
+    Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
+    ```r
+    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ line + condition)
+    res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
+    ```
+    ```bash
+    Rscript scripts/01_deseq2.R
+    ```
+    What the blanks have to say:
+    - Add the cell line to the design: the column line of de/samples.csv, before the condition. The condition stays in the formula.
+    - The same comparison as before: resistant first, sensitive last.
+
+    Worth doing, not needed to finish:
+    - Then try the kit in the design as well: ~ line + batch + condition.
+    - Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.
+
+    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment and the Flow Engine console (second pipeline): if you try `~ line + batch + condition`, the contrasts file must say so later (blocking `line;batch`), or run `~ line + condition` again.
+    - Any change outside the blanks is refused ("is no longer as it was"): restore the file with the file box.
+
+    *Finish, then go back to **The Oracle of Dispersion** for the questions about what you found.*
+
+9. **Question** (The Oracle of Dispersion): The same counts gave different numbers of genes with different designs. Which design should a scientist keep?
+    - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
+    - Why: The design is decided from the experiment, before looking at the results: which cell line each tube came from, and which kit made its library.
+
+### 13. The cut-offs and the volcano plot, by hand
+
+Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The Volcano. Opens after checkpoint `design`. Gives checkpoint `volcano`.
+
+> First the false discovery rate: one test per gene means many false discoveries at p < 0.05, so DESeq2 reports padj (Benjamini–Hochberg). Then the pipeline's two cut-offs (padj at most 0.05, at least a doubling or halving), and the results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, not the final answer.
+
+1. **Question** (Dr. Vega): DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none of them truly changed. About how many would still have p < 0.05?
+    - **Answer: About 1,000.** (second of 4 options)
+    - Why: 5% of 20,000. Each one is a false discovery: it looks significant with nothing behind it. The Microscope shows what DESeq2 does about it.
+2. Read: "Thousands of tests at once".
+3. **Magic Microscope: Twenty thousand tests** (5 steps). Press Step until the last one: Next waits for it.
+4. **Question** (Dr. Vega): Suppose your list has 200 genes with padj < 0.05. What can you say about it?
+    - **Answer: About 10 of them or fewer are expected to be false; I cannot tell which.** (first of 3 options)
+    - Why: 5% of 200 is 10. padj controls the share of false discoveries in the whole list, on average. It does not point at them.
+5. Read: "Two cut-offs", "Effect size meets evidence".
+6. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
+
+    *Finish, then go to **Volcano console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+
+7. **Console: Volcano console (R).**
+
+    **Fill in the script, then draw the volcano plot.**
+    Open the script (`edit scripts/02_volcano.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
+    ```r
+    padj_cut <- 0.05     # the false discovery rate you accept
+    lfc_cut  <- 1     # the smallest change you care about, in log2 units
+    p <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj), colour = change)) + geom_point(size = 0.6)
+    ```
+    ```bash
+    Rscript scripts/02_volcano.R
+    ```
+    What the blanks have to say:
+    - Report a gene as changed only if its adjusted p-value is below 0.05.
+    - And only if it at least doubles or halves: a log2 fold change above 1 or below -1 (2 to the power 1 is 2). Write 1.
+    - Left to right (x): how much the gene changes. Use the fold-change column of the results.
+    - Bottom to top (y): how sure we are. Use the adjusted p-value, not the raw one.
+
+    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
+
+8. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
+    - **Answer: Example 1 changes about 8-fold (2³)** (first of 3 options)
+    - Why: The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
+9. *(Advanced only: the class route skips this step.)* **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
+10. Read: "From a plot to a list".
+
+### 14. Enrichment, by hand
+
+Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer), Pathway Gardens. Opens after checkpoint `volcano`. Gives checkpoint `enrich`.
+
+> Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than chance would give. Two lists, up and down, one at a time, with adjusted p-values. Finishing it opens the Launch Bay hatch at FASTQ Intake.
+
+1. Read: "A list is not an answer".
+2. **Guide: Enrichment: from a gene list to biology.** Turn every page (Next page): Next waits for the last page.
+
+    *Finish, then go to **Pathway Gardens console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+
+3. **Console: Pathway Gardens console (R).**
+
+    **Fill in the script, then test which biological processes are over-represented.**
+    Open the script (`edit scripts/03_enrichment.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
+    ```r
+    ego <- enrichGO(gene = up, universe = tested, pAdjustMethod = "BH",
+    ```
+    ```bash
+    Rscript scripts/03_enrichment.R
+    ```
+    What the blanks have to say:
+    - Test one direction at a time: the genes that go up, or the genes that go down (the script names both lists).
+    - Compare with the right background: the genes of this experiment that got an adjusted p-value, not every human gene.
+    - Thousands of processes are tested: adjust the p-values with the Benjamini-Hochberg method.
+
+    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
+
+4. Chart: the enriched processes, up and down. Nothing to answer.
+5. **Question** (Dr. Vega): Your table lists "epidermal growth factor receptor signaling pathway" among the processes of the genes that go up. What can you write in your report?
+    - **Answer: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.** (second of 3 options)
+    - Why: The test says the overlap is larger than chance. It does not say what the cells do. An experiment has to show that.
+6. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): A colleague runs the same test with all human genes as background and finds many more enriched processes. Which result do you trust?
+    - **Answer: The one with the genes this experiment could detect as background.** (first of 3 options)
+    - Why: Genes that are silent in these melanoma cells could never be in your list. Counting them in the background makes everything these cells express look enriched.
+7. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Process A: 19 of your genes, 3.6 times more than expected, adjusted p 0.002. Process B: 3 of your genes, 12 times more than expected, adjusted p 0.04. Which deserves more trust?
+    - **Answer: Process A — many genes, a clear excess and strong evidence.** (first of 3 options)
+    - Why: Look at the size of the enrichment, the number of genes behind it and the adjusted p together. Three genes can give a large ratio by chance.
+
+### 15. Teach the Flow Engine
+
+Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Opens after checkpoint `enrich`. Gives checkpoint `auto`.
 
 > Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.
 
-1. Read: "One practice library. Eight samples to run.".
+1. Read: "Every step by hand. Eight samples to run.".
 2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
@@ -481,7 +659,7 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
     - **Answer: One line in params.yaml: extra_trimgalore_args: "--quality 30"** (first of 3 options)
     - Why: The pipeline passes that text to Trim Galore for every sample, and the params file keeps a record of it.
 
-### 13. The whole experiment at once
+### 16. The whole experiment at once
 
 Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
 
@@ -496,7 +674,7 @@ Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives 
 5. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
 6. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
     - **Answer: Leave it out and compare the other seven samples.** (first of 3 options)
-    - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you look at any result, and write down why.
+    - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you see the full results, and write down why.
 7. **Question** (Dr. Vega): Back to the table, without tube 6: Kit B libraries have about 13–14% duplicate read pairs and Kit A libraries about 8%, at similar depth. A colleague blames too many PCR cycles in Kit B. What mainly drives duplication in RNA-seq?
     - **Answer: How many different molecules went in, and how deeply we sequenced.** (first of 3 options)
     - Why: Kit B's libraries started from fewer different molecules, so at the same depth more read pairs repeat. Highly expressed genes also give many identical reads, so RNA-seq duplicates are usually kept.
@@ -506,174 +684,18 @@ Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives 
     - **Suggested: The library kit (Kit A vs Kit B)**
     - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other (see the table at the sample table, station 2).
 
-### 14. DESeq2, by hand
+### 17. Teach the Flow Engine, again
 
-Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Gives checkpoint `design`.
-
-> DESeq2 by hand: an R script with three blanks. Run it twice, with `~ condition` and then with `~ line + condition`. Same counts, different model, different number of genes: the design has to describe how the experiment was done.
-
-1. Read: "The cart stops here".
-2. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
-    - **Answer: salmon.merged.gene_counts.tsv (estimated counts)** (first of 3 options)
-    - Why: DESeq2 needs counts because it estimates its own size factors.
-3. *(Advanced only: the class route skips this step.)* Read: "First, fair comparisons".
-4. *(Advanced only: the class route skips this step.)* **Magic Microscope: Sequencing depth** (3 steps). Press Step until the last one: Next waits for it.
-5. *(Advanced only: the class route skips this step.)* **Question** (The Oracle of Dispersion): Sample B was sequenced twice as deeply as sample A. Gene X has 100 reads in A and 200 in B. After normalisation, gene X is…
-    - **Answer: about equally expressed in A and B** (first of 3 options)
-    - Why: Twice the depth gives twice the reads. Size factors remove that difference.
-6. **Guide: DESeq2: which genes changed?** Turn every page (Next page): Next waits for the last page.
-7. Read: "Ask the right question".
-
-    *Finish, then go to **Oracle's console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
-
-8. **Console: Oracle's console (R).**
-
-    **1. Run DESeq2 with the condition only: design ~ condition. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)**
-    Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
-    ```r
-    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ condition)
-    res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
-    ```
-    ```bash
-    Rscript scripts/01_deseq2.R
-    ```
-    What the blanks have to say:
-    - The design is a formula made of column names of de/samples.csv. For this first run, the condition only: ~ condition.
-    - Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.
-
-    **2. Run it again with the cell line added: design ~ line + condition. Compare the number of genes.**
-    Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
-    ```r
-    dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ line + condition)
-    res <- results(dds, contrast = c("condition", "resistant", "sensitive"), alpha = 0.05)
-    ```
-    ```bash
-    Rscript scripts/01_deseq2.R
-    ```
-    What the blanks have to say:
-    - Add the cell line to the design: the column line of de/samples.csv, before the condition. The condition stays in the formula.
-    - The same comparison as before: resistant first, sensitive last.
-
-    Worth doing, not needed to finish:
-    - Add the kit to the design as well: ~ line + batch + condition. DESeq2 may stop: read its message.
-    - Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.
-
-    - The station is finished after the second run. The last design you run goes on to the volcano, the enrichment and the Council console: if you try `~ line + batch + condition`, the contrasts file must say so later (blocking `line;batch`), or run `~ line + condition` again.
-    - Any change outside the blanks is refused ("is no longer as it was"): restore the file with the file box.
-
-    *Finish, then go back to **The Oracle of Dispersion** for the questions about what you found.*
-
-9. **Question** (The Oracle of Dispersion): The same counts gave different numbers of genes with different designs. Which design should a scientist keep?
-    - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
-    - Why: The design is decided from the experiment, before looking at the results. If DESeq2 stops when you add the kit, the kit cannot be separated from the cell line or the condition in your tube split. The Council comes back to this.
-
-### 15. The FDR Gate
-
-Where: **The Twin Wardens**, FDR Gate. Gives checkpoint `fdr`.
-
-> One test per gene means many false discoveries at p < 0.05. The adjusted p-value (padj, Benjamini–Hochberg) controls the share of false discoveries in the list of reported genes.
-
-1. **Question** (The Twin Wardens): DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none of them truly changed. About how many would still have p < 0.05?
-    - **Answer: About 1,000.** (second of 4 options)
-    - Why: 5% of 20,000. Each one is a false discovery: it looks significant with nothing behind it. The Microscope shows what DESeq2 does about it.
-2. Read: "Twenty thousand tests at once".
-3. **Magic Microscope: Twenty thousand tests** (5 steps). Press Step until the last one: Next waits for it.
-4. **Question** (The Twin Wardens): Suppose your list has 200 genes with padj < 0.05. What can you say about it?
-    - **Answer: About 10 of them or fewer are expected to be false; I cannot tell which.** (first of 3 options)
-    - Why: 5% of 200 is 10. padj controls the share of false discoveries in the whole list, on average. It does not point at them.
-
-### 16. The volcano plot, by hand
-
-Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The Volcano. Gives checkpoint `volcano`.
-
-> The results table drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. The size of a change and the evidence for it are two different things. Then you find the marked genes on your own plot.
-
-1. Read: "Effect size meets evidence".
-2. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
-
-    *Finish, then go to **Volcano console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
-
-3. **Console: Volcano console (R).**
-
-    **Fill in the script, then draw the volcano plot.**
-    Open the script (`edit scripts/02_volcano.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
-    ```r
-    padj_cut <- 0.05     # the false discovery rate you accept
-    lfc_cut  <- 1     # the smallest change you care about, in log2 units
-    p <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj), colour = change)) + geom_point(size = 0.6)
-    ```
-    ```bash
-    Rscript scripts/02_volcano.R
-    ```
-    What the blanks have to say:
-    - Report a gene as changed only if its adjusted p-value is below 0.05.
-    - And only if it at least doubles or halves: a log2 fold change above 1 or below -1 (2 to the power 1 is 2). Write 1.
-    - Left to right (x): how much the gene changes. Use the fold-change column of the results.
-    - Bottom to top (y): how sure we are. Use the adjusted p-value, not the raw one.
-
-    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
-
-4. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
-    - **Answer: Example 1 changes about 8-fold (2³)** (first of 3 options)
-    - Why: The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
-5. Read: "Three names from the first day".
-6. *(Advanced only: the class route skips this step.)* **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
-7. Read: "Seven genes to look at".
-8. **Your own volcano plot.** Seven genes carry a yellow ring. **Click EGFR and at least two more** of them; Next waits for that.
-    - Higher in the resistant cells (right side): EGFR, EREG, HBEGF, AXL. Lower (left side): SOX10, MITF, PMEL.
-    - Why: these are the genes of the story's ending. The growth-signal receptor EGFR and its activators rise; the pigment-cell programme falls.
-
-### 17. Enrichment, by hand
-
-Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer), Pathway Gardens. Opens after checkpoint `volcano`. Gives checkpoint `enrich`.
-
-> Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than chance would give. One direction at a time, the tested genes as background, adjusted p-values.
-
-1. Read: "A list is not an answer".
-2. **Guide: Enrichment: from a gene list to biology.** Turn every page (Next page): Next waits for the last page.
-
-    *Finish, then go to **Pathway Gardens console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
-
-3. **Console: Pathway Gardens console (R).**
-
-    **Fill in the script, then test which biological processes are over-represented.**
-    Open the script (`edit scripts/03_enrichment.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
-    ```r
-    ego <- enrichGO(gene = up, universe = tested, pAdjustMethod = "BH",
-    ```
-    ```bash
-    Rscript scripts/03_enrichment.R
-    ```
-    What the blanks have to say:
-    - Test one direction at a time: the genes that go up, or the genes that go down (the script names both lists).
-    - Compare with the right background: the genes of this experiment that got an adjusted p-value, not every human gene.
-    - Thousands of processes are tested: adjust the p-values with the Benjamini-Hochberg method.
-
-    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
-
-4. Chart: the enriched processes, up and down. Nothing to answer.
-5. **Question** (Dr. Vega): Your table lists "epidermal growth factor receptor signaling pathway" among the processes of the genes that go up. What can you write in your report?
-    - **Answer: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.** (second of 3 options)
-    - Why: The test says the overlap is larger than chance. It does not say what the cells do. An experiment has to show that.
-6. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): A colleague runs the same test with all human genes as background and finds many more enriched processes. Which result do you trust?
-    - **Answer: The one with the tested genes as background.** (first of 3 options)
-    - Why: Genes that are silent in these melanoma cells could never be in your list. Counting them in the background makes everything these cells express look enriched.
-7. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Process A: 19 of your genes, 3.6 times more than expected, adjusted p 0.002. Process B: 3 of your genes, 12 times more than expected, adjusted p 0.04. Which deserves more trust?
-    - **Answer: Process A — many genes, a clear excess and strong evidence.** (first of 3 options)
-    - Why: Look at the size of the enrichment, the number of genes behind it and the adjusted p together. Three genes can give a large ratio by chance.
-
-### 18. Teach the Flow Engine, again
-
-Where: **Dr. Vega** (who explains) and **Council console** (the computer), Council Chamber. Opens after checkpoint `enrich`. Gives checkpoint `autode`.
+Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)** (the computer), Launch Bay. Opens after checkpoint `pca`. Gives checkpoint `autode`.
 
 > The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.
 
-1. Read: "Three scripts, one comparison".
+1. Read: "Four scripts, one comparison".
 2. **Guide: The second pipeline: your three scripts, automated.** Turn every page (Next page): Next waits for the last page.
 
-    *Finish, then go to **Council console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+    *Finish, then go to **Flow Engine console (second pipeline)** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-3. **Console: Council console (Flow Engine).**
+3. **Console: Flow Engine console (second pipeline).**
     Two files to complete, then one command (file box, or `edit contrasts.csv` and `edit de_params.yaml`).
 
     `contrasts.csv`: replace the four `____` of the row. For the design `~ line + condition`:
@@ -703,20 +725,32 @@ Where: **Dr. Vega** (who explains) and **Council console** (the computer), Counc
     - **Answer: condition, sensitive, resistant** (first of 3 options)
     - Why: The contrasts file names the reference group first; R's contrast names it last. Both compare resistant with sensitive cells.
 
-### 19. The Council Chamber
+### 18. The full results
 
-Where: **Haste Lab hologram**, Council Chamber. Opens after checkpoint `autode`. Gives checkpoint `launchkey`.
+Where: **Full results**, Launch Bay. Opens after checkpoint `autode`. Gives checkpoint `results`.
 
-> The ending. The Haste Lab's gene list could not be reproduced because kit and condition were confounded. Your results point to a bypass through EGFR, around the blocked BRAF: a hypothesis for a second drug, not a proof.
+> The full results on the Command Deck: DESeq2 on all the reads of the seven tubes, with the design and cut-offs the team chose. Genes A, B and C are named (EGFR, SDHB, PMEL), then the team finds seven marked genes on its plot.
 
-1. Read: "The Haste Lab's mistake".
-2. **The Council's two panels**: your tube split beside the Haste Lab's, with the results of each. Nothing to answer.
-3. Read: "The Master Launch Key", "Back to the oncology team".
-4. **Magic Microscope: The bypass: a side road around the blocked BRAF** (5 steps). Press Step until the last one: Next waits for it.
-5. **Question** (Dr. Vega): The team wants a second drug to give together with HXS-6014. Which protein do your results suggest it should block?
+1. Read: "All the reads, seven tubes", "Three names from the first day", "Seven genes to look at".
+2. **Your own volcano plot.** Seven genes carry a yellow ring. **Click EGFR and at least two more** of them; Next waits for that.
+    - Higher in the resistant cells (right side): EGFR, EREG, HBEGF, AXL. Lower (left side): SOX10, MITF, PMEL.
+    - Why: these are the genes of the story's ending. The growth-signal receptor EGFR and its activators rise; the pigment-cell programme falls.
+3. **Question** (Dr. Vega): The pipeline sent g:Profiler one list, the up and the down genes together. You sent two. What can the single list find that your two lists can miss?
+    - **Answer: A process whose genes moved both ways, some up and some down.** (first of 3 options)
+    - Why: Split in two, each half may be too small to pass; together they can. The price: the single table cannot say which way the process moved. Your two lists can.
+
+### 19. Back to the oncology team
+
+Where: **Dr. Vega**, Launch Bay. Opens after checkpoint `results`. Gives checkpoint `launchkey`.
+
+> The ending, on the Command Deck. The results point to a bypass through EGFR, around the blocked BRAF: a hypothesis for a second drug, not a proof. What is invented and what is real, then the four files that make the Master Launch Key.
+
+1. Read: "Back to the oncology team".
+2. **Magic Microscope: The bypass: a side road around the blocked BRAF** (5 steps). Press Step until the last one: Next waits for it.
+3. **Question** (Dr. Vega): The team wants a second drug to give together with HXS-6014. Which protein do your results suggest it should block?
     - **Answer: EGFR, where the bypass starts.** (third of 4 options)
     - Why: If the bypass starts at EGFR, blocking it should stop EGFR switching on RAS and close the side road around BRAF. Other receptors, such as PDGFRB and AXL, rose too, so EGFR may not be the only road. Only an experiment can show whether the cells stop growing again. Next I will tell you what happened when real labs tried.
-6. Read: "What is invented, what is real", "Blocking two proteins".
+4. Read: "What is invented, what is real", "Blocking two proteins", "The Master Launch Key".
 
 ## Quizzes the Station Director can broadcast
 
@@ -726,5 +760,4 @@ They are not part of the path: the Director sends them to the whole class from t
 - **In a FASTQ file, what does the quality character '#' (Q2) tell you?** → The base call is very unreliable. Q2 means the base call is very likely wrong — Illumina writes such low-confidence bases with '#', often as N.
 - **Which matrix goes into DESeq2?** → Gene counts. Raw (estimated) counts; DESeq2 does its own normalisation. TPM is for within-sample comparisons and plots.
 - **padj < 0.05 means…** → On average, at most about 5% of my significant genes are false discoveries. It keeps the expected proportion of false discoveries among the genes you call significant at or below 5%.
-- **One partner prepared all sensitive tubes with Kit A, the other all resistant tubes with Kit B. Can a batch term in the design fix this?** → No — batch and condition are perfectly confounded. No. When batch equals condition the model matrix is not full rank — the two effects cannot be separated. Only the design can prevent it.
 - **What mainly drives the duplication rate of an RNA-seq library?** → Input amount and sequencing depth. Library complexity (input amount) relative to sequencing depth; highly expressed genes also produce natural duplicates.

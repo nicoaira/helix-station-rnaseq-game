@@ -1,6 +1,24 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.21** (2026-11-25: F-SIM-009, F-TRIM-009 and F-TOOL-006 re-read from the current reads and practice
+> Status: **v0.25** (2026-11-26, ADR-0021: F-SIM-013 (the keepers' runs are the full run's outputs, edited to
+> the typed command), F-TRIM-013 (`_val_`: validated pairs), F-ALIGN-002 (SAM alignment lines, CIGAR),
+> F-ALIGN-003 (STAR's tags and MAPQ), F-TOOL-011 (`samtools view`) added. Checked against SAMv1 of 12 Aug
+> 2025, SAMtags of 9 Sep 2024, the STAR 2.7.11b manual, trimgalore.com and the recordings. Author's
+> reading, not yet reviewed.)
+> v0.24 (2026-11-26: the practice run recorded again at 2,000,000 read pairs, the pilot depth of
+> ADR-0020; F-TRIM-007, F-TRIM-008, F-TRIM-009 and F-TOOL-006 re-read from it. Author's reading, not yet
+> reviewed.)
+> v0.23 (2026-11-26: F-SIM-004, F-SIM-005 and F-SIM-006 re-read from the scenario packs and
+> `dataset-intro.json` rebuilt on run_v4b's count tables; they still quoted the 2026-11-14 version-3 runs. The
+> depth example is now PGK1, picked by the same rule. Science review the same day (refit of the truth fit,
+> MultiQC tables): numbers confirmed; F-SIM-004's calls without an imposed change described exactly,
+> F-SIM-006's gene set stated, F-SIM-010's Kit B adapter range 51.2% (not 51.3%), F-QC-007 sourced from run_v4b
+> and the Qualimap documentation quoted.)
+> v0.22 (2026-11-26: the full-run figures of F-SIM-010, F-SIM-012 and F-QC-007 re-read from
+> nf-core/rnaseq 3.27.0 run again on the current reads (run_v4b, both kits); the "reads before fed2aeb" caveat
+> removed. The full runs now quality-trim 6.8% of bases, like the practice recording (F-TRIM-009). Author's
+> reading, not yet re-reviewed.)
+> v0.21 (2026-11-25: F-SIM-009, F-TRIM-009 and F-TOOL-006 re-read from the current reads and practice
 > recording (commit fed2aeb re-simulated the reads with a new quality profile); the full-run figures of F-SIM-010,
 > F-SIM-012 and F-QC-007 marked as describing the reads before fed2aeb, until nf-core/rnaseq is run again on the
 > current reads; F-TRIM-008's and F-TOOL-006's commit reference corrected. Author's reading, not yet re-reviewed.
@@ -259,49 +277,61 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-SIM-004 — What the reference analysis finds.** DESeq2 1.42.1 `~ line +
   condition` on the pipeline's gene counts of the seven tubes that passed QC,
   every tube with its Kit A library (no batch; counts rounded; sensitive as
-  reference): 13,780 of 78,733 genes pass the filter (≥ 10 counts in ≥ 3 of
-  the 7 samples with either kit); 2,819 have padj < 0.05 (1,432 up, 1,387
-  down), 593 of them also |log2FC| > 1 (301 up, 292 down). log2 fold change
-  (padj): EGFR +3.86 (2e-161), EREG +2.64 (1e-67), HBEGF +2.41 (2e-67), AXL
-  +1.80 (2e-61), SOX10 −4.03 (4e-256), MITF −2.67 (4e-92), PMEL −5.07 (padj
+  reference): 14,171 of 78,733 genes pass the filter (≥ 10 counts in ≥ 3 of
+  the 7 samples with either kit); 2,693 have padj < 0.05 (1,354 up, 1,339
+  down), 547 of them also |log2FC| > 1 (267 up, 280 down). log2 fold change
+  (padj): EGFR +3.78 (5e-152), EREG +2.92 (2e-80), HBEGF +2.30 (3e-63), AXL
+  +1.83 (3e-60), SOX10 −4.02 (5e-209), MITF −2.68 (3e-98), PMEL −5.12 (padj
   reported as 0: below the smallest number R stores; the game shows
   "<1e-300"). The design `~ condition`, which ignores the pairing by line,
-  finds 1,210. All 53 signature genes are found; 51 of the 2,819 (1.8%) carry
-  no simulated change. Enrichment with the students' rules: in 30 or more of
-  the 35 tube splits, with the designs that fit, the top GO terms by fold are
+  finds 1,201. All 53 signature genes are found. 57 of the 2,693 (2.1%) have
+  no imposed change (imposed log2FC 0; 56 of kind none, 1 protected); their
+  simulated cultures still differ by chance (culture noise), in the direction
+  DESeq2 reports. 44 more (1.6%) are genes the simulation gave no reads
+  (absent from `genes_truth.tsv`; 29 pseudogenes, 7 lncRNAs, 5
+  protein-coding, 3 other): their counts are reads simulated from other genes
+  that Salmon assigned to them, and some have extreme log2 fold changes
+  (FGF7P4 −22.5, TAF9P2 −10.8). Enrichment with the students' rules: in 30 or more of
+  the 35 tube splits, with each design that fits, the top GO terms by fold are
   "epidermal growth factor receptor signaling pathway" (up) and
   "developmental pigmentation" (down); in the splits where the kit almost
   follows the condition (masks 108, 172, 204, 228, 232) `~ condition` and
-  `~ line + condition` show other terms ("sterol transport" up, "melanin
-  biosynthetic process" or "cellular response to lipopolysaccharide" down) or
-  none. Replaces F-DE-007. *Source:*
-  `app/tools/scenario-builder/build_scenarios.R` (`truth.json`, `alloc_*.json`).
-  *Verified:* [run] 2026-11-14 (version-3 runs, ADR-0010).
+  `~ line + condition` show other terms in at least one list ("sterol
+  transport" up; "melanin biosynthetic process", "pigment cell
+  differentiation" or "insulin secretion" down) or none. Replaces F-DE-007.
+  *Source:* `app/tools/scenario-builder/build_scenarios.R` (`truth.json`,
+  `alloc_*.json`); the counts by kind from `genes_truth.tsv`; gene types from
+  the GENCODE v50 GTF. *Verified:* [run] 2026-11-26 (count tables of run_v4b;
+  the builder's truth fit reproduced, 2,693 genes, by the author and by the
+  science reviewer).
 - **F-SIM-005 — Introduction examples.** Means of DESeq2-normalised counts
   (the seven analysed tubes, Kit A libraries, `~ line + condition`),
-  sensitive → resistant: EGFR 224 → 3,280 (log2FC +3.86), PMEL 5,844 → 143
-  (−5.07), SDHB 3,168 → 3,137 (+0.06, padj 0.87: the unchanged gene, chosen
+  sensitive → resistant: EGFR 193 → 2,646 (log2FC +3.78), PMEL 4,833 → 114
+  (−5.12), SDHB 2,654 → 2,591 (+0.03, padj 0.96: the unchanged gene, chosen
   by rule among 13 common reference genes as the one with the smallest change
   at a similar count level). Replaces F-DE-009. *Source:*
   `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
-  *Verified:* [run] 2026-11-14 (version-3 runs, ADR-0010).
+  *Verified:* [run] 2026-11-26 (count tables of run_v4b).
 - **F-SIM-006 — Sequencing depth of the simulated libraries.** Read pairs
-  counted on the 13,780 kept genes, Kit A libraries of the seven analysed
-  tubes: 22.9–27.7 million (HM27_resistant_rep2 22,943,402 to
-  HM41_resistant_rep2 27,726,159); DESeq2 size factors 0.897–1.106. The depth
+  counted on the 14,171 kept genes, Kit A libraries of the seven analysed
+  tubes: 20.8–25.1 million (HM27_resistant_rep2 20,788,211 to
+  HM41_resistant_rep2 25,118,693); DESeq2 size factors 0.894–1.100. The depth
   example uses the two cultures of the same line and condition with the
-  largest difference (HM27_resistant_rep1 26,555,756, size factor 1.035;
-  HM27_resistant_rep2 22,943,402, 0.897) and GUSB, picked as a clear example
+  largest difference (HM27_resistant_rep1 24,060,076, size factor 1.036;
+  HM27_resistant_rep2 20,788,211, 0.894) and PGK1, picked as a clear example
   (of the reference genes without evidence of change, the one whose
-  normalised counts agree best in these two samples): raw 1,429 and 1,207,
-  normalised 1,381 and 1,345. With depths this close, random noise is as
+  normalised counts agree best in these two samples): raw 39,961 and 36,262,
+  normalised 38,589 and 40,567. With depths this close, random noise is as
   large as the depth effect in many genes; the scene says the gene was
-  picked. GUSB carries no simulated change between conditions
-  (`genes_truth.tsv`: kind none, imposed log2FC 0; simulated abundance 20.36
-  and 19.27 in the two cultures). Among 5,744 genes with padj > 0.5 and
-  baseMean > 100, the SD of the raw log2 ratio HM27_resistant_rep1 /
-  HM27_resistant_rep2 is 0.25, against a depth offset of 0.21. Replaces
-  F-DE-010. *Source:* `build_intro.R`. *Verified:* [run] 2026-11-14.
+  picked. PGK1 carries no imposed change between conditions
+  (`genes_truth.tsv`: kind none, imposed log2FC 0); the simulation gave the
+  second culture slightly more of it (abundance 423.5 and 443.2), about the
+  5% by which its normalised count is higher (log2: raw +0.14 = depth +0.21,
+  culture −0.07). Among the 6,239 genes with padj > 0.5, baseMean > 100 and a
+  count in both samples, the SD of the raw log2 ratio HM27_resistant_rep1 /
+  HM27_resistant_rep2 is 0.27, against a depth offset of 0.21. Replaces
+  F-DE-010. *Source:* `build_intro.R`. *Verified:* [run] 2026-11-26 (count
+  tables of run_v4b).
 
 - **F-SIM-007 — The simulated libraries' indexes.** Each library carries one
   pair of Illumina unique dual indexes (IDT for Illumina – TruSeq DNA and RNA
@@ -387,16 +417,14 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   "Adapter Content" fails in all four (15.0–15.2% of reads with adapter at
   the last position; no other file fails it, the healthy files warn at
   5.5–5.8%), "Sequence Duplication Levels" fails in all four (61.4–62.9%
-  duplicates, against 39.9–46.5%). The MultiQC general statistics below are
-  from the full nf-core/rnaseq runs of 2026-11-25 on the reads *before*
-  commit fed2aeb re-simulated them with a new quality profile; re-read them
-  once the pipeline has been run again on the current reads (Kit A / Kit B;
-  healthy libraries in
-  brackets): reads with adapter (Trim Galore) 52.5% / 53.4% (41.0–41.2% /
-  42.5–42.7%); FastQC duplicates 65.9% / 66.1% (43.5–46.1% / 46.1–48.8%);
-  duplicates (Picard MarkDuplicates) 57.6% / 57.7% (7.6–8.0% / 13.4–13.9%);
-  uniquely mapped (STAR) 80.7% / 80.8% (82.0–82.1% in both kits); 5'-3' bias
-  0.53 / 0.53 (1.10–1.14 / 0.99–1.04) (below 1: coverage shifted to the 3'
+  duplicates, against 39.9–46.5%). MultiQC of the full nf-core/rnaseq runs
+  on the current reads (run_v4b, 2026-11-25/26; Kit A / Kit B; healthy
+  libraries in brackets): reads with adapter (Trim Galore, per read file)
+  50.0–50.1% / 50.8–51.2% (39.5–40.8% / 41.2–42.1%); FastQC duplicates
+  (raw reads, per library) 61.9% / 62.4% (40.8–43.4% / 43.1–45.8%);
+  duplicates (Picard MarkDuplicates) 57.5% / 57.6% (7.6–8.0% / 13.3–13.8%);
+  uniquely mapped (STAR) 80.5% / 80.6% (81.8–82.0% across both kits); 5'-3' bias
+  0.52 / 0.51 (1.10–1.14 / 0.98–1.04) (below 1: coverage shifted to the 3'
   end; computed by RustQC, `use_rustqc: true`, and read by MultiQC's
   Qualimap module). On a pilot
   (4 million read pairs, Salmon), it was the outlier among the eight Kit A
@@ -407,10 +435,11 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   means a sample must be dropped" (F-QC-001). *Source:*
   `app/tools/dataset-sim/simulate_dataset.py` (`FAILED`), `design.json`;
   `results/fastqc/raw/` (FastQC re-run on the current reads) and
-  `results/multiqc/star_salmon/multiqc_report_data/multiqc_general_stats.txt` (runs on the reads before
-  fed2aeb); `app/packages/content/data/fastq/qc_metrics.json` (the same MultiQC table). *Verified:* [run]
-  pilot 2026-11-13; full runs 2026-11-14; MultiQC figures 2026-11-25; FastQC figures re-read 2026-11-25 from
-  the reports of the current reads.
+  `results/multiqc/star_salmon/multiqc_report_data/multiqc_general_stats.txt` and
+  `multiqc_trim_galore.txt` (run_v4b; each kit's run: 138 tasks completed, none failed);
+  `app/packages/content/data/fastq/qc_metrics.json` (the same MultiQC table). *Verified:* [run]
+  pilot 2026-11-13; FastQC figures re-read 2026-11-25 from the reports of the current reads; MultiQC
+  figures re-read 2026-11-26 from run_v4b (author's reading, not yet re-reviewed).
 
 - **F-SIM-012 — Why the Kit B libraries show more duplicates.** rnaseq-readsim's
   `--library-molecules` sets how many different molecules a simulated library
@@ -419,9 +448,9 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   in `simulate_dataset.py`; `design.json`), at similar depth (healthy
   libraries 23.1–27.9 million read pairs with Kit A, 23.0–27.3 million with
   Kit B). Picard MarkDuplicates (MultiQC general statistics,
-  `PERCENT_DUPLICATION`; full runs on the reads before fed2aeb, F-SIM-010):
-  healthy Kit A 7.6–8.0%, healthy Kit B 13.4–13.9%,
-  tube 6 57.6% (Kit A) / 57.7% (Kit B). FastQC on the current reads shows the
+  `PERCENT_DUPLICATION`; full runs on the current reads, run_v4b, F-SIM-010):
+  healthy Kit A 7.6–8.0%, healthy Kit B 13.3–13.8%,
+  tube 6 57.5% (Kit A) / 57.6% (Kit B). FastQC on the current reads shows the
   same order (F-SIM-009): 39.9–44.1% (Kit A) against 42.3–46.5% (Kit B). The simulation has no PCR-cycle
   setting. Kit B's narrower fragment-length spread (SD 50 against 60) and
   stronger GC preference may add a little to its rate. *Simplify:* "Kit B's
@@ -430,6 +459,46 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `app/tools/dataset-sim/simulate_dataset.py` (`KITS`, `FAILED`),
   `app/tools/dataset-sim/pipeline-output/design.json`;
   `app/packages/content/data/fastq/qc_metrics.json`. *Verified:* [run] 2026-11-25.
+
+- **F-SIM-013 — The keepers' runs are the full run's outputs, shown as the
+  typed command's (ADR-0021).** In the story the keepers repeat the trainee's
+  command on the full files of all eight tubes (`full/`). Nothing is run
+  again: `capture_manual.py` (`full_keeper_runs`) assembles each keeper run
+  from two real sources.
+  - Numbers come from the full nf-core/rnaseq run of that library (run_v4b):
+    Trim Galore's summary and reports, the FastQC reports, STAR's
+    `Log.final.out` and `SJ.out.tab`, Salmon's `quant.sf`, `meta_info.json`
+    and its other result files.
+  - Lines that do not depend on depth (banners, progress, warnings), and the
+    two files that hold the command (STAR's `Log.out`, Salmon's
+    `cmd_info.json`) come from the 2,000,000-pair run of the same command on
+    that library, with the paths changed (`raw_reads/` → `fastq/`, outputs
+    under `full/`).
+  - Edits: Salmon's log line "library type: ISR" → "library type: A" (what
+    `--libType A` prints); the pipeline's `_trimmed` and `_raw` taken out of
+    the file names inside the reports; STAR's screen times are the job's
+    start and its final mapping pass (the pipeline mapped twice), and
+    `Log.progress.out` keeps the final pass; Salmon's screen times are the
+    2,000,000-pair run's, spread over the full run's start and end.
+  - The trimmed reads and both BAM files were not kept by the full run: their
+    sizes are estimated (the 2,000,000-pair file's size × the library's read
+    pairs ÷ the 2,000,000-pair run's), and the game says so.
+  - What still differs from the typed command on the full files: STAR ran with
+    the pipeline's options (two passes, the second adding the junctions found
+    in the first; `--alignSJDBoverhangMin 1`; up to 20 loci).
+    Tube 1's keeper `Log.final.out` reports 81.88% uniquely mapped, 9.01% to
+    multiple loci and 0.02% to too many loci, against 82.55%, 8.29% and 0.13%
+    in the trainee's one-pass run on 2,000,000 pairs (F-TOOL-006). Salmon
+    used transcript names that match the BAM, so its models contributed
+    (F-TOOL-009, F-TOOL-010). FastQC's duplication verdict depends on depth:
+    a real effect, not an edit.
+
+  *Simplify:* "The keepers' results are the full pipeline run's, shown as
+  your command's results on the full files." *Avoid:* "The keepers' numbers
+  are exactly what your command gives on the full files." *Source:*
+  ADR-0021; `app/tools/manual-capture/capture_manual.py`
+  (`full_keeper_runs`); `manual_runs.json` (`keepers`). *Verified:* [run]
+  2026-11-26 (author's reading).
 
 ## CLIN — the real-world context of the story (final Reality Card)
 
@@ -875,13 +944,22 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   coverage shifted to the 3' end (as with degraded RNA in poly(A) libraries).
   In the game's runs RustQC 0.2.1 computed it (`use_rustqc: true`) and
   MultiQC read it with its Qualimap module: 1.10–1.14 (healthy Kit A),
-  0.99–1.04 (healthy Kit B), 0.53 / 0.53 (tube 6; full runs of 2026-11-25 on
-  the reads before fed2aeb, F-SIM-010; `qc_metrics.json`). *Simplify:* "Below 1:
+  0.98–1.04 (healthy Kit B), 0.52 / 0.51 (tube 6, Kit A / Kit B; full runs on
+  the current reads, run_v4b, F-SIM-010; `qc_metrics.json`). *Simplify:* "Below 1:
   reads pile up at the 3' end." *Avoid:* "Above 1 means degraded."
-  *Source:* Okonechnikov_2016 (doi:10.1093/bioinformatics/btv566); RustQC
-  `rnaseq_qc_results.txt` of the version-3 runs. *Verified:* [run]
-  2026-11-14 (science review); the Qualimap documentation's wording is not
-  yet quoted.
+  *Source:* Okonechnikov_2016 (doi:10.1093/bioinformatics/btv566); Qualimap
+  documentation, RNA-seq QC, Transcript coverage profile
+  (http://qualimap.conesalab.org/doc_html/analysis.html, read 2026-11-26):
+  "5’-3’ bias is the ratio between both biases. To compute these values for
+  each transcript mean coverage along with mean coverage in first 100 bp (5’
+  region) and last 100 bp (3’region) are calculated and collected.
+  Afterwards, the collected values are sorted and median is selected from
+  each array to compute the ratios." The page does not give the number of
+  transcripts; the 1,000 is RustQC's ("5'-3' bias number of top transcripts
+  = 1000"). RustQC `star_salmon/rustqc/qualimap/<sample>/rnaseq_qc_results.txt`
+  of run_v4b (tube 6, Kit A: region size 100, 1,000 top transcripts, 5' bias
+  0.30, 3' bias 0.69, 5'-3' bias 0.52). *Verified:* [run] 2026-11-26
+  (science review of run_v4b; documentation quoted).
 - **F-QC-008 — FastQC's duplication and adapter thresholds.** Sequence
   Duplication Levels warns above 20% non-unique reads and fails above 50%;
   Adapter Content warns when any adapter is in more than 5% of reads at a
@@ -1023,42 +1101,44 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
     claim that Kit B gives more read-through no longer holds for these
     files.)
   - Read-through needs an insert shorter than the 100 bases sequenced. The
-    simulated fragments of the practice run have a mean length of 182 bases
-    (SD 74; Salmon's estimate from the alignments, `meta_info.json`).
+    simulated fragments of the practice run have a mean length of 183 bases
+    (SD 76; Salmon's estimate from the alignments, `meta_info.json`).
 
   *Simplify:* "Most inserts are longer than the read." *Avoid:* "Every read
   ends in adapter." *Source:* `packages/content/data/fastq/adapter_reads.json`;
   `manual_runs.json` (run `salmon.quant`). *Verified:* [run] 2026-11-14; adapter
   counts re-read from `adapter_reads.json` (dated 2026-11-25) on 2026-11-25; the
-  fragment length not re-read. (The
+  fragment length re-read 2026-11-26 from the 2,000,000-pair recording
+  (ADR-0020; the 200,000-pair recording gave 182, SD 74). (The
   airway reads of the earlier recording: 0.18%, 75-base reads.)
 - **F-TRIM-008 — The practice run's trimming report (real).**
-  - Trim Galore 2.3.0, default settings, on the first 200,000 read pairs of
+  - Trim Galore 2.3.0, default settings, on the first 2,000,000 read pairs of
     HM27_sensitive_rep1 (`raw_reads/HM27_sensitive_rep1_{1,2}.fastq.gz`).
-  - "Reads with adapters": 79,238 of read 1 (39.6%) and 81,060 of read 2
-    (40.5%). In read 1, 44,761 of them lost 1 base, 13,314 lost 2 and 3,913
-    lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A, and
-    about one read in four ends in A by chance (the report's "expect" column:
-    50,000).
-  - 1,374,468 bp (6.9%) of read 1 were quality-trimmed.
-  - 509 pairs (0.25%) were removed because a read fell below 20 bases;
-    199,491 pairs remain. The report also counts 242 read-1 and 252 read-2
-    reads whose mate alone was too short; without `--retain_unpaired` they
-    are not written to any file.
+  - "Reads with adapters": 790,809 of read 1 (39.5%) and 810,495 of read 2
+    (40.5%). In read 1, 445,337 of them lost 1 base, 133,444 lost 2 and
+    39,315 lost 3 (stringency 1, F-TRIM-005); the adapter's first base is A,
+    and about one read in four ends in A by chance (the report's "expect"
+    column: 500,000).
+  - 13,634,689 bp (6.8%) of read 1 were quality-trimmed.
+  - 5,379 pairs (0.27%) were removed because a read fell below 20 bases;
+    1,994,621 pairs remain. The report also counts 2,628 read-1 and 2,643
+    read-2 reads whose mate alone was too short; without `--retain_unpaired`
+    they are not written to any file.
 
   *Avoid:* "A third of the reads contained adapter." *Source:*
   `packages/content/data/manual/manual_runs.json` (run `trimgalore.run`,
   `app/tools/manual-capture/capture_manual.py`). *Verified:* [run] re-read
-  2026-11-25 from the recording rebuilt in commit fed2aeb (current reads; the
-  recording of 1b3abf9 was of the reads before, with 9,364 bp quality-trimmed
-  in read 1); science review 2026-11-25.
+  2026-11-26 from the recording at 2,000,000 read pairs (ADR-0020; the
+  200,000-pair recording of fed2aeb gave 79,238 reads with adapters (39.6%)
+  and 509 pairs removed (0.25%)); science review of the 200,000-pair figures
+  2026-11-25.
 - **F-TRIM-009 — Quality check of the trimmed practice reads (real).**
   - `trim_galore --fastqc` checks the trimmed files when the trimming is done.
     Trim Galore 2.3.0 does it with a built-in engine ("bundled fastqc-rust
     library; no external Java or FastQC binary needed") and writes "FastQC
     0.12.1-compatible" `*_fastqc.html` / `*_fastqc.zip` next to each trimmed
     file (`trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html`).
-  - Read 1, before → after trimming: 200,000 → 199,491 sequences; length
+  - Read 1, before → after trimming: 2,000,000 → 1,994,621 sequences; length
     100 → 20–100.
   - Before trimming every module passes except "Per base sequence content"
     and "Adapter Content", which warn (random-hexamer bias at the first
@@ -1067,17 +1147,17 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   - "Sequence Length Distribution": PASS → WARN (the reads now differ in
     length).
   - "Per base sequence content" now fails (before trimming it warned), and
-    the last position is new: at position 100 A is 0.0% (G 24.4, T 39.1,
-    C 36.5); at positions 98–99 A is 22.3%. Before trimming A was 26.1% at
-    position 100. Of the 87,754 trimmed read-1 reads still 100 bases long,
-    none ends in A (T 34,317, C 32,008, G 21,429): every read that ended in A
-    lost that base (stringency 1, F-TRIM-005, F-TRIM-008).
+    the last position is new: at position 100 A is 0.0% (G 24.4, T 39.3,
+    C 36.3); at positions 98–99 A is 22.2%. Before trimming A was 26.0% at
+    position 100. Of the 880,950 trimmed read-1 reads still 100 bases long,
+    none ends in A (T 346,020, C 320,135, G 214,795): every read that ended
+    in A lost that base (stringency 1, F-TRIM-005, F-TRIM-008).
   - Read 2 shows the same: "Per base sequence content" warn → fail; at
-    position 100 A is 0.0% (G 25.9, T 39.2, C 34.9); 86,489 reads still 100
+    position 100 A is 0.0% (G 25.9, T 39.1, C 35.0); 865,766 reads still 100
     bases long, none ending in A.
-  - (Recording rebuilt in commit fed2aeb on the current reads; the version-3
-    recording of 2026-11-13 had 121,502 full-length read-1 reads, with A 0.0%
-    at position 100 too.)
+  - (Recording of 2026-11-26 at 2,000,000 read pairs, ADR-0020. The
+    200,000-pair recording of fed2aeb gave the same module verdicts and base
+    percentages within 0.2 points, with 87,754 full-length read-1 reads.)
 
   *Simplify:* "After trimming, the reads that are still full length never end
   in A, so the base mix of the last position is uneven too." *Avoid:* "The FAIL
@@ -1086,7 +1166,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (`app/tools/manual-capture/capture_manual.py`, `manual_runs.json` →
   `fastqc`; the trimmed files and their `*_val_{1,2}_fastqc.zip`);
   `trim_galore --help` (2.3.0). *Verified:* [run] 2026-11-13; statuses, base
-  percentages and counts re-read 2026-11-25 from the recording of fed2aeb.
+  percentages and counts re-read 2026-11-26 from the 2,000,000-pair
+  recording (the FastQC data of the trimmed files and the trimmed reads).
 - **F-TRIM-010 — Why "Overrepresented sequences" passes after trimming; the built-in check equals FastQC.**
   *The first three points describe the airway recording (retired, ADR-0009):
   the game's simulated reads have no adapter dimers, and their
@@ -1153,6 +1234,21 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   2026-11-25); Trim Galore overview (https://www.trimgalore.com/guide/overview/,
   v2.6.0 docs, read 2026-11-25). *Verified:* [doc + run] 2026-11-25
   science-reviewer (Trim Galore 2.3.0 container; Cutadapt 5.0).
+- **F-TRIM-013 — `_val_`: the pairs that passed validation.** With
+  `--paired`, after trimming each read, Trim Galore checks every pair: if
+  both reads are still at least `--length` long (default 20 bp), the pair is
+  written to `READ1_val_1.fq.gz` and `READ2_val_2.fq.gz`; if either read is
+  shorter, the pair is removed (by default). *val* stands for validated
+  ("validated R1"). Read 2's trimming report counts the pairs under
+  "=== Paired-end validation ===": in the practice run, 5,379 of 2,000,000
+  pairs removed (0.27%). Trim Galore 2.3.0 `--help` on `--length`: "In
+  paired-end mode, both reads must pass". *Simplify:* "val = validated: both
+  reads of the pair are still long enough after trimming." *Avoid:* "val
+  means the reads were checked for quality." *Source:*
+  https://www.trimgalore.com/guide/paired-end/ and
+  https://www.trimgalore.com/guide/outputs/ (read 2026-11-26); `trim_galore
+  --help` in the pipeline's Trim Galore 2.3.0 container; `manual_runs.json`
+  (run `trimgalore.run`). *Verified:* [doc + run] 2026-11-26.
 
 ## REF / ALIGN / QUANT
 
@@ -1206,6 +1302,43 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (runs `salmon.index`, `salmon.quant`). *Verified:* [web][run] 2026-11-13.
 - **F-ALIGN-001 — Spliced alignment.** STAR aligns reads to the genome and can
   split a read across an intron. *Source:* Dobin_2012. *Verified:* [lit].
+- **F-ALIGN-002 — An alignment line (SAM).** SAM is a tab-separated text
+  format: an optional header (lines starting with `@`), then one line per
+  alignment. BAM is the same content compressed. Each alignment line has 11
+  fixed columns: 1 QNAME (read name), 2 FLAG (bitwise flag), 3 RNAME
+  (reference sequence: a chromosome, or a transcript in the transcriptome
+  BAM), 4 POS (1-based leftmost position), 5 MAPQ (mapping quality), 6
+  CIGAR, 7 RNEXT and 8 PNEXT (the mate's reference and position; `=` for the
+  same reference), 9 TLEN (observed template length), 10 SEQ, 11 QUAL; then
+  optional tags `TAG:TYPE:VALUE`. In the CIGAR, each number counts the bases
+  of one operation: M alignment match ("can be a sequence match or
+  mismatch"), I insertion, D deletion, N skipped region from the reference,
+  S soft clipping, among others. "For mRNA-to-genome alignment, an N
+  operation represents an intron." M, I, S, = and X add up to the length of
+  SEQ; N does not consume read bases. In the trainee's genome BAM, line 7
+  (read 1 of a pair, chr2:27071388) is `76M137N23M`: 99 read bases, an
+  intron of 137 bases jumped; its mate on line 8 is `35M137N53M`.
+  *Simplify:* "137N: the read jumps over 137 bases of the genome, an
+  intron." *Avoid:* "N in a CIGAR is an unknown base" (that is N in SEQ);
+  "N counts mismatches." *Source:* SAMv1 specification, 12 Aug 2025
+  (https://samtools.github.io/hts-specs/SAMv1.pdf, §1.4); `manual_runs.json`
+  (`samtools.records`). *Verified:* [doc + run] 2026-11-26.
+- **F-ALIGN-003 — STAR's tags and mapping quality.** STAR writes the tags NH
+  HI AS nM by default: NH, the number of loci the read maps to (1 = unique);
+  HI, which of them this line is (from 1); AS, the alignment score (for pairs,
+  of both mates); nM, the mismatches of the (paired) alignment. MAPQ is 255
+  for unique reads and int(−10·log10(1 − 1/Nmap)) for multi-mapping reads:
+  3 for two loci, 1 for three or four, 0 for more. (In the SAM specification
+  255 means "not available"; STAR uses it for unique reads.) Every locus of a
+  multi-mapping read gets its own line; all but one are flagged secondary
+  (FLAG bit 0x100). In the trainee's BAM the first pair fits two places on
+  chr8 (`NH:i:2`, MAPQ 3): four lines, flags 163/83 and 419/339; lines 5–6
+  and 9–10 are unique pairs (`NH:i:1`, MAPQ 255); the spliced pair on lines
+  7–8 has `nM:i:1`. *Simplify:* "NH:i:2: the read fits two places, and each
+  place has its own line." *Avoid:* "A multi-mapping read is written once."
+  *Source:* STAR manual 2.7.11b (25 Jan 2024), §5.2.1–5.2.2; SAMtags
+  specification, 9 Sep 2024 (NH, HI); `manual_runs.json`. *Verified:*
+  [doc + run] 2026-11-26.
 - **F-QUANT-001 — Salmon.** Estimates transcript abundances, sharing
   multi-mapping reads probabilistically (EM-style inference). *Avoid:*
   "Multi-mapping reads are discarded." *Source:* Patro_2017. *Verified:* [lit].
@@ -1260,6 +1393,26 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   *Verified:* [pipeline] (output files; `tximport.r` read by the
   science-reviewer, 2026-11-25); [lit] 2026-11-25 science-reviewer (DOIs on
   Crossref, abstracts on Europe PMC).
+- **F-QUANT-007 — One tximport run merges every sample's Salmon results.**
+  In nf-core/rnaseq 3.27.0 (`--aligner star_salmon`),
+  `QUANTIFY_BAM_SALMON:QUANT_TXIMPORT_SUMMARIZEDEXPERIMENT` runs
+  `CUSTOM_TX2GENE`, then `TXIMETA_TXIMPORT` once over all samples (meta id
+  `all_samples`, prefix `salmon.merged.gene`) unless merging is skipped. It
+  reads each `quant.sf` with `tximport(type = 'salmon', txOut = TRUE)`;
+  `summarizeToGene` with the default `countsFromAbundance = "no"` sums each
+  gene's transcript counts into `gene_counts.tsv`; `"lengthScaledTPM"` gives
+  `gene_counts_length_scaled.tsv` and `"scaledTPM"` `gene_counts_scaled.tsv`.
+  The game's pilot count table (ADR-0020) must be built the same way, with
+  the default table (its counts have decimals: F-QUANT-004).
+  *Simplify:* "Salmon counts each sample's transcripts; tximport joins the
+  samples into one table and adds up each gene's transcripts." *Avoid:*
+  "Salmon counts genes directly"; "gene_counts.tsv is length-scaled."
+  *Source:* 3.27.0 `subworkflows/nf-core/quant_tximport_summarizedexperiment/main.nf`
+  l.60–70; `modules/nf-core/tximeta/tximport/templates/tximport.r` l.211,
+  235–237, 269–271; `conf/modules/quantify_bam_salmon.config` l.36;
+  tximport 1.30.0 `summarizeToGene` signature. *Verified:* [pipeline]
+  2026-11-26 science-reviewer (local 3.27.0 checkout, a1fcddd, and R); line
+  numbers re-read by the author the same day.
 
 ## IDX — indexes (why and how aligners look reads up)
 
@@ -1413,35 +1566,37 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `salmon index --help`, `salmon quant --help`;
   `conf/modules/{strandedness,quantify_pseudo_alignment}.config` (3.27.0).
   *Verified:* [help][pipeline] 2026-11-11.
-- **F-TOOL-006 — Results of the practice run (real).** First 200,000 read
+- **F-TOOL-006 — Results of the practice run (real).** First 2,000,000 read
   pairs of the simulated library HM27_sensitive_rep1 (Kit A), default
   commands of the game, GRCh38 + GENCODE v50.
-  - STAR (`Log.final.out`): 199,491 input pairs; uniquely mapped 165,079
-    (82.75%); multiple loci 16,202 (8.12%); too many loci 243 (0.12%);
-    unmapped "too short" 17,893 (8.97%), "other" 74 (0.04%); 89,444 splices
-    (splice events in uniquely mapped reads), 89,425 of them annotated;
-    mismatch rate 0.28% per base.
-  - STAR's `SJ.out.tab` (one row per junction) lists 37,273 different
-    junctions: 37,232 annotated in the GTF (column 6), 41 not; 2,288 of them
+  - STAR (`Log.final.out`): 1,994,621 input pairs; uniquely mapped 1,646,460
+    (82.55%); multiple loci 165,282 (8.29%); too many loci 2,496 (0.13%);
+    unmapped "too short" 179,667 (9.01%), "other" 716 (0.04%); 890,621
+    splices (splice events in uniquely mapped reads), 890,501 of them
+    annotated; mismatch rate 0.28% per base.
+  - STAR's `SJ.out.tab` (one row per junction) lists 109,987 different
+    junctions: 109,817 annotated in the GTF (column 6), 170 not; 4,454 of them
     are crossed only by multi-mapping reads (column 7 = 0). The game loads its
     first 30 rows; the count was read from the whole file of the same run.
     The simulated reads come from annotated transcripts only; real human
     libraries also map about 70–90% (F-QC-003, F-SIM-001).
-  - Salmon strand check (`lib_format_counts.json`): 181,247 of 199,491
-    fragments mapped; ISF 9,246, ISR 174,524 (strand_mapping_bias 0.050),
+  - Salmon strand check (`lib_format_counts.json`): 1,811,373 of 1,994,621
+    fragments mapped; ISF 91,479, ISR 1,743,939 (strand_mapping_bias 0.050),
     expected_format `ISR`: reverse-stranded, as simulated (F-LIB-004).
   - Salmon counting from STAR's BAM with `--libType A`: library type found
-    ISR; 177,293 of 177,324 fragments quantified (99.98%) in 65,305
-    equivalence classes; fragment length mean 182 (SD 74). Salmon warns that no alignment carries an `AS` tag
+    ISR; 1,772,282 of 1,772,664 fragments quantified (99.98%) in 238,829
+    equivalence classes; fragment length mean 183 (SD 76). Salmon warns that no alignment carries an `AS` tag
     (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's
     (F-TOOL-009), and that `-l A` infers the type from the alignments the
     aligner reported.
 
   *Source:* `packages/content/data/manual/manual_runs.json`
   (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] re-read
-  2026-11-25 from the recording rebuilt in commit fed2aeb (current reads;
-  Salmon figures confirmed by the science reviewer); `SJ.out.tab` counted
-  2026-11-25 from the whole file of that run.
+  2026-11-26 from the recording at 2,000,000 read pairs (ADR-0020); `SJ.out.tab`
+  counted 2026-11-26 from the whole file of that run. (The 200,000-pair
+  recording of fed2aeb, reviewed 2026-11-25: 82.75% unique, 8.12% multiple
+  loci, 37,273 junctions, 65,305 equivalence classes; more reads find more
+  rare junctions and more distinct groups of transcripts.)
 - **F-TOOL-007 — STAR creates its output folders.** STAR 2.7.11b creates the
   folder(s) named in `--outFileNamePrefix` (nested ones too) and, with
   `--runMode genomeGenerate`, the `--genomeDir` folder, when they do not
@@ -1491,6 +1646,25 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   WARN line means the counts are wrong." *Source:* runs in
   `community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9` on the
   recorded practice files. *Verified:* [run] 2026-11-13 (science review).
+- **F-TOOL-011 — `samtools view`.** samtools 1.24 (the version nf-core/rnaseq
+  3.27.0 uses, `software_versions.yml`) prints a BAM file's alignments as SAM
+  text, without the header by default (usage: "--no-header Print SAM
+  alignment records only [default]"); `-h` adds the header, `-H` prints only
+  the header, `-c` prints the number of records. When it prints a header,
+  samtools adds its own `@PG` line holding the command it was given
+  (`--no-PG`: "Do not add a PG line"). `samtools view FILE.bam | head` shows
+  the first ten alignment lines. In STAR's unsorted BAM "the paired ends of
+  an alignment are always adjacent, and multiple alignments of a read are
+  adjacent as well"; the reads keep the FASTQ order only with one thread
+  (the station's command uses 12). The trainee's genome BAM
+  (2,000,000 pairs) holds 4,243,530 records, the transcriptome BAM
+  76,634,092 (one line per transcript a read fits). *Simplify:* "samtools
+  view turns a BAM file back into text, one line per alignment." *Avoid:*
+  "`samtools view` prints the header first by default." *Source:* `samtools
+  view` usage in `community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd`;
+  STAR manual 2.7.11b §5.3 (unsorted BAM);
+  `manual_runs.json` (`samtools`); recording of 2026-11-26. *Verified:*
+  [run] 2026-11-26.
 ## DE — statistics
 
 - **F-DE-001 — Counts, not TPM.** DESeq2 takes un-normalised counts and
@@ -1704,6 +1878,44 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   a design DESeq2 cannot fit is reconstructed. *Source:*
   `app/tools/nfcore-capture/captured/differentialabundance-2.0.0_stub/`.
   *Verified:* [run] (stub) 2026-11-12.
+- **F-DA-003 — The low-count filter (the Sieve, ADR-0019).** Before DESeq2,
+  nf-core/differentialabundance 2.0.0 runs `CUSTOM_MATRIXFILTER`: a gene is
+  kept when at least `filtering_min_samples` samples have a count of at least
+  `filtering_min_abundance` (`sum(x >= minimum_abundance) >= minimum_samples`;
+  pipeline defaults 1 and 1; `filtering_min_proportion` overrides the number of
+  samples; with `filtering_grouping_var` the number of samples becomes the size
+  of the smallest group of that column, `min(table(...))`, matrixfilter.R
+  l.179–191). The filtered matrix goes to DESeq2 and, with
+  `gprofiler2_background_file: auto`, becomes g:Profiler's background
+  (F-ENRICH-003). The DESeq2 1.42.1 vignette ("Pre-filtering"): pre-filtering
+  "is not necessary" for DESeq2, but removes rows with very few reads, which
+  have "no information for differential expression"; it suggests "a count of
+  at least 10" in at least the smallest group size of samples
+  (`rowSums(counts(dds) >= 10) >= smallestGroupSize`), and independent
+  filtering in `results()` already handles low counts for `padj`. With the
+  pilot's seven tubes the smallest condition group has 3 samples. *Simplify:*
+  "A gene seen in too few tubes, too few times, cannot be measured; the genes
+  kept are the genes this experiment could detect." *Avoid:* "DESeq2 needs
+  the filter to work" or "the filter removes genes that did not change".
+  *Source:* `modules/nf-core/custom/matrixfilter/templates/matrixfilter.R`
+  l.214–241, `conf/modules.config` l.82–88, `nextflow.config` and
+  `nextflow_schema.json` at tag 2.0.0 (commit `30ed7741`); DESeq2 1.42.1
+  vignette, section "Pre-filtering". *Verified:* [pipeline-da][help]
+  2026-11-25 (author; science review pending).
+- **F-DA-004 — The pipeline's cut-offs and shrinkage.** In 2.0.0,
+  `CUSTOM_FILTERDIFFERENTIALTABLE` keeps a DESeq2 row when `padj ≤
+  differential_max_qval` (default 0.05) and `|log2FoldChange| ≥
+  log2(differential_min_fold_change)` (default 2, so |log2 fold change| ≥ 1),
+  and passes the kept rows on as one table, up and down together (it also
+  writes `_filtered_up.tsv` and `_filtered_down.tsv`, which g:Profiler is not
+  given). `differential_max_pval` is not used by this filter. With
+  `deseq2_shrink_lfc: true` (default) the fold changes in the pipeline's
+  table come from `lfcShrink(dds, type = "ashr", …)`. *Source:*
+  `subworkflows/nf-core/abundance_differential_filter/main.nf`,
+  `modules/nf-core/custom/filterdifferentialtable/main.nf`,
+  `modules/nf-core/deseq2/differential/templates/deseq2_differential.R` at tag
+  2.0.0 (commit `30ed7741`). *Verified:* [pipeline-da] 2026-11-25 (author;
+  science review pending).
 
 ## ENRICH
 
