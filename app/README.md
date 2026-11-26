@@ -150,3 +150,19 @@ stage database UUID and set `HELIX_DEPLOY_TARGET=staging` when running
 The workflow checks the code and classroom data before publishing, then
 checks the running site's account endpoint. Apply and review any D1 schema
 migrations separately. Keep pushes to `main` outside the classroom freeze.
+
+### Hosted K-mer
+
+Set `ANTHROPIC_API_KEY` and, if needed for the key, `ANTHROPIC_WORKSPACE_ID`
+as encrypted secrets on the production and staging Workers. The deploy
+workflow preserves Worker secrets. The local `.env` and the secret values
+stay outside GitHub. Apply `0002_helper_quota.sql` on each D1 database
+before deploying the hosted helper for the first time.
+
+Questions require a signed-in account. Each account can ask up to five
+questions per rolling hour. The production and staging limits are 100 and
+20 questions per rolling day, respectively. D1 keeps only the account ID
+and timestamp for quota checks. Entries stop counting after 24 hours and
+are deleted on the next authenticated, valid question. Each model turn
+is capped at 2,048 output tokens. Questions, recent chat and relevant
+station context go to Anthropic to answer the request.

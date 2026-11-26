@@ -2,12 +2,12 @@
  * K-mer, the optional helper bot (ADR-0008). The button only appears when the
  * server says the bot is switched on (app/.env). Questions go to this game's
  * own server, which adds the station's requirements and asks the model; the
- * API key never reaches the browser. Nothing is stored.
+ * API key never reaches the browser.
  */
 import { useEffect, useRef, useState } from "react";
 import { t } from "@ttt/shared";
 import { bus } from "../bus";
-import { ROOMS } from "../content";
+import { ROOMS, uiText } from "../content";
 import { useStore } from "../store";
 
 interface Msg {
@@ -115,6 +115,7 @@ export function HelperBot() {
               <div className="helper-empty">
                 Ask about a tool, an option, an error message or an idea. I see which station you are at and what your last command did not
                 meet. I give hints first, not answers.
+                <p>{uiText("helper_privacy")}</p>
               </div>
             )}
             {msgs.map((m, i) => (

@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/HelperBot.tsx": {
-    "mtime": 1795645690.5645916,
-    "seen": 1795646112.86879,
-    "ast_hash": "d9640a0ea2726617ad3a9c84bb78cfda",
+    "mtime": 1795686500.8420072,
+    "seen": 1795686593.8193283,
+    "ast_hash": "98f8d4ecdd5262e5f58f6fda19711b07",
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/Hud.tsx": {
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "app/packages/content/data/ui.yaml": {
-    "mtime": 1795684356.237981,
-    "seen": 1795684357.5538993,
-    "ast_hash": "608ef331b2fa2e3f956555f7fa2be631",
+    "mtime": 1795686500.8420947,
+    "seen": 1795686593.8212156,
+    "ast_hash": "5dac4ff15de876f67a73a7943787b35a",
     "semantic_hash": ""
   },
   "app/packages/content/package.json": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "app/README.md": {
-    "mtime": 1795653801.3843195,
-    "seen": 1795653804.0059905,
-    "ast_hash": "492ae64e342fb995e69010a68e6324e3",
+    "mtime": 1795686541.7315435,
+    "seen": 1795686593.8236237,
+    "ast_hash": "7c023ede9051984c775346a0c61a3359",
     "semantic_hash": ""
   },
   "app/packages/client/assets/LICENSES.md": {
@@ -1554,21 +1554,21 @@
     "semantic_hash": ""
   },
   "app/packages/accounts/src/core.ts": {
-    "mtime": 1795650620.8397455,
-    "seen": 1795650939.294126,
-    "ast_hash": "90aed9e1d7f3509bac8d541c24e0c195",
+    "mtime": 1795686500.811903,
+    "seen": 1795686593.818354,
+    "ast_hash": "e80223e194142cab9467e5d0649248dc",
     "semantic_hash": ""
   },
   "app/packages/accounts/src/worker.ts": {
-    "mtime": 1795650620.840003,
-    "seen": 1795650939.2941294,
-    "ast_hash": "909612adbcbdbbe8fc3b998ceda32d64",
+    "mtime": 1795686500.8417957,
+    "seen": 1795686593.8183973,
+    "ast_hash": "939da5c920f5489a5e83a8c177453187",
     "semantic_hash": ""
   },
   "app/packages/client/cloudflare.config.ts": {
-    "mtime": 1795653559.520379,
-    "seen": 1795653803.9986124,
-    "ast_hash": "0beb739bc2b678daabe45118635aefd7",
+    "mtime": 1795686500.8419166,
+    "seen": 1795686593.8184435,
+    "ast_hash": "2e7ce98120914ce58e9042bdd62a35de",
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/LandingPage.tsx": {
@@ -1617,6 +1617,24 @@
     "mtime": 1795653854.777745,
     "seen": 1795653881.7371023,
     "ast_hash": "df9ec04620e764669b1b24bd37e35d40",
+    "semantic_hash": ""
+  },
+  "app/packages/accounts/src/helper-quota.ts": {
+    "mtime": 1795686500.8199532,
+    "seen": 1795686593.8183565,
+    "ast_hash": "13fd41c017c083724450e1a6bd2163b9",
+    "semantic_hash": ""
+  },
+  "app/packages/accounts/src/helper-worker.ts": {
+    "mtime": 1795686569.6883736,
+    "seen": 1795686593.818358,
+    "ast_hash": "0dc2e192f30dcb8142fa966492f14fb5",
+    "semantic_hash": ""
+  },
+  "app/packages/accounts/test/helper-worker.test.ts": {
+    "mtime": 1795686541.7126718,
+    "seen": 1795686593.8184423,
+    "ast_hash": "1b1035296a3ce670332a4172b7523a0c",
     "semantic_hash": ""
   },
   "app/pnpm-lock.yaml": {

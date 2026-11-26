@@ -34,7 +34,7 @@ function headers() {
   return new Headers({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
 }
 
-function json(status: number, data: unknown, cookies: string[] = []) {
+export function json(status: number, data: unknown, cookies: string[] = []) {
   const result = headers();
   for (const cookie of cookies) result.append("Set-Cookie", cookie);
   return Response.json(data, { status, headers: result });
@@ -47,7 +47,7 @@ function redirect(location: string, ...cookies: string[]) {
   return new Response(null, { status: 303, headers: result });
 }
 
-class RequestError extends Error {
+export class RequestError extends Error {
   readonly status: number;
   constructor(status: number) {
     super();
@@ -55,9 +55,9 @@ class RequestError extends Error {
   }
 }
 
-async function readJson(req: Request): Promise<unknown> {
+export async function readJson(req: Request, limit = maxBody): Promise<unknown> {
   if (!req.headers.get("content-type")?.startsWith("application/json")) throw new RequestError(415);
-  if (Number(req.headers.get("content-length")) > maxBody) throw new RequestError(413);
+  if (Number(req.headers.get("content-length")) > limit) throw new RequestError(413);
   if (!req.body) throw new RequestError(400);
   const reader = req.body.getReader();
   const decoder = new TextDecoder();
@@ -68,7 +68,7 @@ async function readJson(req: Request): Promise<unknown> {
       const chunk = await reader.read();
       if (chunk.done) break;
       bytes += chunk.value.byteLength;
-      if (bytes > maxBody) {
+      if (bytes > limit) {
         await reader.cancel();
         throw new RequestError(413);
       }
@@ -93,6 +93,16 @@ export function validSave(value: unknown, maxAct: number): boolean {
     || !record(p.choices) || !Array.isArray(p.parts) || !p.parts.every((part) => typeof part === "string")
     || !Array.isArray(p.checkpoints)) return false;
   return p.checkpoints.every((id, i) => id === CHECKPOINTS[i]?.id && CHECKPOINTS[i]!.act <= maxAct);
+}
+
+/** Return the account for an unexpired session, without reading its saved game. */
+export async function sessionAccountId(req: Request, db: AccountStore, now: number): Promise<string | undefined> {
+  const token = cookie(req, "ttt_session");
+  if (!token) return undefined;
+  const row = await db.first<{ account: string }>(
+    "SELECT account FROM sessions WHERE token = ? AND expires > ?", await hash(token), now,
+  );
+  return row?.account;
 }
 
 export async function accountRequest(req: Request, env: AccountEnv, store: () => AccountStore): Promise<Response> {

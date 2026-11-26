@@ -23,6 +23,9 @@ export default defineConfig({
       TTT_GOOGLE_CLIENT_ID: bindings.secret(),
       TTT_GOOGLE_CLIENT_SECRET: bindings.secret(),
       TTT_ADMIN_EMAIL: bindings.secret(),
+      ANTHROPIC_API_KEY: bindings.secret(),
+      ANTHROPIC_WORKSPACE_ID: bindings.secret(),
+      HELPER_MAX_PER_DAY: bindings.text(staging ? "20" : "100"),
     },
   },
 });
