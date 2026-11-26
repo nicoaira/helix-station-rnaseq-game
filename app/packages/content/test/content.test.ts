@@ -11,6 +11,7 @@ import {
   consoleDone,
   contrastsComplete,
   crossCheck,
+  DE_BY_HAND_FILES,
   DE_PIPELINE,
   DE_REQUIRED_DESIGN,
   DE_SCRIPTS,
@@ -24,6 +25,7 @@ import {
   KEEPER_OUT_DIR,
   KEEPER_STEPS,
   keeperCommand,
+  pipelineResultsTsv,
   PRACTICE,
   readyIndexFiles,
   runShell,
@@ -656,5 +658,32 @@ describe("the Command Deck replays the recorded nf-core/differentialabundance ru
     // ones, and the game presents them as the same (instructor, 2026-11-26; issue #5)
     expect(new Set(res.files.map((f) => f.content))).toEqual(new Set(["(not loaded in the game)\n"]));
     expect(JSON.stringify(DE_RUN)).not.toMatch(/log2FoldChange|padj|GO:\d{7}/);
+  });
+  it("shows the trainee's by-hand DESeq2 rows in the pipeline's results table, in its columns (instructor, 2026-11-26)", () => {
+    // the class's by-hand results: what deFixture.ts writes to de/deseq2_results.csv
+    type Pack = { designs: Record<string, { console: { csv_head: string[] } }> };
+    const pack = JSON.parse(readFileSync(new URL(`../../client/public/data/scenarios/alloc_${CLASS_SPLIT_MASK}.json`, import.meta.url), "utf8")) as Pack;
+    const csv = pack.designs[DE_REQUIRED_DESIGN]!.console.csv_head;
+    const tsv = pipelineResultsTsv(csv)!;
+    const files = read("results_files.tsv").trim().split("\n").map((r) => r.split("\t")[0]!);
+    const table = files.find((p) => DE_BY_HAND_FILES.results.test(p))!;
+    // the pipeline's own header, the trainee's genes and numbers (no `stat`, which the pipeline does not write)
+    expect(tsv.split("\n")[0]).toBe(read(`heads/${table.replaceAll("/", "~")}`).split("\n")[0]);
+    const rows = tsv.trim().split("\n").slice(1).map((l) => l.split("\t"));
+    expect(rows.length).toBe(csv.length - 1);
+    rows.forEach((r, i) => {
+      const c = csv[i + 1]!.split(",");
+      expect(r).toEqual([c[0]!.replaceAll('"', ""), c[1], c[2], c[3], c[5], c[6]]);
+    });
+    // one file per analysis done by hand
+    for (const re of Object.values(DE_BY_HAND_FILES)) expect(files.filter((p) => re.test(p)).length).toBe(1);
+    const vfs = buildStation({});
+    for (const f of [D.samples, D.matrix, D.lengths, D.gtf]) vfs.write(f, "x");
+    vfs.write(D.contrasts, contrastsComplete(DE_REQUIRED_DESIGN));
+    vfs.write(D.params, deParamsComplete());
+    const byHand = { results: { content: tsv }, volcano: { content: "open {path}\n" } };
+    const res = executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, byHand });
+    expect(res.files.find((f) => f.path === `results_de/${table}`)!.content).toBe(tsv);
+    expect(res.files.filter((f) => f.content !== "(not loaded in the game)\n").length).toBe(2);
   });
 });

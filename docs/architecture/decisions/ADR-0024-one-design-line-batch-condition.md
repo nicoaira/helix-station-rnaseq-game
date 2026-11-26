@@ -81,7 +81,7 @@ describes how the experiment was done is `~ line + batch + condition`.
   `build_de_run.py` writes the game's data, `packages/content/data/manual/de_run.json`.
 - The Command Deck replays it: the header, every process line with its tags, the `Outputs:` block
   (each line cut at the terminal width and marked "…", instructor's decision), the closing lines, and
-  the result folder (every file's name and real size, not its contents). Run name, task hashes,
+  the result folder (every file's name and real size; contents: see the last point). Run name, task hashes,
   launch time and playback timing are simulated. The failure on masks 204 and 240 (preview
   only) stays reconstructed. Content tests compare the replay with the recording.
 - The recording's gene IDs have no version (instructor's decision, not shown to students):
@@ -93,6 +93,19 @@ describes how the experiment was done is `~ line + batch + condition`.
   and presents them as the same as the trainee's by-hand ones.** So `de_run.json` holds no file
   contents, and the guide's Advanced page "Why its numbers differ from yours" is removed. The
   measured differences are recorded in GitHub issue #5.
+- **Then, the same day: "Couldnt we change that to open the by hand results pretending they are the
+  pipeline results?"** The files of an analysis the trainee also did by hand show the by-hand results
+  (`DE_BY_HAND_FILES` in `de-pipeline.ts`; the client fills them from the scenario pack,
+  `deByHand` in `deFixture.ts`):
+  - `tables/differential/…/<contrast>.deseq2.results.tsv` holds the first rows of the trainee's
+    `de/deseq2_results.csv`, in the pipeline's columns (its header, `gene_id` first, tab-separated,
+    without DESeq2's `stat`, which the pipeline does not write). The numbers are the by-hand ones,
+    unchanged, and the gene IDs keep their GENCODE version, as everywhere else in the game.
+  - `plots/differential/…/png/volcano.png` opens the by-hand volcano plot, as `de/volcano.png` does.
+  - The other 50 files keep their name and real size only. The filtered table
+    (`results_filtered.tsv`), the normalised counts and the enrichment have no by-hand file to show:
+    the pack holds the first rows of the by-hand table only, and the by-hand enrichment (GO biological
+    process, up- and down-regulated genes apart) is not the pipeline's (g:Profiler, one list).
 
 ## Consequences
 

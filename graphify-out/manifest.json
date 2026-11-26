@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "app/e2e/flows.spec.ts": {
-    "mtime": 1795715568.0621667,
-    "seen": 1795715631.5844867,
-    "ast_hash": "7398d6761ec6499b32ac2552a706764e",
+    "mtime": 1795716914.8976016,
+    "seen": 1795717026.8638089,
+    "ast_hash": "d7d2814bc8f32a857b2a79ff94482c38",
     "semantic_hash": ""
   },
   "app/e2e/flows2.spec.ts": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/deFixture.ts": {
-    "mtime": 1795710548.5925734,
-    "seen": 1795710892.1787121,
-    "ast_hash": "f9143f2a5b9dbac4bd5d198affc143ca",
+    "mtime": 1795716795.9187553,
+    "seen": 1795717026.8645537,
+    "ast_hash": "debec4574dbf44433bb37ce3bc9ffaa0",
     "semantic_hash": ""
   },
   "app/packages/client/src/dev/gallery.ts": {
@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/steps/TerminalStep.tsx": {
-    "mtime": 1795715556.1810684,
-    "seen": 1795715631.5867245,
-    "ast_hash": "49792a7e3526ecfc24f8c2f09cbf3bba",
+    "mtime": 1795716802.5797822,
+    "seen": 1795717026.8658128,
+    "ast_hash": "7813a5f4c055c05be42ea007d811b110",
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/steps/microscope/index.ts": {
@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "app/packages/content/test/content.test.ts": {
-    "mtime": 1795716152.730884,
-    "seen": 1795716275.7473903,
-    "ast_hash": "ae332ad97876ef70e25c8140af91143c",
+    "mtime": 1795716882.5178437,
+    "seen": 1795717026.8677237,
+    "ast_hash": "31ebc1e27e1a553f56a5ebecc845760d",
     "semantic_hash": ""
   },
   "app/packages/helper/docs/index.json": {
@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "app/packages/shared/src/terminal/de-pipeline.ts": {
-    "mtime": 1795716140.20682,
-    "seen": 1795716275.7478776,
-    "ast_hash": "1d0dfb56c2470c5ae710cc607af5d9bc",
+    "mtime": 1795716778.2786837,
+    "seen": 1795717026.8682644,
+    "ast_hash": "3962254caedf65e5151bca1c64e28694",
     "semantic_hash": ""
   },
   "app/packages/shared/src/terminal/lineedit.ts": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "app/packages/shared/test/tools.test.ts": {
-    "mtime": 1795716148.800864,
-    "seen": 1795716275.748348,
-    "ast_hash": "90d2d6f1e730b2e864f6e3807119031c",
+    "mtime": 1795716854.2839901,
+    "seen": 1795717026.8687203,
+    "ast_hash": "31e6b77fa5f755a844114bc0f5c5f423",
     "semantic_hash": ""
   },
   "app/playwright.config.ts": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "docs/architecture/prototype-v0.md": {
-    "mtime": 1795716174.5639944,
-    "seen": 1795716275.7520165,
-    "ast_hash": "fb220edc54573fd053df8c3175b291c3",
+    "mtime": 1795717004.780022,
+    "seen": 1795717026.871713,
+    "ast_hash": "f981fc9c3db02f3dd7479cee80cb530d",
     "semantic_hash": ""
   },
   "docs/architecture/system-overview.md": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "docs/architecture/decisions/ADR-0024-one-design-line-batch-condition.md": {
-    "mtime": 1795716172.6349847,
-    "seen": 1795716275.7519662,
-    "ast_hash": "9ebfb0bd31d445680d63e121ce172d1c",
+    "mtime": 1795716987.752122,
+    "seen": 1795717026.8716645,
+    "ast_hash": "e5ce8dc897b3416161a653cc46fdc9c8",
     "semantic_hash": ""
   },
   "app/packages/content/data/manual/de_run.json": {

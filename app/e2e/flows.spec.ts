@@ -561,6 +561,20 @@ test("Command Deck: nf-core/differentialabundance from a contrasts file and a pa
   await term(page, "ls results_de/tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance");
   expect(await termText(page)).toContain("condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.all_enriched_pathways.tsv");
   await shot(page, "54c-differentialabundance-results");
+  // the pipeline's DESeq2 table and volcano plot show the trainee's by-hand results (instructor, 2026-11-26; issue #5)
+  const outDir = "results_de/tables/differential/rnaseq_deseq2_gprofiler2";
+  await term(page, "clear");
+  await term(page, `head -3 ${outDir}/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results.tsv`);
+  const [geneId, baseMean] = (PACK.designs.line_batch_condition.console.csv_head[1] as string).split(",").map((c) => c.replaceAll('"', ""));
+  const table = await termText(page);
+  expect(table).toMatch(/gene_id\s+baseMean\s+log2FoldChange\s+lfcSE\s+pvalue\s+padj/);
+  expect(table).toContain(geneId);
+  expect(table).toContain(baseMean);
+  expect(table).not.toContain("not loaded in the game");
+  await shot(page, "54d-differentialabundance-deseq2-table");
+  await term(page, "open results_de/plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png");
+  await expect(page.getByTestId("plot-viewer")).toBeVisible();
+  await page.getByTestId("plot-close").click();
   await next(page);
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-finish").click();

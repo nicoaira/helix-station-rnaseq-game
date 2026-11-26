@@ -11,6 +11,7 @@ import {
   commonPrefix,
   cursorLayout,
   DE_USAGE,
+  pipelineResultsTsv,
   type DeRunCapture,
   insertText,
   deParamsComplete,
@@ -488,9 +489,48 @@ describe("nf-core/differentialabundance console", () => {
       "results_de/pipeline_info/execution_report_2027-01-05_09-00-00.html",
       "results_de/pipeline_info/params_2027-01-05_09-00-05.json",
     ]);
-    // names and sizes only: the pipeline's numbers are not shown (instructor, 2026-11-26)
+    // never the pipeline's own numbers (instructor, 2026-11-26); without the trainee's results, names and sizes only
     expect(r.files[0]).toEqual({ path: r.files[0]!.path, size: 4000000, content: "(not loaded in the game)\n" });
     expect(lines.join("\n")).toContain("DESEQ2_DIFFERENTIAL (resist_vs_sens_hxs6014_resistance)");
+  });
+  it("shows the trainee's by-hand results in the pipeline's DESeq2 table and volcano plot (instructor, 2026-11-26)", () => {
+    const csv = [
+      '"","baseMean","log2FoldChange","lfcSE","stat","pvalue","padj"',
+      '"ENSG00000000003.18",683.168393425192,0.0940057081405635,0.13809052576478,0.680754219885373,0.496027022061666,0.843412275636253',
+      '"ENSG00000000005.6",0,NA,NA,NA,NA,NA',
+    ];
+    const tsv = pipelineResultsTsv(csv)!;
+    expect(tsv.split("\n")).toEqual([
+      "gene_id\tbaseMean\tlog2FoldChange\tlfcSE\tpvalue\tpadj",
+      "ENSG00000000003.18\t683.168393425192\t0.0940057081405635\t0.13809052576478\t0.496027022061666\t0.843412275636253",
+      "ENSG00000000005.6\t0\tNA\tNA\tNA\tNA",
+      "",
+    ]);
+    expect(pipelineResultsTsv(['"","baseMean","log2FoldChange"'])).toBeNull();
+    const run: DeRunCapture = {
+      study: "hxs6014_resistance",
+      contrast: "condition_resistant_vs_sensitive",
+      ts: "2026-11-26_18-22-12",
+      params_offset_s: 5,
+      completed_offset_s: 167,
+      closing: { Duration: "2m 45s", "CPU hours": "0.1", Succeeded: "13" },
+      outputs: [["Outputs:", 8]],
+      files: [
+        { path: "tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results.tsv", size: 1936878 },
+        { path: "tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results_filtered.tsv", size: 35305 },
+        { path: "plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png", size: 88341 },
+        { path: "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/pca2d.png", size: 31662 },
+      ],
+    };
+    const byHand = { results: { content: tsv, note: "first rows only" }, volcano: { content: "(a PNG image: type  open {path}  to look at it)\n" } };
+    const r = executeNextflowDe(ready(), launch, { ...ctx, run, byHand });
+    const volcano = "results_de/plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png";
+    expect(r.files).toEqual([
+      { path: "results_de/tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results.tsv", size: 1936878, content: tsv, note: "first rows only" },
+      { path: "results_de/tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results_filtered.tsv", size: 35305, content: "(not loaded in the game)\n" },
+      { path: volcano, size: 88341, content: `(a PNG image: type  open ${volcano}  to look at it)\n` },
+      { path: "results_de/plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/pca2d.png", size: 31662, content: "(not loaded in the game)\n" },
+    ]);
   });
   it("explains what is missing from the command and the params file", () => {
     const say = (argv: string[], vfs = ready()) => executeNextflowDe(vfs, argv, ctx).lines.join("\n");

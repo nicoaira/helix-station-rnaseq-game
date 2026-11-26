@@ -12,11 +12,14 @@
  * line cut at the terminal width and marked "…", instructor's decision), and
  * the result folder: every file's name and real size
  * (packages/content/data/manual/de_run.json, from build_de_run.py).
- * The tests check the replay against the recording. Not shown: the contents of
- * the result files. The pipeline's DESeq2 numbers differ a little from the
- * trainee's by-hand ones, and the game presents them as the same (instructor,
- * 2026-11-26; ADR-0024 "Recording", issue #5). The recording's tables have gene
- * IDs without their version (see capture_de.sh; issue #4).
+ * The tests check the replay against the recording. Not shown: the pipeline's
+ * own numbers. They differ a little from the trainee's by-hand ones, and the game
+ * presents them as the same (instructor, 2026-11-26; ADR-0024 "Recording", issue
+ * #5): the files of an analysis the trainee also did by hand show the by-hand
+ * results (DE_BY_HAND_FILES: the DESeq2 table, with the same rows and numbers in
+ * the pipeline's columns, and the volcano plot); the other files are names and
+ * sizes only. The recording's tables have gene IDs without their version (see
+ * capture_de.sh; issue #4).
  * Simulated: the playback timing, the run name, the task hashes, the launch
  * time. Left out: two lines that depend on the recording machine, not on the
  * launch ("Nextflow 26.10.7 is available", and a WARN about the multi-revision
@@ -208,6 +211,39 @@ export function checkContrasts(text: string): ContrastCheck {
 export const DE_TEXTS = { de_design_required: ["formula"] } as const satisfies Record<string, readonly string[]>;
 export type DeTextId = keyof typeof DE_TEXTS;
 
+/**
+ * The pipeline's result files that hold an analysis the trainee also did by hand (paths as in the recording).
+ * They show the trainee's results: the game presents the pipeline's results as the by-hand ones (instructor,
+ * 2026-11-26; issue #5).
+ */
+export const DE_BY_HAND_FILES = {
+  results: /^tables\/differential\/[^/]+\/[^/]+\.deseq2\.results\.tsv$/,
+  volcano: /^plots\/differential\/[^/]+\/[^/]+\/png\/volcano\.png$/,
+} as const;
+export type DeByHandFile = keyof typeof DE_BY_HAND_FILES;
+
+/** Columns of the pipeline's DESeq2 table (`<contrast>.deseq2.results.tsv`; first line of the recorded file). */
+export const DE_RESULTS_COLUMNS = ["gene_id", "baseMean", "log2FoldChange", "lfcSE", "pvalue", "padj"] as const;
+
+/**
+ * The trainee's DESeq2 results as R's write.csv prints them (an unnamed, quoted id column, then baseMean … padj,
+ * with `stat`) in the pipeline's table format: tab-separated, `gene_id` first, no `stat`. Same rows, same numbers.
+ * Null when a column is missing.
+ */
+export function pipelineResultsTsv(csvLines: readonly string[]): string | null {
+  const unquote = (s: string) => s.trim().replace(/^"(.*)"$/, "$1");
+  const [head, ...rows] = csvLines.filter((l) => l.trim());
+  const cols = (head ?? "").split(",").map(unquote);
+  cols[0] = "gene_id";
+  const at = DE_RESULTS_COLUMNS.map((c) => cols.indexOf(c));
+  if (at.some((i) => i < 0)) return null;
+  const tsv = rows.map((l) => {
+    const cells = l.split(",").map(unquote);
+    return at.map((i) => cells[i] ?? "").join("\t");
+  });
+  return [DE_RESULTS_COLUMNS.join("\t"), ...tsv].join("\n") + "\n";
+}
+
 export interface DeContext {
   /** Designs DESeq2 cannot fit with this class's tube split, with its real error text. */
   failing: Partial<Record<DesignKey, string>>;
@@ -219,6 +255,11 @@ export interface DeContext {
   cols?: number;
   /** Launch time (the run's timestamps); the recording's own when absent. */
   now?: Date;
+  /**
+   * The trainee's by-hand results for the files of DE_BY_HAND_FILES (from the scenario pack, which only the client
+   * loads). `{path}` in a content becomes the file's path. A file without one gets the note "not loaded".
+   */
+  byHand?: Partial<Record<DeByHandFile, { content: string; note?: string }>>;
 }
 
 export interface DeRunResult {
@@ -467,11 +508,16 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
   );
   const ts = nfStamp(t0);
   const tsParams = nfStamp(new Date(t0.getTime() + run.params_offset_s * 1000));
-  // names and sizes only: the game does not show the pipeline's numbers (instructor, 2026-11-26; issue #5)
-  res.files = run.files.map((f) => ({
-    path: `${outdir}/${sub(f.path).replace("{ts}", ts).replace("{ts_params}", tsParams)}`,
-    content: "(not loaded in the game)\n",
-    size: f.size,
-  }));
+  // The game does not show the pipeline's own numbers (instructor, 2026-11-26; issue #5): the files of an analysis
+  // the trainee did by hand show the by-hand results, the others only their name and real size.
+  const kinds = Object.entries(DE_BY_HAND_FILES) as Array<[DeByHandFile, RegExp]>;
+  res.files = run.files.map((f) => {
+    const path = `${outdir}/${sub(f.path).replace("{ts}", ts).replace("{ts_params}", tsParams)}`;
+    const kind = kinds.find(([, re]) => re.test(f.path))?.[0];
+    const mine = kind ? ctx.byHand?.[kind] : undefined;
+    if (!mine) return { path, content: "(not loaded in the game)\n", size: f.size };
+    const content = mine.content.split("{path}").join(path);
+    return mine.note ? { path, content, size: f.size, note: mine.note } : { path, content, size: f.size };
+  });
   return res;
 }

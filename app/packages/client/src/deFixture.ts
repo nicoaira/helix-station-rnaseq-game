@@ -5,7 +5,7 @@
  * chooses which recording to play.
  */
 import { MANUAL_RUNS } from "@ttt/content";
-import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_REQUIRED_DESIGN, DE_SCRIPTS, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
+import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_REQUIRED_DESIGN, DE_SCRIPTS, pipelineResultsTsv, type DeContext, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
 import { DEFAULT_DESIGN, type AllocationPack, type ScenarioManifest } from "./scenario";
 
 const D = DE_SCRIPTS;
@@ -53,6 +53,19 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
     }
   }
   return { ...MANUAL_RUNS, runs };
+}
+
+/**
+ * The trainee's by-hand results in the Command Deck's result folder: nf-core/differentialabundance's DESeq2 table
+ * holds the rows of de/deseq2_results.csv (same numbers, the pipeline's columns), and its volcano plot opens the
+ * by-hand one. The game presents the pipeline's results as the by-hand ones (instructor, 2026-11-26; ADR-0024
+ * "Recording", issue #5). The pipeline runs the Oracle's design only (ADR-0024), so these are that design's results.
+ */
+export function deByHand(pack: AllocationPack | null): DeContext["byHand"] {
+  const c = pack?.designs[DE_REQUIRED_DESIGN]?.console;
+  const results = c ? pipelineResultsTsv(c.csv_head) : null;
+  if (!results) return undefined;
+  return { results: { content: results, note: NOTE }, volcano: { content: "(a PNG image: type  open {path}  to look at it)\n" } };
 }
 
 /** de/samples.csv for this class: one row per analysed sample (the tube that failed QC is left out) with its cell line, condition and library kit. */

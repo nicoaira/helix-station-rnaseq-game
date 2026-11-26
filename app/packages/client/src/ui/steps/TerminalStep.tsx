@@ -65,7 +65,7 @@ import {
 } from "@ttt/shared";
 import { DE_RUN, MANUAL_RUNS, REFS_CAPTURE } from "@ttt/content";
 import { CONSOLES, GUIDES, MANUALS, ROOMS, SPEAKERS, uiText } from "../../content";
-import { deFixture, prepareDeFiles, type DeConsole } from "../../deFixture";
+import { deByHand, deFixture, prepareDeFiles, type DeConsole } from "../../deFixture";
 import { libraryKey } from "../../libraries";
 import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
@@ -342,7 +342,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       const failing: Partial<Record<DesignKey, string>> = {};
       for (const d of DESIGNS) if (p.designs[d.key].status === "error") failing[d.key] = p.designs[d.key].message ?? "";
       const text = Object.fromEntries(Object.keys(DE_TEXTS).map((id) => [id, uiText(id)]));
-      const res = executeNextflowDe(t.vfs, argv, { failing, seed: 11, text, run: DE_RUN, cols: term.cols, now: new Date() });
+      const res = executeNextflowDe(t.vfs, argv, { failing, seed: 11, text, run: DE_RUN, cols: term.cols, now: new Date(), byHand: deByHand(p) });
       await stream(res.lines);
       if (!res.ok) return;
       for (const f of res.files) t.vfs.write(f.path, f.content, { size: f.size, note: f.note });

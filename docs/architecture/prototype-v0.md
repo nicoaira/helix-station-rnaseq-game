@@ -475,7 +475,7 @@ What is real and what is not, in this round:
 | Counts behind it | published airway counts + simulated Kit B effect (as before) |
 | Volcano picture | drawn by the game from the real numbers |
 | nf-core/differentialabundance parameters, contrasts format, process list | real (docs, schema, stub run of 2.0.0) |
-| nf-core/differentialabundance log, outputs and result file names | real (one run with Docker on the class split, 2026-11-26; ADR-0024, "Recording"); run name, hashes and timing simulated; file contents not shown (instructor: presented as the by-hand results) |
+| nf-core/differentialabundance log, outputs and result file names | real (one run with Docker on the class split, 2026-11-26; ADR-0024, "Recording"); run name, hashes and timing simulated; the pipeline's own numbers not shown: its DESeq2 table and volcano plot show the trainee's by-hand results, the other files their name and size only (instructor: presented as the by-hand results) |
 
 Added after the checkpoint, on branch `dev` (instructor request, 2026-11-12):
 at the Library Bench the mRNA-capture view now starts with **cells that burst**
