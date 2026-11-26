@@ -572,6 +572,9 @@ test("Command Deck: nf-core/differentialabundance from a contrasts file and a pa
   expect(table).toContain(baseMean);
   expect(table).not.toContain("not loaded in the game");
   await shot(page, "54d-differentialabundance-deseq2-table");
+  await term(page, "clear");
+  await term(page, `head -2 ${outDir}/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results_filtered.tsv`);
+  expect(await termText(page)).toContain((PACK.designs.line_batch_condition.pipeline.filtered_head[1] as string).split(",")[0]!.replaceAll('"', ""));
   await term(page, "open results_de/plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png");
   await expect(page.getByTestId("plot-viewer")).toBeVisible();
   await page.getByTestId("plot-close").click();

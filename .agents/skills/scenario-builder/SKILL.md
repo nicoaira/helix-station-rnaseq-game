@@ -42,7 +42,10 @@ is disclosed on the title screen ("About this game", ADR-0013) and to the instru
   (`packages/content/data/de/*.R`, blanks filled) and records what R prints.
 - **Outputs:** `genes.json`, `truth.json`, `alloc_<mask>.json` (samples,
   batch, PCA, per-design summaries, volcano points, console recordings,
-  counts head), `manifest.json` (versions, model, summary table).
+  counts head, and `pipeline`: nf-core/differentialabundance's filtered
+  table, size factors and normalised counts made from the by-hand fit, which
+  the Command Deck shows as the pipeline's (ADR-0024, "Recording")),
+  `manifest.json` (versions, model, summary table).
 - `TTT_PIPELINE_OUTPUT=<dir>` builds from another folder of the same layout
   (development on pilot data); `TTT_SMOKE=1` builds two splits only.
 - QC assets (FastQC reports, read previews, file sizes, MultiQC numbers per

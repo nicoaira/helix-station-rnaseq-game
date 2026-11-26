@@ -661,7 +661,8 @@ describe("the Command Deck replays the recorded nf-core/differentialabundance ru
   });
   it("shows the trainee's by-hand DESeq2 rows in the pipeline's results table, in its columns (instructor, 2026-11-26)", () => {
     // the class's by-hand results: what deFixture.ts writes to de/deseq2_results.csv
-    type Pack = { designs: Record<string, { console: { csv_head: string[] } }> };
+    type Pipeline = { filtered_head: string[]; n_filtered: number; sizefactors: string[]; normalised_head: string[] };
+    type Pack = { designs: Record<string, { console: { csv_head: string[] }; pipeline: Pipeline }> };
     const pack = JSON.parse(readFileSync(new URL(`../../client/public/data/scenarios/alloc_${CLASS_SPLIT_MASK}.json`, import.meta.url), "utf8")) as Pack;
     const csv = pack.designs[DE_REQUIRED_DESIGN]!.console.csv_head;
     const tsv = pipelineResultsTsv(csv)!;
@@ -677,13 +678,42 @@ describe("the Command Deck replays the recorded nf-core/differentialabundance ru
     });
     // one file per analysis done by hand
     for (const re of Object.values(DE_BY_HAND_FILES)) expect(files.filter((p) => re.test(p)).length).toBe(1);
+    const head = (re: RegExp) => read(`heads/${files.find((p) => re.test(p))!.replaceAll("/", "~")}`).split("\n");
+    // the files the scenario builder made from the same by-hand fit, in the pipeline's columns
+    const p = pack.designs[DE_REQUIRED_DESIGN]!.pipeline;
+    const filtered = pipelineResultsTsv(p.filtered_head)!;
+    expect(filtered.split("\n")[0]).toBe(head(DE_BY_HAND_FILES.filtered)[0]);
+    for (const l of filtered.trim().split("\n").slice(1)) {
+      const [, , lfc, , , padj] = l.split("\t").map(Number);
+      expect(Math.abs(lfc!) >= 1 && padj! <= 0.05, l).toBe(true); // the pipeline's filter (fold change 2, q 0.05)
+    }
+    expect(p.n_filtered).toBeGreaterThan(p.filtered_head.length - 1);
+    const sizes = head(DE_BY_HAND_FILES.sizefactors).filter(Boolean);
+    expect(p.sizefactors[0]).toBe(sizes[0]);
+    expect(p.sizefactors.slice(1).map((l) => l.split("\t")[0])).toEqual(ANALYSED_SAMPLES.map((s) => s.name));
+    const norm = head(DE_BY_HAND_FILES.normalised);
+    expect(p.normalised_head[0]).toBe(norm[0]);
+    p.normalised_head.slice(1).forEach((l, i) => {
+      // the same genes as the results table, and baseMean is the mean of their normalised counts
+      const [id, ...values] = l.split("\t");
+      const [rid, baseMean] = rows[i]!;
+      expect(id).toBe(rid);
+      const mean = values.map(Number).reduce((a, b) => a + b, 0) / values.length;
+      expect(Math.abs(mean - Number(baseMean))).toBeLessThan(1e-6 * Math.max(1, Number(baseMean)));
+    });
     const vfs = buildStation({});
     for (const f of [D.samples, D.matrix, D.lengths, D.gtf]) vfs.write(f, "x");
     vfs.write(D.contrasts, contrastsComplete(DE_REQUIRED_DESIGN));
     vfs.write(D.params, deParamsComplete());
-    const byHand = { results: { content: tsv }, volcano: { content: "open {path}\n" } };
+    const byHand = {
+      results: { content: tsv },
+      filtered: { content: filtered },
+      sizefactors: { content: p.sizefactors.join("\n") + "\n" },
+      normalised: { content: p.normalised_head.join("\n") + "\n" },
+      volcano: { content: "open {path}\n" },
+    };
     const res = executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, byHand });
     expect(res.files.find((f) => f.path === `results_de/${table}`)!.content).toBe(tsv);
-    expect(res.files.filter((f) => f.content !== "(not loaded in the game)\n").length).toBe(2);
+    expect(res.files.filter((f) => f.content !== "(not loaded in the game)\n").length).toBe(Object.keys(DE_BY_HAND_FILES).length);
   });
 });

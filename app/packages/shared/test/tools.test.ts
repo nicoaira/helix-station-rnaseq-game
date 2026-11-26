@@ -527,10 +527,13 @@ describe("nf-core/differentialabundance console", () => {
     const volcano = "results_de/plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png";
     expect(r.files).toEqual([
       { path: "results_de/tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results.tsv", size: 1936878, content: tsv, note: "first rows only" },
+      // no by-hand content given for it: name and size only
       { path: "results_de/tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results_filtered.tsv", size: 35305, content: "(not loaded in the game)\n" },
       { path: volcano, size: 88341, content: `(a PNG image: type  open ${volcano}  to look at it)\n` },
       { path: "results_de/plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/pca2d.png", size: 31662, content: "(not loaded in the game)\n" },
     ]);
+    const all = executeNextflowDe(ready(), launch, { ...ctx, run, byHand: { ...byHand, filtered: { content: "filtered rows\n" } } });
+    expect(all.files[1]!.content).toBe("filtered rows\n");
   });
   it("explains what is missing from the command and the params file", () => {
     const say = (argv: string[], vfs = ready()) => executeNextflowDe(vfs, argv, ctx).lines.join("\n");

@@ -57,15 +57,25 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
 
 /**
  * The trainee's by-hand results in the Command Deck's result folder: nf-core/differentialabundance's DESeq2 table
- * holds the rows of de/deseq2_results.csv (same numbers, the pipeline's columns), and its volcano plot opens the
- * by-hand one. The game presents the pipeline's results as the by-hand ones (instructor, 2026-11-26; ADR-0024
- * "Recording", issue #5). The pipeline runs the Oracle's design only (ADR-0024), so these are that design's results.
+ * holds the rows of de/deseq2_results.csv (same numbers, the pipeline's columns), its filtered table the rows of it
+ * that pass the pipeline's filter, its size factors and normalised counts those of the by-hand fit (scenario
+ * builder), and its volcano plot opens the by-hand one. The game presents the pipeline's results as the by-hand
+ * ones (instructor, 2026-11-26; ADR-0024 "Recording", issue #5). The pipeline runs the Oracle's design only
+ * (ADR-0024), so these are that design's results.
  */
 export function deByHand(pack: AllocationPack | null): DeContext["byHand"] {
-  const c = pack?.designs[DE_REQUIRED_DESIGN]?.console;
-  const results = c ? pipelineResultsTsv(c.csv_head) : null;
-  if (!results) return undefined;
-  return { results: { content: results, note: NOTE }, volcano: { content: "(a PNG image: type  open {path}  to look at it)\n" } };
+  const r = pack?.designs[DE_REQUIRED_DESIGN];
+  const results = r?.console ? pipelineResultsTsv(r.console.csv_head) : null;
+  if (!r || !results) return undefined;
+  const out: NonNullable<DeContext["byHand"]> = { results: { content: results, note: NOTE }, volcano: { content: "(a PNG image: type  open {path}  to look at it)\n" } };
+  const p = r.pipeline;
+  const filtered = p ? pipelineResultsTsv(p.filtered_head) : null;
+  if (p && filtered) {
+    out.filtered = p.n_filtered > p.filtered_head.length - 1 ? { content: filtered, note: NOTE } : { content: filtered };
+    out.sizefactors = { content: p.sizefactors.join("\n") + "\n" };
+    out.normalised = { content: p.normalised_head.join("\n") + "\n", note: NOTE };
+  }
+  return out;
 }
 
 /** de/samples.csv for this class: one row per analysed sample (the tube that failed QC is left out) with its cell line, condition and library kit. */

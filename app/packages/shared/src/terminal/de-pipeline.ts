@@ -15,10 +15,12 @@
  * The tests check the replay against the recording. Not shown: the pipeline's
  * own numbers. They differ a little from the trainee's by-hand ones, and the game
  * presents them as the same (instructor, 2026-11-26; ADR-0024 "Recording", issue
- * #5): the files of an analysis the trainee also did by hand show the by-hand
- * results (DE_BY_HAND_FILES: the DESeq2 table, with the same rows and numbers in
- * the pipeline's columns, and the volcano plot); the other files are names and
- * sizes only. The recording's tables have gene IDs without their version (see
+ * #5): the files that come from the trainee's DESeq2 fit show the by-hand
+ * results (DE_BY_HAND_FILES: the DESeq2 table and its filtered rows in the
+ * pipeline's columns, the size factors, the normalised counts, and the volcano
+ * plot); the other files are names and sizes only. The enrichment is not among
+ * them: g:Profiler on one list is not the by-hand GO analysis of up- and
+ * down-regulated genes. The recording's tables have gene IDs without their version (see
  * capture_de.sh; issue #4).
  * Simulated: the playback timing, the run name, the task hashes, the launch
  * time. Left out: two lines that depend on the recording machine, not on the
@@ -218,6 +220,10 @@ export type DeTextId = keyof typeof DE_TEXTS;
  */
 export const DE_BY_HAND_FILES = {
   results: /^tables\/differential\/[^/]+\/[^/]+\.deseq2\.results\.tsv$/,
+  /** the pipeline's filter applied to the trainee's results (made by the scenario builder) */
+  filtered: /^tables\/differential\/[^/]+\/[^/]+\.deseq2\.results_filtered\.tsv$/,
+  sizefactors: /^other\/deseq2\/[^/]+\/[^/]+\.deseq2\.sizefactors\.tsv$/,
+  normalised: /^tables\/processed_abundance\/[^/]+\/all\.normalised_counts\.tsv$/,
   volcano: /^plots\/differential\/[^/]+\/[^/]+\/png\/volcano\.png$/,
 } as const;
 export type DeByHandFile = keyof typeof DE_BY_HAND_FILES;

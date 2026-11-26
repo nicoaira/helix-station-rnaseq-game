@@ -55,6 +55,19 @@ export interface DesignResult {
   summary?: DesignSummary;
   volcano?: { i: number[]; lfc: number[]; nlp: number[] };
   console?: DesignConsole;
+  /**
+   * Files nf-core/differentialabundance writes from a DESeq2 fit, made from this by-hand fit (the Command Deck shows
+   * them as the pipeline's: ADR-0024 "Recording"). First lines only, except the size factors.
+   */
+  pipeline?: {
+    /** Rows of the results that pass the pipeline's filter (padj ≤ 0.05, |log2FoldChange| ≥ 1), as R's write.csv. */
+    filtered_head: string[];
+    n_filtered: number;
+    /** `<contrast>.deseq2.sizefactors.tsv`, whole. */
+    sizefactors: string[];
+    /** `all.normalised_counts.tsv`. */
+    normalised_head: string[];
+  };
 }
 
 export interface ScenarioManifest {

@@ -102,10 +102,21 @@ describes how the experiment was done is `~ line + batch + condition`.
     without DESeq2's `stat`, which the pipeline does not write). The numbers are the by-hand ones,
     unchanged, and the gene IDs keep their GENCODE version, as everywhere else in the game.
   - `plots/differential/…/png/volcano.png` opens the by-hand volcano plot, as `de/volcano.png` does.
-  - The other 50 files keep their name and real size only. The filtered table
-    (`results_filtered.tsv`), the normalised counts and the enrichment have no by-hand file to show:
-    the pack holds the first rows of the by-hand table only, and the by-hand enrichment (GO biological
-    process, up- and down-regulated genes apart) is not the pipeline's (g:Profiler, one list).
+  - Then (instructor, same day: yes to filling the filtered table, the normalised counts and the size
+    factors, and to leaving the enrichment as names only), three more files come from the trainee's
+    fit. The scenario builder makes them (`pipeline_files` in `build_scenarios.R`; the packs'
+    `designs.<design>.pipeline`):
+    - `…deseq2.results_filtered.tsv`: the by-hand rows that pass the pipeline's filter (module
+      `custom/filterdifferentialtable` of 2.0.0: log2FoldChange and padj not NA,
+      |log2FoldChange| ≥ log2(`differential_min_fold_change` 2), padj ≤ `differential_max_qval`
+      0.05), in the pipeline's columns;
+    - `other/deseq2/…/<contrast>.deseq2.sizefactors.tsv`: the by-hand fit's size factors, whole;
+    - `tables/processed_abundance/…/all.normalised_counts.tsv`: the by-hand fit's normalised counts.
+  - The other 47 files keep their name and real size only. The enrichment tables stay that way: the
+    by-hand enrichment (GO biological process, up- and down-regulated genes apart) is not the
+    pipeline's (g:Profiler, one list), and merging the two would be a result nobody computed. On the
+    class split the by-hand filtered table has 524 genes (the 253 up and 271 down of the by-hand
+    enrichment) against the recording's 319, because the pipeline shrinks the fold changes (issue #5).
 
 ## Consequences
 

@@ -152,6 +152,26 @@ write_inputs <- function(cts, cd) {
   write.csv(data.frame(sample = ANALYSED, line = cd$line, condition = cd$condition, batch = cd$batch),
             "de/samples.csv", row.names = FALSE, quote = FALSE)
 }
+# Three files nf-core/differentialabundance 2.0.0 writes from a DESeq2 fit, made from the trainee's own fit: the
+# Command Deck shows them in the pipeline's result folder, because the game presents the pipeline's results as the
+# by-hand ones (instructor, 2026-11-26; ADR-0024 "Recording", issue #5). First lines only, as for csv_head.
+# - filtered_head: the rows of de/deseq2_results.csv that pass the pipeline's filter (module
+#   custom/filterdifferentialtable: log2FoldChange and padj not NA, |log2FoldChange| >= log2(differential_min_fold_change),
+#   padj <= differential_max_qval; defaults 2 and 0.05), in the same CSV format (the game puts it in the pipeline's columns)
+# - sizefactors: <contrast>.deseq2.sizefactors.tsv, whole (one row per sample)
+# - normalised_head: all.normalised_counts.tsv (DESeq2's normalised counts, tab-separated, gene_id first)
+pipeline_files <- function(dds, res) {
+  res <- as.data.frame(res)
+  keep <- !is.na(res$log2FoldChange) & !is.na(res$padj) & abs(res$log2FoldChange) >= log2(2) & res$padj <= 0.05
+  sf <- sizeFactors(dds)
+  stopifnot(identical(names(sf), colnames(dds)), all(is.finite(sf) & sf > 0))
+  lines_of <- function(write) { tf <- tempfile(); write(tf); x <- readLines(tf); unlink(tf); x }
+  filtered <- lines_of(function(f) write.csv(res[keep, ], f))
+  sizes <- lines_of(function(f) write.table(data.frame(sample = names(sf), sizeFactor = unname(sf)), f, sep = "\t", quote = FALSE, row.names = FALSE))
+  nc <- head(counts(dds, normalized = TRUE), 6)
+  norm <- lines_of(function(f) write.table(data.frame(gene_id = rownames(nc), nc, check.names = FALSE), f, sep = "\t", quote = FALSE, row.names = FALSE))
+  list(filtered_head = I(head(filtered, 7)), n_filtered = sum(keep), sizefactors = I(sizes), normalised_head = I(norm))
+}
 DESIGN_TEXT <- c(condition = "~ condition", line_condition = "~ line + condition", batch_condition = "~ batch + condition",
                  line_batch_condition = "~ line + batch + condition")
 # One design, start to finish: DESeq2, volcano table, GO enrichment (up and down).
@@ -162,6 +182,7 @@ student_run <- function(dn) {
   stopifnot(length(r1$warnings) == 0)
   out <- list(dds = env$dds, res = env$res, deseq = list(lines = I(r1$lines), seconds = r1$seconds),
               csv_head = I(readLines("de/deseq2_results.csv", n = 7)), csv_bytes = file.size("de/deseq2_results.csv"))
+  out$pipeline <- pipeline_files(env$dds, env$res)
   r2 <- run_script("volcano", c("0.05", "1", "log2FoldChange", "padj"), new.env())
   stopifnot(is.null(r2$error))
   out$volcano_run <- list(lines = I(r2$lines), seconds = r2$seconds, warnings = I(r2$warnings), png_bytes = file.size("de/volcano.png"))
@@ -243,7 +264,8 @@ one <- function(mask) {
     } else {
       if (!pca_done) { out$pca <- pca_of(f$dds); pca_done <- TRUE }
       list(status = "ok", formula = deparse(designs[[dn]]), summary = summarise(f$res), volcano = volcano(f$res),
-           console = list(deseq = f$deseq, csv_head = f$csv_head, csv_bytes = f$csv_bytes, volcano = f$volcano_run, enrich = f$enrich))
+           console = list(deseq = f$deseq, csv_head = f$csv_head, csv_bytes = f$csv_bytes, volcano = f$volcano_run, enrich = f$enrich),
+           pipeline = f$pipeline)
     }
     out$designs[[dn]] <- r
   }

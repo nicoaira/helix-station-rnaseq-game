@@ -38,11 +38,13 @@
   generated from this folder by `build_de_run.py`; `capture_de.sh` runs it.
   It holds the log's outputs and closing lines and the result files' names and
   sizes, not their contents: the game presents the pipeline's results as the
-  trainee's by-hand ones (instructor, 2026-11-26). Two files show the by-hand
-  results instead (the client fills them from the scenario pack): the DESeq2
-  table `…deseq2.results.tsv` (the first rows of `de/deseq2_results.csv` in the
-  header and columns of `heads/`, without `stat`) and the volcano plot (ADR-0024,
-  "Recording"). The measured differences (2,201 against 2,436 genes at
-  padj < 0.05) are in GitHub issue #5.
+  trainee's by-hand ones (instructor, 2026-11-26). Five files show the by-hand
+  results instead (the client fills them from the scenario pack; ADR-0024,
+  "Recording"): the DESeq2 table `…deseq2.results.tsv` (the first rows of
+  `de/deseq2_results.csv` in the header and columns of `heads/`, without
+  `stat`), the filtered table, the size factors and the normalised counts (made
+  by the scenario builder from the same by-hand fit), and the volcano plot. The
+  measured differences (2,201 against 2,436 genes at padj < 0.05) are in GitHub
+  issue #5.
   Regenerate both with `capture_de.sh`; do not hand-edit (this file is the only
   hand-written one, and the script keeps it).
