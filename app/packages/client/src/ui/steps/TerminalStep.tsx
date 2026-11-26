@@ -195,10 +195,11 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       // Next / Finish button, or Close when the step is not done yet; a second Esc closes the panel.
       if (e.key === "Escape") {
         if (e.type === "keydown") {
+          // one selector at a time: a selector list returns the first match in document order, and Close comes first
           const panel = host.current?.closest("[data-testid=sequence-panel]");
-          const target = panel?.querySelector<HTMLButtonElement>(
-            "[data-testid=seq-next]:not(:disabled), [data-testid=seq-finish]:not(:disabled), [data-testid=seq-close]",
-          );
+          const target = ["seq-next", "seq-finish"]
+            .map((id) => panel?.querySelector<HTMLButtonElement>(`[data-testid=${id}]:not(:disabled)`))
+            .find(Boolean) ?? panel?.querySelector<HTMLButtonElement>("[data-testid=seq-close]");
           target?.focus();
         }
         return false;
@@ -307,8 +308,9 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       for (const k of runs) {
         const kit = k.library.split(".kit").pop() ?? "";
         term.write(`\r\n\r\n\u001b[2m${uiText("keeper_tube", { tube: k.sample.tube, sample: k.sample.name, kit })}\u001b[0m`);
-        // what the keeper changed (the sample name, fastq/ and full/) in bold and underlined
-        const shown = keeperCommand(command, k.sample).replace(KEEPER_CHANGED, (m) => (m === PRACTICE.sample ? m : `\u001b[1;4m${m}\u001b[22;24m`));
+        // what the keeper changed (the sample name, fastq/ and full/) in bold yellow; an underline would hide the
+        // underscores of the file names (playtest 2026-11-26)
+        const shown = keeperCommand(command, k.sample).replace(KEEPER_CHANGED, (m) => (m === PRACTICE.sample ? m : `\u001b[1;33m${m}\u001b[22;39m`));
         term.write(`\r\n${keeperPrompt}${shown}`);
         const out = k.run!.output;
         const wait = KEEPER_REPLAY_MS / Math.max(1, out.length);

@@ -307,12 +307,17 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   expect(lines.at(-2)).toMatch(/^◆ Phred ran your command on the full files of all 8 tubes\. .* stay in qc\. Look: ls full\/qc$/);
   expect(lines.at(-1)).toMatch(/^trainee@helix:~\$/);
   await shot(page, "15-fastqc-by-hand");
+  // the step is done: Esc leaves the terminal for Finish, not for Close (playtest 2026-11-26)
+  await page.getByTestId("terminal").click();
+  await page.keyboard.press("Escape");
+  expect(await api(page, "document.activeElement?.getAttribute('data-testid')")).toBe("seq-finish");
   // the work is done: back to Phred, who shows how to read a report before the real ones
   await page.getByTestId("seq-finish").click();
   await expect(page.locator(".toast").last()).toContainText("Tell Phred what you found");
   expect(await api(page, "window.__TTT__.text()")).toMatch(/objective=phred/);
   expect(await api(page, "window.__TTT__.text()")).not.toMatch(/checkpoints=\S*qc/); // the questions still stand before the door
   await api(page, "window.__TTT__.open('phred')");
+  // first why the command was repeated on the full files of all tubes (ADR-0020, ADR-0021)
   await expect(page.getByTestId("sequence-panel")).toContainText("Once on a slice, then on all");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("How to read it");

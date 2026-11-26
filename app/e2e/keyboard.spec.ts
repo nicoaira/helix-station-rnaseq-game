@@ -22,7 +22,8 @@ test("Esc leaves the terminal for the panel's buttons; a second Esc closes the p
   expect(await api(page, "document.activeElement?.className")).toContain("xterm");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
-  expect(await api(page, "document.activeElement?.getAttribute('data-testid')")).toMatch(/^seq-(next|finish|close)$/);
+  // the command has not run yet, so Finish is disabled: Close (flows.spec checks Finish once the step is done)
+  expect(await api(page, "document.activeElement?.getAttribute('data-testid')")).toBe("seq-close");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
 });

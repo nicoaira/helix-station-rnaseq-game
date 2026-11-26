@@ -73,7 +73,16 @@ describe("samtools view on the trainee's BAM (ADR-0021)", () => {
     const out = sh(`samtools view ${GENOME}`).out;
     expect(out).toHaveLength(MAX_SCREEN_LINES + 2);
     expect(out[MAX_SCREEN_LINES]).toContain(`Output cut after ${MAX_SCREEN_LINES} of 4,243,530 lines`);
-    expect(out[MAX_SCREEN_LINES + 1]).toContain("samtools view <file.bam> | head");
+    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view ${GENOME} | head`);
+  });
+
+  it("the cut note repeats the typed command, -H included (playtest 2026-11-26)", () => {
+    // the real genome header has 198 lines; the stand-in's is short, so give it 60 @SQ lines
+    const sq = Array.from({ length: 60 }, (_, i) => `@SQ\tSN:chr${i + 1}\tLN:1000`);
+    const out = sh(`samtools view -H ${GENOME}`, station(), { samtools: { rec: { ...rec, sq }, libraryOf } }).out;
+    expect(out).toHaveLength(MAX_SCREEN_LINES + 2);
+    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view -H ${GENOME} | head`);
+    expect(out[MAX_SCREEN_LINES + 1]).toContain(`samtools view -H ${GENOME} | tail`);
   });
 
   it("counts the real number of alignments with -c and with | wc -l", () => {

@@ -300,7 +300,7 @@ export function runShell(vfs: Vfs, line: string, ctx: ShellContext = {}): ShellR
   for (const argv of segments) {
     stream = run(vfs, expandGlobs(vfs, argv), stream, res, ctx);
   }
-  if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1]?.[0]));
+  if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1] ?? []));
   return res;
 }
 
@@ -312,17 +312,20 @@ export const MAX_SCREEN_LINES = 50;
  * lines, followed by a note that says so and how to look at part of a file. A
  * real terminal would print every line. Only the commands that print file
  * contents are cut; `head -n N` and `tail -n N` ask for a number of lines
- * themselves and are left alone.
+ * themselves and are left alone. samtools cannot be given a file for head, so its
+ * note repeats the typed command (`-H` included) with `| head` and `| tail`.
  */
 const PRINTS_FILES = new Set(["cat", "zcat", "less", "grep", "samtools"]);
-function capScreen(stream: Stream, lastCmd: string | undefined): string[] {
+function capScreen(stream: Stream, last: string[]): string[] {
+  const lastCmd = last[0];
   if (!lastCmd || !PRINTS_FILES.has(lastCmd) || stream.lines.length <= MAX_SCREEN_LINES) return stream.lines;
   const total = Math.max(stream.virtualLines ?? 0, stream.lines.length);
+  const typed = last.join(" ");
   return [
     ...stream.lines.slice(0, MAX_SCREEN_LINES),
     `\u001b[33m◆ Output cut after ${MAX_SCREEN_LINES} of ${total.toLocaleString("en")} lines: a real terminal would print them all, and you could not read them.\u001b[0m`,
     lastCmd === "samtools"
-      ? "\u001b[33m  To see the first lines, send them to head: samtools view <file.bam> | head\u001b[0m"
+      ? `\u001b[33m  To see the first lines, send them to head: ${typed} | head   (the last ones: ${typed} | tail)\u001b[0m`
       : "\u001b[33m  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>.\u001b[0m",
   ];
 }
