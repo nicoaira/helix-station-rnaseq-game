@@ -246,9 +246,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/Hud.tsx": {
-    "mtime": 1795653723.6084816,
-    "seen": 1795653803.9998546,
-    "ast_hash": "2b13594fb31179145c5625baba908f61",
+    "mtime": 1795653854.777596,
+    "seen": 1795653881.7370977,
+    "ast_hash": "4c84380951e55220c9c967e7aa4d1257",
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/Manual.tsx": {
@@ -1512,9 +1512,9 @@
     "semantic_hash": ""
   },
   "app/e2e/accounts.spec.ts": {
-    "mtime": 1795653723.609143,
-    "seen": 1795653803.9979165,
-    "ast_hash": "505a3efa56a19eec52b202a84b8bd037",
+    "mtime": 1795653854.7780228,
+    "seen": 1795653881.7301965,
+    "ast_hash": "f995604ce56351f7c15b2da6031904c3",
     "semantic_hash": ""
   },
   "app/packages/accounts/src/accounts.ts": {
@@ -1614,9 +1614,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/InstructorStations.tsx": {
-    "mtime": 1795653723.5861058,
-    "seen": 1795653803.9998622,
-    "ast_hash": "fb037eddbac55914e6f93763bd9650d8",
+    "mtime": 1795653854.777745,
+    "seen": 1795653881.7371023,
+    "ast_hash": "df9ec04620e764669b1b24bd37e35d40",
     "semantic_hash": ""
   },
   "app/pnpm-lock.yaml": {

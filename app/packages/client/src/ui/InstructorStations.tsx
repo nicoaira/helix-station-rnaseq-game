@@ -14,7 +14,13 @@ export function InstructorStations() {
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
-    return () => { if (element?.open) element.close(); };
+    return () => {
+      if (element?.open) element.close();
+      queueMicrotask(() => {
+        const { ui } = useStore.getState();
+        if (ui.screen === "game" && !ui.panel) document.getElementById("instructor-stations-trigger")?.focus();
+      });
+    };
   }, []);
   const close = () => useStore.getState().setUi({ panel: null });
 

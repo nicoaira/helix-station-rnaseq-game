@@ -94,6 +94,7 @@ test("instructor can unlock and jump stations in their saved expedition", async 
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  await expect(stations).toBeFocused();
   await stations.click();
   await dialog.getByTestId("instructor-station-select").selectOption("pcr");
   await dialog.getByTestId("instructor-stations-unlock").click();

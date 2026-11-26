@@ -49,7 +49,7 @@ export function Hud() {
         Lab Notebook <span className="kbd">N</span>
       </button>
       {admin && !isPreview() && (
-        <button className="btn" onClick={() => setUi({ panel: { kind: "instructor-stations" } })} data-testid="btn-instructor-stations">
+        <button id="instructor-stations-trigger" className="btn" aria-haspopup="dialog" onClick={() => setUi({ panel: { kind: "instructor-stations" } })} data-testid="btn-instructor-stations">
           {uiText("account_stations_title")}
         </button>
       )}
