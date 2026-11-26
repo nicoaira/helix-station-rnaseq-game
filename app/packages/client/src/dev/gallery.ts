@@ -10,7 +10,8 @@ import * as env from "../game/gfx/environment";
 import * as props from "../game/gfx/props";
 import * as portraits from "../game/gfx/portraits";
 import { Pix } from "../game/gfx/pixel";
-import { PROP_KINDS, type PropKind } from "../game/map";
+import { PROP_KINDS, type PropKind, WALL_DECOR } from "../game/map";
+import { PANEL_PX, pipePorts } from "../game/panels";
 
 const root = document.getElementById("root")!;
 const params = new URLSearchParams(location.search);
@@ -64,12 +65,12 @@ show(walk, "player", () => chars.paintSheet({ kind: "human", look: chars.customL
 const npcs = section("npcs", "NPCs (idle + blink per direction)");
 for (const id of Object.keys(chars.NPC_LOOKS)) show(npcs, id, () => chars.paintSheet({ kind: "human", look: chars.NPC_LOOKS[id]!, walker: false }).pix);
 const specials = section("specials", "Specials", true);
-for (const id of ["polly", "oracle", "wardens", "haste"]) show(specials, id, () => chars.paintSheet(chars.specFor(id)!).pix);
+for (const id of ["polly", "oracle"]) show(specials, id, () => chars.paintSheet(chars.specFor(id)!).pix);
 
 // ---- portraits (frames: closed, half, open, blink)
 const ports = section("portraits", "Portraits (closed, half, open, blink)");
 if (ports && (!only || only.some((o) => o.startsWith("portrait")))) {
-  for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", chars.DEFAULT_CUSTOM]) {
+  for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "tally", "oracle", chars.DEFAULT_CUSTOM]) {
     const d = document.createElement("div");
     d.className = "item";
     try {
@@ -121,10 +122,11 @@ show(cd, "eight-tube rack", () => onFloor(conduit.tubeRack(0b11001100)), zoom + 
 show(cd, "table full", () => onFloor(conduit.tubeTable(8)), zoom + 1);
 show(cd, "table empty", () => onFloor(conduit.tubeTable(0)), zoom + 1);
 show(cd, "kmer", () => onFloor(conduit.kmer("#b28dff", 0)), zoom + 2);
+show(cd, "count cartridge", () => onFloor(conduit.countCartridge()), zoom + 2);
 
 // ---- environment
 const fl = section("floors", "Floors (one repeat)");
-for (const f of ["lab", "flow", "obs", "stars", "council"] as const) show(fl, `floor ${f}`, () => env.floor(f), 2);
+for (const f of Object.keys(env.FLOOR_PATTERN) as Array<keyof typeof env.FLOOR_PATTERN>) show(fl, `floor ${f}`, () => env.floor(f), 2);
 /** A wall face of `w` art pixels (the repeat tiled from x = 0). */
 function wallStrip(th: "lab" | "flow" | "obs", w: number): Pix {
   const p = new Pix(w, 32);
@@ -154,15 +156,36 @@ for (const [k, w, th] of decor)
     p.blit(env.wallDecor(k, w * 16), 0, 0);
     return p;
   });
+/** The Command Deck's north wall as the scene lays it out (ADR-0019): left panel, window, right panel, tube. */
+function commandWall(rnaseq: number, de: number, docked: boolean): Pix {
+  const at = (kind: string) => WALL_DECOR.find((w) => w.kind === kind)!;
+  const pipe = at("count_pipe");
+  const p = wallStrip("flow", pipe.w * 16);
+  for (const w of WALL_DECOR.filter((d) => d.ty === pipe.ty && d.tx >= pipe.tx && d.tx < pipe.tx + pipe.w)) {
+    const x = (w.tx - pipe.tx) * 16;
+    if (w.kind === "metro_rnaseq") p.blit(env.metroPanel("rnaseq", rnaseq, false, w.w * 16), x, 0);
+    else if (w.kind === "metro_de") p.blit(env.metroPanel("de", de, docked, w.w * 16), x, 0);
+    else p.blit(env.wallDecor(w.kind, w.w * 16, w.sight), x, 0);
+  }
+  if (docked) {
+    const c = conduit.countCartridge();
+    const y = Math.round((PANEL_PX.pipeTop + PANEL_PX.pipeBottom + 1) / 2 - c.h / 2);
+    p.blit(c, pipePorts().right - Math.floor(c.w / 2) + 1, y);
+  }
+  return p;
+}
+show(dc, "command deck: before the launches", () => commandWall(0, 0, false), 2);
+show(dc, "command deck: after nf-core/rnaseq", () => commandWall(6, 0, true), 2);
+show(dc, "command deck: after differentialabundance", () => commandWall(6, 4, true), 2);
 show(dc, "station board", () => env.board(64));
 show(dc, "multiqc wall", () => env.screenWall(128, 0));
 show(dc, "volcano screen", () => env.volcanoScreen(64));
 const dl = section("decals", "Decals");
-const decalList: Array<[Parameters<typeof env.decal>[0], number, number, "lab" | "flow" | "obs" | "council" | "control"]> = [
-  ["pad", 3, 3, "lab"], ["hazard_box", 2, 3, "lab"], ["rug_round", 5, 4, "lab"], ["dais", 3, 3, "obs"], ["holo_pad", 3, 2, "council"],
-  ["mat", 3, 1, "lab"], ["mat_flow", 3, 1, "flow"], ["runner", 3, 1, "obs"], ["runner", 2, 5, "obs"], ["rug_rect", 9, 5, "council"], ["vent_floor", 2, 1, "lab"],
+const decalList: Array<[Parameters<typeof env.decal>[0], number, number, keyof typeof env.FLOOR_PATTERN]> = [
+  ["pad", 3, 3, "lab"], ["hazard_box", 2, 3, "lab"], ["rug_round", 5, 4, "lab"], ["dais", 3, 3, "obs"],
+  ["mat", 3, 1, "lab"], ["mat_flow", 3, 1, "flow"], ["runner", 3, 1, "obs"], ["runner", 2, 5, "obs"], ["vent_floor", 2, 1, "lab"],
   ["drain", 1, 1, "lab"], ["cable_run", 1, 4, "lab"], ["zone_tape", 6, 4, "lab"], ["window_light", 2, 2, "lab"], ["window_light", 2, 2, "obs"], ["puddle", 2, 1, "flow"],
-  ["emblem", 4, 4, "lab"], ["garden", 5, 6, "council"], ["screen_glow", 8, 2, "control"], ["rug_lab", 10, 6, "lab"], ["screen_glow", 3, 2, "flow"], ["lamp_glow", 3, 2, "obs"],
+  ["emblem", 4, 4, "lab"], ["garden", 5, 4, "garden"], ["lamp_glow", 3, 2, "garden"], ["screen_glow", 8, 2, "control"], ["rug_lab", 10, 6, "lab"], ["screen_glow", 3, 2, "flow"], ["lamp_glow", 3, 2, "obs"],
 ];
 for (const [k, w, d, fk] of decalList)
   show(dl, `${k} ${w}x${d}`, () => {

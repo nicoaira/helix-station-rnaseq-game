@@ -36,7 +36,7 @@ const Ids = z.array(z.string()).default([]);
  * real tool each), deseq/volcano/enrich (an R script each). `auto` launches
  * nf-core/rnaseq and `autode` nf-core/differentialabundance.
  */
-export const CONSOLE_IDS = ["launch", "fastqc", "trimgalore", "star", "salmon", "auto", "deseq", "volcano", "enrich", "autode", "launchkey"] as const;
+export const CONSOLE_IDS = ["launch", "fastqc", "trimgalore", "star", "salmon", "auto", "filter", "deseq", "volcano", "enrich", "autode", "launchkey"] as const;
 export const ConsoleId = z.enum(CONSOLE_IDS);
 export type ConsoleId = z.infer<typeof ConsoleId>;
 
@@ -72,11 +72,11 @@ export const Step = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("microscope"), scene: SceneId, ...adv }),
   // labels: short UI texts of the step (content as data), keyed by the component's own label ids
-  z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw", "multiqc_practice"]), labels: z.record(z.string(), Text).optional() }),
+  // (ADR-0020: the practice MultiQC report, "multiqc_practice", is gone; the full run's report is the `multiqc` chart.)
+  z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
   z.object({ type: z.literal("guide"), guide: z.string(), ...adv }),
   z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
-  z.object({ type: z.literal("council") }),
   z.object({ type: z.literal("controls") }),
   // The sequencer's workstation: pick the libraries that carry your samples’ indexes and copy their reads to the data drive.
   z.object({ type: z.literal("download"), labels: z.record(z.string(), Text) }),
@@ -101,7 +101,7 @@ export const Station = z.object({
   id: z.string(),
   room: z.string(),
   name: Text,
-  kind: z.enum(["npc", "bench", "console", "machine", "screen", "board", "hologram"]),
+  kind: z.enum(["npc", "bench", "console", "machine", "screen", "board"]),
   sequence: z.string(),
   color: z.string().optional(),
   /**
@@ -181,6 +181,11 @@ export const ToolStepText = z.object({
   hints: z.array(Text).default([]),
   /** Extra step for the detailed route (must match `optional` of the step in code): never needed to finish the station. */
   optional: z.boolean().default(false),
+  /**
+   * ADR-0020: per-sample steps (KEEPER_STEPS) only. Once the trainee's command works on tube 1, this keeper (a
+   * speakers.yaml id) says this line and repeats the command on the other tubes (played back from real recordings).
+   */
+  keeper: z.object({ speaker: z.string(), line: Text }).optional(),
 });
 export type ToolStepText = z.infer<typeof ToolStepText>;
 
@@ -311,6 +316,7 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
     for (const m of t.manuals) if (!manuals.has(m)) problems.push(`console ${t.id}: unknown manual ${m}`);
     if (t.guide && !guides.has(t.guide)) problems.push(`console ${t.id}: unknown guide ${t.guide}`);
     for (const g of t.deeper) if (!guides.has(g)) problems.push(`console ${t.id}: unknown guide ${g}`);
+    for (const st of t.steps) if (st.keeper && !speakers.has(st.keeper.speaker)) problems.push(`console ${t.id} step ${st.id}: unknown keeper ${st.keeper.speaker}`);
   }
   for (const g of c.guides) {
     for (const p of g.pages) if (p.type === "scene" && !scenes.has(p.scene)) problems.push(`guide ${g.id}: scene ${p.scene} has no entry in microscope*.yaml`);

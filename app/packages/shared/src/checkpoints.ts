@@ -6,6 +6,8 @@
 
 /** Checkpoints whose stations sit on the Conduit (the pipeline's path through the Flow Deck), in order. */
 export const CONDUIT = ["reads", "qc", "trim", "align", "quant", "auto"] as const;
+/** Checkpoints whose rooms sit on the Observatory line (nf-core/differentialabundance's steps, run by hand; ADR-0019), in order. */
+export const OBSERVATORY_LINE = ["filter", "design", "volcano", "enrich"] as const;
 export interface Checkpoint {
   id: string;
   /** Story unit (Act I–IV). */
@@ -24,19 +26,20 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   { id: "qc", act: 2, room: "qc", label: "FastQC run by hand" },
   { id: "trim", act: 2, room: "trim", label: "Reads trimmed by hand" },
   { id: "align", act: 3, room: "align", label: "Reads aligned by hand" },
+  // Salmon Run ends with the count table and opens the way down (ADR-0020: no practice MultiQC report; ADR-0021).
   { id: "quant", act: 3, room: "salmon", label: "Reads counted by hand" },
-  // … then the whole pipeline is automated with Nextflow.
-  { id: "manual_qc", act: 3, room: "control", label: "Practice MultiQC reviewed" },
-  { id: "auto", act: 3, room: "launch_bay", label: "Pipeline automated" },
-  { id: "pca", act: 3, room: "control", label: "Whole experiment inspected" },
-  // Observatory Deck: the same pattern again. DESeq2, the volcano plot and the enrichment by hand …
+  // Observatory Deck (ADR-0019): nf-core/differentialabundance's steps, each run by hand on the count table …
+  { id: "filter", act: 4, room: "sieve", label: "Low counts filtered by hand" },
   { id: "design", act: 4, room: "oracle", label: "DESeq2 run by hand" },
-  { id: "fdr", act: 4, room: "fdr", label: "Multiple testing passed" },
-  { id: "volcano", act: 4, room: "volcano", label: "Volcano drawn by hand" },
+  { id: "volcano", act: 4, room: "volcano", label: "Cut-offs and volcano by hand" },
   { id: "enrich", act: 4, room: "pathways", label: "Enrichment run by hand" },
-  // … then nf-core/differentialabundance repeats them from two small files.
-  { id: "autode", act: 4, room: "council", label: "Differential analysis automated" },
-  { id: "launchkey", act: 4, room: "council", label: "Master Launch Key" },
+  // … then, on the Command Deck, both pipelines are launched with Nextflow; the first run's report is read back in the
+  // MultiQC Room (instructor decision, 2026-11-26), the full results on the Command Deck.
+  { id: "auto", act: 4, room: "launch_bay", label: "Pipeline automated" },
+  { id: "pca", act: 4, room: "control", label: "Whole experiment inspected" },
+  { id: "autode", act: 4, room: "launch_bay", label: "Differential analysis automated" },
+  { id: "results", act: 4, room: "launch_bay", label: "Full results read" },
+  { id: "launchkey", act: 4, room: "launch_bay", label: "Master Launch Key" },
 ];
 
 export const CHECKPOINT_IDS = CHECKPOINTS.map((c) => c.id);
@@ -74,9 +77,10 @@ export function carriedDrive(reached: readonly string[]): DriveContent | null {
 
 /**
  * True while the drive is carried in both hands, from station to station: from
- * the sequencer's workstation until the pipeline is automated. After that the
+ * the sequencer's workstation until the pipeline is automated (through the
+ * Observatory Deck, with the count table on it: ADR-0019, ADR-0021). After that the
  * courier cart moves the data along the Conduit and the drive goes into the
- * trainee's pocket: it stays in the HUD, with the count table on it.
+ * trainee's pocket: it stays in the HUD.
  */
 export function driveInHands(reached: readonly string[]): boolean {
   return reached.includes("fastq") && !reached.includes("auto");

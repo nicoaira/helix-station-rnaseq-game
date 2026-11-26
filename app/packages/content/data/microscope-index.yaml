@@ -141,8 +141,8 @@
     # Real counts of the practice sample HM27_sensitive_rep1 (strandcheck/lib_format_counts.json:
     # ISF and ISR). The drawing computes the share, the marker position and the verdict
     # from these two numbers; the caption of the last step repeats the share.
-    n_sense: "9,246"
-    n_anti: "174,524"
+    n_sense: "91,479"
+    n_anti: "1,743,939"
     sample: "practice sample HM27_sensitive_rep1"
     r1: "read 1"
     r2: "read 2"
@@ -192,7 +192,7 @@
     - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."
     - caption: "The answer becomes the next guess, and the round is repeated until nothing changes: 151.3, 135.8 and 112.8. This is the EM (expectation–maximisation) algorithm."
     - caption: "Dividing the final numbers by effective length gives about 1 : 1 : 2, the molecules in the tube. Salmon writes the estimates to quant.sf."
-      note: In this game's real practice run, Salmon sorted 177,324 fragments into 65,305 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
+      note: In this game's real practice run, Salmon sorted 1,772,664 fragments into 238,829 buckets (equivalence classes). NumReads in quant.sf has decimals because shared fragments are split between transcripts.
       params:
         - flag: --libType A
           note: "Salmon detects the library type itself: here ISR."

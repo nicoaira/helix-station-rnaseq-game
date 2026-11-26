@@ -10,8 +10,7 @@ import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
 import { TerminalStep } from "./steps/TerminalStep";
 import { ChartStep } from "./steps/Charts";
 import { ControlsStep } from "./steps/Controls";
-import { CouncilStep } from "./steps/Council";
-import { FastqcReportsStep, PracticeMultiqcReport } from "./steps/Reports";
+import { FastqcReportsStep } from "./steps/Reports";
 import { GuideView } from "./Guide";
 import { DownloadStep } from "./steps/Download";
 
@@ -160,7 +159,7 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
   };
 
   const dialogue = DIALOGUE.has(step.type);
-  const wide = ["terminal", "chart", "controls", "council", "microscope", "report", "guide", "download"].includes(step.type);
+  const wide = ["terminal", "chart", "controls", "microscope", "report", "guide", "download"].includes(step.type);
   // the speaker of a dialogue step stands at the left edge of the box
   const speaker = dialogue && "speaker" in step && step.speaker ? SPEAKERS.get(step.speaker) : undefined;
   const [talking, setTalking] = useState(false);
@@ -273,12 +272,8 @@ function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
       return <ChartStep chart={step.chart} labels={textLabels(step.labels)} />;
     case "controls":
       return <ControlsStep onDone={onDone} />;
-    case "council":
-      return <CouncilStep />;
     case "report":
-      return step.report === "multiqc_practice"
-        ? <PracticeMultiqcReport labels={textLabels(step.labels) ?? {}} />
-        : <FastqcReportsStep labels={textLabels(step.labels)} />;
+      return <FastqcReportsStep labels={textLabels(step.labels)} />;
     case "guide":
       return <GuideView id={step.guide} onDone={onDone} />;
     case "download":

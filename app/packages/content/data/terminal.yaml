@@ -24,12 +24,17 @@
   guide: guide_fastqc
   steps:
   - id: fastqc.run
-    goal: Run FastQC on the practice reads.
+    goal: Run FastQC on the practice slice.
     requirements:
     - id: fastqc.reads
-      text: Check both read files of the practice sample (read 1 and read 2, in raw_reads/).
+      text: Check both read files of the practice slice (read 1 and read 2, in raw_reads/).
     - id: fastqc.outdir
       text: Put the reports in a folder called qc. FastQC does not create folders, so make it first.
+    # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
+    # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
+    keeper:
+      speaker: phred
+      line: 'Your command scored Q40 on the practice slice. Now the full files in fastq/, all eight tubes. My reports go to full/qc.'
     hints:
     - 'Two commands are needed: one makes the folder (mkdir), one runs fastqc. The manual lists the option for the output folder.'
     - 'Shape of the command: fastqc --outdir __ FILE1 FILE2. List the files with: ls raw_reads'
@@ -42,7 +47,7 @@
   guide: guide_trim
   steps:
   - id: trimgalore.run
-    goal: Trim the practice reads with Trim Galore.
+    goal: Trim the practice slice with Trim Galore.
     requirements:
     - id: trim.paired
       text: Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.
@@ -56,7 +61,13 @@
       text: 'Use 4 cores (4 processor cores work at once: faster).'
     - id: trim.fastqc
       text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
-    done: 'Trimmed reads and their two quality reports are in trimmed/. Open the report of read 1 (see the list on the right).'
+    # _val_ = validated (F-TRIM-013, ADR-0021: the names stay as Trim Galore writes them)
+    done: 'Trimmed reads and their two quality reports are in trimmed/. The _val_ in the new names means validated: both reads of each pair are still at least 20 bases long (the length setting). Open the report of read 1 (see the list on the right).'
+    # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
+    # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
+    keeper:
+      speaker: cutter
+      line: 'That''s the cut we needed. My shears now run your command on the full files of all eight tubes, into full/trimmed.'
     hints:
     - 'Default settings need no option at all: leave them out. Look in the manual for paired reads, the adapter, the output folder, the number of cores and the quality check of the trimmed reads.'
     - 'Shape of the command: trim_galore --paired --cores __ --fastqc --adapter __ --output_dir __ READ1 READ2'
@@ -72,6 +83,7 @@
   - wget
   - gunzip
   - star
+  - samtools
   guide: guide_star
   deeper:
   - guide_star_index
@@ -82,6 +94,10 @@
   tasks:
   - text: 'Look at the first lines of the annotation: head -n 7 genome/gencode.v50.annotation.gtf — the lines starting with ## describe the file: find the version. Each of the other lines places one feature (a gene, a transcript, an exon…) on a chromosome.'
     match: '^(head|less|cat) .*genome/gencode\.v\d+\.annotation\.gtf$'
+  # ADR-0021: required; it can only succeed once star.align has written the BAM (F-TOOL-011, F-ALIGN-002, F-ALIGN-003)
+  # The columns are explained on guide_star's slide "Reading one alignment" (pedagogy review 2026-11-26: worked example first).
+  - text: 'After aligning, look at the first alignments STAR wrote: samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head. Each alignment is one long line: it wraps over several rows and starts with the read''s name, A00001:…. Find line 7 and its CIGAR (column 6): Nav will ask about it.'
+    match: '^samtools view (\./)?aligned/HM27_sensitive_rep1\.Aligned\.out\.bam \| head( -n ?\d+| -\d+)?$'
   steps:
   - id: refs.gtf
     goal: '1. Download the gene annotation: a GTF file that says where each gene and exon lies on the genome.'
@@ -138,7 +154,12 @@
       text: Also write the alignments translated to transcript positions. Salmon needs that file.
     - id: align.threads
       text: 'Use 12 threads (12 processor cores work at once: faster).'
-    done: 'Alignments written to aligned/. Read STAR''s summary: cat aligned/HM27_sensitive_rep1.Log.final.out'
+    done: 'Alignments written to aligned/. Read STAR''s summary: cat aligned/HM27_sensitive_rep1.Log.final.out — then look at the alignments themselves with samtools (the last task).'
+    # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
+    # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
+    keeper:
+      speaker: nav
+      line: Course plotted. Now I run your command on the full files of all eight tubes; my alignments go to full/aligned.
     hints:
     - 'STAR''s options all start with two dashes and are case-sensitive (--runThreadN, not --runthreadn). Aligning needs --readFilesIn with the two trimmed files (see them with: ls trimmed). The STAR manual''s first example is this kind of command: copy it and change the names.'
     - STAR --genomeDir __ --readFilesIn __ __ --readFilesCommand __ --outFileNamePrefix __ --outSAMtype __ __ --quantMode __ --runThreadN __
@@ -218,6 +239,11 @@
     - id: quant.threads
       text: 'Use 8 threads (8 processor cores work at once: faster).'
     done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: head quant/HM27_sensitive_rep1/quant.sf'
+    # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
+    # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
+    keeper:
+      speaker: salma
+      line: 'Every tube gets the same fair hearing: your command, on the full files of all eight tubes. My counts go to full/quant.'
     hints:
     - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual''s first example is this kind of command: copy it and change the names.'
     - salmon quant --targets __ --alignments __ --libType A --threads __ --output __
@@ -276,8 +302,30 @@
   - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2.'
   - 'params.yaml: input is the samplesheet; fasta and gtf are the genome and the annotation you downloaded into genome/; trimmer is trimgalore; aligner is star_salmon.'
   - 'Complete params.yaml: input: samplesheet.csv · outdir: results · fasta: genome/GRCh38.primary_assembly.genome.fa · gtf: genome/gencode.v50.annotation.gtf · trimmer: trimgalore · aligner: star_salmon (one per line).'
-# ---- Observatory Deck (ADR-0007 §7): the same pattern for the statistics. Each
-# station is one R script with blanks (____): fill them in, then run the script.
+# ---- Observatory Deck (ADR-0007 §7, ADR-0019): the same pattern for the statistics, in the order of
+# nf-core/differentialabundance. Each station is one R script with blanks (____): fill them in, then run the script.
+- id: filter
+  title: Sieve console (R)
+  manuals:
+  - rowsums
+  - differentialabundance
+  guide: guide_filter
+  files:
+  - scripts/00_filter.R
+  steps:
+  - id: filter.keep
+    goal: Fill in the script, then keep the genes with enough reads to count as measured.
+    requirements:
+    - id: filt.abund
+      text: 'A sample has "seen" a gene when it has at least 10 reads of it: the number DESeq2''s guide suggests.'
+    - id: filt.samples
+      text: 'Keep a gene when at least as many samples have seen it as your smallest group has. Count the samples of each condition in de/samples.csv.'
+    done: 'The genes kept are in de/filtered_counts.tsv, and their names in de/kept_genes.txt: keep that list for the Pathway Gardens. Compare the two numbers the script printed.'
+    hints:
+    - 'Open the script: edit scripts/00_filter.R. It has two blanks. The condition of each sample is in the sample table: cat de/samples.csv'
+    - 'min_abundance <- __ (the reads)    min_samples <- __ (the samples in the smallest group)'
+    - 'min_abundance <- 10    min_samples <- 3 — the table has three sensitive tubes and four resistant ones. Save, then: Rscript scripts/00_filter.R'
+  hints: []
 - id: deseq
   title: Oracle's console (R)
   manuals:
@@ -286,7 +334,7 @@
   files:
   - scripts/01_deseq2.R
   tasks:
-  - 'Add the kit to the design as well: ~ line + batch + condition. DESeq2 may stop: read its message.'
+  - 'Then try the kit in the design as well: ~ line + batch + condition.'
   - 'Compare your runs: cat de/runs/condition.txt and cat de/runs/line_condition.txt. The last design you run goes on to the next stations.'
   steps:
   - id: deseq.fit
@@ -363,7 +411,7 @@
     - 'gene = up    universe = tested    pAdjustMethod = "BH" — save, then: Rscript scripts/03_enrichment.R'
   hints: []
 - id: autode
-  title: Council console (Flow Engine)
+  title: Flow Engine console (second pipeline)
   manuals:
   - differentialabundance
   guide: guide_autode

@@ -75,7 +75,7 @@ few tones per material. **Do not change the style; add detail within it.**
 | Control Room (Flow Deck; ADR-0012) | raised floor tiles `#3f495b`, seams `#262c38`; Flow Deck walls; screen glow `#7fd6e6` in three alpha steps |
 | Lab rug and sofa corner (ADR-0012) | rug sand `#dcc8a2` with teal `#5ea69d` and cream borders; sofa `#6fa7a0`; low table `#c8935f` |
 | Observatory (night sky + brass) | carpet `#2e3161`; wall `#36356a`; brass `#c9a14a`; wall top `#1c1b39` |
-| Council Chamber | wood planks `#b07a4f`, `#a57148`, `#ba845a`, `#9e6b44` |
+| Pathway Gardens (Observatory Deck conservatory) | terracotta quarry tiles `#b86a42` / `#b06440` / `#bf7249`, mortar `#7a4a34`, cream key-stones `#e6d6b4`; moss beds `#6a9a58` with stepping stones `#b9b2a2` |
 | Space (windows, void) | `#0c0e24`, `#121638`, stars `#e8ecff` / `#7f88c8` |
 | **Canon, never change** | sensitive tubes teal `#4fd1a5`, resistant tubes orange `#ff9f5a`; Conduit `#5df2a4`; objective gold `#f2c14e`; team colours come from content |
 | UI (overlay, `styles.css`) | paper `#fff4dc`, text `#3d2a24`, wood `#c88a5a`, accent `#23807a` |
@@ -92,6 +92,13 @@ update this table when you change them.
   mirrored) and a portrait shape in `portraits.ts` (`hairShape`). The character
   editor relies on every combination painting cleanly — never special-case one
   look.
+- The station keepers (`NPC_LOOKS`, texture `ch-<id>`, portrait by speaker id)
+  must each read apart at 16 × 26 through one silhouette cue: Phred (glasses,
+  `hold: "tablet"`), Cutter (hard hat, beard), Nav (headset, long red hair),
+  Salma (pink overalls), Tally (the Sieve's bookkeeper: teal `#4cc9b0` eyeshade
+  via `visor`, brass waistcoat, `hold: "abacus"`). Held items are `pipette`,
+  `book`, `tablet` and `abacus`; the `busy` frame moves one small part (a bead
+  slides on the abacus). The Oracle and Polly are specials, not `Look`s.
 - Carrying: arms raised, hands on rows 2–3, the item drawn by the scene above
   the hands (`CARRY_TOP`). Breathing moves the head only, so the item stays put.
 - Portraits: eyes 7 × 8 with a 4-wide iris and two catch-lights, brows soft and

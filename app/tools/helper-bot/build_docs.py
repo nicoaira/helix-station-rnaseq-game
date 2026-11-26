@@ -195,7 +195,8 @@ def main() -> None:
     for c in consoles:
         stations[c["id"]] = {
             "title": t(c["title"]),
-            "tasks": [t(x) for x in c.get("tasks", [])],
+            # a task is a string, or {text, match} when the console ticks it (e.g. the samtools task, ADR-0021)
+            "tasks": [t(x["text"]) if isinstance(x, dict) and "text" in x else t(x) for x in c.get("tasks", [])],
             "steps": [{"id": s["id"], "goal": t(s["goal"]), "requirements": {r["id"]: t(r["text"]) for r in s["requirements"]}} for s in c.get("steps", [])],
             "hints": [t(h) for h in c.get("hints", [])] + [t(h) for s in c.get("steps", []) for h in s.get("hints", [])[:-1]],
             "manuals": c.get("manuals", []),

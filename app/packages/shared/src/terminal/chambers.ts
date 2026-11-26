@@ -38,7 +38,7 @@ export const CHAMBERS: Record<ChamberId, ChamberSpec> = {
   align: { id: "align", checkpoint: "align", title: "Alignment Starfield console", allowed: ["skip_alignment", "aligner"], needsResume: true, mustRun: ["qc", "trim", "align"], mustNotRun: [] },
   // ADR-0007: after every tool was run by hand, one launch runs the whole pipeline on all samples.
   auto: { id: "auto", checkpoint: "auto", title: "Flow Engine console", allowed: [], needsResume: false, mustRun: ["qc", "trim", "align"], mustNotRun: [] },
-  launchkey: { id: "launchkey", checkpoint: "launchkey", title: "Council Chamber — Master Launch Key", allowed: [], needsResume: false, mustRun: ["qc", "trim", "align"], mustNotRun: [] },
+  launchkey: { id: "launchkey", checkpoint: "launchkey", title: "Command Deck — Master Launch Key", allowed: [], needsResume: false, mustRun: ["qc", "trim", "align"], mustNotRun: [] },
 };
 
 const PROTOCOL = (msg: string) => `\u001b[36m◆ CHECKPOINT PROTOCOL:\u001b[0m ${msg}`;

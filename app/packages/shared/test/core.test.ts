@@ -7,10 +7,8 @@ import {
   CELL_LINES,
   classifyAllocation,
   CLASS_SPLIT_MASK,
-  counterfactualMask,
   createGame,
   doorOpen,
-  HASTE_LAB_MASK,
   GENES_TO_FIND,
   reduce,
   SAMPLES,
@@ -57,9 +55,8 @@ describe("allocation", () => {
     expect(allValidMasks().every((m) => (m & 1) === 0)).toBe(true);
   });
   it("classifies the canonical designs", () => {
-    expect(classifyAllocation(allocationFromMask(HASTE_LAB_MASK))).toBe("confounded");
+    expect(classifyAllocation(allocationFromMask(0b11001100))).toBe("confounded"); // every resistant tube (3, 4, 7, 8) with kit B
     expect(classifyAllocation(allocationFromMask(BLOCKED_REFERENCE_MASK))).toBe("blocked");
-    expect(HASTE_LAB_MASK).toBe(0b11001100); // every resistant tube (3, 4, 7, 8) with kit B
     expect(BLOCKED_REFERENCE_MASK).toBe(0b11110000); // HM27 with kit A, HM41 with kit B
     // kit B = culture 2 of every line and condition -> balanced, not blocked
     expect(classifyAllocation(allocationFromMask(0b10101010))).toBe("crossed");
@@ -69,10 +66,6 @@ describe("allocation", () => {
   it("covers every class across the 35 splits", () => {
     const classes = new Set(allValidMasks().map((m) => classifyAllocation(allocationFromMask(m))));
     expect([...classes].sort()).toEqual(["blocked", "confounded", "crossed", "partial"]);
-  });
-  it("shows the opposite lesson at the Council", () => {
-    expect(counterfactualMask(HASTE_LAB_MASK)).toBe(BLOCKED_REFERENCE_MASK);
-    expect(counterfactualMask(BLOCKED_REFERENCE_MASK)).toBe(HASTE_LAB_MASK);
   });
 });
 

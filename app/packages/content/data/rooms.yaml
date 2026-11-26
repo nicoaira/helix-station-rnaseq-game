@@ -28,7 +28,7 @@
 - id: launch
   name: FASTQ Intake
   deck: flow
-  blurb: Inspect the raw reads. The Launch Bay door opens after you review the practice MultiQC report.
+  blurb: Inspect the raw reads. The Launch Bay hatch opens once every step has been run by hand, after the Pathway Gardens.
   makes: a first look inside a FASTQ file
 - id: qc
   name: QC Observatory
@@ -49,39 +49,34 @@
   name: Salmon Run
   deck: flow
   blurb: Reads are counted, gene by gene.
-  makes: "quant.sf: estimated reads per transcript, later summed per gene"
+  makes: "quant.sf: estimated reads per transcript; with the keepers' runs on the full files, the count table (seven tubes, summed per gene)"
 - id: control
   name: MultiQC Room
   deck: flow
-  blurb: Review the practice run before launch. Return here to inspect the whole experiment.
-  makes: "MultiQC and PCA: is there evidence to exclude a sample?"
-- id: launch_bay
-  name: Launch Bay
-  deck: command
-  blurb: The Flow Engine brings the steps you ran by hand together into one Nextflow run.
-  makes: one pipeline run for all eight samples
+  blurb: The way down to the Observatory Deck. After the first launch, return here to inspect the whole experiment.
+  makes: "after the first launch: the full run's MultiQC report and PCA"
+- id: sieve
+  name: The Sieve
+  deck: observatory
+  blurb: "Tally's room: which genes have enough counts to count as measured?"
+  makes: "the filtered count table: the genes this experiment could detect"
 - id: oracle
   name: Oracle of Dispersion
   deck: observatory
   blurb: "DESeq2 by hand: design formulas and contrasts."
-  makes: "the DESeq2 table: for each gene, how much it changed and a p-value"
-- id: fdr
-  name: FDR Gate
-  deck: observatory
-  blurb: Twenty thousand tests at once.
-  makes: "a filter for that table: the adjusted p-value (padj)"
+  makes: "the DESeq2 table: for each gene, how much it changed, a p-value and an adjusted p-value"
 - id: volcano
   name: The Volcano
   deck: observatory
-  blurb: The volcano plot, drawn by hand.
-  makes: the volcano plot, and the genes that changed
+  blurb: Thousands of tests at once, two cut-offs, and the volcano plot drawn by hand.
+  makes: the cut-offs, the volcano plot, and the genes that changed
 - id: pathways
   name: Pathway Gardens
   deck: observatory
-  blurb: From a list of genes to biological processes.
-  makes: "an enrichment table: processes with more changed genes than chance gives"
-- id: council
-  name: Council Chamber
-  deck: observatory
-  blurb: The second pipeline, the Haste Lab hologram, and the Master Launch Key.
-  makes: the second pipeline, the answer, the Master Launch Key
+  blurb: From a list of genes to biological processes, up and down apart.
+  makes: "two enrichment tables: processes with more changed genes than chance gives"
+- id: launch_bay
+  name: Launch Bay
+  deck: command
+  blurb: Both pipelines are launched here, the full results are read, and the mission ends.
+  makes: two pipeline runs, the full results, and the Master Launch Key

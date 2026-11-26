@@ -330,10 +330,10 @@
   lo:
   - LO14
   steps:
-  - caption: 'Two cultures of the same cells (HM27, resistant) were sequenced to different depths: 26.6 M and 22.9 M read pairs counted on genes.'
-  - caption: 'An unchanged gene has a raw count of 1,429 in one sample and 1,207 in the other. That is mostly depth, not biology.'
-  - caption: 'DESeq2 divides each sample by its size factor (1.035 and 0.897): the counts become about 1,381 and 1,345, comparable again.'
-  simplifies: 'One icon stands for about a million read pairs. The libraries are HM27_resistant_rep1 and HM27_resistant_rep2 (Kit A). GUSB was picked because it shows the effect clearly: in one gene, chance differences can be as large as this small depth difference. Over thousands of genes the depth effect is the same everywhere, so DESeq2 estimates it from all genes.'
+  - caption: 'Two cultures of the same cells (HM27, resistant) were sequenced to different depths: 24.1 M and 20.8 M read pairs counted on genes.'
+  - caption: 'An unchanged gene has a raw count of 39,961 in one sample and 36,262 in the other. That is mostly depth, not biology.'
+  - caption: 'DESeq2 divides by each sample''s size factor (1.036, 0.894): about 38,589 and 40,567. The depth gap is gone; a small culture difference remains.'
+  simplifies: 'One icon stands for about a million read pairs. The libraries are HM27_resistant_rep1 and HM27_resistant_rep2 (Kit A). PGK1 was picked because it shows the effect clearly. After normalisation the second culture still has about 5% more PGK1: the simulation gave that culture slightly more. In one gene, such chance differences between cultures can be as large as this small depth difference. Depth scales every gene by the same factor, so DESeq2 estimates it from thousands of genes at once.'
   labels:
     reads: one icon ≈ 1 M read pairs counted on genes
     stable: unchanged gene

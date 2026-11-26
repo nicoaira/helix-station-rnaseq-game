@@ -3,6 +3,7 @@
  * pipes (`zcat f.gz | head -n 8`), and the handful of coreutils students need.
  * Error texts mimic GNU coreutils/bash.
  */
+import { runSamtools, type SamtoolsContext } from "./samtools";
 import { FsError, humanSize, type Vfs } from "./vfs";
 
 export type Effect =
@@ -24,10 +25,21 @@ interface Stream {
   lines: string[];
   /** Real number of lines when `lines` is only a sample of a large file. */
   virtualLines?: number;
+  /** The real last lines, when they are known although the middle is not loaded (samtools' transcriptome header). */
+  tailLines?: string[];
   note?: string;
 }
 
-export const COMMANDS = ["ls", "cd", "pwd", "mkdir", "cat", "less", "head", "tail", "zcat", "wc", "grep", "echo", "clear", "help", "history", "man", "edit", "nano", "open", "wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript", "nextflow"];
+/** What the shell can play back beyond the files: samtools on the BAM files (ADR-0021). */
+export interface ShellContext {
+  samtools?: SamtoolsContext;
+}
+
+/** True when a stream holds only the first lines of a longer output. */
+const partial = (s: Stream): boolean => s.virtualLines !== undefined && s.virtualLines > s.lines.length;
+const dimNote = (s: string) => `\u001b[2m(${s})\u001b[0m`;
+
+export const COMMANDS = ["ls", "cd", "pwd", "mkdir", "cat", "less", "head", "tail", "zcat", "wc", "grep", "echo", "clear", "help", "history", "man", "edit", "nano", "open", "wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript", "nextflow", "samtools"];
 const TOOLS = new Set(["wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript"]);
 
 /**
@@ -116,7 +128,7 @@ function readStream(vfs: Vfs, cmd: string, path: string, gunzip: boolean): Strea
   return { lines, virtualLines: f.lines, note: f.note };
 }
 
-function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult): Stream {
+function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, ctx: ShellContext): Stream {
   const [cmd, ...args] = argv;
   const fail = (msg: string): Stream => {
     res.err.push(msg);
@@ -173,8 +185,12 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult): 
         const { n, rest } = lineOpt(args, 10);
         const src = rest.length ? readStream(vfs, cmd, rest[0]!, false) : stdin;
         if (!src) return fail(`${cmd}: missing file operand`);
-        if (cmd === "tail" && src.virtualLines !== undefined && src.virtualLines > src.lines.length) {
-          return fail(`tail: only the first ${src.lines.length} lines of this file are loaded in the simulation (the real file has ${src.virtualLines.toLocaleString("en")} lines)`);
+        if (cmd === "tail" && src.tailLines && n <= src.tailLines.length) return { lines: src.tailLines.slice(-n) };
+        if (cmd === "tail" && partial(src)) {
+          return fail(`tail: only the first ${src.lines.length} lines of this file are loaded in the simulation (the real file has ${src.virtualLines!.toLocaleString("en")} lines)`);
+        }
+        if (cmd === "head" && partial(src) && n > src.lines.length) {
+          return { lines: [...src.lines, dimNote(`only the first ${src.lines.length} of ${src.virtualLines!.toLocaleString("en")} lines are loaded in the game`)] };
         }
         return { lines: cmd === "head" ? src.lines.slice(0, n) : src.lines.slice(-n) };
       }
@@ -201,8 +217,12 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult): 
         const src = files.length ? readStream(vfs, cmd, files[0]!, false) : stdin;
         if (!src) return fail("grep: missing input");
         const count = args.includes("-c");
-        const matched = src.lines.filter((l) => l.includes(pattern));
-        return { lines: count ? [String(matched.length)] : matched };
+        const pool = src.tailLines ? [...src.lines, ...src.tailLines] : src.lines;
+        const matched = pool.filter((l) => l.includes(pattern));
+        const out = count ? [String(matched.length)] : matched;
+        // grep searches what is loaded: say so when that is only part of the real output
+        if (partial(src)) out.push(dimNote(`grep searched only the ${pool.length} lines loaded in the game, not all ${src.virtualLines!.toLocaleString("en")}`));
+        return { lines: out };
       }
       case "edit":
       case "nano": {
@@ -219,6 +239,12 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult): 
       case "nextflow":
         res.effects.push({ type: "nextflow", argv: args });
         return { lines: [] };
+      case "samtools": {
+        if (!ctx.samtools) return fail("samtools: not recorded in this build");
+        const o = runSamtools(vfs, argv, ctx.samtools);
+        res.err.push(...o.err);
+        return { lines: o.lines, virtualLines: o.virtualLines, tailLines: o.tailLines };
+      }
       case "mkdir": {
         const parents = args.some((a) => a === "-p" || a === "--parents");
         const targets = args.filter((a) => !a.startsWith("-"));
@@ -267,12 +293,12 @@ function colourName(name: string, isDir: boolean): string {
   return name;
 }
 
-export function runShell(vfs: Vfs, line: string): ShellResult {
+export function runShell(vfs: Vfs, line: string, ctx: ShellContext = {}): ShellResult {
   const res: ShellResult = { out: [], err: [], effects: [] };
   const segments = tokenize(line);
   let stream: Stream | null = null;
   for (const argv of segments) {
-    stream = run(vfs, expandGlobs(vfs, argv), stream, res);
+    stream = run(vfs, expandGlobs(vfs, argv), stream, res, ctx);
   }
   if (stream) res.out.push(...capScreen(stream, segments[segments.length - 1]?.[0]));
   return res;
@@ -288,14 +314,16 @@ export const MAX_SCREEN_LINES = 50;
  * contents are cut; `head -n N` and `tail -n N` ask for a number of lines
  * themselves and are left alone.
  */
-const PRINTS_FILES = new Set(["cat", "zcat", "less", "grep"]);
+const PRINTS_FILES = new Set(["cat", "zcat", "less", "grep", "samtools"]);
 function capScreen(stream: Stream, lastCmd: string | undefined): string[] {
   if (!lastCmd || !PRINTS_FILES.has(lastCmd) || stream.lines.length <= MAX_SCREEN_LINES) return stream.lines;
   const total = Math.max(stream.virtualLines ?? 0, stream.lines.length);
   return [
     ...stream.lines.slice(0, MAX_SCREEN_LINES),
     `\u001b[33m◆ Output cut after ${MAX_SCREEN_LINES} of ${total.toLocaleString("en")} lines: a real terminal would print them all, and you could not read them.\u001b[0m`,
-    "\u001b[33m  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>.\u001b[0m",
+    lastCmd === "samtools"
+      ? "\u001b[33m  To see the first lines, send them to head: samtools view <file.bam> | head\u001b[0m"
+      : "\u001b[33m  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>.\u001b[0m",
   ];
 }
 
@@ -311,6 +339,7 @@ const HELP = [
   "  mkdir <dir>           make a directory      man <tool>    this station's manual page",
   "  wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Alignment Starfield, Salmon Run)",
   "  fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station",
+  "  samtools view <file.bam> | head        a BAM file's first alignments, as text (Alignment Starfield)",
   "  Rscript <script.R>                     run an R script (Observatory Deck)",
   "  nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]",
   "Pipes work too:  zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 8",

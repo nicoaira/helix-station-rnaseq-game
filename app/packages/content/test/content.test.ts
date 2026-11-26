@@ -12,6 +12,10 @@ import {
   DE_SCRIPTS,
   executeTool,
   expandGlobs,
+  KEEPER_OUT_DIR,
+  KEEPER_STEPS,
+  keeperCommand,
+  PRACTICE,
   readyIndexFiles,
   runShell,
   SAMPLES,
@@ -19,7 +23,7 @@ import {
   TOOL_STEPS,
   type ToolConsoleId,
 } from "@ttt/shared";
-import { FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
+import { DATASET_INTRO, FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
 
 const ledger = readFileSync(new URL("../../../../docs/science/facts-ledger.md", import.meta.url), "utf8");
 const FACTS = new Set([...ledger.matchAll(/\*\*(F-[A-Z]+-\d{3})/g)].map((m) => m[1]!));
@@ -102,7 +106,9 @@ describe("game content", () => {
   });
 
   it("tags content with learning outcomes that exist in the course map", () => {
-    expect(LOS.size).toBeGreaterThanOrEqual(18);
+    // 18 numbers, LO5 retired and left unused (ADR-0019)
+    expect(LOS.size).toBeGreaterThanOrEqual(17);
+    expect(LOS.has("LO5")).toBe(false);
     const tagged: [string, string[]][] = [
       ...c.sequences.map((s) => [`sequence ${s.id}`, s.lo] as [string, string[]]),
       ...c.microscope.map((m) => [`scene ${m.id}`, m.lo] as [string, string[]]),
@@ -129,6 +135,24 @@ describe("game content", () => {
       });
   });
 
+  it("the theory scenes' text quotes the numbers the scenes draw (dataset-intro.json, F-SIM-004/006)", () => {
+    // the captions are written by hand; the drawings read the generated file: a data rebuild must not leave them apart
+    const en = (t: string | { en: string }) => (typeof t === "string" ? t : t.en);
+    const fmt = (n: number) => n.toLocaleString("en");
+    const depth = c.microscope.find((m) => m.id === "depth")!;
+    const text = [...depth.steps.map((st) => en(st.caption)), en(depth.simplifies!)].join(" ");
+    const d = DATASET_INTRO.depth;
+    expect(text).toContain(d.gene);
+    for (const s of d.samples) {
+      for (const n of [`${(s.counted_reads / 1e6).toFixed(1)} M`, fmt(s.raw), fmt(s.normalised), String(s.size_factor)]) {
+        expect(text, `${s.sample}: ${n}`).toContain(n);
+      }
+    }
+    const kept = Number(/\((\d+) genes\)/.exec(DATASET_INTRO.method)![1]);
+    const samples = c.microscope.find((m) => m.id === "samples")!;
+    expect(samples.steps.map((st) => (st.detail === undefined ? "" : en(st.detail))).join(" ")).toContain(`${fmt(kept)} genes`);
+  });
+
   it("keeps guide slides short (≤ 70 words of bullets per slide)", () => {
     for (const g of c.guides)
       for (const p of g.pages)
@@ -136,6 +160,33 @@ describe("game content", () => {
           const n = p.bullets.reduce((sum, b) => sum + words(typeof b === "string" ? b : b.en), 0);
           expect(n, `${g.id}: ${typeof p.title === "string" ? p.title : p.title.en}`).toBeLessThanOrEqual(70);
         }
+  });
+});
+
+describe("the keepers repeat the command; no practice MultiQC report (ADR-0020)", () => {
+  const c = loadContent();
+  const steps = c.terminal.flatMap((t) => t.steps);
+
+  it("gives each repeated step a keeper who says one short line before the playback", () => {
+    for (const id of KEEPER_STEPS) {
+      const k = steps.find((s) => s.id === id)?.keeper;
+      expect(k, `${id} has a keeper`).toBeDefined();
+      expect(c.speakers.some((s) => s.id === k!.speaker), `${id}: speaker ${k!.speaker}`).toBe(true);
+      expect(words(typeof k!.line === "string" ? k!.line : k!.line.en), `${id} keeper line`).toBeLessThanOrEqual(25);
+    }
+    // only the per-sample steps are repeated
+    for (const s of steps) if (s.keeper) expect(KEEPER_STEPS as readonly string[], s.id).toContain(s.id);
+  });
+
+  it("opens the Observatory Deck after Salmon Run, and Salma hands over the count table of the full files there (ADR-0021)", () => {
+    expect(c.sequences.find((s) => s.id === "sieve")?.requires).toBe("quant");
+    expect(c.sequences.some((s) => s.id === "practice_multiqc")).toBe(false);
+    expect(c.stations.some((s) => s.id === "practice_wall")).toBe(false);
+    // Salma's last two pages: the pilot table (tximport, a subsample), then tube 6 kept aside and the way down
+    const salma = c.sequences.find((s) => s.id === "salmon_salma")!;
+    const lastTwo = salma.steps.slice(-2).map((s) => (s.type === "info" && s.speaker === "salma" ? String(s.title ?? "") : s.type));
+    expect(lastTwo).toEqual(["Seven tubes, one table", "Tube 6 waits"]);
+    expect(salma.facts).toContain("F-QUANT-007");
   });
 });
 
@@ -190,9 +241,64 @@ describe("manual tool stations (ADR-0007)", () => {
     expect(MANUAL_RUNS!.runs["fastqc.run"]!.command).not.toContain("--threads");
   });
 
+  it("the practice-run numbers written in guides, scenes and questions are the recording's (F-TRIM-008, F-TOOL-006)", () => {
+    // written by hand; a new recording (another depth, ADR-0020) must not leave them apart
+    const R = MANUAL_RUNS!;
+    const fileText = (step: string, path: string) => R.runs[step]!.files.find((f) => f.path === path)!.text!;
+    const num = (text: string, re: RegExp) => {
+      const m = re.exec(text);
+      expect(m, String(re)).not.toBeNull();
+      return m![1]!;
+    };
+    const fmt = (n: number) => n.toLocaleString("en");
+    const int = (s: string) => Number(s.replace(/,/g, ""));
+    const json = (x: unknown) => JSON.stringify(x).replace(/\\"/g, '"'); // all of an item's text, quotes as written
+    const guide = (id: string) => json(c.guides.find((g) => g.id === id));
+    const scene = (id: string) => c.microscope.find((m) => m.id === id)!;
+    const sequence = (id: string) => json(c.sequences.find((s) => s.id === id));
+
+    // Trim Galore: pairs removed, and read 1's adapter hits (the report's length table: 1 base removed)
+    const removed = int(num(R.runs["trimgalore.run"]!.output.join("\n"), /Pairs removed:\s+([\d,]+)/));
+    const report1 = fileText("trimgalore.run", "trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt");
+    const [withAdapters, adapterPct] = [int(num(report1, /Reads with adapters:\s+([\d,]+)/)), num(report1, /Reads with adapters:\s+[\d,]+ \(([\d.]+%)\)/)];
+    const lostOne = int(num(report1, /^1\t(\d+)\t/m));
+    expect(guide("guide_trim")).toContain(`Practice run: ${fmt(R.read_pairs)} read pairs in; ${fmt(removed)} pairs (${((100 * removed) / R.read_pairs).toFixed(2)}%) removed`);
+    expect(guide("guide_trim")).toContain(`Reads with adapters: ${adapterPct} of read 1`);
+    expect(guide("guide_trim")).toContain(`${fmt(lostOne)} of those ${fmt(withAdapters)} reads lost a single base`);
+
+    // STAR's Log.final.out
+    const log = fileText("star.align", "aligned/HM27_sensitive_rep1.Log.final.out");
+    const input = int(num(log, /Number of input reads \|\s+(\d+)/));
+    const unique = num(log, /Uniquely mapped reads % \|\s+(\S+)/);
+    const multi = num(log, /% of reads mapped to multiple loci \|\s+(\S+)/);
+    const tooMany = num(log, /% of reads mapped to too many loci \|\s+(\S+)/);
+    const tooShort = num(log, /% of reads unmapped: too short \|\s+(\S+)/);
+    const splices = int(num(log, /Number of splices: Total \|\s+(\d+)/));
+    const annotated = int(num(log, /Number of splices: Annotated \(sjdb\) \|\s+(\d+)/));
+    for (const v of [fmt(input), unique, multi, tooShort, fmt(splices), `all but ${fmt(splices - annotated)} at annotated`])
+      expect(guide("guide_star"), v).toContain(v);
+    expect(json(scene("star_translate"))).toContain(`${unique} of ${fmt(input)} read pairs in exactly one place and ${multi} in several, and counted ${fmt(splices)} splices`);
+    const align = sequence("align_console");
+    const junctions = /the real file has ([\d,]+) lines/.exec(R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.SJ.out.tab")!.note ?? "")?.[1];
+    for (const v of [`Uniquely mapped reads % | ${unique}`, `multiple loci | ${multi}`, `that ${multi}?`, `("too many loci": ${tooMany})`, `(${tooShort} "too short`, `STAR counted ${fmt(splices)} such splits`, `SJ.out.tab lists the ${junctions} different junctions`])
+      expect(align, v).toContain(v);
+
+    // Salmon: the strand check and the count
+    const strand = JSON.parse(fileText("salmon.strand", "strandcheck/lib_format_counts.json")) as { ISF: number; ISR: number };
+    const strandScene = scene("salmon_strand");
+    expect(strandScene.labels).toMatchObject({ n_sense: fmt(strand.ISF), n_anti: fmt(strand.ISR) });
+    expect(json(strandScene)).toContain(`${((100 * strand.ISF) / (strand.ISF + strand.ISR)).toFixed(1)}% of fragments have read 1 on the sense strand`);
+    expect(guide("guide_salmon")).toContain(`${fmt(strand.ISR)} fragments had read 1 on the opposite strand and ${fmt(strand.ISF)} on the sense strand`);
+    const quant = R.runs["salmon.quant"]!.output.join("\n");
+    const [frags, classes] = [int(num(quant, /(\d+) fragments from intermediate RAD/)), int(num(quant, /(\d+) equivalence classes/))];
+    expect(guide("guide_salmon")).toContain(`practice run: ${fmt(frags)} read pairs in ${fmt(classes)} groups`);
+    expect(json(scene("salmon_em"))).toContain(`Salmon sorted ${fmt(frags)} fragments into ${fmt(classes)} buckets`);
+  });
+
   it("the commands that were run for real meet the game's requirements", () => {
-    // as they were recorded: each index was built first, then used from its own folder
-    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
+    // as they were recorded: each index was built in its own folder first; STAR aligned with the station's ready
+    // index (index/star, as the class does), Salmon's strand check used its own build (salmon_index)
+    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs, readyIndexFiles(MANUAL_RUNS));
     // within a station: the downloads, then the index build (optional in the game), then the rest
     const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.id.endsWith(".index") ? 1 : 2);
     const order = [...RECORDED].sort((a, b) => (a.console === b.console ? rank(a) - rank(b) : 0));
@@ -239,17 +345,26 @@ describe("manual tool stations (ADR-0007)", () => {
   it("R stations: the script templates have the blanks the code reads, and the answers in the last hint run", () => {
     const scripts = MANUAL_RUNS!.scripts!;
     const answers: Record<string, string[]> = {
+      "filter.keep": ["10", "3"],
       "deseq.fit": ["~ condition", "resistant", "sensitive"],
       "deseq.block": ["~ line + condition", "resistant", "sensitive"],
       "volcano.plot": ["0.05", "1", "log2FoldChange", "padj"],
       "enrich.go": ["up", "tested", "BH"],
     };
-    const scriptOf: Record<string, string> = { "deseq.fit": DE_SCRIPTS.deseq, "deseq.block": DE_SCRIPTS.deseq, "volcano.plot": DE_SCRIPTS.volcano, "enrich.go": DE_SCRIPTS.enrich };
+    const scriptOf: Record<string, string> = { "filter.keep": DE_SCRIPTS.filter, "deseq.fit": DE_SCRIPTS.deseq, "deseq.block": DE_SCRIPTS.deseq, "volcano.plot": DE_SCRIPTS.volcano, "enrich.go": DE_SCRIPTS.enrich };
     const fill = (template: string, values: string[]) => {
       let k = 0;
       return template
         .split("\n")
         .map((line) => (line.trim().startsWith("#") ? line : line.replace(/____/g, () => values[k++] ?? "____")))
+        .join("\n");
+    };
+    // a space after the first "(" of the template's first fixed line of code (a line without blanks)
+    const changeFixed = (template: string, text: string) => {
+      const i = template.split("\n").findIndex((l) => l.includes("(") && !l.trim().startsWith("#") && !l.includes("____"));
+      return text
+        .split("\n")
+        .map((l, k) => (k === i ? l.replace("(", "( ") : l))
         .join("\n");
     };
     const file = (path: string) => ({ path, size: 1, text: "x" });
@@ -258,6 +373,7 @@ describe("manual tool stations (ADR-0007)", () => {
       ...MANUAL_RUNS!,
       runs: {
         ...MANUAL_RUNS!.runs,
+        "filter.keep": fake("f", [DE_SCRIPTS.filtered, DE_SCRIPTS.kept]),
         "deseq.fit:condition": fake("condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/condition.txt`]),
         "deseq.block:line_condition": fake("line_condition", [DE_SCRIPTS.results, `${DE_SCRIPTS.runs}/line_condition.txt`]),
         "deseq.block:line_batch_condition": { ...fake("Error", []), fails: true },
@@ -279,7 +395,7 @@ describe("manual tool stations (ADR-0007)", () => {
       vfs.write(path, template);
       expect(executeTool(vfs, argv, fx, s.console).problem, s.id).toMatchObject({ kind: "script", reason: "blanks", left: answers[s.id]!.length });
       // a fixed line changed
-      vfs.write(path, fill(template, answers[s.id]!).replace("library(", "library( "));
+      vfs.write(path, changeFixed(template, fill(template, answers[s.id]!)));
       expect(executeTool(vfs, argv, fx, s.console).problem?.kind, s.id).toBe("script");
       // the answers
       vfs.write(path, fill(template, answers[s.id]!));
@@ -319,5 +435,126 @@ describe("manual tool stations (ADR-0007)", () => {
     for (const t of consoles.filter((x) => x.steps.some((s) => s.optional))) expect(t.deeper.length, t.id).toBeGreaterThan(0);
     for (const t of c.terminal) for (const g of t.deeper) expect(c.guides.find((x) => x.id === g)?.deeper, g).toBe(true);
     for (const m of c.manuals) expect(m.docs_url).toMatch(/^https:\/\//);
+  });
+});
+
+describe("the keepers' runs are the full run's outputs, edited to the typed command (ADR-0021, F-SIM-013)", () => {
+  const R = MANUAL_RUNS!;
+  const sampleOf = (library: string) => SAMPLES.find((s) => s.name === library.replace(/\.kit[AB]$/, ""))!;
+  const text = (run: { files: { path: string; text?: string }[] }, end: string) => run.files.find((f) => f.path.endsWith(end))?.text ?? "";
+  const num = (t: string, re: RegExp, what: string) => {
+    const m = re.exec(t);
+    expect(m, what).not.toBeNull();
+    return Number(m![1]!.replace(/,/g, ""));
+  };
+
+  it("hold every library of all eight tubes (tube 1 with Kit A only), for every repeated step", () => {
+    const libraries = SAMPLES.flatMap((s) => (s.tube === 1 ? [`${s.name}.kitA`] : [`${s.name}.kitA`, `${s.name}.kitB`])).sort();
+    for (const step of KEEPER_STEPS) expect(Object.keys(R.keepers?.[step] ?? {}).sort(), step).toEqual(libraries);
+  });
+
+  it("type the trainee's recorded command with fastq/ in and full/ out, and write only there", () => {
+    for (const step of KEEPER_STEPS)
+      for (const [library, run] of Object.entries(R.keepers![step]!)) {
+        const s = sampleOf(library);
+        const what = `${step} ${library}`;
+        expect(run.command, what).toBe(keeperCommand(R.runs[step]!.command, s));
+        for (const f of run.files) expect(f.path.startsWith(`${KEEPER_OUT_DIR[step]}/`), `${what}: ${f.path}`).toBe(true);
+        const screen = run.output.join("\n");
+        expect(screen, what).not.toContain("raw_reads/");
+        if (s.tube !== 1) expect(screen + run.files.map((f) => f.text ?? "").join("\n"), what).not.toContain(PRACTICE.sample);
+      }
+  });
+
+  it("show the typed command in STAR's Log.out and Salmon's cmd_info.json (edited, as the instructor asked)", () => {
+    for (const [library, run] of Object.entries(R.keepers!["star.align"]!)) {
+      // STAR writes its own binary's path, then the arguments as typed
+      expect(text(run, ".Log.out"), library).toContain(`##### Command Line:\n/opt/conda/bin/STAR-avx2 ${run.command.replace(/^STAR /, "")}\n`);
+    }
+    for (const [library, run] of Object.entries(R.keepers!["salmon.quant"]!)) {
+      const info = JSON.parse(text(run, "/cmd_info.json")) as Record<string, string>;
+      const opt = (name: string) => run.command.split(/\s+/)[run.command.split(/\s+/).indexOf(name) + 1];
+      expect(info, library).toMatchObject({ targets: opt("--targets"), alignments: opt("--alignments"), libType: opt("--libType"), output: opt("--output") });
+    }
+  });
+
+  it("agree with themselves from step to step: the numbers on screen are those in the files", () => {
+    for (const library of Object.keys(R.keepers!["star.align"]!)) {
+      const trim = R.keepers!["trimgalore.run"]![library]!;
+      const star = R.keepers!["star.align"]![library]!;
+      const salmon = R.keepers!["salmon.quant"]![library]!;
+      const tg = trim.output.join("\n");
+      const pairs = num(tg, /Pairs analyzed:\s+(\d+)/, `${library} pairs`);
+      const removed = num(tg, /Pairs removed:\s+(\d+)/, `${library} removed`);
+      expect(num(text(trim, "_1.fastq.gz_trimming_report.txt"), /Total reads processed:\s+([\d,]+)/, library), library).toBe(pairs);
+      // STAR aligns the pairs that Trim Galore kept
+      expect(num(text(star, ".Log.final.out"), /Number of input reads \|\s+(\d+)/, library), library).toBe(pairs - removed);
+      const sal = salmon.output.join("\n");
+      const meta = JSON.parse(text(salmon, "aux_info/meta_info.json")) as { num_processed: number; num_mapped: number; num_eq_classes: number };
+      expect(num(sal, /(\d+) fragments from intermediate RAD/, library), library).toBe(meta.num_processed);
+      expect(num(sal, /(\d+) quantified/, library), library).toBe(meta.num_mapped);
+      expect(num(sal, /(\d+) equivalence classes/, library), library).toBe(meta.num_eq_classes);
+    }
+  });
+});
+
+describe("samtools view at the Alignment Starfield: the first alignments of the trainee's BAM (ADR-0021)", () => {
+  const c = loadContent();
+  const R = MANUAL_RUNS!;
+  const GENOME = "aligned/HM27_sensitive_rep1.Aligned.out.bam";
+  const first = R.samtools!.records[GENOME]!.first;
+  const cols = (line: string) => line.split("\t");
+  const star = c.terminal.find((t) => t.id === "star")!;
+  const task = star.tasks.find((x): x is { text: string; match: string } => typeof x === "object" && "match" in x && x.match.includes("samtools"))!;
+
+  it("ships the real records and counts of both BAM files", () => {
+    expect(R.samtools!.records[GENOME]!.count).toBe(4243530);
+    expect(R.samtools!.records["aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam"]!.count).toBe(76634092);
+    expect(first.length).toBeGreaterThanOrEqual(10);
+    for (const l of first) expect(cols(l).length, l).toBeGreaterThanOrEqual(11);
+  });
+
+  it("is a required look task of the STAR console, with a manual page", () => {
+    expect(task, "the samtools task").toBeDefined();
+    expect(star.manuals).toContain("samtools");
+    expect(c.manuals.some((m) => m.id === "samtools")).toBe(true);
+    const re = new RegExp(task.match);
+    for (const ok of [`samtools view ${GENOME} | head`, `samtools view ./${GENOME} | head -n 5`, `samtools view ${GENOME} | head -5`]) expect(re.test(ok), ok).toBe(true);
+    for (const no of [`samtools view -H ${GENOME}`, `samtools view ${GENOME}`, `samtools view aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam | head`]) expect(re.test(no), no).toBe(false);
+    // the task's own text shows the command
+    expect(typeof task.text === "string" ? task.text : "").toContain(`samtools view ${GENOME} | head`);
+  });
+
+  it("prints the first ten records once STAR has run, and fails before (so it cannot be ticked early)", () => {
+    const vfs = buildStation(FASTQ_HEADS, R.inputs, readyIndexFiles(R));
+    const ctx = { samtools: { rec: R.samtools!, libraryOf: (s: { name: string }) => `${s.name}.kitA` } };
+    const cmd = `samtools view ${GENOME} | head`;
+    expect(runShell(vfs, cmd, ctx).err.length).toBeGreaterThan(0);
+    for (const f of R.runs["star.align"]!.files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz });
+    const res = runShell(vfs, cmd, ctx);
+    expect(res.err).toEqual([]);
+    expect(res.out).toEqual(first.slice(0, 10));
+  });
+
+  it("Nav's questions quote the records as they are (F-ALIGN-002, F-ALIGN-003)", () => {
+    const align = JSON.stringify(c.sequences.find((s) => s.id === "align_console"));
+    // line 1: a pair that fits two places on chromosome 8
+    expect(cols(first[0]!)[2]).toBe("chr8");
+    expect(first[0]).toContain("NH:i:2");
+    expect(align).toContain("NH:i:2, a pair that fits two places on chromosome 8");
+    // lines 7 and 8: a spliced pair
+    expect(cols(first[6]!)[5]).toBe("76M137N23M");
+    expect(cols(first[7]!)[5]).toBe("35M137N53M");
+    expect(cols(first[6]!)[0]).toBe(cols(first[7]!)[0]);
+    expect(first[6]).toContain("nM:i:1");
+    expect(align).toContain("Line 7 of your BAM");
+    expect(align).toContain("76M137N23M");
+    expect(align).toContain("(35M137N53M)");
+    expect(align).toContain("76 + 23 = 99 bases");
+    expect(cols(first[6]!)[9]!.length).toBe(99);
+    // the splice numbers in the feedback are those of the trainee's STAR run
+    const log = R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.Log.final.out")!.text!;
+    const splices = Number(/Number of splices: Total \|\s+(\d+)/.exec(log)![1]);
+    expect(align).toContain(`STAR counted ${splices.toLocaleString("en")} such splits`);
   });
 });

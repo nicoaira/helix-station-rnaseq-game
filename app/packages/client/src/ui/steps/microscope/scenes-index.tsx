@@ -697,8 +697,8 @@ export const salmon_strand: SceneDef = {
     const r1 = L("r1", "read 1");
     const r2 = L("r2", "read 2");
     // real counts of the practice sample (lib_format_counts.json): kept in the YAML labels
-    const nSense = num(L("n_sense", "9,567"));
-    const nAnti = num(L("n_anti", "197,875"));
+    const nSense = num(L("n_sense", "91,479"));
+    const nAnti = num(L("n_anti", "1,743,939"));
     const share = (100 * nSense) / (nSense + nAnti);
     const shareTxt = share.toFixed(1);
     const verdict =

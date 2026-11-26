@@ -1,5 +1,5 @@
 /**
- * The bypass (skill `microscope-storyboard`), shown before the second-drug question in the Council:
+ * The bypass (skill `microscope-storyboard`), shown before the second-drug question in the finale on the Command Deck:
  *  - the normal road in these melanoma cells: BRAF V600E → MEK → ERK → the cell divides (F-BIO-003);
  *  - HXS-6014 blocks BRAF V600E: the signal stops (the sensitive cells);
  *  - the side road in the resistant cells: a growth factor switches on EGFR, EGFR switches on RAS, RAS switches

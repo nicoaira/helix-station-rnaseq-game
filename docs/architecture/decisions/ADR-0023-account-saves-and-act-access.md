@@ -1,4 +1,4 @@
-# ADR-0021 — Account saves and act access
+# ADR-0023 — Account saves and act access
 
 Status: **ACCEPTED** (instructor request, 2026-11-26).
 
@@ -22,7 +22,7 @@ simulation and the server rejects saves that go beyond the account's act grant.
 
 ## Consequences
 
-This supersedes browser-only saves in [ADR-0020](ADR-0020-solo-expeditions.md)
+This supersedes browser-only saves in [ADR-0022](ADR-0022-solo-expeditions.md)
 and the nickname-only rule for classroom sign-in. The server needs persistent
 storage and Google OAuth credentials. Students need a network connection to
 sign in and sync their save. The only data collected from Google are a stable

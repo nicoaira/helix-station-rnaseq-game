@@ -28,7 +28,7 @@ export const Cell = { VOID: 0, FLOOR: 1, WALL: 2, DOOR: 3, PROP: 4, WATER: 5 } a
 export type CellType = (typeof Cell)[keyof typeof Cell];
 
 export type Theme = "lab" | "flow" | "obs";
-export type FloorKind = "lab" | "flow" | "obs" | "stars" | "council" | "control" | "command";
+export type FloorKind = "lab" | "flow" | "obs" | "stars" | "garden" | "control" | "command";
 export type Dir = "down" | "up" | "left" | "right";
 
 export interface Rect {
@@ -58,10 +58,11 @@ export const ROOMS: RoomDef[] = [
   { id: "align", theme: "flow", floor: "stars", rect: { x0: 1, y0: 32, x1: 12, y1: 38 } },
   { id: "salmon", theme: "flow", floor: "flow", rect: { x0: 14, y0: 32, x1: 25, y1: 38 } },
   { id: "control", theme: "flow", floor: "control", rect: { x0: 27, y0: 32, x1: 38, y1: 38 } },
+  // Observatory Deck (ADR-0019): nf-core/differentialabundance's steps, one room each, in its order
   { id: "volcano", theme: "obs", floor: "obs", rect: { x0: 1, y0: 42, x1: 12, y1: 48 } },
-  { id: "fdr", theme: "obs", floor: "obs", rect: { x0: 14, y0: 42, x1: 25, y1: 48 } },
-  { id: "oracle", theme: "obs", floor: "obs", rect: { x0: 27, y0: 42, x1: 38, y1: 48 } },
-  { id: "council", theme: "obs", floor: "council", rect: { x0: 1, y0: 52, x1: 25, y1: 59 } },
+  { id: "oracle", theme: "obs", floor: "obs", rect: { x0: 14, y0: 42, x1: 25, y1: 48 } },
+  { id: "sieve", theme: "obs", floor: "obs", rect: { x0: 27, y0: 42, x1: 38, y1: 48 } },
+  { id: "pathways", theme: "obs", floor: "garden", rect: { x0: 1, y0: 52, x1: 25, y1: 59 } },
   { id: "launch_bay", theme: "flow", floor: "command", rect: { x0: 9, y0: LAUNCH_Y, x1: 30, y1: LAUNCH_Y + 8 } },
 ];
 
@@ -73,10 +74,10 @@ const SPAWNS: Record<string, Tile> = {
   align: { tx: 7, ty: 34 },
   salmon: { tx: 20, ty: 35 },
   control: { tx: 31, ty: 35 },
-  oracle: { tx: 32, ty: 45 },
-  fdr: { tx: 20, ty: 46 },
+  sieve: { tx: 32, ty: 46 },
+  oracle: { tx: 20, ty: 46 },
   volcano: { tx: 7, ty: 45 },
-  council: { tx: 7, ty: 54 },
+  pathways: { tx: 7, ty: 54 },
   launch_bay: { tx: 20, ty: LAUNCH_Y + 7 },
 };
 
@@ -94,8 +95,6 @@ export const ZONES: ZoneDef[] = [
   { id: "library", room: "lab", rect: { x0: 17, y0: 3, x1: 26, y1: 18 }, spawn: { tx: 21, ty: 11 } },
   { id: "pcr", room: "lab", rect: { x0: 27, y0: 3, x1: 31, y1: 18 }, spawn: { tx: 29, ty: 10 } },
   { id: "sequencing", room: "lab", rect: { x0: 32, y0: 3, x1: 38, y1: 18 }, spawn: { tx: 34, ty: 7 } },
-  // the Pathway Gardens: a planted corner of the Council Chamber (listed before the chamber itself, so it wins there)
-  { id: "pathways", room: "council", rect: { x0: 1, y0: 52, x1: 6, y1: 59 }, spawn: { tx: 3, ty: 54 } },
   ...ROOMS.filter((r) => r.id !== "lab").map((r) => ({ id: r.id, room: r.id, rect: r.rect, spawn: SPAWNS[r.id]! })),
 ];
 
@@ -120,8 +119,9 @@ interface Hatch extends DoorDef {
   sign: Tile;
 }
 
+/** The Launch Bay hatch opens once every step has been run by hand: after the Pathway Gardens (ADR-0019). */
 const LAUNCH_HATCH: Hatch = {
-  id: "launch_hatch", cp: "manual_qc", kind: "side", x: 39, y: 26, len: 2,
+  id: "launch_hatch", cp: "enrich", kind: "side", x: 39, y: 26, len: 2,
   landing: SPAWNS.launch_bay!, sign: { tx: 35, ty: 26 },
 };
 const LAUNCH_EXIT: Hatch = {
@@ -129,7 +129,13 @@ const LAUNCH_EXIT: Hatch = {
   landing: { tx: 37, ty: 26 }, sign: { tx: 19.5, ty: LAUNCH_Y + 9 },
 };
 export const HATCHES = [LAUNCH_HATCH, LAUNCH_EXIT];
-export const MULTIQC_PASSAGE: DoorDef = { cp: "manual_qc", kind: "bottom", x: 27, y: 29, len: 2 };
+/**
+ * From the MultiQC Room back to FASTQ Intake: the way back up from the Observatory Deck to the hatch. It opens with
+ * Salmon Run, like the way down (ADR-0020).
+ */
+export const MULTIQC_PASSAGE: DoorDef = { cp: "quant", kind: "bottom", x: 27, y: 29, len: 2 };
+/** Down from the MultiQC Room's floor to the Observatory Deck, with Salma's count table (ADR-0020, ADR-0021). */
+export const OBSERVATORY_WAY_DOWN: DoorDef = { cp: "quant", kind: "bottom", x: 32, y: 39, len: 2 };
 
 export function hatchToward(fromY: number, toY: number): Hatch | undefined {
   if (mapFloorAt(fromY) === mapFloorAt(toY)) return undefined;
@@ -144,9 +150,9 @@ export const DOORS: DoorDef[] = [
   { cp: "align", kind: "side", x: 13, y: 34, len: 2 },
   { cp: "quant", kind: "side", x: 26, y: 34, len: 2 },
   MULTIQC_PASSAGE,
-  { cp: "pca", kind: "bottom", x: 32, y: 39, len: 2 },
-  { cp: "design", kind: "side", x: 26, y: 44, len: 2 },
-  { cp: "fdr", kind: "side", x: 13, y: 44, len: 2 },
+  OBSERVATORY_WAY_DOWN,
+  { cp: "filter", kind: "side", x: 26, y: 44, len: 2 },
+  { cp: "design", kind: "side", x: 13, y: 44, len: 2 },
   { cp: "volcano", kind: "bottom", x: 6, y: 49, len: 2 },
   ...HATCHES,
 ];
@@ -206,7 +212,6 @@ export const PROP_KINDS = {
   compute_core: { w: 2, d: 2, block: true },
   pillar: { w: 1, d: 1, block: true },
   volcano_model: { w: 3, d: 3, block: true },
-  council_table: { w: 7, d: 3, block: true },
   key_pedestal: { w: 1, d: 1, block: true },
 } as const;
 export type PropKind = keyof typeof PROP_KINDS;
@@ -264,40 +269,43 @@ export const PROPS: PropPlace[] = [
   { kind: "bin", tx: 1, ty: 28 },
   { kind: "genome_globe", tx: 9, ty: 36 },
   { kind: "river", tx: 14, ty: 37 },
-  // ---- Observatory
+  // the MultiQC Room
   { kind: "control_desk", tx: 36, ty: 36 },
-  { kind: "pillar", tx: 28, ty: 42 },
-  { kind: "pillar", tx: 37, ty: 42 },
-  { kind: "pillar", tx: 16, ty: 42 },
-  { kind: "pillar", tx: 23, ty: 42 },
-  { kind: "volcano_model", tx: 9, ty: 45 },
-  { kind: "council_table", tx: 10, ty: 56 },
-  // the station's mission records (it covers the wall face behind it)
-  { kind: "bookshelf", tx: 16, ty: 52 },
-  { kind: "key_pedestal", tx: 20, ty: 54 },
-  { kind: "plant", tx: 1, ty: 59 },
-  { kind: "plant", tx: 25, ty: 59 },
-  // Pathway Gardens corner
+  // ---- Observatory Deck (ADR-0019). The consoles stand on each room's top row, like the Flow Deck's, so that
+  // the Observatory line runs below them through the middle of every door.
+  // the Sieve: Tally's filing cabinets, the tally of every gene in every tube
+  { kind: "filing", tx: 35, ty: 42 },
+  { kind: "filing", tx: 37, ty: 42 },
+  // the Oracle of Dispersion
+  { kind: "pillar", tx: 14, ty: 42 },
+  { kind: "pillar", tx: 25, ty: 42 },
+  { kind: "volcano_model", tx: 2, ty: 45 },
+  // the Pathway Gardens: their own room, planted
   { kind: "plant_tall", tx: 1, ty: 52 },
   { kind: "plant", tx: 5, ty: 52 },
   { kind: "plant", tx: 1, ty: 56 },
   { kind: "plant_tall", tx: 5, ty: 58 },
-  // ---- Command Deck
-  { kind: "server_rack", tx: 9, ty: LAUNCH_Y },
-  { kind: "server_rack", tx: 10, ty: LAUNCH_Y },
-  { kind: "server_rack", tx: 29, ty: LAUNCH_Y },
-  { kind: "server_rack", tx: 30, ty: LAUNCH_Y },
+  { kind: "plant_tall", tx: 16, ty: 52 },
+  { kind: "plant", tx: 20, ty: 52 },
+  { kind: "plant_tall", tx: 25, ty: 52 },
+  { kind: "plant", tx: 13, ty: 59 },
+  { kind: "plant", tx: 1, ty: 59 },
+  { kind: "plant", tx: 25, ty: 59 },
+  // ---- Command Deck: both launches, the full results and the ending (ADR-0019)
+  // racks stand in the bottom corners: at the top they hid the panels' ends and the docked cartridge
+  { kind: "server_rack", tx: 9, ty: LAUNCH_Y + 7 },
+  { kind: "server_rack", tx: 30, ty: LAUNCH_Y + 7 },
+  // a telemetry bank over each side console (the Full results console on the left, the second launch on the right)
   { kind: "telemetry_bank", tx: 12, ty: LAUNCH_Y + 1 },
   { kind: "telemetry_bank", tx: 25, ty: LAUNCH_Y + 1 },
-  { kind: "control_desk", tx: 13, ty: LAUNCH_Y + 3 },
-  { kind: "control_desk", tx: 25, ty: LAUNCH_Y + 3 },
   { kind: "hologram_table", tx: 10, ty: LAUNCH_Y + 5 },
   { kind: "compute_core", tx: 28, ty: LAUNCH_Y + 5 },
 ];
 
 /** Things painted on a wall face (no collision). x/y are tiles; y is the first face row. */
 export type WallDecorKind =
-  | "command_panels"
+  // Command Deck (ADR-0019): the two metro-map panels and the pipe under the window that links them
+  | "metro_rnaseq" | "metro_de" | "count_pipe"
   | "airlock" | "window" | "window_earth" | "poster_dogma" | "poster_pcr" | "poster_safety" | "clock" | "eyewash"
   | "pipes" | "dome_window" | "fish_ladder" | "gate_arch" | "star_chart" | "board"
   // small fittings that bring the walls to life
@@ -327,8 +335,9 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "fish_ladder", tx: 15, ty: 30, w: 4 },
   { kind: "window", tx: 22, ty: 30, w: 2, sight: "ringed" },
   { kind: "window", tx: 1, ty: 40, w: 1, sight: "comet" },
-  { kind: "gate_arch", tx: 18, ty: 40, w: 4 },
-  { kind: "window", tx: 29, ty: 40, w: 2, sight: "nebula" },
+  // over the Oracle's dais
+  { kind: "star_chart", tx: 15, ty: 40, w: 3 },
+  { kind: "window", tx: 27, ty: 40, w: 2, sight: "nebula" },
   { kind: "window", tx: 34, ty: 40, w: 2, sight: "giant" },
   { kind: "window_earth", tx: 9, ty: 50, w: 6 },
   // ---- small fittings (wall lights, vents, safety kit, pictures); kept clear of props that rise over the wall
@@ -345,23 +354,24 @@ export const WALL_DECOR: WallDecor[] = [
   { kind: "intercom", tx: 21, ty: 30, w: 1 },
   { kind: "extinguisher", tx: 25, ty: 30, w: 1 },
   { kind: "beacon", tx: 30, ty: 30, w: 1 },
+  { kind: "frame_pic", tx: 3, ty: 40, w: 2 },
   { kind: "lamp_brass", tx: 5, ty: 40, w: 1 },
-  { kind: "frame_pic", tx: 7, ty: 40, w: 2 },
   { kind: "lamp_brass", tx: 10, ty: 40, w: 1 },
-  { kind: "frame_pic", tx: 14, ty: 40, w: 1 },
-  { kind: "lamp_brass", tx: 17, ty: 40, w: 1 },
-  { kind: "lamp_brass", tx: 22, ty: 40, w: 1 },
-  { kind: "frame_pic", tx: 25, ty: 40, w: 1 },
-  { kind: "lamp_brass", tx: 31, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 18, ty: 40, w: 1 },
+  { kind: "lamp_brass", tx: 23, ty: 40, w: 1 },
+  { kind: "frame_pic", tx: 24, ty: 40, w: 1 },
   { kind: "lamp_brass", tx: 36, ty: 40, w: 1 },
   { kind: "lamp_brass", tx: 5, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 8, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 15, ty: 50, w: 1 },
   { kind: "lamp_brass", tx: 20, ty: 50, w: 1 },
   { kind: "frame_pic", tx: 24, ty: 50, w: 2 },
-  { kind: "command_panels", tx: 9, ty: LAUNCH_Y - 2, w: 7 },
+  // the metro-map panels either side of the window: nf-core/rnaseq on the left, nf-core/differentialabundance on the
+  // right; the pipe under the window comes last so it is drawn over the panels' lower edge (ADR-0019, decisions 9–10)
+  { kind: "metro_rnaseq", tx: 9, ty: LAUNCH_Y - 2, w: 7 },
   { kind: "window", tx: 16, ty: LAUNCH_Y - 2, w: 8, sight: "ringed" },
-  { kind: "command_panels", tx: 24, ty: LAUNCH_Y - 2, w: 7 },
+  { kind: "metro_de", tx: 24, ty: LAUNCH_Y - 2, w: 7 },
+  { kind: "count_pipe", tx: 9, ty: LAUNCH_Y - 2, w: 22 },
 ];
 
 /** Top-left tile of each console (the same tiles as STATION_SPOTS, which is declared further down; the layout test compares them). */
@@ -372,18 +382,20 @@ export const STATION_SPOTS_XY: Record<string, readonly [number, number]> = {
   align_console: [8, 32],
   salma: [18, 32],
   flow_console: [18, LAUNCH_Y + 3],
-  oracle: [29, 44],
-  volcano_screen: [2, 42],
+  de_console: [25, LAUNCH_Y + 3],
+  results_screen: [12, LAUNCH_Y + 3],
+  sieve_console: [29, 42],
+  oracle: [20, 42],
+  volcano_screen: [7, 42],
   pathways: [2, 52],
-  de_console: [21, 52],
   seq_computer: [36, 9],
 };
 
 /** Floor decals (drawn on the floor, no collision). */
 export type DecalKind =
-  | "pad" | "hazard_box" | "rug_round" | "dais" | "holo_pad"
+  | "pad" | "hazard_box" | "rug_round" | "dais"
   // wear and fittings that make the floors feel used
-  | "mat" | "mat_flow" | "runner" | "rug_rect" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab" | "lamp_glow" | "command_dais" | "command_bus";
+  | "mat" | "mat_flow" | "runner" | "vent_floor" | "drain" | "cable_run" | "zone_tape" | "window_light" | "puddle" | "emblem" | "garden" | "screen_glow" | "rug_lab" | "lamp_glow" | "command_dais" | "command_bus";
 export interface Decal {
   kind: DecalKind;
   tx: number;
@@ -398,8 +410,7 @@ export const DECALS: Decal[] = [
   { kind: "rug_round", tx: 10, ty: 6, w: 5, d: 4 },
   { kind: "rug_round", tx: 1, ty: 12, w: 5, d: 4 },
   { kind: "rug_round", tx: 18, ty: 23, w: 5, d: 4 },
-  { kind: "dais", tx: 34, ty: 43, w: 3, d: 3 },
-  { kind: "holo_pad", tx: 12, ty: 53, w: 3, d: 2 },
+  { kind: "dais", tx: 15, ty: 42, w: 3, d: 3 },
   // ---- lived-in floors (never over doors, the Conduit route or the objective ring's tiles' readability)
   // Bench Deck lab
   { kind: "mat", tx: 3, ty: 3, w: 2, d: 1 },
@@ -419,39 +430,35 @@ export const DECALS: Decal[] = [
   { kind: "mat_flow", tx: 18, ty: 33, w: 3, d: 1 },
   { kind: "puddle", tx: 16, ty: 36, w: 2, d: 1 },
   { kind: "puddle", tx: 23, ty: 36, w: 1, d: 1 },
-  // Observatory
-  { kind: "screen_glow", tx: 29, ty: 32, w: 4, d: 2 },
+  // the MultiQC Room: the glow under its screen wall (the full run's report; ADR-0020)
   { kind: "screen_glow", tx: 34, ty: 32, w: 5, d: 2 },
   // ---- Command Deck
   { kind: "command_dais", tx: 16, ty: LAUNCH_Y + 2, w: 8, d: 6 },
   { kind: "window_light", tx: 16, ty: LAUNCH_Y, w: 8, d: 2 },
   { kind: "command_bus", tx: 9, ty: LAUNCH_Y + 1, w: 1, d: 7 },
   { kind: "command_bus", tx: 30, ty: LAUNCH_Y + 1, w: 1, d: 7 },
-  { kind: "screen_glow", tx: 12, ty: LAUNCH_Y + 2, w: 3, d: 1 },
   { kind: "screen_glow", tx: 25, ty: LAUNCH_Y + 2, w: 3, d: 1 },
-  { kind: "screen_glow", tx: 13, ty: LAUNCH_Y + 4, w: 2, d: 2 },
-  { kind: "screen_glow", tx: 25, ty: LAUNCH_Y + 4, w: 2, d: 2 },
+  { kind: "screen_glow", tx: 12, ty: LAUNCH_Y + 2, w: 3, d: 1 },
   { kind: "screen_glow", tx: 9, ty: LAUNCH_Y + 6, w: 5, d: 3 },
   { kind: "screen_glow", tx: 27, ty: LAUNCH_Y + 6, w: 4, d: 3 },
-  { kind: "runner", tx: 2, ty: 43, w: 3, d: 1 },
+  { kind: "runner", tx: 7, ty: 43, w: 3, d: 1 },
   { kind: "window_light", tx: 1, ty: 42, w: 1, d: 2 },
-  { kind: "runner", tx: 19, ty: 44, w: 2, d: 5 },
-  { kind: "window_light", tx: 29, ty: 42, w: 2, d: 2 },
-  { kind: "window_light", tx: 34, ty: 42, w: 2, d: 1 },
-  { kind: "runner", tx: 29, ty: 45, w: 3, d: 1 },
+  { kind: "window_light", tx: 27, ty: 42, w: 2, d: 1 },
+  { kind: "window_light", tx: 34, ty: 43, w: 2, d: 1 },
   { kind: "window_light", tx: 9, ty: 52, w: 6, d: 1 },
-  { kind: "rug_rect", tx: 9, ty: 55, w: 9, d: 5 },
-  { kind: "runner", tx: 21, ty: 53, w: 3, d: 1 },
-  { kind: "garden", tx: 1, ty: 54, w: 5, d: 6 },
+  // the Pathway Gardens: beds across the room, clear of the Observatory line
+  { kind: "garden", tx: 1, ty: 56, w: 5, d: 4 },
+  { kind: "garden", tx: 9, ty: 55, w: 5, d: 4 },
+  { kind: "garden", tx: 17, ty: 55, w: 6, d: 4 },
   // ---- light on the floor: the glow of every console's screens (the dark decks only) …
-  ...(["launch_console", "qc_console", "trim_console", "align_console", "salma", "flow_console", "oracle", "volcano_screen", "pathways", "de_console"] as const).map(
+  ...(["launch_console", "qc_console", "trim_console", "align_console", "salma", "flow_console", "de_console", "results_screen", "sieve_console", "oracle", "volcano_screen", "pathways"] as const).map(
     (id): Decal => ({ kind: "screen_glow", tx: STATION_SPOTS_XY[id]![0], ty: STATION_SPOTS_XY[id]![1] + 1, w: id === "flow_console" ? 4 : 3, d: 2 }),
   ),
   // … and a warm pool under each brass lamp of the Observatory Deck
   ...WALL_DECOR.filter((w) => w.kind === "lamp_brass").map((w): Decal => ({ kind: "lamp_glow", tx: w.tx - 1, ty: w.ty + 2, w: 3, d: 2 })),
 ];
 
-export type StationLook = "npc" | "robot" | "sequencer" | "board" | "console" | "screen_wall" | "screen" | "oracle" | "wardens" | "hologram" | "tube_table";
+export type StationLook = "npc" | "robot" | "sequencer" | "board" | "console" | "screen_wall" | "screen" | "oracle" | "tube_table";
 
 export interface StationSpot {
   /** Tile the station stands on (feet / footprint top-left). */
@@ -495,20 +502,29 @@ export const STATION_SPOTS: Record<string, StationSpot> = {
   npc_nav: { tx: 11, ty: 33, w: 1, d: 1, use: { tx: 11, ty: 34 }, look: "npc", sprite: "nav" },
   salma: { tx: 18, ty: 32, w: 3, d: 1, use: { tx: 19, ty: 33 }, look: "console" },
   npc_salma: { tx: 22, ty: 33, w: 1, d: 1, use: { tx: 22, ty: 34 }, look: "npc", sprite: "salma" },
-  practice_wall: { tx: 30, ty: 32, w: 0, d: 0, use: { tx: 30, ty: 33 }, look: "screen_wall", wall: { tx: 29, w: 4 } },
-  wall: { tx: 36, ty: 32, w: 0, d: 0, use: { tx: 36, ty: 33 }, look: "screen_wall", wall: { tx: 34, w: 5 } },
-  flow_console: { tx: 18, ty: LAUNCH_Y + 3, w: 4, d: 1, use: { tx: 19, ty: LAUNCH_Y + 4 }, look: "console" },
-  npc_vega_control: { tx: 23, ty: LAUNCH_Y + 4, w: 1, d: 1, use: { tx: 23, ty: LAUNCH_Y + 5 }, look: "npc", sprite: "vega", roams: "vega" },
-  oracle: { tx: 29, ty: 44, w: 3, d: 1, use: { tx: 30, ty: 45 }, look: "console" },
-  npc_oracle: { tx: 35, ty: 44, w: 1, d: 1, use: { tx: 35, ty: 45 }, look: "oracle", sprite: "oracle" },
-  wardens: { tx: 19, ty: 43, w: 2, d: 1, use: { tx: 19, ty: 44 }, look: "wardens" },
-  volcano_screen: { tx: 2, ty: 42, w: 3, d: 1, use: { tx: 3, ty: 43 }, look: "console" },
-  npc_vega_volcano: { tx: 5, ty: 43, w: 1, d: 1, use: { tx: 5, ty: 44 }, look: "npc", sprite: "vega", roams: "vega" },
+  // the MultiQC Room: after the first launch on the Command Deck, the full run's MultiQC report and PCA (instructor
+  // decision, 2026-11-26). There is no practice report any more (ADR-0020).
+  deck_screens: { tx: 36, ty: 32, w: 0, d: 0, use: { tx: 36, ty: 33 }, look: "screen_wall", wall: { tx: 34, w: 5 } },
+  // Observatory Deck, in nf-core/differentialabundance's order (ADR-0019)
+  // Tally stands left of the console: the way in from the MultiQC Room (and the line) comes down right of it
+  sieve_console: { tx: 29, ty: 42, w: 3, d: 1, use: { tx: 30, ty: 43 }, look: "console" },
+  npc_tally: { tx: 28, ty: 43, w: 1, d: 1, use: { tx: 28, ty: 44 }, look: "npc", sprite: "tally" },
+  oracle: { tx: 20, ty: 42, w: 3, d: 1, use: { tx: 21, ty: 43 }, look: "console" },
+  // the Oracle on its dais, under the star chart
+  npc_oracle: { tx: 16, ty: 43, w: 1, d: 1, use: { tx: 16, ty: 44 }, look: "oracle", sprite: "oracle" },
+  // the Volcano's screen stands where the line turns down to the Pathway Gardens (no doubling back)
+  volcano_screen: { tx: 7, ty: 42, w: 3, d: 1, use: { tx: 8, ty: 43 }, look: "console" },
+  npc_vega_volcano: { tx: 10, ty: 43, w: 1, d: 1, use: { tx: 10, ty: 44 }, look: "npc", sprite: "vega", roams: "vega" },
   pathways: { tx: 2, ty: 52, w: 3, d: 1, use: { tx: 3, ty: 53 }, look: "console" },
   npc_vega_pathways: { tx: 5, ty: 53, w: 1, d: 1, use: { tx: 5, ty: 54 }, look: "npc", sprite: "vega", roams: "vega" },
-  de_console: { tx: 21, ty: 52, w: 3, d: 1, use: { tx: 22, ty: 53 }, look: "console" },
-  npc_vega_council: { tx: 24, ty: 53, w: 1, d: 1, use: { tx: 24, ty: 54 }, look: "npc", sprite: "vega", roams: "vega" },
-  haste: { tx: 13, ty: 54, w: 1, d: 1, use: { tx: 13, ty: 55 }, look: "hologram" },
+  // Command Deck: launch nf-core/rnaseq (its report is read in the MultiQC Room), launch nf-core/differentialabundance,
+  // read the full results, the ending
+  flow_console: { tx: 18, ty: LAUNCH_Y + 3, w: 4, d: 1, use: { tx: 19, ty: LAUNCH_Y + 4 }, look: "console" },
+  npc_vega_control: { tx: 23, ty: LAUNCH_Y + 4, w: 1, d: 1, use: { tx: 23, ty: LAUNCH_Y + 5 }, look: "npc", sprite: "vega", roams: "vega" },
+  de_console: { tx: 25, ty: LAUNCH_Y + 3, w: 3, d: 1, use: { tx: 26, ty: LAUNCH_Y + 4 }, look: "console" },
+  npc_vega_de: { tx: 28, ty: LAUNCH_Y + 3, w: 1, d: 1, use: { tx: 28, ty: LAUNCH_Y + 4 }, look: "npc", sprite: "vega", roams: "vega" },
+  results_screen: { tx: 12, ty: LAUNCH_Y + 3, w: 3, d: 1, use: { tx: 13, ty: LAUNCH_Y + 4 }, look: "console" },
+  npc_vega_finale: { tx: 20, ty: LAUNCH_Y + 6, w: 1, d: 1, use: { tx: 20, ty: LAUNCH_Y + 7 }, look: "npc", sprite: "vega", roams: "vega" },
 };
 
 /** Rug under the sample table in the Briefing Corner. */
@@ -543,13 +559,26 @@ export const CONDUIT_NODES: ConduitNode[] = [
   { cp: "trim", x: 3.5, y: 25, via: [] },
   { cp: "align", x: 9.5, y: 35, via: [[3.5, 27.5], [7, 27.5], [7, 35]] },
   { cp: "quant", x: 19.5, y: 35, via: [] },
-  { cp: "auto", x: 28.5, y: 35, via: [] }, // the cart delivers the automated run's results to MultiQC
+  // the run launched from the Command Deck (ADR-0019): the cart carries it along the Conduit, into the MultiQC Room
+  { cp: "auto", x: 28.5, y: 35, via: [] },
 ];
 
-/** Points of segment `i` (from node i-1, or the entry point, to node i), in tile units. */
-export function conduitSegment(i: number): Array<[number, number]> {
-  const n = CONDUIT_NODES[i]!;
-  const prev = CONDUIT_NODES[i - 1];
+/**
+ * The Observatory line (ADR-0019): nf-core/differentialabundance's steps, run by hand on the count table,
+ * one room each in the pipeline's order. It comes down under the door from the MultiQC Room and, like the Conduit,
+ * runs through the middle of every door and never turns back on itself. No cart runs on it.
+ */
+export const OBSERVATORY_NODES: ConduitNode[] = [
+  { cp: "filter", x: 30.5, y: 45, via: [[33, 42], [33, 45]] },
+  { cp: "design", x: 21.5, y: 45, via: [] },
+  { cp: "volcano", x: 8.5, y: 45, via: [] },
+  { cp: "enrich", x: 3.5, y: 55, via: [[7, 45], [7, 55]] },
+];
+
+/** Points of segment `i` of a floor line (from node i-1, or the entry point, to node i), in tile units. */
+export function conduitSegment(i: number, nodes: readonly ConduitNode[] = CONDUIT_NODES): Array<[number, number]> {
+  const n = nodes[i]!;
+  const prev = nodes[i - 1];
   const start: Array<[number, number]> = prev ? [[prev.x, prev.y]] : [];
   return [...start, ...n.via, [n.x, n.y]];
 }

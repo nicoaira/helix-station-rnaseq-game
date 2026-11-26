@@ -1,6 +1,6 @@
 # Game Design — *Tube to Truth*
 
-> Status: **DRAFT v0.3** (2026-11-24: Briefing Corner and Library Bench updated for ADR-0014). v0.2 (2026-11-23: Act I, station visits, and data drive
+> Status: **DRAFT v0.4** (2026-11-26: by-hand stations and the keepers' repeats use the first 2,000,000 read pairs, ADR-0020). v0.3 (2026-11-24: Briefing Corner and Library Bench updated for ADR-0014). v0.2 (2026-11-23: Act I, station visits, and data drive
 > updated for ADR-0013). v0.1 (2026-11-08; 2026-11-13: airway-specific statements
 > replaced for the simulated dataset, ADR-0009, ADR-0010; other parts are still partly
 > stale, see `docs/lore/lore-review-2026-11-12.md` §6). Companion docs: lore (`docs/lore/world-bible.md`),
@@ -88,7 +88,7 @@ Copy the pinned names, settings and output formats from the
 |---|---|
 | Sample metadata | **Invented** (ADR-0009, ADR-0010): two melanoma lines HM27, HM41 × sensitive/resistant × two cultures, grown with the invented drug HXS-6014; eight tubes, each made into a library with Kit A and with Kit B (16 libraries); tube 6 fails QC (`app/tools/dataset-sim/`) |
 | Pipeline launches | The browser checks the nf-core/rnaseq launch against the pinned schema and replays captured output from real per-kit harvest runs (ADR-0009, ADR-0010). The nf-core/differentialabundance demonstration has placeholder outputs. |
-| FASTQ snippets shown in the terminal | Simulated reads, 2 × 100 bases. By-hand stations use the first 200,000 pairs of `HM27_sensitive_rep1` (tube 1, Kit A). |
+| FASTQ snippets shown in the terminal | Simulated reads, 2 × 100 bases. By-hand stations use the first 2,000,000 pairs of `HM27_sensitive_rep1` (tube 1, Kit A); the keepers repeat the commands on the first 2,000,000 pairs of every other tube (ADR-0020). |
 | Pipeline logs, file trees, QC reports (FastQC, MultiQC, Trim Galore, STAR, Salmon) | Real output of nf-core/rnaseq 3.27.0 and of the tools run on the simulated reads (re-recorded 2026-11-13, ADR-0009) |
 | Count matrix (baseline) | Real tool output on simulated reads: `salmon.merged.gene_counts.tsv` from the pipeline run of the simulated libraries |
 | Batch artefacts | Simulated in the per-kit reads before processing. The tube split selects which kit's processed library enters each scenario (ADR-0009, ADR-0010). |

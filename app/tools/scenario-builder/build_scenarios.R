@@ -33,7 +33,8 @@ out_dir <- normalizePath(out_dir)
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 here <- normalizePath(dirname(this_file))
 script_dir <- normalizePath(file.path(here, "..", "..", "packages", "content", "data", "de"))
-# TTT_PIPELINE_OUTPUT: another folder of the same layout (development runs on pilot data)
+# TTT_PIPELINE_OUTPUT (dev only): another folder of the same layout, e.g. one depth of ADR-0020's feasibility test
+# (tools/dataset-sim/pilot_depths.sh). The game's packs use the full run's tables (ADR-0021).
 pipeline_dir <- normalizePath(Sys.getenv("TTT_PIPELINE_OUTPUT", file.path(here, "..", "dataset-sim", "pipeline-output")))
 SCRIPTS <- c(deseq = "01_deseq2.R", volcano = "02_volcano.R", enrich = "03_enrichment.R")
 stopifnot(all(file.exists(file.path(script_dir, SCRIPTS))))
@@ -60,7 +61,7 @@ counts_of <- function(t) { m <- round(as.matrix(t[, ANALYSED])); rownames(m) <- 
 cts_a <- counts_of(tab); cts_b <- counts_of(tab_b)
 cts_all <- cts_a
 # genes with >= 10 counts in >= 3 of the 7 samples with either kit: one gene list for every allocation
-keep <- rowSums(cts_a >= 10) >= 3 | rowSums(cts_b >= 10) >= 3
+keep <- rowSums(cts_a >= 10) >= 3 | rowSums(cts_b >= 10, na.rm = TRUE) >= 3
 cts_a <- cts_a[keep, ]; cts_b <- cts_b[keep, ]
 cts_raw <- cts_a   # the reference: every tube with Kit A
 cd0 <- data.frame(row.names = ANALYSED,
@@ -74,6 +75,7 @@ assemble <- function(mask) {
   kit <- kit_of(mask)
   cts <- cts_a
   cts[, kit == "B"] <- cts_b[, kit == "B"]
+  stopifnot(!anyNA(cts))
   cts
 }
 
@@ -113,6 +115,7 @@ pca8_of <- function(mask) {
   kit <- ifelse(bitwAnd(mask, bitwShiftL(1L, seq_along(SAMPLE_NAMES) - 1L)) > 0, "B", "A")
   m <- cts8_a
   m[, kit == "B"] <- cts8_b[, kit == "B"]
+  stopifnot(!anyNA(m))
   dds <- DESeqDataSetFromMatrix(m, data.frame(row.names = SAMPLE_NAMES, all = factor(rep("x", length(SAMPLE_NAMES)))), ~ 1)
   c(list(samples = SAMPLE_NAMES, batch = kit), pca_of(estimateSizeFactors(dds)))
 }
@@ -310,12 +313,13 @@ go_info <- org.Hs.eg_dbInfo()
 sw <- readLines(file.path(pipeline_dir, "kitA", "software_versions.yml"))
 pipeline_version <- trimws(sub("^.*nf-core/rnaseq:", "", grep("nf-core/rnaseq:", sw, value = TRUE)[1]))
 stopifnot(nzchar(pipeline_version), !is.na(pipeline_version))
+input <- list(counts = "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
+              note = paste("Simulated reads (ADR-0009, ADR-0010) quantified by the real pipeline, one run per kit; counts rounded;",
+                           "genes with >= 10 counts in >= 3 of the 7 analysed samples with either kit"),
+              pipeline = paste("nf-core/rnaseq", pipeline_version))
 write_json(list(generated = format(Sys.time(), "%Y-%m-%d %H:%M %Z"), seed = SEED,
-                data = list(counts = "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
-                            note = paste("Simulated reads (ADR-0009, ADR-0010) quantified by the real pipeline, one run per kit; counts rounded;",
-                                         "genes with >= 10 counts in >= 3 of the 7 analysed samples with either kit"),
-                            pipeline = paste("nf-core/rnaseq", pipeline_version), samples = ANALYSED, failed_qc = FAILED,
-                            contrast = CONTRAST, genes_in_table = nrow(cts_all)),
+                data = c(input, list(samples = ANALYSED, failed_qc = FAILED,
+                                          contrast = CONTRAST, genes_in_table = nrow(cts_all))),
                 model_version = MODEL_VERSION,
                 model = paste("Every tube was made into a library with Kit A and with Kit B (rnaseq-readsim library biases: GC preference,",
                               "fragment length, complexity; Kit B also a gene-specific capture efficiency); each allocation takes, per tube,",

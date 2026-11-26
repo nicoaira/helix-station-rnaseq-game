@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
+import { validSave } from "../packages/accounts/src/core";
 import { expect, test } from "./fixtures";
 
 const accountUrl = process.env.ACCOUNT_URL;
 test.skip(!accountUrl, "Serve the production build and set ACCOUNT_URL.");
 
-async function mockAccount(page: Page, role: "guest" | "student" | "admin") {
-  let save: unknown = null;
-  let version: string | null = null;
+async function mockAccount(page: Page, role: "guest" | "student" | "admin", initialSave: unknown = null) {
+  let save = initialSave;
+  let version = initialSave ? "previous" : null;
   let studentAct = 1;
   await page.route("**/api/account/**", async (route) => {
     const endpoint = new URL(route.request().url()).pathname.split("/").at(-1);
@@ -15,7 +16,9 @@ async function mockAccount(page: Page, role: "guest" | "student" | "admin") {
     if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
     if (endpoint === "access") return route.fulfill({ json: access });
     if (endpoint === "save" && route.request().method() === "PUT") {
-      save = route.request().postDataJSON().save;
+      const next = route.request().postDataJSON().save;
+      if (!validSave(next, access.maxAct)) return route.fulfill({ status: 400, json: {} });
+      save = next;
       version = "saved";
       return route.fulfill({ json: { version } });
     }
@@ -111,4 +114,41 @@ test("instructor can unlock and jump stations in their saved expedition", async 
   await page.reload();
   await page.getByTestId("btn-continue").click();
   await expect(page.getByTestId("hud-room")).toHaveText("QC Observatory");
+});
+
+test("a save from the previous route resumes and saves on the revised route", async ({ page }) => {
+  const manual = ["alloc", "ligation", "pcr", "fastq", "reads", "qc", "trim", "align", "quant"];
+  const saved = await mockAccount(page, "admin", {
+    game: {
+      mode: "solo",
+      seed: 10,
+      avatar: "custom-20000000001",
+      humanId: "you",
+      players: {
+        you: {
+          id: "you",
+          name: "You",
+          room: "council",
+          checkpoints: [...manual, "manual_qc", "auto", "pca", "design", "fdr", "volcano", "enrich", "autode"],
+          parts: ["align_console:work", "flow_engine:work", "oracle:work"],
+          choices: {},
+        },
+      },
+    },
+    terminal: { history: [] },
+  });
+  await page.goto(accountUrl!);
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("The Sieve");
+  await page.getByTestId("btn-instructor-stations").click();
+  await page.getByTestId("instructor-station-select").selectOption("design");
+  await page.getByTestId("instructor-stations-jump").click();
+  await expect.poll(() => saved()?.game.players.you).toMatchObject({
+    room: "oracle",
+    checkpoints: [...manual, "filter"],
+    parts: ["align_console:work"],
+  });
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("Oracle of Dispersion");
 });

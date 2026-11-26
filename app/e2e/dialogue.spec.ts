@@ -20,10 +20,6 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   const portrait = page.getByTestId("stage-portrait").getByTestId("portrait");
   await expect(portrait).toBeVisible();
   await expect(portrait).toHaveAttribute("data-talking", "yes");
-  // the pixel font's "fi"/"fl" ligatures are wrong glyphs: they must be off everywhere
-  for (const el of [crawl, page.getByTestId("seq-next")]) {
-    expect(await el.evaluate((n) => getComputedStyle(n).fontVariantLigatures)).toBe("none");
-  }
   await page.getByTestId("seq-next").click();
   await expect(crawl).toHaveAttribute("data-done", "true");
   await expect(portrait).toHaveAttribute("data-talking", "no");

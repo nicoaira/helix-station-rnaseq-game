@@ -178,7 +178,7 @@
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      note: In this game's practice run, STAR placed 82.75% of 199,491 read pairs in exactly one place and 8.12% in several, and counted 89,444 splices, nearly all annotated. Real human libraries also map about 70–90%.
+      note: In this game's practice run, STAR placed 82.55% of 1,994,621 read pairs in exactly one place and 8.29% in several, and counted 890,621 splices, nearly all annotated. Real human libraries also map about 70–90%.
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

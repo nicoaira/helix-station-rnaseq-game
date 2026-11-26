@@ -1,6 +1,6 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim)",
- "date": "2026-11-25",
+ "date": "2026-11-26",
  "method": "first 4000 reads of each file",
  "encoding": "Phred+33",
  "files": {

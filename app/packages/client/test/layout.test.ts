@@ -12,6 +12,8 @@ import {
   HATCHES,
   MAP_H,
   MAP_W,
+  MULTIQC_PASSAGE,
+  OBSERVATORY_WAY_DOWN,
   PROP_KINDS,
   PROPS,
   roomAt,
@@ -70,11 +72,16 @@ describe("station layout", () => {
   });
 
   it("each blast door is the only way into the next chamber", () => {
-    const shortcuts = DOORS.filter((d) => d.cp === "manual_qc").flatMap(doorCells);
+    // the passage back to FASTQ Intake and the way down open with Salmon Run (ADR-0020), like the door into the MultiQC Room
+    const second = [MULTIQC_PASSAGE, OBSERVATORY_WAY_DOWN];
+    const shortcuts = second.flatMap(doorCells);
+    for (const d of second) expect(DOORS).toContain(d);
     for (const d of DOORS) {
       const cells = doorCells(d);
       expect(cells.every((c) => grid[c.ty]![c.tx] === Cell.DOOR)).toBe(true);
-      if (!d.cp || d.cp === "manual_qc") continue;
+      // hatches lead to another floor: the next test checks that the Launch Bay is reached only through them
+      if (second.includes(d)) expect(d.cp, "the second ways open with Salmon Run").toBe("quant");
+      if (!d.cp || second.includes(d) || HATCHES.some((h) => h === d)) continue;
       // With this door closed, the room behind it must be unreachable from the spawn.
       const blocked = new Set([...cells, ...shortcuts].map((c) => `${c.tx},${c.ty}`));
       const pass = (c: CellType, x: number, y: number) => allOpen(c) && !blocked.has(`${x},${y}`);
@@ -90,7 +97,8 @@ describe("station layout", () => {
     const bay = roomCenter("launch_bay");
     const intake = roomCenter("launch");
     expect(findPath(grid, intake, bay, allOpen)).toBeNull();
-    expect(hatchToward(intake.ty, bay.ty)?.cp).toBe("manual_qc");
+    // ADR-0019: the hatch opens once every step has been run by hand, after the Pathway Gardens
+    expect(hatchToward(intake.ty, bay.ty)?.cp).toBe("enrich");
     for (const hatch of HATCHES) {
       const approach = hatch === HATCHES[0] ? intake : bay;
       expect(walkable(grid[hatch.landing.ty]![hatch.landing.tx])).toBe(true);

@@ -1,4 +1,4 @@
-# ADR-0020 — Solo expeditions
+# ADR-0022 — Solo expeditions
 
 - Status: **ACCEPTED** for solo play and required character creation (instructor, 2026-11-25).
 - Supersedes the proposed class networking in [ADR-0002](ADR-0002-multiplayer-and-hosting.md) and the in-game class gates in [ADR-0017](ADR-0017-no-session-plan.md).

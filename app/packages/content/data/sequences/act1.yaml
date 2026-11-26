@@ -1,7 +1,7 @@
 # Act I — Bench Deck. The theory of library prep and sequencing is shown in Microscope scenes (no bench exercises: ADR-0013). Facts: docs/science/facts-ledger.md
 - id: docking_vega
   title: Welcome aboard
-  lo: [LO1, LO5]
+  lo: [LO1]
   facts: [F-SIM-001, F-SIM-002, F-BIO-001, F-BIO-003, F-SIM-005, F-RNA-003, F-CLIN-001, F-DE-014, F-BATCH-005]
   steps:
     - type: info

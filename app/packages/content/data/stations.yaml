@@ -18,17 +18,21 @@
 - { id: align_console, room: align, name: Alignment Starfield console, kind: console, sequence: align_console, part: work }
 - { id: npc_salma, room: salmon, name: Salma, kind: npc, color: "#ff9fb2", sequence: salmon_salma, part: talk }
 - { id: salma, room: salmon, name: Salmon Run console, kind: console, sequence: salmon_salma, part: work }
-- { id: practice_wall, room: control, name: Practice MultiQC, kind: screen, sequence: practice_multiqc }
-- { id: wall, room: control, name: Full-run MultiQC, kind: screen, sequence: control_room }
-- { id: npc_vega_control, room: launch_bay, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine, part: talk }
-- { id: flow_console, room: launch_bay, name: Launch Bay workstation, kind: console, sequence: flow_engine, part: work }
+# read after the first launch on the Command Deck (instructor decision, 2026-11-26)
+- { id: deck_screens, room: control, name: Full-run MultiQC, kind: screen, sequence: control_room }
+# Observatory Deck (ADR-0019): nf-core/differentialabundance's steps by hand, in the pipeline's order, on the count table of the full files (ADR-0021).
+- { id: npc_tally, room: sieve, name: Tally, kind: npc, color: "#4cc9b0", sequence: sieve, part: talk }
+- { id: sieve_console, room: sieve, name: Sieve console, kind: console, sequence: sieve, part: work }
 - { id: npc_oracle, room: oracle, name: The Oracle of Dispersion, kind: npc, color: "#b28dff", sequence: oracle, part: talk }
 - { id: oracle, room: oracle, name: Oracle's console, kind: console, sequence: oracle, part: work }
-- { id: wardens, room: fdr, name: The Twin Wardens, kind: npc, color: "#ffd166", sequence: fdr_wardens }
 - { id: npc_vega_volcano, room: volcano, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: volcano, part: talk }
 - { id: volcano_screen, room: volcano, name: Volcano console, kind: console, sequence: volcano, part: work }
 - { id: npc_vega_pathways, room: pathways, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: pathway_gardens, part: talk }
 - { id: pathways, room: pathways, name: Pathway Gardens console, kind: console, sequence: pathway_gardens, part: work }
-- { id: npc_vega_council, room: council, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine_de, part: talk }
-- { id: de_console, room: council, name: Council console, kind: console, sequence: flow_engine_de, part: work }
-- { id: haste, room: council, name: Haste Lab hologram, kind: hologram, color: "#5ad1c8", sequence: council }
+# Command Deck (ADR-0019): both launches, the full results and the ending (the first run's report is in the MultiQC Room).
+- { id: npc_vega_control, room: launch_bay, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine, part: talk }
+- { id: flow_console, room: launch_bay, name: Launch Bay workstation, kind: console, sequence: flow_engine, part: work }
+- { id: npc_vega_de, room: launch_bay, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: flow_engine_de, part: talk }
+- { id: de_console, room: launch_bay, name: Flow Engine console (second pipeline), kind: console, sequence: flow_engine_de, part: work }
+- { id: results_screen, room: launch_bay, name: Full results, kind: screen, sequence: results }
+- { id: npc_vega_finale, room: launch_bay, name: Dr. Vega, kind: npc, color: "#f2c14e", sequence: finale }

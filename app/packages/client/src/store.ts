@@ -44,6 +44,8 @@ interface Store {
 }
 
 const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
+// These stations have a new order and different work in saves made before ADR-0019.
+const movedSequences = new Set(["practice_multiqc", "flow_engine", "control_room", "oracle", "fdr_wardens", "volcano", "pathway_gardens", "council", "flow_engine_de", "finale"]);
 const previousSoloSave = { game: "ttt.solo.v3", terminal: "ttt.solo.terminal.v3" };
 // Keep an existing game's terminal and progress under the same version.
 let soloSave = currentSoloSave;
@@ -119,12 +121,20 @@ export const useStore = create<Store>((set, get) => ({
       const saved = JSON.parse(raw) as GameState & { avatar?: unknown };
       const player = saved.players[saved.humanId];
       if (saved.mode !== "solo" || !player) return false;
-      const { id, name, room, choices, checkpoints } = player;
+      const { id, name, choices } = player;
+      let { room } = player;
       let parts = player.parts ?? [];
+      const firstMismatch = player.checkpoints.findIndex((id, i) => id !== CHECKPOINTS[i]?.id);
+      const checkpoints = firstMismatch === -1 ? player.checkpoints : player.checkpoints.slice(0, firstMismatch);
+      if (firstMismatch !== -1) {
+        // Keep completed work on the shared route and resume where the new route diverges.
+        const next = CHECKPOINTS[firstMismatch];
+        const maxAct = useAccount.getState().session?.maxAct ?? 4;
+        room = next && next.act <= maxAct ? next.room : CHECKPOINTS[firstMismatch - 1]?.room ?? room;
+        parts = parts.filter((part) => !movedSequences.has(part.split(":")[0]!));
+      }
       // Older saves could leave this station before finishing its questions.
       if (!checkpoints.includes("reads")) parts = parts.filter((part) => part !== partKey("launch_bay", "work"));
-      const auto = checkpoints.indexOf("auto");
-      if (auto >= 0 && !checkpoints.includes("manual_qc")) checkpoints.splice(auto, 0, "manual_qc");
       const game: GameState = {
         mode: "solo",
         seed: saved.seed,

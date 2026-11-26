@@ -1,5 +1,14 @@
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, next, test, watch } from "./fixtures";
+import { expect, next, termText, test, watch } from "./fixtures";
+
+// the practice run's own numbers: they change whenever tube 1 is recorded again (tools/manual-capture, ADR-0020)
+const RUNS = JSON.parse(readFileSync(new URL("../packages/content/data/manual/manual_runs.json", import.meta.url), "utf8"));
+const recorded = (step: string, path: string): string => RUNS.runs[step].files.find((f: { path: string }) => f.path === path).text;
+const WITH_ADAPTERS = /Reads with adapters:\s+(\S+ \(\S+\))/.exec(recorded("trimgalore.run", "trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt"))![1];
+const UNIQUE = /Uniquely mapped reads % \|\s+(\S+)/.exec(recorded("star.align", "aligned/HM27_sensitive_rep1.Log.final.out"))![1];
+// the MultiQC general statistics of the full runs (run_v4b): they change whenever the runs are read in again
+const QC = JSON.parse(readFileSync(new URL("../packages/content/data/fastq/qc_metrics.json", import.meta.url), "utf8")).libraries;
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
 const api = (page: Page, expr: string) => page.evaluate(expr);
@@ -50,7 +59,7 @@ test("FASTQ Intake: Dr. Vega explains, then the inspection computer opens the te
   const errors = await trackErrors(page);
   await jumpTo(page, "reads");
   // the drive was filled at the sequencer's workstation (checkpoint fastq): it is already in the trainee's hands
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=000000 .*drive=raw/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=0000000000 .*drive=raw/);
   await expect(page.getByTestId("hud-drive")).toContainText("raw reads");
   // Dr. Vega stands beside the workstation: she is where the gold marker points
   expect(await api(page, "window.__TTT__.text()")).toContain("objective=npc_vega_launch");
@@ -85,7 +94,7 @@ test("FASTQ Intake: Dr. Vega explains, then the inspection computer opens the te
   await next(page);
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=100000 .*drive=raw/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1000000000 .*drive=raw/);
   // a long file on the screen is cut after 50 lines, with a note that says so (instructor's notes, 2026-11-23)
   await api(page, "window.__TTT__.open('launch_console')");
   await term(page, "clear");
@@ -204,8 +213,12 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await expect(page.getByTestId("req-trim.adapter")).toHaveClass(/bad/);
   await term(page, "clear");
   await term(page, `trim_galore --paired --cores 4 --fastqc -a AGATCGGAAGAGC --output_dir trimmed ${R1} ${R2}`);
-  await expect(page.locator(".xterm-rows")).toContainText("Running FastQC on trimmed/HM27_sensitive_rep1_1_val_1.fq.gz", { timeout: 20000 });
-  await expect(page.locator(".xterm-rows")).toContainText("Pairs removed:");
+  // the trainee's own run, before Cutter's repeats (theirs say "on full/trimmed/…")
+  await expect.poll(() => termText(page), { timeout: 20000 }).toContain("Running FastQC on trimmed/HM27_sensitive_rep1_1_val_1.fq.gz");
+  expect(await termText(page)).toContain("Pairs removed:");
+  // ADR-0020, ADR-0021: Cutter then repeats the command on the full files of all eight tubes
+  await expect(page.locator(".xterm-rows")).toContainText("Cutter ran your command on the full files of all 8 tubes", { timeout: 60000 });
+  await expect(page.locator(".xterm-rows")).toContainText("ls full/trimmed");
   // the station is not done until the trainee has looked at the report of the trimmed reads
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
   // the texts beside the terminal stay inside their boxes: file paths have no spaces and must wrap
@@ -223,16 +236,19 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   await term(page, "clear");
   await term(page, "head -n 24 trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt");
-  await expect(page.locator(".xterm-rows")).toContainText("79,238 (39.6%)");
+  await expect(page.locator(".xterm-rows")).toContainText(WITH_ADAPTERS);
   await shot(page, "31-trim-by-hand");
+  // ADR-0020: Cutter explains the read lengths of the trimmed report (the page was on the practice MultiQC report)
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("Trimming changes read length");
   await next(page); // a HM27_sensitive_rep1_1 read with the adapter at base 51 (adapter_reads.json, examples[1])
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("50");
   // then the quality cutoff. Removed: the question comparing the two reports of read 1, and the one on why the
-  // report counts 39.6% "reads with adapters" (instructor, 2026-11-25: the guide slide before it gives the answer)
+  // report counts so many "reads with adapters" (instructor, 2026-11-25: the guide slide before it gives the answer)
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("Which cutoff would you choose");
-  await expect(page.getByTestId("sequence-panel")).not.toContainText("79,238 (39.6%)");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText(WITH_ADAPTERS);
   expect(errors).toEqual([]);
 });
 
@@ -290,15 +306,26 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await term(page, align("star_index")); // an index of their own that was never built
   await expect(page.getByTestId("req-align.index")).toHaveClass(/bad/);
   await term(page, align("index/star")); // STAR creates the folder aligned itself
-  await expect(page.locator(".xterm-rows")).toContainText("One thing is left in the list"); // a look at the annotation
+  // two looks are left: the annotation's first lines and, since ADR-0021, the first alignments
+  await expect(page.locator(".xterm-rows")).toContainText("2 things are left in the list");
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
   await term(page, "clear");
   await term(page, "head -n 7 genome/gencode.v50.annotation.gtf");
   await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
+  await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
+  // ADR-0021: the first alignments of the BAM (real samtools 1.24 output): a pair that fits two places, then line 7's
+  // spliced read, which Nav asks about
+  await term(page, "clear");
+  await term(page, "samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head");
+  const sam = (await termText(page)).split("\n").filter((l) => l.startsWith("A00001:"));
+  expect(sam).toHaveLength(10);
+  expect(sam[0]).toContain("NH:i:2");
+  expect(sam[6]).toContain(" 76M137N23M "); // the terminal shows the tabs as spaces
+  await shot(page, "33c-samtools-head");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
   await term(page, "clear");
   await term(page, "cat aligned/HM27_sensitive_rep1.Log.final.out");
-  await expect(page.locator(".xterm-rows")).toContainText("82.75%");
+  await expect(page.locator(".xterm-rows")).toContainText(UNIQUE);
   await shot(page, "33-star-by-hand");
   // going deeper: the index guide and the optional index build never block the station
   await expect(page.getByTestId("extra-steps")).toContainText("Build a STAR index yourself");
@@ -316,13 +343,14 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await next(page);
   await page.getByTestId("option-0").click();
   await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("Line 7 of your BAM");
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("splice-aware");
   await next(page);
   await page.getByTestId("option-0").click(); // a GTF of another build cannot be used
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111100 .*drive=bam/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111000000 .*drive=bam/);
 
   // ---- Salmon: Salma explains; the console beside her is the computer
   await api(page, "window.__TTT__.goto('salmon')");
@@ -504,6 +532,8 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await next(page); // back to Salma for her question on quant.sf
   await page.getByTestId("option-0").click();
   // no strand question any more: the scene stays, its question was removed (instructor, 2026-11-25)
+  await next(page, 2); // Salma's count table of the full files, then tube 6 kept aside (ADR-0020, ADR-0021)
+  await expect(page.getByTestId("sequence-panel")).toContainText("Tube 6 waits");
   await page.getByTestId("seq-finish").click();
   await api(page, "window.__TTT__.grant('pca')");
   await api(page, "window.__TTT__.open('salma')"); // a station already done: the computer opens its terminal directly
@@ -513,7 +543,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   expect(errors).toEqual([]);
 });
 
-test("Practice MultiQC unlocks the separate Launch Bay and the passage back to FASTQ Intake", async ({ page }) => {
+test("Salmon Run opens the way down and the passage back to FASTQ Intake; the Launch Bay hatch waits for the Pathway Gardens", async ({ page }) => {
   const errors = await trackErrors(page);
   const world = () => api(page, "window.__TTT__.text()");
   const clickWorld = async (target: string | { tx: number; ty: number }) => {
@@ -521,25 +551,21 @@ test("Practice MultiQC unlocks the separate Launch Bay and the passage back to F
     await page.mouse.click(point.x, point.y);
   };
 
-  await jumpTo(page, "manual_qc");
+  await jumpTo(page, "filter"); // at the Sieve: Salmon Run is done
   await api(page, "window.__TTT__.goto('launch')");
   await expect.poll(world).toMatch(/room=launch .*launch_hatch:closed/);
   await clickWorld("launch_hatch");
-  await expect.poll(world, { timeout: 10000 }).toMatch(/room=launch tile=38,26 .*walk=off/);
+  await expect.poll(world, { timeout: 20000 }).toMatch(/room=launch tile=38,26 .*walk=off/); // a busy machine walks slowly
 
+  // ADR-0020: no practice report; after Salmon Run the way down to the Sieve is open (its screens wait for the first
+  // launch), and the hatch waits until every step was run by hand (ADR-0019)
   await api(page, "window.__TTT__.goto('control')");
-  await api(page, "window.__TTT__.open('practice_wall')");
-  await next(page);
-  const report = page.frameLocator('[data-testid="practice-multiqc-report"]');
-  await expect(report.getByRole("heading", { name: "Manual practice run" }).first()).toBeVisible();
-  await report.getByRole("link", { name: "Sequence Length Distribution", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(report.locator("#fastqc_sequence_length_distribution")).toBeInViewport();
-  await expect(report.locator("#mqc-section-wrapper-fastqc_sequence_length_distribution .main-svg").first()).toBeVisible();
-  await shot(page, "practice-multiqc");
-  await next(page, 2);
-  await page.getByTestId("seq-finish").click();
-  await expect.poll(world).toMatch(/room=control .*objective=npc_vega_control .*manual_qc:open .*launch_hatch:open/);
+  await expect.poll(world).toMatch(/room=control .*objective=npc_tally .*quant:open .*launch_hatch:closed/);
+  expect(await world()).not.toMatch(/quant:closed/);
+  expect(await world()).toMatch(/screens=dark/); // its screen wall stays dark until the first launch (ADR-0020)
+  await shot(page, "multiqc-room-before-launch");
+  for (const cp of ["filter", "design", "volcano", "enrich"]) await api(page, `window.__TTT__.grant('${cp}')`);
+  await expect.poll(world).toMatch(/objective=npc_vega_control .*launch_hatch:open/);
 
   // Cross the shortcut between the report room and the first room, then the hatch to the other map.
   await clickWorld({ tx: 28, ty: 28 });
@@ -547,7 +573,9 @@ test("Practice MultiQC unlocks the separate Launch Bay and the passage back to F
   await clickWorld("launch_hatch");
   await expect(page.getByTestId("hud-room")).toHaveText("Launch Bay", { timeout: 10000 });
   await expect(page.getByTestId("hud")).toContainText("Command Deck");
-  const otherFloor = await page.evaluate(() => (window as any).__TTT__.screenOf("wall") as { x: number; y: number });
+  // the MultiQC Room's screens (the full run's report) stay on the Flow Deck, off screen
+  // (instructor decision, 2026-11-26: the full run's report is read back in the MultiQC Room)
+  const otherFloor = await page.evaluate(() => (window as any).__TTT__.screenOf("deck_screens") as { x: number; y: number });
   expect(otherFloor.y).toBeLessThan(0);
   await shot(page, "launch-command-deck");
 
@@ -564,7 +592,7 @@ test("Practice MultiQC unlocks the separate Launch Bay and the passage back to F
 test("Flow Engine: samplesheet and params edited on the computer, then one launch runs everything", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "auto");
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111110 .*drive=counts .*cart=off/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111101111 .*drive=counts .*cart=off .*panels=0\/0 cartridge=none/);
   await api(page, "window.__TTT__.open('npc_vega_control')");
   await next(page);
   await readGuide(page);
@@ -622,9 +650,14 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   // the courier cart takes over; the drive leaves the trainee's hands but is never lost: it stays in the top bar
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=111111 .*drive=none .*cart=on/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111111111 .*drive=none .*cart=on/);
   await expect(page.getByTestId("hud-drive")).toContainText("counts per gene");
   await expect(page.getByTestId("hud-drive")).toHaveAttribute("title", /In your pocket/);
+  // ADR-0019: the left panel lights room by room once the dialogue has closed, then the count cartridge docks at the right one
+  await expect.poll(() => api(page, "window.__TTT__.text()"), { timeout: 10000 }).toMatch(/panels=6\/0 cartridge=docked/);
+  // the run's report waits back down in the MultiQC Room (instructor decision, 2026-11-26)
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/room=launch_bay .*objective=deck_screens/);
+  await shot(page, "39b-command-deck-panels");
   await api(page, "window.__TTT__.goto('qc')");
   await page.waitForTimeout(2500);
   await shot(page, "40-courier-cart");
@@ -634,7 +667,9 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
 test("MultiQC Room: the table and the map of the eight samples confirm tube 6, and the trainee leaves it out", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "pca");
-  await api(page, "window.__TTT__.open('wall')");
+  // read back in the MultiQC Room, between the two launches (instructor decision, 2026-11-26)
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/room=control .*objective=deck_screens .*screens=lit/);
+  await api(page, "window.__TTT__.open('deck_screens')");
   await expect(page.getByTestId("sequence-panel")).toContainText("The automated run processed all eight samples");
   await next(page);
   // MultiQC: eight rows; tube 6 stands apart in duplicates and in the 5'-3' bias (real numbers of the run, Kit B library)
@@ -643,8 +678,15 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   await expect(table.locator("thead")).toContainText("5'-3' bias");
   const cells = (sample: string) => table.locator(`tr[data-sample="${sample}"] td`).allTextContents();
   const [six, five] = [await cells("HM41_sensitive_rep2"), await cells("HM41_sensitive_rep1")];
-  expect(six.slice(1)).toEqual(["B", "13,855,153", "43.0", "57.7", "80.8", "0.53"]);
-  expect(five.slice(1, 2).concat(five.slice(4))).toEqual(["A", "8.0", "82.0", "1.13"]);
+  const metrics = (lib: string) => {
+    const r = QC[lib];
+    return [r["picard_mark_duplicates-PERCENT_DUPLICATION"].toFixed(1), r["star-uniquely_mapped_percent"].toFixed(1), r["qualimap_rnaseq-5_3_bias"].toFixed(2)];
+  };
+  expect(six.slice(1)).toEqual(["B", "13,855,153", "43.0", ...metrics("HM41_sensitive_rep2.kitB")]);
+  expect(five.slice(1, 2).concat(five.slice(4))).toEqual(["A", ...metrics("HM41_sensitive_rep1.kitA")]);
+  // tube 6 stands apart: far more duplicates and a 5'-3' bias near 0.5 (the healthy libraries are near 1)
+  expect(Number(six[4])).toBeGreaterThan(50);
+  expect(Number(six[6])).toBeLessThan(0.6);
   await shot(page, "43-control-room-multiqc");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("5'-3' bias near 0.5");
@@ -787,7 +829,9 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   expect(html).toContain("FastQC Report");
   expect(html).toContain("HM27_sensitive_rep1_1.fastq.gz");
   await page.getByTestId("report-close").click();
-  await next(page, 2); // back to Phred: "How to read it", then his picture of a report
+  await next(page); // back to Phred: why the command was repeated on the full files of all tubes (ADR-0020, ADR-0021)
+  await expect(page.getByTestId("sequence-panel")).toContainText("Once on a slice, then on all");
+  await next(page, 2); // "How to read it", then his picture of a report
   await expect(page.getByTestId("microscope-qc_report")).toBeVisible();
   await watch(page);
   await next(page, 2); // "Reading a real report", the reports (the quality chart is on the detailed route)

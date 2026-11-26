@@ -10,7 +10,7 @@ character_start: Start expedition
 # --- stations: a character explains, the computer opens its work directly (ADR-0013)
 prompt_talk: "Talk to {station}"
 prompt_use: "Use {station}"
-launch_door_locked: "Launch Bay · Opens after practice MultiQC"
+launch_door_locked: "Launch Bay · Opens after the Pathway Gardens"
 launch_door_open: "Launch Bay"
 launch_door_exit: "Return to FASTQ Intake"
 command_deck: "Command Deck"
@@ -34,6 +34,18 @@ manual_new_tab: Open in new tab
 manual_title: "{name} manual"
 manual_not_found: Tool manual not found
 manual_back_to_game: Back to the game
+
+# --- the keepers repeat the trainee's command on the full files of all eight tubes (ADR-0020, ADR-0021); the
+# full run's outputs, edited to the typed command (facts ledger F-SIM-013)
+keeper_skip: "(press any key to skip to the end)"
+keeper_tube: "── tube {tube} · {sample} · Kit {kit} ──"
+keeper_done: "{keeper} ran your command on the full files of all {n} tubes. The results are in {dir}; yours, from the practice slice, stay in {own}. Look: ls {dir}"
+keeper_not_recorded: "{keeper} would now run your command on the full files of every tube, but this build has no recording of those runs."
+# the commands are done but the console's tasks (looking at what was made) are not; since ADR-0021 the STAR
+# console has two (the GTF's first lines and samtools view … | head)
+looks_left_one: "The commands are done. One thing is left in the list on the right: look at what you made."
+looks_left_many: "The commands are done. {n} things are left in the list on the right: look at what you made."
+keeper_report: "The keepers' quality reports of their trimmed reads are not in this game. This viewer opens your own reports, the keepers' reports of the full files (full/qc/) and, after the first launch, the pipeline's (results/fastqc/raw/)."
 
 # --- the data drive (kept to the end of the game)
 drive_title: Data drive

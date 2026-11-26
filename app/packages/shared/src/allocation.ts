@@ -91,17 +91,7 @@ export function classifyAllocation(a: Allocation): DesignClass {
  */
 export const CLASS_SPLIT_MASK = 170;
 
-/** The allocation the Haste Lab used: every tube of the condition of interest with kit B. */
-export const HASTE_LAB_MASK = allocationMask(
-  Object.fromEntries(SAMPLES.map((s) => [s.tube, s.condition === CONTRAST.target ? "B" : "A"])) as Allocation,
-);
-
 /** A blocked allocation: the first cell line with kit A, the second with kit B. */
 export const BLOCKED_REFERENCE_MASK = allocationMask(
   Object.fromEntries(SAMPLES.map((s) => [s.tube, s.line === CELL_LINES[0] ? "A" : "B"])) as Allocation,
 );
-
-/** The comparison shown at the Council: the opposite lesson. */
-export function counterfactualMask(mask: number): number {
-  return classifyAllocation(allocationFromMask(mask)) === "confounded" ? BLOCKED_REFERENCE_MASK : HASTE_LAB_MASK;
-}

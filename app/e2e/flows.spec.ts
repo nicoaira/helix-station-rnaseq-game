@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, next, test, watch } from "./fixtures";
+import { expect, next, termText, test, watch } from "./fixtures";
 
 /** The scenario pack of the game's tube split (crossed, mask 170: ADR-0014). */
 const PACK = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8"));
@@ -259,7 +259,7 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
 test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill door", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "qc");
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=100000 .*drive=raw .*cart=off/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1000000000 .*drive=raw .*cart=off/);
   // the computer is locked until Phred has explained the task (ADR-0013): no dialogue comes from the computer itself
   await api(page, "window.__TTT__.open('qc_console')");
   await expect(page.locator(".toast")).toContainText("This computer is locked. Phred explains the task first");
@@ -284,7 +284,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await term("fastqc raw_reads/HM27_sensitive_rep1_1.fastq.gz");
   await expect(page.getByTestId("req-fastqc.reads")).toHaveClass(/bad/);
   await expect(page.getByTestId("req-fastqc.outdir")).toHaveClass(/bad/);
-  await expect(page.locator(".xterm-rows")).toContainText("Check both read files of the practice sample");
+  await expect(page.locator(".xterm-rows")).toContainText("Check both read files of the practice slice");
   await shot(page, "14-fastqc-requirements");
   // the right command fails like the real FastQC until the folder exists
   const good = "fastqc --outdir qc raw_reads/*"; // no --threads needed; the shell expands raw_reads/* to the two files
@@ -293,16 +293,19 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await term("mkdir qc");
   await term(good);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
-  await expect(page.locator(".xterm-rows")).toContainText("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
-  // nothing is added after FastQC's own output (instructor's note, 2026-11-24): the list on the right shows the
-  // station is done, and the Conduit lights up only after Phred's questions
+  // nothing is added after FastQC's own output (instructor's note, 2026-11-24) but Phred's repeat of the command on
+  // the full files of all eight tubes (ADR-0020, ADR-0021): the list on the right shows the station is done, and the
+  // Conduit lights up only after Phred's questions
   await page.waitForTimeout(300);
-  await expect(page.locator(".xterm-rows")).not.toContainText("Every requirement of this station is met");
-  await expect(page.locator(".xterm-rows")).not.toContainText("Conduit lights up");
-  await expect(page.locator(".xterm-rows")).not.toContainText("FastQC wrote two reports");
-  const lastLines = ((await page.locator(".xterm-rows").innerText()) as string).split("\n").map((l) => l.trim()).filter(Boolean).slice(-2);
-  expect(lastLines[0]).toBe("Analysis complete for HM27_sensitive_rep1_2.fastq.gz");
-  expect(lastLines[1]).toMatch(/^trainee@helix:~\$/);
+  const all = await termText(page);
+  for (const never of ["Every requirement of this station is met", "Conduit lights up", "FastQC wrote two reports"]) expect(all).not.toContain(never);
+  const lines = all.split("\n").map((l) => l.trim()).filter(Boolean);
+  const own = lines.indexOf("Analysis complete for HM27_sensitive_rep1_2.fastq.gz"); // the trainee's run comes first
+  expect(own).toBeGreaterThan(0);
+  expect(lines[own + 1]).toMatch(/^Phred: /);
+  expect(lines.filter((l) => /^── tube \d · /.test(l))).toHaveLength(8);
+  expect(lines.at(-2)).toMatch(/^◆ Phred ran your command on the full files of all 8 tubes\. .* stay in qc\. Look: ls full\/qc$/);
+  expect(lines.at(-1)).toMatch(/^trainee@helix:~\$/);
   await shot(page, "15-fastqc-by-hand");
   // the work is done: back to Phred, who shows how to read a report before the real ones
   await page.getByTestId("seq-finish").click();
@@ -425,10 +428,17 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*design/);
 
-  // ---- the volcano plot, by hand
-  await api(page, "window.__TTT__.grant('fdr')");
+  // ---- the cut-offs and the volcano plot, by hand (ADR-0019: the FDR is taught here, no FDR Gate)
   await api(page, "window.__TTT__.open('npc_vega_volcano')");
+  await page.getByTestId("option-1").click(); // about 1,000 of 20,000 tests pass p < 0.05 by chance
+  await next(page, 2); // "Thousands of tests at once", then the FDR scene
+  await expect(page.getByTestId("microscope-fdr")).toBeVisible();
+  await page.locator(".scope-controls input[type=range]").fill("1000");
   await next(page);
+  await page.getByTestId("option-0").click(); // about 10 of 200 may be false; padj does not say which
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("differential_max_qval");
+  await next(page, 2); // "Effect size meets evidence", then the guide
   await readGuide(page);
   await next(page);
   const vscript = "scripts/02_volcano.R";
@@ -450,16 +460,16 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await expect(page.getByTestId("option-0")).toContainText("Example 1");
   await page.getByTestId("option-0").click();
   await next(page);
-  await expect(page.getByTestId("sequence-panel")).toContainText("Gene A is EGFR, Gene B is SDHB and Gene C is PMEL");
-  await next(page, 2);
-  await expect(page.getByTestId("controls")).toBeVisible();
-  // the genes to find: the EGFR bypass up, the pigment genes down
-  for (const gene of ["EGFR", "EREG", "HBEGF", "AXL", "SOX10", "MITF", "PMEL"]) await expect(page.getByTestId("controls").locator("table")).toContainText(gene);
-  await expect(page.getByTestId("controls")).not.toContainText(/DUSP1|dexamethasone|airway/);
+  // the genes get their names later, from the full run on the Command Deck (ADR-0019)
+  await expect(page.getByTestId("sequence-panel")).toContainText("From a plot to a list");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText("Gene A is EGFR");
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(300);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*volcano next=enrich/);
   expect(errors).toEqual([]);
 });
 
-test("Act IV: enrichment by hand, then nf-core/differentialabundance from a contrasts file and a params file", async ({ page }) => {
+test("Act IV: enrichment by hand opens the Launch Bay hatch", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await trackErrors(page);
   await jumpTo(page, "enrich");
@@ -490,16 +500,27 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await page.getByTestId("option-1").click(); // a hypothesis to test, not proof
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*enrich next=autode/);
+  // every step has been run by hand: the next stop is the Launch Bay (ADR-0019)
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*enrich next=auto\b/);
+  expect(errors).toEqual([]);
+});
 
-  // ---- the second pipeline
-  await api(page, "window.__TTT__.open('npc_vega_council')");
+test("Command Deck: nf-core/differentialabundance from a contrasts file and a params file, then the full results", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await trackErrors(page);
+  await jumpTo(page, "autode");
+  await api(page, "window.__TTT__.open('npc_vega_de')");
   await next(page);
   await readGuide(page);
   await next(page);
   const LAUNCH = "nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml";
-  await term(page, LAUNCH);
-  await expect(screenText(page)).toContainText("still has blanks (____) for: contrasts, matrix, gtf");
+  // the class's count table loads in the background; until it has, the console asks to try again
+  await expect
+    .poll(async () => {
+      await term(page, LAUNCH);
+      return screenText(page).innerText();
+    }, { timeout: 15000 })
+    .toContain("still has blanks (____) for: contrasts, matrix, gtf");
   await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v50.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
   await term(page, "clear");
   await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line\n");
@@ -518,21 +539,32 @@ test("Act IV: enrichment by hand, then nf-core/differentialabundance from a cont
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*autode next=launchkey/);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*autode next=results/);
+  // the right panel lights in the run's order (ADR-0019, decisions 9–10)
+  await expect.poll(() => api(page, "window.__TTT__.text()"), { timeout: 10000 }).toMatch(/panels=6\/4 cartridge=docked/);
+  await shot(page, "54b-command-deck-panels");
+
+  // ---- the full results, read on the Command Deck (ADR-0019)
+  await api(page, "window.__TTT__.open('results_screen')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("All the reads, seven tubes");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("Gene A is EGFR, Gene B is SDHB and Gene C is PMEL");
+  await next(page, 2);
+  await expect(page.getByTestId("controls")).toBeVisible();
+  // the genes to find: the EGFR bypass up, the pigment genes down
+  for (const gene of ["EGFR", "EREG", "HBEGF", "AXL", "SOX10", "MITF", "PMEL"]) await expect(page.getByTestId("controls").locator("table")).toContainText(gene);
+  await expect(page.getByTestId("controls")).not.toContainText(/DUSP1|dexamethasone|airway/);
   expect(errors).toEqual([]);
 });
 
-test("Council: side-by-side counterfactual", async ({ page }) => {
+test("Command Deck: the ending and the Master Launch Key", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "launchkey");
-  await api(page, "window.__TTT__.open('haste')");
-  await next(page);
-  await expect(page.getByTestId("council")).toBeVisible();
-  await page.waitForTimeout(900);
-  await shot(page, "20-council");
-  // the story's ending: the second drug, then Dr. Vega says what is invented and what is real
-  await next(page, 2); // the Master Launch Key, "Back to the oncology team"
+  await expect(page.getByTestId("council")).toHaveCount(0);
+  await api(page, "window.__TTT__.open('npc_vega_finale')");
+  // the story's ending: the bypass, the second drug, then Dr. Vega says what is invented and what is real
   await expect(page.getByTestId("sequence-panel")).toContainText("RNA alone cannot prove it");
+  await shot(page, "20-finale");
   await next(page);
   await expect(page.getByTestId("microscope-bypass")).toBeVisible();
   for (let i = 0; i < 4; i++) {
@@ -551,5 +583,10 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await shot(page, "20c-what-is-real");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("resistance can still develop");
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("Those files are the Master Launch Key");
+  await page.getByTestId("seq-finish").click();
+  await page.waitForTimeout(300);
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*launchkey/);
   expect(errors).toEqual([]);
 });

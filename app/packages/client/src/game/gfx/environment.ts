@@ -8,7 +8,8 @@
  * with cyan accents, the Flow Deck industrial slate with amber, the
  * Observatory night-sky indigo with brass.
  */
-import { DOORS, doorCells, MAP_FLOORS, MAP_W, ROOMS, type DecalKind, type FloorKind, type Theme, type WallDecorKind } from "../map";
+import { conduitSegment, DOORS, doorCells, MAP_FLOORS, MAP_W, ROOMS, type DecalKind, type FloorKind, type Theme, type WallDecorKind } from "../map";
+import { METRO_NODES, PANEL_PX, panelMap, pipePorts, type MetroLine } from "../panels";
 import { alpha, col, mixC, Pix, ramp, rng, shift, type C } from "./pixel";
 
 const K = col;
@@ -37,7 +38,7 @@ function wpx(p: Pix, x: number, y: number, c: C): void {
  * scene anchors every repeat to the world, so neighbouring rooms show
  * different parts of it.
  */
-export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, council: 96, control: 96, command: 96 };
+export const FLOOR_PATTERN: Record<FloorKind, number> = { lab: 256, flow: 160, obs: 96, stars: 96, garden: 96, control: 96, command: 96 };
 
 // ---------------------------------------------------------------- tiny pixel glyphs (3 × 5, descenders to a 6th row)
 
@@ -121,8 +122,8 @@ export function floor(kind: FloorKind): Pix {
       }
       break;
     }
-    case "council":
-      woodFloor(p);
+    case "garden":
+      gardenFloor(p);
       break;
     case "control":
       controlFloor(p);
@@ -369,60 +370,72 @@ function obsFloor(p: Pix): void {
     }
 }
 
-/** Council Chamber: warm wood planks of varied length and tone, with knots, grain and nail heads. */
-function woodFloor(p: Pix): void {
+/**
+ * Pathway Gardens (Observatory Deck): a conservatory floor of 16-px terracotta
+ * quarry tiles in three close tones, lit on their top-left edges, with a small
+ * cream key-stone at every other tile corner and, here and there, a fallen leaf
+ * or a crumb of soil from the beds. Warm and calm, so the green beds, the cream
+ * pots, the characters and the gold ring all read on it.
+ */
+function gardenFloor(p: Pix): void {
   const S = p.w;
-  const planks = [K("#b07a4f"), K("#a57148"), K("#ba845a"), K("#9e6b44")];
-  const odd = K("#8c5d3b");
-  const gap = K("#6e4630");
-  for (let row = 0; row < S / 4; row++) {
-    const y = row * 4;
-    // plank lengths for this row, wrapped so the row repeats seamlessly
-    const lens: number[] = [];
-    let sum = 0;
-    let k = 0;
-    while (sum < S) {
-      let len = [16, 24, 32, 24][Math.floor(hash(row, k, 41) * 4)]!;
-      if (S - sum - len < 12 && S - sum - len !== 0) len = S - sum;
-      lens.push(len);
-      sum += len;
-      k++;
+  const n = S / 16;
+  const tones = ["#b86a42", "#b06440", "#bf7249"].map((h) => ramp(h));
+  const mortar = K("#7a4a34");
+  const stone = ramp("#e6d6b4");
+  const leaf = ramp("#6a9a58");
+  const soil = K("#5e3d2c");
+  for (let ty = 0; ty < n; ty++)
+    for (let tx = 0; tx < n; tx++) {
+      const h = (k: number) => hash(tx, ty, k, 53);
+      const t = tones[Math.floor(h(1) * tones.length)]!;
+      const x0 = tx * 16;
+      const y0 = ty * 16;
+      p.rect(x0, y0, 16, 16, t.b);
+      p.hl(x0 + 1, x0 + 14, y0 + 1, t.l);
+      p.vl(x0 + 1, y0 + 2, y0 + 14, t.l);
+      p.hl(x0 + 2, x0 + 15, y0 + 15, t.s);
+      p.vl(x0 + 15, y0 + 1, y0 + 14, t.s);
+      p.hl(x0, x0 + 15, y0, mortar);
+      p.vl(x0, y0, y0 + 15, mortar);
+      // worn pits in a few tiles
+      if (h(2) < 0.4) {
+        const sx = x0 + 4 + Math.floor(h(3) * 8);
+        const sy = y0 + 4 + Math.floor(h(4) * 8);
+        p.px(sx, sy, t.s);
+        p.px(sx + 1, sy + 1, t.l);
+        if (h(5) < 0.5) p.px(sx + 3, sy + 1, t.s);
+      }
     }
-    let x = Math.floor(hash(row, 99, 43) * 16);
-    lens.forEach((len, i) => {
-      const hv = (q: number) => hash(row, i, q, 47);
-      const c = hv(1) < 0.07 ? odd : hv(1) > 0.94 ? K("#c18d61") : planks[Math.floor(hv(2) * planks.length)]!;
-      for (let xx = x; xx < x + len; xx++) {
-        wpx(p, xx, y, shift(c, 0.06));
-        wpx(p, xx, y + 1, c);
-        wpx(p, xx, y + 2, c);
-        wpx(p, xx, y + 3, gap);
-      }
-      wpx(p, x, y, K("#7d5236"));
-      wpx(p, x, y + 1, K("#7d5236"));
-      wpx(p, x, y + 2, K("#7d5236"));
-      // grain streaks
-      const g = 1 + Math.floor(hv(3) * 2);
-      for (let q = 0; q < g; q++) {
-        const gx = x + 2 + Math.floor(hv(4 + q) * (len - 8));
-        const gl = 3 + Math.floor(hv(6 + q) * 4);
-        for (let t = 0; t < gl; t++) wpx(p, gx + t, y + 1 + (q % 2), shift(c, -0.06));
-      }
-      // a knot now and then
-      if (hv(8) < 0.12 && len >= 16) {
-        const kx = x + 4 + Math.floor(hv(9) * (len - 8));
-        wpx(p, kx, y + 1, shift(c, -0.14));
-        wpx(p, kx + 1, y + 1, shift(c, -0.1));
-        wpx(p, kx - 1, y + 2, shift(c, -0.08));
-        wpx(p, kx, y + 2, shift(c, -0.04));
-      }
-      // nail heads near the plank end
-      if (hv(10) < 0.5) {
-        wpx(p, x + 2, y + 1, K("#6b4a36"));
-        wpx(p, x + 2, y + 2, shift(c, 0.08));
-      }
-      x += len;
-    });
+  // cream key-stones where four tiles meet (every other corner), lit on the top left
+  for (let ty = 0; ty < n; ty++)
+    for (let tx = 0; tx < n; tx++) {
+      if ((tx + ty) % 2) continue;
+      const x0 = tx * 16;
+      const y0 = ty * 16;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const d = Math.abs(dx) + Math.abs(dy);
+          if (d > 2) continue;
+          const edge = d === 2;
+          const c = !edge ? stone.b : dx + dy < 0 ? stone.l : dx + dy > 0 ? stone.s : stone.b;
+          wpx(p, x0 + dx, y0 + dy, c);
+        }
+    }
+  // a few fallen leaves and crumbs of soil (kept off the tile edges)
+  for (let i = 0; i < 4; i++) {
+    const h = (k: number) => hash(i, k, 59);
+    const x = Math.floor(h(1) * (n - 1)) * 16 + 5 + Math.floor(h(2) * 6);
+    const y = Math.floor(h(3) * n) * 16 + 5 + Math.floor(h(4) * 6);
+    if (i < 2) {
+      wpx(p, x, y, leaf.l);
+      wpx(p, x + 1, y, leaf.b);
+      wpx(p, x + 1, y + 1, leaf.b);
+      wpx(p, x + 2, y + 1, leaf.s);
+    } else {
+      wpx(p, x, y, soil);
+      wpx(p, x + 2, y + 1, soil);
+    }
   }
 }
 
@@ -996,26 +1009,13 @@ function paper(p: Pix, x: number, y: number, w: number, h: number, bg = "#fbf6ea
 export function wallDecor(kind: WallDecorKind, W: number, sight?: SpaceSight): Pix {
   const p = new Pix(W, 32);
   switch (kind) {
-    case "command_panels": {
-      const frame = ramp("#526583");
-      const displays = [K("#7fd6e6"), K("#88d9a7"), K("#ffb475"), K("#b8a6f2")];
-      p.rect(1, 2, W - 2, 27, frame.d);
-      p.hl(2, W - 3, 2, frame.l);
-      p.hl(2, W - 3, 28, frame.o);
-      for (let i = 0; i < 4; i++) {
-        const w = Math.floor((W - 8) / 4);
-        const x = 4 + i * w;
-        const glow = displays[i]!;
-        screen(p, x, 5, w - 2, 15);
-        for (let col = 3; col < w - 4; col++) {
-          const y = 13 + Math.round(Math.sin(col * 0.42 + i * 2) * 3 + Math.sin(col + i));
-          p.px(x + col, y, glow);
-          if ((col + i) % 4 === 0) p.vl(x + col, y + 2, 17, frame.s);
-        }
-        for (let key = 0; key < 4; key++) p.rect(x + key * 4, 23, 3, 2, key === i ? glow : frame.b);
-      }
-      return p;
-    }
+    // the Command Deck's two panels, dark until a launch lights them (the scene swaps in lit stages: metroPanel)
+    case "metro_rnaseq":
+      return metroPanel("rnaseq", 0, false, W);
+    case "metro_de":
+      return metroPanel("de", 0, false, W);
+    case "count_pipe":
+      return countPipe(W);
     case "board":
       return board(W);
     case "airlock": {
@@ -1449,12 +1449,6 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
       p.ring(cx, cy, W / 2 - 11, D / 2 - 11, K("#7d74c9"));
       p.ell(cx, cy, 3, 3, K("#c9bdf5"));
       return p;
-    case "holo_pad":
-      p.ell(cx, cy, W / 2 - 1, D / 2 - 1, K("#273042"));
-      p.ring(cx, cy, W / 2 - 1, D / 2 - 1, K("#5ad1c8"));
-      p.ring(cx, cy, W / 2 - 5, D / 2 - 5, K("#3b8a87"));
-      p.dither(Math.floor(cx - 8), Math.floor(cy - 3), 16, 6, K("#3f9e9a"));
-      return p;
     case "mat":
       rubberMat(p, "#7aa3a0", "#a6cbc5", null);
       return p;
@@ -1464,9 +1458,6 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
       return p;
     case "runner":
       runner(p);
-      return p;
-    case "rug_rect":
-      rugRect(p);
       return p;
     case "vent_floor": {
       const st = ramp("#b8c0c6");
@@ -1665,30 +1656,6 @@ function runner(p: Pix): void {
   p.hl(2, W - 3, 1, f.s);
 }
 
-/** A large rug for the Council table: a deep teal field, cream border, brass corner motifs. */
-function rugRect(p: Pix): void {
-  const W = p.w;
-  const D = p.h;
-  const f = ramp("#2f5d63");
-  const cream = K("#e9dcc0");
-  p.rrect(0, 1, W, D - 1, K("#1f3c42"), 2);
-  p.rrect(0, 0, W, D - 1, f.b, 2);
-  p.frame(3, 3, W - 6, D - 7, cream);
-  p.frame(5, 5, W - 10, D - 11, f.s);
-  p.dither(6, 6, W - 12, D - 13, f.s, 1);
-  p.rect(7, 7, W - 14, D - 15, f.b);
-  for (let x = 6; x < W - 6; x += 4) {
-    p.px(x, 1, f.l);
-    p.px(x + 1, D - 3, f.d);
-  }
-  for (const [x, y] of [[3, 3], [W - 4, 3], [3, D - 5], [W - 4, D - 5]] as const) {
-    p.px(x, y, K("#c9a14a"));
-  }
-  const cx = Math.floor(W / 2);
-  const cy = Math.floor((D - 1) / 2);
-  p.ring(cx, cy + 0.5, Math.min(W, D) / 3, Math.min(W, D) / 4, K("#c9a14a"));
-}
-
 /** A cable cover strip on the floor (runs along the longer side). */
 function cableRun(p: Pix): void {
   const W = p.w;
@@ -1756,7 +1723,7 @@ function emblem(p: Pix): void {
   }
 }
 
-/** The Pathway Gardens' moss bed with stepping stones (soft edges onto the wood floor). */
+/** The Pathway Gardens' moss bed with stepping stones (soft edges onto the terracotta floor). */
 function garden(p: Pix): void {
   const W = p.w;
   const D = p.h;
@@ -1935,8 +1902,156 @@ function screen(p: Pix, x: number, y: number, w: number, h: number): void {
   p.rect(x + 1, y + 1, w - 2, h - 2, K("#11152e"));
 }
 
+// ---------------------------------------------------------------- Command Deck: metro-map panels (ADR-0019)
+
+/** Panel colours: the floor line's own greens and greys (CONDUIT_ON / CONDUIT_OFF), rooms in the deck's night blue. */
+const METRO = {
+  roomOff: "#1b2242",
+  roomOffEdge: "#2f3a5c",
+  roomOn: "#1d4a3f",
+  roomOnEdge: "#46b58a",
+  lineOff: "#3c4458",
+  lineOn: "#5df2a4",
+  stepOff: "#59627a",
+  stepOn: "#e8fff4",
+  branch: "#2c3346",
+  branchEnd: "#3c4458",
+} as const;
+
+/** A right-angled run between two panel points (horizontal first when both differ). */
+function metroRun(p: Pix, a: readonly [number, number], b: readonly [number, number], c: C): void {
+  if (a[0] !== b[0]) p.hl(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], c);
+  if (a[1] !== b[1]) p.vl(b[0], Math.min(a[1], b[1]), Math.max(a[1], b[1]), c);
+}
+
+/**
+ * One stage of a metro-map panel (ADR-0019, decisions 9–10): a dummy screen without letters showing the deck where
+ * the line's steps were run by hand, its rooms in their deck layout. `lit` rooms are lit in pipeline order; `docked`
+ * lights the right panel's entry once the count cartridge has arrived. The left line comes in from the top, like
+ * the Conduit from the lab; the right one comes up from the tube below, which brings the counts. The right panel's
+ * dark side branches stand for the enrichment methods the run does not use.
+ */
+export function metroPanel(line: MetroLine, lit: number, docked: boolean, W: number): Pix {
+  const p = new Pix(W, 32);
+  const fr = ramp("#526583");
+  const B = PANEL_PX.frameBottom;
+  p.rect(1, 1, W - 2, B, fr.b);
+  p.hl(1, W - 2, 1, fr.l);
+  p.vl(1, 2, B, fr.l);
+  p.hl(2, W - 2, B, fr.s);
+  p.vl(W - 2, 2, B, fr.s);
+  p.px(1, B, fr.d).px(W - 2, 1, fr.d);
+  screen(p, 3, PANEL_PX.screenTop, W - 6, PANEL_PX.screenBottom - PANEL_PX.screenTop + 1);
+  const inTop = PANEL_PX.screenTop + 1;
+  const inBottom = PANEL_PX.screenBottom - 1;
+  const m = panelMap(line, W);
+  const nodes = METRO_NODES[line];
+  const P = (pt: readonly [number, number]): [number, number] => [m.X(pt[0]), m.Y(pt[1])];
+
+  // rooms: a lit room glows green
+  m.rooms.forEach((r, i) => {
+    const on = lit > i;
+    p.rect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1, K(on ? METRO.roomOnEdge : METRO.roomOffEdge));
+    p.rect(r.x0 + 1, r.y0 + 1, r.x1 - r.x0 - 1, r.y1 - r.y0 - 1, K(on ? METRO.roomOn : METRO.roomOff));
+  });
+
+  // the line's segments, in order: segment i leads to room i and lights with it
+  const segs = nodes.map((_, i) => {
+    let pts = conduitSegment(i, nodes).map(P);
+    if (i === 0) {
+      const entry = P(nodes[0]!.via[0]!);
+      // the left line comes in at the top of the screen; the right one up from the tube at the bottom
+      pts = line === "rnaseq" ? [[entry[0], inTop], ...pts] : [[entry[0], inBottom], ...pts.slice(1)];
+    }
+    const on = line === "de" && i === 0 ? docked || lit > 0 : lit > i;
+    return { pts, on };
+  });
+  // the right panel's dark branches leave the Pathway Gardens' corner: enrichment methods this run does not use
+  if (line === "de") {
+    const enrich = nodes[nodes.length - 1]!;
+    const [jx, jy] = P(enrich.via[enrich.via.length - 1]!);
+    const br = K(METRO.branch);
+    p.hl(jx + 1, jx + 12, jy, br).px(jx + 13, jy, K(METRO.branchEnd));
+    p.vl(jx, jy + 1, jy + 2, br).hl(jx + 1, jx + 8, jy + 2, br).px(jx + 9, jy + 2, K(METRO.branchEnd));
+  }
+  // the left panel's exit: from Salmon's node down to the tube, where the counts leave
+  const quant = nodes.findIndex((n) => n.cp === "quant");
+  const exit = line === "rnaseq" ? P([nodes[quant]!.x, nodes[quant]!.y]) : null;
+  const exitOn = lit > quant;
+  for (const pass of [false, true]) {
+    for (const s of segs) if (s.on === pass) for (let k = 1; k < s.pts.length; k++) metroRun(p, s.pts[k - 1]!, s.pts[k]!, K(pass ? METRO.lineOn : METRO.lineOff));
+    if (exit && exitOn === pass) p.vl(exit[0], exit[1], inBottom, K(pass ? METRO.lineOn : METRO.lineOff));
+  }
+
+  // steps of the pipeline that have no room of their own: one small dot on the line each
+  const step = (x: number, y: number, on: boolean) => p.px(x, y, K(on ? METRO.stepOn : METRO.stepOff));
+  if (line === "rnaseq") {
+    step(segs[0]!.pts[0]![0], inTop, segs[0]!.on);
+    // between Salmon and the MultiQC Room, in the wall between them
+    const [qx, qy] = exit!;
+    const [ax] = P([nodes[quant + 1]!.x, nodes[quant + 1]!.y]);
+    const gap = m.rooms[quant]!.x1 + 1;
+    if (gap > qx && gap < ax) step(gap, qy, segs[quant + 1]!.on);
+  } else {
+    // the input checks on the way up from the tube
+    const [ex] = segs[0]!.pts[0]!;
+    step(ex, Math.round((inBottom + m.rooms[0]!.y1) / 2), segs[0]!.on);
+  }
+
+  // stations: a square node on each room's line
+  nodes.forEach((n, i) => {
+    const [x, y] = P([n.x, n.y]);
+    const on = lit > i;
+    p.rect(x - 1, y - 1, 3, 3, K(on ? METRO.lineOn : METRO.lineOff));
+    p.px(x, y, K(on ? METRO.stepOn : "#11152e"));
+  });
+  return p;
+}
+
+/**
+ * The glass tube under the panels and the window (ADR-0019, decision 10): it leaves the left panel under Salmon's
+ * node and rises into the right panel's entry, so nf-core/rnaseq's counts visibly become differentialabundance's
+ * input. The scene sends the count cartridge along it.
+ */
+function countPipe(W: number): Pix {
+  const p = new Pix(W, 32);
+  const { left, right } = pipePorts();
+  const metal = ramp("#8f99a8");
+  const glass = K("#232a3a");
+  const top = PANEL_PX.pipeTop;
+  const bot = PANEL_PX.pipeBottom;
+  const x0 = Math.max(0, left - 4);
+  const x1 = Math.min(W - 1, right + 4);
+  // the tube: lit upper rim, glass with a bright reflection under it and a darker lower edge, shaded lower rim
+  p.hl(x0, x1, top, metal.l);
+  p.rect(x0, top + 1, x1 - x0 + 1, bot - top - 1, glass);
+  p.hl(x0 + 1, x1 - 1, top + 1, K("#4a5778"));
+  p.hl(x0 + 1, x1 - 1, top + 2, K("#2f3850"));
+  p.hl(x0 + 1, x1 - 1, bot - 1, K("#1a1f2b"));
+  p.hl(x0, x1, bot, metal.s);
+  // end caps, and a few clamps holding it to the wall
+  for (const x of [x0, x1 - 1]) {
+    p.rect(x, top, 2, bot - top + 1, metal.b);
+    p.vl(x, top, bot, x === x0 ? metal.l : metal.b);
+    p.vl(x + 1, top, bot, x === x0 ? metal.b : metal.s);
+  }
+  const clamps = Math.max(1, Math.round((right - left) / 56));
+  for (let k = 1; k < clamps; k++) {
+    const x = left + Math.round(((right - left) * k) / clamps);
+    p.vl(x, top - 1, bot, metal.l);
+    p.vl(x + 1, top - 1, bot, metal.s);
+  }
+  // risers: from each panel's screen down into the tube, open where they meet it
+  for (const x of [left, right]) {
+    p.vl(x - 1, PANEL_PX.screenBottom, top, metal.l);
+    p.vl(x, PANEL_PX.screenBottom, top, glass);
+    p.vl(x + 1, PANEL_PX.screenBottom, top, metal.s);
+  }
+  return p;
+}
+
 /** The MultiQC wall: a big display of small QC panels; `frame` animates the panels. */
-export function screenWall(W: number, frame: number): Pix {
+export function screenWall(W: number, frame: number, off = false): Pix {
   const p = new Pix(W, 32);
   const fr = ramp("#3a3f5c");
   p.rect(1, 1, W - 2, 28, fr.b);
@@ -1950,6 +2065,12 @@ export function screenWall(W: number, frame: number): Pix {
       const x = 3 + c * pw;
       const y = 3 + row * 13;
       screen(p, x, y, pw - 2, 12);
+      if (off) {
+        // switched off until the first launch (ADR-0020): no picture, only a faint top-left glare on the glass
+        p.hl(x + 2, x + 4, y + 2, K("#2a2f45"));
+        p.px(x + 2, y + 3, K("#2a2f45"));
+        continue;
+      }
       const ix = x + 2;
       const iy = y + 2;
       const iw = pw - 6;

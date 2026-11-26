@@ -2496,77 +2496,6 @@ function volcanoModel(W: number, D: number): Pix {
   return out;
 }
 
-function councilTable(W: number, D: number): Pix {
-  const rise = 3;
-  const pad = 2;
-  const { p, x0, yb } = canvas(W, D, rise, pad);
-  const cx = x0 + W / 2;
-  const cy = rise + D / 2 - 1;
-  const rx = W / 2 - 2;
-  const ry = D / 2 - 5;
-  const t = R("#2f3370");
-  const brass = R(HEX.brass);
-  // edge band (thickness) with a brass trim, then the top: lit towards the upper left, shaded lower right
-  p.ell(cx, cy + 4, rx, ry, t.d);
-  p.ell(cx, cy + 3, rx, ry, brass.s);
-  p.ell(cx, cy + 2, rx, ry, t.s);
-  for (let yy = Math.floor(cy - ry); yy <= cy + ry; yy++)
-    for (let xx = Math.floor(cx - rx); xx <= cx + rx; xx++) {
-      const dx = (xx + 0.5 - cx) / rx;
-      const dy = (yy + 0.5 - cy) / ry;
-      if (dx * dx + dy * dy > 1.0001) continue;
-      const lit = -dx * 0.55 - dy + (BAYER[(xx & 1) + 2 * (yy & 1)]! / 4 - 0.375) * 0.12;
-      p.px(xx, yy, lit > 0.75 ? t.l : lit < -0.7 ? t.s : t.b);
-    }
-  litRim(p, cx, cy, rx, ry, t.h, t.l);
-  // brass inlay ring, lit on the upper left
-  for (let yy = Math.floor(cy - ry); yy <= cy + ry; yy++)
-    for (let xx = Math.floor(cx - rx); xx <= cx + rx; xx++) {
-      const dx = (xx + 0.5 - cx) / (rx - 7);
-      const dy = (yy + 0.5 - cy) / (ry - 6);
-      const d = dx * dx + dy * dy;
-      const di = ((xx + 0.5 - cx) / (rx - 8)) ** 2 + ((yy + 0.5 - cy) / (ry - 7)) ** 2;
-      if (d <= 1.0001 && di > 1.0001) p.px(xx, yy, -dx - dy > 0.6 ? brass.h : -dx - dy > -0.6 ? brass.b : brass.s);
-    }
-  // a constellation inlaid in the top: brass stars joined by faint lines
-  const stars: Array<[number, number]> = [[-30, -4], [-22, 2], [-12, -3], [-4, 5], [10, -5], [18, 2], [28, -2], [34, 4]];
-  for (let i = 0; i + 1 < stars.length; i++) {
-    if (i === 3) continue;
-    const [ax, ay] = stars[i]!;
-    const [bx, by] = stars[i + 1]!;
-    p.line(Math.round(cx + ax), Math.round(cy + ay), Math.round(cx + bx), Math.round(cy + by), t.l);
-  }
-  for (const [sx, sy] of stars) {
-    p.px(Math.round(cx + sx), Math.round(cy + sy), brass.h);
-    p.px(Math.round(cx + sx) + 1, Math.round(cy + sy), brass.s);
-  }
-  // hologram emitter at the centre: a brass collar round a glowing lens
-  p.ell(cx, cy, 5, 2.2, brass.s);
-  p.ell(cx, cy - 0.5, 4.5, 1.8, brass.b);
-  p.hl(Math.round(cx) - 3, Math.round(cx) - 1, Math.round(cy) - 2, brass.h);
-  p.ell(cx, cy - 0.5, 2.5, 1, c("#2a7fa8"));
-  p.hl(Math.round(cx) - 1, Math.round(cx), Math.round(cy) - 1, c("#7fe6ff"));
-  p.px(Math.round(cx) - 1, Math.round(cy) - 1, c("#e6fbff"));
-  // a small screen at each seat, glowing
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const sx = Math.round(cx + Math.cos(a) * (rx - 4));
-    const sy = Math.round(cy + Math.sin(a) * (ry - 3));
-    p.rect(sx - 2, sy - 1, 4, 2, c("#9fd8ff"));
-    p.hl(sx - 2, sx + 1, sy - 1, c("#d8f2ff"));
-    p.px(sx + 1, sy, c("#5aa9e6"));
-  }
-  p.outline();
-  const out = withShadow(p, (S) => {
-    S.ell(cx + 2, cy + ry + 4, rx - 2, 3.2, SH_SOFT);
-    S.ell(cx + 1.5, cy + ry + 3.5, rx - 6, 2.4, SH_FAR);
-  });
-  // a faint beam of light rising from the lens
-  out.rect(Math.round(cx) - 2, Math.round(cy) - 7, 4, 6, col("#7fe6ff", A.soft));
-  out.rect(Math.round(cx) - 1, Math.round(cy) - 6, 2, 5, col("#bff3ff", A.far));
-  return out;
-}
-
 function keyPedestal(W: number, D: number): Pix {
   const rise = 14;
   const pad = 3;
@@ -2661,7 +2590,6 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
   compute_core: { rise: 30, pad: 2, draw: computeCore },
   pillar: { rise: 32, pad: 2, draw: pillar },
   volcano_model: { rise: 12, pad: 2, draw: volcanoModel },
-  council_table: { rise: 3, pad: 2, draw: councilTable },
   key_pedestal: { rise: 14, pad: 3, draw: keyPedestal },
 };
 

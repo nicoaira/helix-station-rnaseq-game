@@ -16,16 +16,23 @@ const BUILD_E2E = process.env.BUILD_E2E_URL;
 function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    // Signed-out clients get a 401 from the session endpoint before showing the landing page.
+    if (m.location().url.endsWith("/api/account/session") && m.text().includes("401 (Unauthorized)")) return;
+    errors.push(m.text());
+  });
   return errors;
 }
 
 test("classroom build: loads from static files and exposes no test API", async ({ page }) => {
   test.skip(!BUILD, "set BUILD_URL to test the classroom build");
   const errors = trackErrors(page);
+  await page.route("**/api/account/session", (route) => route.fulfill({ status: 401, json: {} }));
   await page.goto(BUILD!);
   await expect(page.getByTestId("btn-solo")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.getByTestId("sign-in")).toBeVisible();
   expect(await page.evaluate(() => typeof (window as unknown as { __TTT__?: unknown }).__TTT__)).toBe("undefined");
   const pack = await page.request.get(new URL("data/scenarios/alloc_170.json", BUILD).toString());
   expect(pack.ok()).toBe(true);

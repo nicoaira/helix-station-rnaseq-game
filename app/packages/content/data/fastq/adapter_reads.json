@@ -1,6 +1,6 @@
 {
  "source": "Simulated libraries of the game (rnaseq-readsim; app/tools/dataset-sim): first 200,000 reads of each FASTQ file",
- "date": "2026-11-25",
+ "date": "2026-11-26",
  "generator": "tools/qc-reports/build_qc_assets.py",
  "reads_per_file": 200000,
  "adapter": "AGATCGGAAGAGC",
