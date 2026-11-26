@@ -9,8 +9,15 @@ test("title screen → solo expedition renders the station", async ({ page }) =>
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
   await expect(page.getByTestId("title")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Helix Station: The RNA Trail" })).toBeVisible();
+  await expect(page).toHaveTitle("Helix Station: The RNA Trail");
+  await expect(page.getByText("An RNA-seq expedition aboard Helix Station", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("ui-font")).toHaveCount(0);
+  await expect(page.locator("body")).toHaveCSS("font-family", /^system-ui,/);
+  await expect(page.getByTestId("btn-rehearse")).toHaveCount(0);
   await shot(page, "01-title");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.waitForTimeout(800);
   const text = await page.evaluate(() => (window as any).__TTT__.text());
@@ -23,6 +30,7 @@ test("a v3 solo save resumes its checkpoints and terminal history", async ({ pag
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("qc");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("ttt.solo.v4"))).not.toBeNull();
   await page.evaluate(() => {
     // v3 used the same checkpoints and filesystem, but tracked cards instead of station parts.
@@ -30,6 +38,9 @@ test("a v3 solo save resumes its checkpoints and terminal history", async ({ pag
     const player = game.players[game.humanId];
     delete player.parts;
     player.cards = [];
+    game.seed = 12345;
+    game.teams = [{ id: "team-1", name: "Old team", color: "#5aa9ff", robot: "partner" }];
+    player.team = "team-1";
     const terminal = JSON.parse(localStorage.getItem("ttt.solo.terminal.v4")!);
     terminal.history = ["ls -l raw_reads"];
     localStorage.setItem("ttt.solo.v3", JSON.stringify(game));
@@ -42,6 +53,9 @@ test("a v3 solo save resumes its checkpoints and terminal history", async ({ pag
   await page.getByTestId("btn-continue").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   const state = await page.evaluate(() => (window as any).__TTT__.state());
+  expect(state.seed).toBe(12345);
+  expect(state).not.toHaveProperty("teams");
+  expect(state.players[state.humanId]).not.toHaveProperty("team");
   expect(state.players[state.humanId].checkpoints).toContain("reads");
   await useStation(page, "launch_console");
   const terminal = page.getByTestId("terminal");
@@ -50,43 +64,40 @@ test("a v3 solo save resumes its checkpoints and terminal history", async ({ pag
   await expect(terminal.locator(".xterm-rows")).toContainText("ls -l raw_reads");
 });
 
-test("Character editor: skin tone, gender, hair and clothes; the look is kept and walks in the station", async ({ page }) => {
+test("new expeditions require a created character and keep its outfit colour", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
-  await page.getByTestId("btn-char-editor").click();
-  await expect(page.getByTestId("char-editor")).toBeVisible();
-  const before = await page.getByTestId("char-preview").getAttribute("data-code");
-  await page.getByTestId("char-skin-6").click();
-  await page.getByTestId("char-face-1").click(); // "Feminine"
-  await page.getByTestId("char-style-5").click(); // curly
-  await page.getByTestId("char-eyes-1").click(); // glasses
-  await page.getByTestId("char-kind-1").click(); // jacket
-  await page.getByTestId("char-bottom-1").click(); // skirt
-  await page.getByTestId("char-shoes-3").click();
-  const code = await page.getByTestId("char-preview").getAttribute("data-code");
-  expect(code).not.toBe(before);
-  expect(code).toMatch(/^custom-[0-9a-z]{10}$/);
-  // arrow keys move inside a row, as in any radio group
-  await page.getByTestId("char-style-5").focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByTestId("char-style-6")).toHaveAttribute("aria-checked", "true");
-  await page.keyboard.press("ArrowLeft");
-  await shot(page, "01b-character-editor");
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("char-editor")).toHaveCount(0);
-  await expect(page.getByTestId("avatar-custom")).toHaveAttribute("aria-checked", "true");
-  // a ready-made look can be picked again without losing the one that was made
-  await page.getByTestId("avatar-trainee1").click();
-  await page.reload();
-  await expect(page.getByTestId("avatar-trainee1")).toHaveAttribute("aria-checked", "true");
-  await page.getByTestId("avatar-custom").click();
-  expect(await page.evaluate(() => localStorage.getItem("ttt.avatar"))).toBe(code);
-  await shot(page, "01c-title-custom");
+  await expect(page.getByTestId("team-name")).toHaveCount(0);
+  await expect(page.getByTestId("avatar-player")).toHaveCount(0);
   await page.getByTestId("btn-solo").click();
+  await expect(page.getByTestId("char-editor")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("btn-solo")).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("ttt.solo.v4"))).toBeNull();
+
+  await page.keyboard.press("Enter");
+  await page.getByTestId("char-skin-6").click();
+  await page.getByTestId("char-kind-1").click();
+  await expect(page.getByRole("radiogroup", { name: "Gender", exact: true })).toHaveCount(0);
+  const preview = page.getByTestId("char-preview");
+  const before = await preview.locator("img").first().getAttribute("src");
+  await page.getByTestId("char-outfit-color-0").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("char-outfit-color-1")).toHaveAttribute("aria-checked", "true");
+  await expect(preview.locator("img").first()).not.toHaveAttribute("src", before!);
+  const code = await preview.getAttribute("data-code");
+  expect(code).toMatch(/^custom-[0-9a-z]{10}1$/);
+  await shot(page, "01b-character-editor");
+  await page.getByTestId("char-done").press("Enter");
   await page.evaluate(() => (window as any).__TTT__.ready());
-  await page.waitForTimeout(800);
+  await expect(page.getByTestId("hud-team")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ttt.solo.v4") ?? "null")?.avatar)).toBe(code);
   await shot(page, "02b-docking-custom");
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  expect(await page.evaluate(() => (window as any).__TTT__.ui().avatar)).toBe(code);
   expect(errors).toEqual([]);
 });

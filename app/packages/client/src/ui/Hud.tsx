@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { carriedDrive, CHECKPOINTS, driveInHands, progressIndex, t, teamOf } from "@ttt/shared";
+import { carriedDrive, CHECKPOINTS, driveInHands, progressIndex, t } from "@ttt/shared";
+import { isPreview, useAccount } from "../account";
 import { ROOMS, uiText } from "../content";
 import { drive } from "../game/gfx/conduit";
 import { me, useStore } from "../store";
@@ -10,12 +11,12 @@ export function Hud() {
   const game = useStore((s) => s.game);
   const ui = useStore((s) => s.ui);
   const setUi = useStore((s) => s.setUi);
+  const admin = useAccount((s) => s.session?.admin === true);
   const p = me(game);
   const room = ROOMS.get(ui.room);
   const idx = p ? progressIndex(p.checkpoints) : -1;
-  const team = game ? teamOf(game, game.humanId) : null;
   // the data drive: filled at the sequencer's workstation and kept to the end (never lost, ADR-0013)
-  const onDrive = game?.mode === "solo" && p ? carriedDrive(p.checkpoints) : null;
+  const onDrive = p ? carriedDrive(p.checkpoints) : null;
   const driveIcon = useMemo(() => (onDrive ? drive(onDrive).toDataURL(3) : ""), [onDrive]);
   return (
     <div className="hud" data-testid="hud">
@@ -44,21 +45,15 @@ export function Hud() {
           </span>
         </span>
       )}
-      {team && (
-        <span className="team-chip" data-testid="hud-team" title="Your team">
-          <span className="dot" style={{ background: team.color }} aria-hidden />
-          {team.name}
-        </span>
-      )}
-      {game?.mode === "rehearsal" && (
-        <button className="btn" onClick={() => setUi({ gmOpen: !ui.gmOpen })} data-testid="btn-gm">
-          Director console <span className="kbd">G</span>
-        </button>
-      )}
       <button className="btn" onClick={() => setUi({ panel: { kind: "notebook" } })} data-testid="btn-notebook">
         Lab Notebook <span className="kbd">N</span>
       </button>
-      <button className="btn" onClick={() => setUi({ screen: "title", panel: null, gmOpen: false })}>Menu</button>
+      {admin && !isPreview() && (
+        <button className="btn" onClick={() => setUi({ panel: { kind: "instructor-stations" } })} data-testid="btn-instructor-stations">
+          {uiText("account_stations_title")}
+        </button>
+      )}
+      <button className="btn" onClick={() => setUi({ screen: "title", panel: null })}>Menu</button>
     </div>
   );
 }

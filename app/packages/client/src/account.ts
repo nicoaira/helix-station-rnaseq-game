@@ -1,0 +1,114 @@
+import { create } from "zustand";
+
+type Snapshot = { game: unknown; terminal: unknown };
+type Session = { admin: boolean; maxAct: number };
+export const accountRequired = import.meta.env.MODE !== "e2e";
+export const useAccount = create<{
+  status: "loading" | "signed-in" | "signed-out" | "unavailable";
+  session: Session | null;
+  saveFailed: boolean;
+  saveConflict: boolean;
+}>(() => ({ status: "loading", session: null, saveFailed: false, saveConflict: false }));
+
+let snapshot: Snapshot = { game: null, terminal: null };
+let dirty = false;
+let version: string | null = null;
+let saving: Promise<boolean> | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+export async function accountRequest(route: string, init?: RequestInit) {
+  return fetch("/api/account/" + route, { ...init, cache: "no-store", credentials: "same-origin" });
+}
+
+export async function loadSession() {
+  try {
+    const response = await accountRequest("session");
+    if (!response.ok) {
+      useAccount.setState({ status: response.status === 401 ? "signed-out" : "unavailable", session: null });
+      return;
+    }
+    const { admin, maxAct, save, version: remoteVersion } = (await response.json()) as Session & { save: Snapshot | null; version: string | null };
+    version = remoteVersion;
+    snapshot = save ?? { game: null, terminal: null };
+    useAccount.setState({ status: "signed-in", session: { admin, maxAct } });
+  } catch {
+    useAccount.setState({ status: "unavailable", session: null });
+  }
+}
+
+export async function refreshAccess() {
+  try {
+    const response = await accountRequest("access");
+    if (response.status === 401) {
+      useAccount.setState({ status: "signed-out", session: null });
+    } else if (response.ok) {
+      const session = await response.json() as Session;
+      const previous = useAccount.getState().session;
+      if (previous && (previous.admin !== session.admin || previous.maxAct !== session.maxAct)) {
+        useAccount.setState({ session });
+      }
+      if (dirty) void syncSave();
+    }
+  } catch {
+    // Keep playing within the last granted act and retry when the connection returns.
+  }
+}
+
+let preview = false;
+let previewSnapshot: Snapshot = { game: null, terminal: null };
+export function setPreview(value: boolean) {
+  preview = value;
+  previewSnapshot = { game: null, terminal: null };
+}
+
+export const isPreview = () => preview;
+export const accountHasSave = () => snapshot.game !== null;
+export const getAccountData = (kind: keyof Snapshot): string | null => {
+  const entry = (preview ? previewSnapshot : snapshot)[kind];
+  return entry === null ? null : JSON.stringify(entry);
+};
+
+export function setAccountData(kind: keyof Snapshot, value: unknown) {
+  if (preview) {
+    previewSnapshot[kind] = value;
+    return;
+  }
+  snapshot[kind] = value;
+  dirty = true;
+  clearTimeout(timer);
+  timer = setTimeout(() => void syncSave(), 250);
+}
+
+export async function syncSave(): Promise<boolean> {
+  if (useAccount.getState().saveConflict) return false;
+  if (saving) return saving;
+  saving = (async () => {
+    while (dirty && snapshot.game !== null && snapshot.terminal !== null) {
+      dirty = false;
+      try {
+        const response = await accountRequest("save", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save: snapshot, version }),
+        });
+        if (response.status === 409) {
+          useAccount.setState({ saveConflict: true });
+          return false;
+        }
+        if (!response.ok) throw new Error();
+        version = (await response.json() as { version: string }).version;
+        useAccount.setState({ saveFailed: false });
+      } catch {
+        dirty = true;
+        useAccount.setState({ saveFailed: true });
+        return false;
+      }
+    }
+    return true;
+  })();
+  try { return await saving; }
+  finally { saving = null; }
+}
+
+
+export function warnUnsaved(event: BeforeUnloadEvent) {
+  if (dirty || saving) event.preventDefault();
+}

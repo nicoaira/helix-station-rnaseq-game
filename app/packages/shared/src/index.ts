@@ -5,7 +5,6 @@ export * from "./checkpoints";
 export * from "./game";
 export * from "./content-schema";
 export * from "./parts";
-export * from "./bots";
 export * from "./terminal/vfs";
 export * from "./terminal/shell";
 export * from "./terminal/lineedit";

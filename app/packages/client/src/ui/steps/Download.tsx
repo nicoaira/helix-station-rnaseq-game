@@ -1,10 +1,10 @@
 /**
  * The sequencer's workstation (ADR-0013): the run has been sorted by index
- * (demultiplexed) and other libraries shared the flow cell. A team reads the
+ * (demultiplexed) and other libraries shared the flow cell. The trainee reads the
  * index pair on each of its tube labels, ticks those pairs in the run, and
  * copies their reads to the data drive it then carries through the pipeline.
  *
- * The team's index pairs are those of the simulated reads (LIBRARY_INDEXES,
+ * The trainee's index pairs are those of the simulated reads (LIBRARY_INDEXES,
  * F-SIM-007); the others are real pairs of the same index set, with no reads
  * behind them (OTHER_RUN_INDEXES, F-SIM-011). All texts come from the step's
  * `labels` (content as data).
@@ -18,7 +18,7 @@ import { me, useStore } from "../../store";
 
 interface Row {
   pair: string;
-  /** The sample, when the pair is on one of the team's tubes. */
+  /** The sample, when the pair is on one of the trainee's tubes. */
   sample?: string;
 }
 

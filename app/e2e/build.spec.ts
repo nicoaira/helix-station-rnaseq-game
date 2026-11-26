@@ -24,9 +24,8 @@ test("classroom build: loads from static files and exposes no test API", async (
   test.skip(!BUILD, "set BUILD_URL to test the classroom build");
   const errors = trackErrors(page);
   await page.goto(BUILD!);
-  await page.getByTestId("btn-solo").click();
-  await expect(page.locator("canvas")).toBeVisible();
-  await page.waitForTimeout(800);
+  await expect(page.getByTestId("btn-solo")).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
   expect(await page.evaluate(() => typeof (window as unknown as { __TTT__?: unknown }).__TTT__)).toBe("undefined");
   const pack = await page.request.get(new URL("data/scenarios/alloc_170.json", BUILD).toString());
   expect(pack.ok()).toBe(true);
@@ -42,6 +41,7 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   await page.goto(BUILD_E2E!);
   await page.getByTestId("jump-select").selectOption("design");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   // the Oracle explains; after its last page the console opens its terminal (ADR-0013)
   await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));

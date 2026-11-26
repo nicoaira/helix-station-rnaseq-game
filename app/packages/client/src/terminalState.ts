@@ -6,6 +6,7 @@
 import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
 import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLES, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
 import { currentAllocation, libraryKey } from "./libraries";
+import { accountRequired, getAccountData, setAccountData } from "./account";
 import { soloTerminalKey } from "./store";
 
 export interface TerminalContext {
@@ -56,8 +57,13 @@ function fresh(): TerminalContext {
 
 export function save(): void {
   if (!ctx) return;
+  const data = { fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100) };
+  if (accountRequired) {
+    setAccountData("terminal", data);
+    return;
+  }
   try {
-    localStorage.setItem(soloTerminalKey(), JSON.stringify({ fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100) }));
+    localStorage.setItem(soloTerminalKey(), JSON.stringify(data));
   } catch {
     /* ignore */
   }
@@ -65,7 +71,7 @@ export function save(): void {
 
 function restore(): TerminalContext | null {
   try {
-    const raw = localStorage.getItem(soloTerminalKey());
+    const raw = accountRequired ? getAccountData("terminal") : localStorage.getItem(soloTerminalKey());
     if (!raw) return null;
     const d = JSON.parse(raw);
     return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [] };

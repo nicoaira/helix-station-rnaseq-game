@@ -1,29 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
 import { CHECKPOINTS, stationUse, stepsOfParts, t, type Step } from "@ttt/shared";
+import { accountRequired, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
+import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
 import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
 import { createGame } from "./game/WorldScene";
 import { me, useStore } from "./store";
 import { Hud } from "./ui/Hud";
+import { InstructorStations } from "./ui/InstructorStations";
 import { Notebook } from "./ui/Notebook";
 import { SequenceView } from "./ui/SequenceView";
 import { Title } from "./ui/Title";
-import { GmConsole } from "./ui/GmConsole";
-import { Projector } from "./ui/Projector";
 import { HelperBot } from "./ui/HelperBot";
 import { setGameInstance } from "./testapi";
 
 export function App() {
   const screen = useStore((s) => s.ui.screen);
-  return screen === "title" ? <Title /> : <GameScreen />;
+  const status = useAccount((s) => s.status);
+  const saveFailed = useAccount((s) => s.saveFailed);
+  const saveConflict = useAccount((s) => s.saveConflict);
+  useEffect(() => {
+    if (!accountRequired) return;
+    void loadSession();
+    const timer = setInterval(() => void refreshAccess(), 8_000);
+    window.addEventListener("focus", refreshAccess);
+    window.addEventListener("beforeunload", warnUnsaved);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refreshAccess);
+      window.removeEventListener("beforeunload", warnUnsaved);
+    };
+  }, []);
+  if (accountRequired && status !== "signed-in") return <LandingPage />;
+  const warning = (saveFailed || saveConflict) && <div className="toast-stack" role="alert"><div className="toast">{uiText(saveConflict ? "account_save_conflict" : "account_save_failed")}</div></div>;
+  return <>{screen === "title" ? <Title /> : <GameScreen />}{warning}</>;
 }
 
 function GameScreen() {
   const host = useRef<HTMLDivElement>(null);
   const ui = useStore((s) => s.ui);
   const game = useStore((s) => s.game);
-  const { setUi, dispatch, toast } = useStore.getState();
+  const { setUi, toast } = useStore.getState();
 
   useEffect(() => {
     if (!host.current) return;
@@ -67,15 +85,11 @@ function GameScreen() {
       if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || target.closest(".xterm"))) return;
       const s = useStore.getState();
       if (e.key === "Escape" && s.ui.panel) s.setUi({ panel: null });
-      else if (e.key === "Escape" && s.ui.projector) s.setUi({ projector: false });
-      else if (e.key === "Escape" && s.ui.gmOpen) s.setUi({ gmOpen: false });
       if (e.key === "n" || e.key === "N") {
         // N opens the Lab Notebook and closes it again
         if (!s.ui.panel) s.setUi({ panel: { kind: "notebook" } });
         else if (s.ui.panel.kind === "notebook") s.setUi({ panel: null });
       }
-      if ((e.key === "g" || e.key === "G") && s.game?.mode === "rehearsal") s.setUi({ gmOpen: !s.ui.gmOpen });
-      if ((e.key === "p" || e.key === "P") && s.game?.mode === "rehearsal") s.setUi({ projector: !s.ui.projector });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -122,8 +136,6 @@ function GameScreen() {
           <span>{t(room.blurb)}</span>
         </div>
       )}
-      {ui.gmOpen && game?.mode === "rehearsal" && <GmConsole />}
-      {ui.projector && game?.mode === "rehearsal" && <Projector onClose={() => setUi({ projector: false })} />}
       {ui.panel?.kind === "sequence" && (
         <SequenceView
           key={`${ui.panel.sequenceId}:${ui.panel.stationId}:${ui.panel.part ?? "revisit"}`}
@@ -138,7 +150,7 @@ function GameScreen() {
           <Notebook onClose={() => setUi({ panel: null })} />
         </div>
       )}
-      {game?.paused && game.mode === "rehearsal" && !ui.gmOpen && <div className="paused-banner"><span>The Director paused the class</span></div>}
+      {ui.panel?.kind === "instructor-stations" && <InstructorStations />}
       <HelperBot />
       <div className="toast-stack" aria-live="polite">
         {ui.toasts.map((tt) => (
@@ -155,6 +167,11 @@ function GameScreen() {
     const seq = st ? SEQUENCES.get(st.sequence) : undefined;
     const s = useStore.getState();
     if (!st || !seq || s.ui.panel) return;
+    const act = CHECKPOINTS.find((c) => c.id === seq.completes)?.act;
+    if (act && act > (useAccount.getState().session?.maxAct ?? 4)) {
+      toast(uiText("account_stage_locked"));
+      return;
+    }
     const p = me(s.game);
     if (seq.requires && p && !p.checkpoints.includes(seq.requires)) {
       const need = CHECKPOINTS.find((c) => c.id === seq.requires);
@@ -170,6 +187,5 @@ function GameScreen() {
     if (use.kind === "wait") return toast(uiText("toast_wait_work", { talker: t(st.name), computer: work ? t(work.name) : "" }));
     if (!stepsOfParts(seq, use.play, shown).length) return;
     setUi({ panel: { kind: "sequence", sequenceId: seq.id, stationId, play: use.play, part: use.part } });
-    void dispatch;
   }
 }

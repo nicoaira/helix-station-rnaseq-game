@@ -8,7 +8,7 @@
  * open, and blink. `ui/Portrait.tsx` cycles the mouth while the dialogue text
  * is crawling. Show them with `image-rendering: pixelated`.
  */
-import { avatarLook, NPC_LOOKS, type HairStyle, type Look } from "./characters";
+import { customLook, DEFAULT_CUSTOM, isCustomAvatar, NPC_LOOKS, type HairStyle, type Look } from "./characters";
 import { col, INK, mixC, Pix, ramp, shift, type Ramp } from "./pixel";
 
 /** Portrait size in art pixels. */
@@ -740,7 +740,7 @@ function paint(id: string, state: Mouth, blink: boolean): Pix {
   if (id === "oracle") return oraclePortrait(state, blink);
   if (id === "haste") return hologramPortrait(state, blink);
   if (id === "wardens") return wardensPortrait(state, blink);
-  const look = avatarLook(id) ?? NPC_LOOKS[id] ?? avatarLook("player")!;
+  const look = isCustomAvatar(id) ? customLook(id) : NPC_LOOKS[id] ?? customLook(DEFAULT_CUSTOM);
   return humanPortrait(look, id, state, blink);
 }
 

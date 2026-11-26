@@ -5,7 +5,7 @@
  * API key never reaches the browser. Nothing is stored.
  */
 import { useEffect, useRef, useState } from "react";
-import { PARTNER_ID, PARTNER_NAME, robotTarget, t, teamOf } from "@ttt/shared";
+import { t } from "@ttt/shared";
 import { bus } from "../bus";
 import { ROOMS } from "../content";
 import { useStore } from "../store";
@@ -59,18 +59,14 @@ export function HelperBot() {
         if (!alive) return;
         const next = s && typeof s.enabled === "boolean" ? s : { enabled: false, name: "" };
         setStatus(next);
-        useStore.getState().setUi({ helperOn: next.enabled }); // the team robots appear in the world
+        useStore.getState().setUi({ helperOn: next.enabled });
       })
       .catch(() => alive && setStatus({ enabled: false, name: "" })); // static hosting: no server, no bot
     return () => {
       alive = false;
     };
   }, []);
-  useEffect(() => bus.on("openHelper", () => setOpen(true)), []); // a click on the team's robot
-  const game = useStore((s) => s.game);
-  const dispatch = useStore((s) => s.dispatch);
-  const team = game ? teamOf(game, game.humanId) : null;
-  const follows = game && team ? robotTarget(game, team) : null;
+  useEffect(() => bus.on("openHelper", () => setOpen(true)), []);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [msgs, busy]);
@@ -114,19 +110,6 @@ export function HelperBot() {
               <span className="icon-x" aria-hidden />
             </button>
           </header>
-          {team && game?.mode === "solo" && (
-            <div className="helper-follow" role="group" aria-label="Who K-mer follows">
-              K-mer follows:
-              {[
-                [game.humanId, "You"],
-                [PARTNER_ID, PARTNER_NAME],
-              ].map(([id, label]) => (
-                <button key={id} className={`btn ${follows === id ? "primary" : ""}`} aria-pressed={follows === id} onClick={() => dispatch({ type: "robotFollow", team: team.id, follow: id! })} data-testid={`helper-follow-${id}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
           <div className="helper-list" ref={list} aria-live="polite">
             {msgs.length === 0 && (
               <div className="helper-empty">

@@ -11,6 +11,7 @@ async function openLaunchTerminal(page: Page): Promise<void> {
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("reads");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate("window.__TTT__.ready()");
   await page.evaluate("window.__TTT__.open('npc_vega_launch')");
   await next(page, 2);

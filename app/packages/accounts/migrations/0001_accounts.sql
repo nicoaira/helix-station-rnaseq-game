@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  maxAct INTEGER NOT NULL DEFAULT 1,
+  save TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  account TEXT REFERENCES accounts(id),
+  expires INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth (
+  state TEXT PRIMARY KEY,
+  verifier TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);

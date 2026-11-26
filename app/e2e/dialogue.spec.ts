@@ -9,6 +9,7 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   await page.goto("/");
   await expect(page.getByTestId("text-speed")).toHaveValue("normal");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   const crawl = page.getByTestId("crawl");
@@ -51,6 +52,7 @@ test("the text speed setting persists and 'instant' shows text at once", async (
   await page.reload();
   await expect(page.getByTestId("text-speed")).toHaveValue("instant");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   await expect(page.getByTestId("crawl")).toHaveAttribute("data-done", "true");
@@ -60,6 +62,7 @@ test("the speaker smiles after a right answer, keeps a neutral face after a wron
   await page.addInitScript(() => localStorage.setItem("ttt.textSpeed", "instant"));
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   const portrait = page.getByTestId("stage-portrait").getByTestId("portrait");

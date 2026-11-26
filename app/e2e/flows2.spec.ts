@@ -26,6 +26,7 @@ async function jumpTo(page: Page, checkpoint: string) {
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption(checkpoint);
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   await page.waitForTimeout(300);
 }
@@ -475,6 +476,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   const errors = await trackErrors(page);
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   // nothing was run by hand: the Director grants everything up to the alignment
   await api(page, "window.__TTT__.grant('align')");
@@ -766,27 +768,6 @@ test("Sequencing Core: only the animation at the sequencer; the reads are collec
   expect(errors).toEqual([]);
 });
 
-test("Rehearsal: the tube split is fixed, the trainees go on without the Director, who sets live how far they may go", async ({ page }) => {
-  const errors = await trackErrors(page);
-  await page.goto("/");
-  await page.getByTestId("btn-rehearse").click();
-  await api(page, "window.__TTT__.ready()");
-  // no design to lock (ADR-0014): the Director's console shows the split of every game
-  await expect(page.getByTestId("gm-split")).toHaveText("Kit A: tubes 1, 3, 5, 7 · Kit B: tubes 2, 4, 6, 8");
-  await page.getByTestId("gm-speed").selectOption("8");
-  await shot(page, "36-rehearsal-gm-console");
-  await page.waitForTimeout(6000);
-  await page.waitForTimeout(25000);
-  const text = (await api(page, "window.__TTT__.text()")) as string;
-  await shot(page, "37-rehearsal-gate");
-  expect(text).toMatch(/:wait/); // trainees waiting at the blast door after the first station (no session plan, ADR-0017)
-  expect(text).toMatch(/lanes=5/); // one Conduit lane per team of two (9 trainees)
-  await page.getByTestId("gm-open-up-to").selectOption("reads");
-  await page.waitForTimeout(6000);
-  await shot(page, "38-rehearsal-act2");
-  expect(errors).toEqual([]);
-});
-
 test("Real FastQC reports: the two made by hand, and the archive of all 16", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "qc");
@@ -870,15 +851,9 @@ test("Helper bot: hidden when switched off; when on it knows the station and the
   await readGuide(page);
   await next(page, 2);
   await term(page, `STAR --genomeDir index/star --readFilesIn ${T1} ${T2} --runThreadN 12`);
-  // the team's robot is in the world, beside one of the two members; the panel says which, and can change it
-  const before = /robots=1 robot=(\S+)/.exec((await api(page, "window.__TTT__.text()")) as string)?.[1];
-  expect(["you", "partner"]).toContain(before);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("robots=1 robot=you");
   await page.getByTestId("helper-toggle").click();
   await expect(page.getByTestId("helper-panel")).toContainText("Do not write names");
-  await expect(page.getByTestId(`helper-follow-${before}`)).toHaveAttribute("aria-pressed", "true");
-  const other = before === "you" ? "partner" : "you";
-  await page.getByTestId(`helper-follow-${other}`).click();
-  await expect.poll(async () => (await api(page, "window.__TTT__.text()")) as string).toContain(`robot=${other}`);
   await page.getByTestId("helper-input").fill("why is my command not accepted?");
   await page.getByTestId("helper-input").press("Enter");
   await expect(page.getByTestId("helper-msg-assistant")).toContainText("--readFilesCommand");

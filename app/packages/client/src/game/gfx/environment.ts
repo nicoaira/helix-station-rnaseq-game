@@ -1545,7 +1545,7 @@ export function decal(kind: DecalKind, W: number, D: number): Pix {
 }
 
 /**
- * The team area's rug (Bench Deck): a flat-woven rug in warm sand with a teal
+ * The sample table area's rug (Bench Deck): a flat-woven rug in warm sand with a teal
  * and cream border, a diamond lattice and a small medallion at each corner;
  * fringed at both short ends. Quiet enough for tubes and markers to read on it.
  */

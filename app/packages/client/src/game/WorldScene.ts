@@ -5,10 +5,10 @@
  * benches. Text-heavy UI lives in the React overlay (ADR-0001).
  */
 import * as Phaser from "phaser";
-import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, PARTNER_ID, PARTNER_NAME, partKey, robotTarget, SAMPLES, sequenceDone, stationForNextPart, t, teamCheckpoints, teamOf, type DriveContent, type GameState, type Step } from "@ttt/shared";
+import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, partKey, SAMPLES, sequenceDone, stationForNextPart, t, type DriveContent, type Step } from "@ttt/shared";
+import { useAccount } from "../account";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS, uiText } from "../content";
-import { simPositions, sim } from "../sim";
 import { me, useStore } from "../store";
 import { CARRY_TOP, FEET, FH, HEAD_TOP } from "./gfx/characters";
 import { getRes } from "./gfx/paint";
@@ -39,17 +39,16 @@ import {
   roomAt,
   roomCenter,
   ROOMS,
+  SAMPLE_RUG,
   SPAWN,
   STATION_SPOTS,
-  TEAM_TABLES,
-  teamRug,
   TILE,
   WALL_DECOR,
   type Tile,
 } from "./map";
 import { TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
-import { BOT_KEYS, buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, DIRECTOR_KEY, doorKey, kmerTexture, PLAYER_KEY, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, plainCharacter, tagScale, tagTexture, teamCharacter, themeAt, wallCapsKey } from "./textures";
+import { buildWorldTextures, CONSOLE_RISE_W, decalTexture, decorKey, doorKey, kmerTexture, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, tagScale, tagTexture, traineeCharacter, themeAt, wallCapsKey } from "./textures";
 
 const PLAYER_SPEED = 150;
 const doorId = (d: DoorDef): string => `${d.x},${d.y}`;
@@ -69,7 +68,7 @@ function hudPx(): number {
   return hudCache.px;
 }
 
-/** True while the keyboard belongs to a form control (Director console, title screen…). */
+/** True while the keyboard belongs to a form control. */
 function formFocused(): boolean {
   const el = document.activeElement as HTMLElement | null;
   return !!el && (["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) || el.isContentEditable);
@@ -106,23 +105,13 @@ interface Turner {
   facing: Dir;
 }
 
-interface BotSprite {
-  sprite: Phaser.GameObjects.Sprite;
-  key: string;
-  label: Phaser.GameObjects.Image;
-  flag: Phaser.GameObjects.Text;
-  lastX: number;
-  lastY: number;
-  dir: Dir;
-  still: number;
-}
-
 /** Conduit colours: dark until a station's tool has been run by hand, then green. */
 const CONDUIT_OFF = 0x3c4458;
 const CONDUIT_ON = 0x5df2a4;
 const CART_SPEED = 95;
 /** What the courier cart carries after passing each Conduit node. */
 const CART_LOAD: readonly DriveContent[] = ["raw", "raw", "trimmed", "bam", "counts", "counts"];
+const SAMPLE_RACK_MASK = SAMPLES.reduce((mask, sample, i) => mask | (sample.condition === CONTRAST.target ? 1 << i : 0), 0);
 
 const BLOCKING: readonly CellType[] = [Cell.VOID, Cell.WALL, Cell.PROP, Cell.WATER];
 
@@ -146,25 +135,6 @@ function dirFrom(dx: number, dy: number, current: Dir): Dir {
   return (current === "left" || current === "right") && Math.sign(dx) === (current === "left" ? -1 : 1) ? current : dx < 0 ? "left" : "right";
 }
 
-/**
- * A parallel copy of an axis-aligned polyline, `o` world units to the right of the direction of travel, with mitred
- * bends: the lanes of the Conduit keep their order round every corner and end flush.
- */
-export function offsetPath(pts: ReadonlyArray<[number, number]>, o: number): Array<[number, number]> {
-  if (o === 0) return pts.map(([x, y]) => [x, y]);
-  const normal = (a: [number, number], b: [number, number]): [number, number] => [-Math.sign(b[1] - a[1]), Math.sign(b[0] - a[0])];
-  return pts.map(([x, y], i) => {
-    const prev = pts[i - 1];
-    const next = pts[i + 1];
-    const nIn = prev ? normal(prev, [x, y]) : null;
-    const nOut = next ? normal([x, y], next) : null;
-    const a = nIn ?? nOut ?? [0, 0];
-    const b = nOut ?? a;
-    const same = a[0] === b[0] && a[1] === b[1];
-    return [x + (same ? a[0] : a[0] + b[0]) * o, y + (same ? a[1] : a[1] + b[1]) * o];
-  });
-}
-
 /** Vertical bob of a walking sprite (world units): the body rises one art pixel on frames 2 and 4 of a walk cycle. */
 function bobOf(s: Phaser.GameObjects.Sprite): number {
   const key = s.anims.currentAnim?.key ?? "";
@@ -177,8 +147,8 @@ export class WorldScene extends Phaser.Scene {
   private feet!: Phaser.GameObjects.Zone;
   private player!: Phaser.GameObjects.Sprite;
   private facing: Dir = "down";
-  /** Sprite sheet of the human avatar: a trainee (solo) or the Station Director (class rehearsal). */
-  private avatar = PLAYER_KEY;
+  /** Sprite sheet of the trainee. */
+  private avatar = "";
   private collisionLayers = new Map<number, Phaser.Tilemaps.TilemapLayer>();
   private stars!: Phaser.GameObjects.TileSprite;
   /** Brighter stars and a far planet, scrolled faster for depth; they twinkle slowly. */
@@ -195,7 +165,6 @@ export class WorldScene extends Phaser.Scene {
   /** Time (ms) at which the trainee last reached a checkpoint: they hop twice (not with reduced motion). */
   private hopAt = -1e9;
   private nCheckpoints = -1;
-  private bots = new Map<string, BotSprite>();
   private doorImgs: Array<{ door: DoorDef; img: Phaser.GameObjects.Image; theme: ReturnType<typeof themeAt> }> = [];
   private doorState = new Map<string, boolean>();
   private marker!: Phaser.GameObjects.Image;
@@ -207,7 +176,7 @@ export class WorldScene extends Phaser.Scene {
   // the Conduit (ADR-0007)
   private conduit!: Phaser.GameObjects.Graphics;
   private conduitLit = "";
-  /** Nodes of the Conduit lit for everyone (sets how far the data packets travel). */
+  /** Lit Conduit nodes control how far the data packets travel. */
   private litNodes: boolean[] = [];
   /** Little glowing data packets running along the lit Conduit (none with reduced motion). */
   private packets: Phaser.GameObjects.Image[] = [];
@@ -220,16 +189,9 @@ export class WorldScene extends Phaser.Scene {
   private cartDrive!: Phaser.GameObjects.Image;
   /** Sample tubes carried in a rack during the wet lab (after the split, until they go into the sequencer). */
   private rack!: Phaser.GameObjects.Image;
-  private rackKey = "";
-  /** Solo play: the lab partner who follows the trainee and prepares the other four tubes. */
-  private partner: { sprite: Phaser.GameObjects.Sprite; key: string; rack: Phaser.GameObjects.Image; tag: Phaser.GameObjects.Image; dir: Dir; still: number } | null = null;
-  private trail: Array<{ x: number; y: number }> = [];
-  private tables: Phaser.GameObjects.Image[] = [];
-  /** The rug under the team tables: its size follows the number of teams. */
-  private rug: Phaser.GameObjects.Image | null = null;
-  private tableSig = "";
-  /** One helper robot per team (only while the helper bot is switched on). */
-  private robots = new Map<string, { sprite: Phaser.GameObjects.Sprite; x: number; y: number }>();
+  private hasRack = false;
+  private sampleTable!: Phaser.GameObjects.Image;
+  private robot: { sprite: Phaser.GameObjects.Sprite; x: number; y: number } | null = null;
   private cartOn = false;
   private cartDist = 0;
   private cartPause = 0;
@@ -270,7 +232,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildRooms(R);
     this.buildProps(R);
     this.buildStations(R);
-    this.buildTables(R);
+    this.buildSampleTable(R);
     this.buildCollision();
     this.buildAmbient();
 
@@ -284,9 +246,7 @@ export class WorldScene extends Phaser.Scene {
     body.setCollideWorldBounds(true);
     for (const layer of this.collisionLayers.values()) this.physics.add.collider(this.feet, layer);
     const st = useStore.getState();
-    const myTeam = st.game ? teamOf(st.game, st.game.humanId) : null;
-    this.avatar = st.game?.mode === "rehearsal" ? DIRECTOR_KEY : myTeam ? teamCharacter(this, st.ui.avatar, myTeam.color) : plainCharacter(this, st.ui.avatar);
-    if (!this.textures.exists(this.avatar)) this.avatar = PLAYER_KEY;
+    this.avatar = traineeCharacter(this, st.ui.avatar);
     this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
     this.player.play(`${this.avatar}-idle-down`);
 
@@ -300,23 +260,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.reduced) for (let k = 0; k < 5; k++) this.packets.push(this.add.image(0, 0, "packet").setScale(PX).setDepth(-57).setVisible(false));
     this.buildRoute();
     this.drive = this.add.image(px, py, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
-    this.rack = this.add.image(px, py, rackTexture(this, 0)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
-    if (st.game?.mode === "solo" && myTeam) {
-      // the partner wears the same team coat, with a different face from the player's
-      const face = st.ui.avatar === "trainee1" ? "trainee4" : "trainee1";
-      const key = teamCharacter(this, face, myTeam.color);
-      const sprite = this.add.sprite(px - 26, py + 3, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
-      sprite.play(`${key}-idle-down`);
-      const tag = tagTexture(this, "partner", PARTNER_NAME, myTeam.color);
-      this.partner = {
-        sprite,
-        key,
-        rack: this.add.image(px, py, rackTexture(this, 0)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false),
-        tag: this.add.image(px, py, tag.key).setOrigin(0.5, 1).setScale(tagScale()).setAlpha(0.9),
-        dir: "down",
-        still: 0,
-      };
-    }
+    this.rack = this.add.image(px, py, rackTexture(this, SAMPLE_RACK_MASK)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
     this.cart = this.add.sprite(0, 0, "cart", 0).setOrigin(0.5, 0.9).setScale(1 / R).setVisible(false);
     this.cartDrive = this.add.image(0, 0, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
 
@@ -389,6 +333,9 @@ export class WorldScene extends Phaser.Scene {
         if (!this.feet?.body) return;
         this.jumpToTile(roomCenter(roomId));
       }),
+      useAccount.subscribe((now, previous) => {
+        if (now.session?.maxAct !== previous.session?.maxAct) this.syncDoors();
+      }),
       useStore.subscribe(() => {
         this.checkCelebrate();
         this.syncDoors();
@@ -407,8 +354,6 @@ export class WorldScene extends Phaser.Scene {
     this.syncDoors(true);
     this.syncConduit(true);
     this.updateObjective();
-    // name tags are drawn with the bundled pixel font: redraw them once it has loaded
-    document.fonts?.load('600 9px "Pixelify Sans"').then(() => this.redrawTags(), () => {});
     this.ready = true;
   }
 
@@ -486,7 +431,7 @@ export class WorldScene extends Phaser.Scene {
         img.setOrigin(0).setScale(1 / R).setDepth(-70);
         topY = (spot.ty - 2) * T + 6;
       } else if (spot.look === "tube_table") {
-        // drawn with the other team tables (buildTables); only the name tag and the use zone are set here
+        // drawn by buildTables; only the label and use zone are set here
         topY = spot.ty * T - 26;
       } else if (spot.look === "sequencer" || spot.look === "console") {
         const rise = spot.look === "sequencer" ? SEQ_RISE_W : CONSOLE_RISE_W;
@@ -548,17 +493,15 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** One sample table per team; tubes and team colours are set in syncConduit. */
-  private buildTables(R: number): void {
-    const rg = teamRug(1);
-    this.rug = this.add.image(rg.tx * T, rg.ty * T, decalTexture(this, "rug_lab", rg.w, rg.d)).setOrigin(0).setScale(1 / R).setDepth(-90);
-    this.tables = TEAM_TABLES.map((tb) =>
-      this.add
-        .image(tb.tx * T, tb.ty * T - TABLE_RISE * PX, tableTexture(this, null, false))
-        .setOrigin(0)
-        .setScale(1 / R)
-        .setDepth((tb.ty + 1) * T),
-    );
+  private buildSampleTable(R: number): void {
+    const rug = SAMPLE_RUG;
+    this.add.image(rug.tx * T, rug.ty * T, decalTexture(this, "rug_lab", rug.w, rug.d)).setOrigin(0).setScale(1 / R).setDepth(-90);
+    const table = STATION_SPOTS.board!;
+    this.sampleTable = this.add
+      .image(table.tx * T, table.ty * T - TABLE_RISE * PX, tableTexture(this, true))
+      .setOrigin(0)
+      .setScale(1 / R)
+      .setDepth((table.ty + 1) * T);
   }
 
   private buildCollision(): void {
@@ -588,19 +531,6 @@ export class WorldScene extends Phaser.Scene {
 
   private refreshCollision(): void {
     for (const layer of this.collisionLayers.values()) layer.setCollision([1]);
-  }
-
-  /** Redraw every station name tag (after the pixel font has loaded). */
-  private redrawTags(): void {
-    if (!this.sys?.isActive()) return;
-    for (const tg of this.tags) {
-      this.redrawTag(tg);
-    }
-    if (this.partner) {
-      const st = useStore.getState();
-      const team = st.game ? teamOf(st.game, st.game.humanId) : null;
-      if (team) this.partner.tag.setTexture(tagTexture(this, "partner", PARTNER_NAME, team.color).key).setScale(tagScale());
-    }
   }
 
   private redrawTag(tag: WorldScene["tags"][number]): void {
@@ -665,8 +595,10 @@ export class WorldScene extends Phaser.Scene {
     const g = useStore.getState().game;
     if (!g || !this.collisionLayers.size) return;
     const R = getRes();
+    const allowed = useAccount.getState().session?.maxAct ?? 4;
     for (const { door, img, theme } of this.doorImgs) {
-      const open = door.cp === null || g.mode === "rehearsal" || doorOpen(g, g.humanId, door.cp);
+      const nextAct = door.cp === "fastq" ? 2 : door.cp === "trim" ? 3 : door.cp === "pca" ? 4 : 1;
+      const open = nextAct <= allowed && (door.cp === null || doorOpen(g, g.humanId, door.cp));
       const key = doorId(door);
       if (this.doorState.get(key) === open) continue;
       this.doorState.set(key, open);
@@ -762,40 +694,32 @@ export class WorldScene extends Phaser.Scene {
     const g = useStore.getState().game;
     const p = me(g);
     const reached = p?.checkpoints ?? [];
-    // Solo: one green lane. A class: one lane per team, in the team's colour, lit as far as the whole team has got.
-    const lanes = this.conduitLanes(g, reached);
-    const lit = CONDUIT_NODES.map((n, i) => lanes.every((lane) => lane.lit[i]));
+    const lit = CONDUIT_NODES.map((node) => reached.includes(node.cp));
     this.litNodes = lit;
     const closed = new Set<string>();
     for (const d of DOORS) if (!this.doorState.get(`${d.x},${d.y}`)) for (const c of doorCells(d)) closed.add(`${c.tx},${c.ty}`);
-    const sig = lit.map((v) => (v ? 1 : 0)).join("") + "|" + lanes.map((l) => l.color.toString(16) + l.lit.map((v) => (v ? 1 : 0)).join("")).join(",") + "|" + [...closed].join(";");
+    const sig = lit.map((v) => (v ? 1 : 0)).join("") + "|" + [...closed].join(";");
     const before = this.conduitLit;
     if (sig !== before) {
       this.conduitLit = sig;
       const gfx = this.conduit;
       gfx.clear();
       // widths on the art-pixel grid (PX = one art pixel)
-      const gap = lanes.length > 1 ? 2 * PX : 0;
-      const width = lanes.length > 1 ? PX : 2 * PX;
+      const width = 2 * PX;
       const route = this.route.pts;
       // A channel sunk into the floor, drawn once along the whole route: a dark rim, the bed, a shaded upper edge and
       // a lit lower edge (light from the top-left), joints every tile, a riveted plate at every bend and at the start.
-      const w = 4 * PX + gap * (lanes.length - 1);
+      const w = 4 * PX;
       this.strokeConduit(gfx, route, w + 2 * PX, 0x0b0e16, 0.9, closed, true);
       this.strokeConduit(gfx, route, w, 0x1b2233, 1, closed, true);
       this.strokeConduit(gfx, route.map(([x, y]) => [x - w / 2 + PX / 2, y - w / 2 + PX / 2] as [number, number]), PX, 0x05070c, 0.55, closed);
       this.strokeConduit(gfx, route.map(([x, y]) => [x + w / 2 - PX / 2, y + w / 2 - PX / 2] as [number, number]), PX, 0x8a97ad, 0.4, closed);
       this.conduitJoints(gfx, route, w, closed);
-      // Each team's lane is a parallel copy of the route (not a diagonal shift): the lanes keep their order round
-      // every bend and end flush, side by side.
-      const lanePts = lanes.map((_, k) => offsetPath(route, (k - (lanes.length - 1) / 2) * gap));
-      CONDUIT_NODES.forEach((n, i) => {
+      lit.forEach((on, i) => {
         const [from, to] = this.route.seg[i]!;
-        lanes.forEach((lane, k) => {
-          const pts = lanePts[k]!.slice(from, to + 1);
-          if (lane.lit[i]) this.strokeConduit(gfx, pts, width + 2 * PX, lane.color, 0.22, closed, true);
-          this.strokeConduit(gfx, pts, width, lane.lit[i] ? lane.color : CONDUIT_OFF, lane.lit[i] ? 1 : 0.75, closed, true);
-        });
+        const pts = route.slice(from, to + 1);
+        if (on) this.strokeConduit(gfx, pts, width + 2 * PX, CONDUIT_ON, 0.22, closed, true);
+        this.strokeConduit(gfx, pts, width, on ? CONDUIT_ON : CONDUIT_OFF, on ? 1 : 0.75, closed, true);
       });
       this.conduitPlates(gfx, route, w, closed);
       CONDUIT_NODES.forEach((n, i) => {
@@ -830,44 +754,14 @@ export class WorldScene extends Phaser.Scene {
         });
       }
     }
-    // sample tables: each team's table holds its eight tubes until the team has split them
-    const teams = g?.teams ?? [];
-    const tsig = teams.map((tm) => `${tm.color}${teamCheckpoints(g!, tm.id).includes("alloc") ? 0 : 1}`).join(",") + `|${g?.mode}|${reached.includes("alloc")}`;
-    if (tsig !== this.tableSig && this.tables.length) {
-      this.tableSig = tsig;
-      this.tables.forEach((img, i) => {
-        const team = teams[i];
-        const taken = !team || (g!.mode === "solo" ? reached.includes("alloc") : teamCheckpoints(g!, team.id).includes("alloc"));
-        img.setTexture(tableTexture(this, team?.color ?? null, !taken)).setScale(1 / getRes());
-        // one table per team: a table nobody uses is not there (and does not block the way)
-        const shown = i === 0 || i < teams.length;
-        img.setVisible(shown);
-        const tb = TEAM_TABLES[i]!;
-        for (let x = tb.tx; x < tb.tx + 2; x++) this.putCollision(shown ? 1 : 0, x, tb.ty);
-      });
-      this.refreshCollision();
-      const rg = teamRug(teams.length);
-      this.rug?.setTexture(decalTexture(this, "rug_lab", rg.w, rg.d)).setPosition(rg.tx * T, rg.ty * T).setScale(1 / getRes());
-    }
-    // sample tubes carried in a rack during the wet lab: the player's four (Kit A), the partner's four (Kit B)
-    const alloc = g?.allocation.locked;
-    // …until the libraries are pooled and loaded: the Lumen's explanation is heard (or its checkpoint reached)
+    const collectedTubes = reached.includes("alloc");
+    const table = tableTexture(this, !collectedTubes);
+    if (table !== this.sampleTable.texture.key) this.sampleTable.setTexture(table);
+    // The trainee carries the rack until the libraries go into the sequencer.
     const loaded = reached.includes("fastq") || !!p?.parts?.includes(partKey(STATIONS.get("lumen")?.sequence ?? "", "brief"));
-    const carryTubes = g?.mode === "solo" && !!alloc && reached.includes("alloc") && !loaded;
-    const maskOf = (kit: "A" | "B") =>
-      SAMPLES.filter((smp) => alloc?.[smp.tube] === kit)
-        .slice(0, 4)
-        .reduce((m, smp, i) => m | (smp.condition === CONTRAST.target ? 1 << i : 0), 0);
-    const key = carryTubes ? rackTexture(this, maskOf("A")) : "";
-    if (key !== this.rackKey) {
-      this.rackKey = key;
-      if (key) {
-        this.rack.setTexture(key).setScale(1 / getRes());
-        this.partner?.rack.setTexture(rackTexture(this, maskOf("B"))).setScale(1 / getRes());
-      }
-    }
+    this.hasRack = collectedTubes && !loaded;
     // the carried drive
-    const kind = g?.mode === "solo" && driveInHands(reached) ? carriedDrive(reached) : null;
+    const kind = driveInHands(reached) ? carriedDrive(reached) : null;
     if (kind !== this.driveKind) {
       this.driveKind = kind;
       if (kind) this.drive.setTexture(`drive-${kind}`).setScale(1 / getRes());
@@ -883,17 +777,6 @@ export class WorldScene extends Phaser.Scene {
       this.cartDrive.setVisible(on);
       if (on && !this.reduced) this.cart.play("cart-roll");
     }
-  }
-
-  /** Lanes of the Conduit: one green lane in solo play; in a class, one per team in its colour. */
-  private conduitLanes(g: GameState | null, reached: readonly string[]): Array<{ color: number; lit: boolean[] }> {
-    const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
-    const teams = g?.mode === "rehearsal" ? (g.teams ?? []).slice(0, 6) : [];
-    if (!g || teams.length === 0) return [{ color: CONDUIT_ON, lit: CONDUIT_NODES.map((n) => reached.includes(n.cp)) }];
-    return teams.map((team) => {
-      const done = teamCheckpoints(g, team.id);
-      return { color: hex(team.color), lit: CONDUIT_NODES.map((n) => done.includes(n.cp)) };
-    });
   }
 
   /** A riveted steel plate over every bend of the Conduit, and a port where it comes out of the wall. */
@@ -1090,20 +973,17 @@ export class WorldScene extends Phaser.Scene {
 
   /** True while the avatar holds the data drive or the tube rack overhead. */
   private carrying(): boolean {
-    return this.inputOn && (this.driveKind !== null || this.rackKey !== "");
+    return this.inputOn && (this.driveKind !== null || this.hasRack);
   }
 
-  private updateCourier(time: number, delta: number): void {
+  private updateCourier(delta: number): void {
     // the drive (pipeline by hand) or the tube rack (wet lab), held overhead with both hands
     const drive = this.driveKind !== null && this.inputOn;
-    const tubes = !drive && this.rackKey !== "" && this.inputOn;
+    const tubes = !drive && this.hasRack && this.inputOn;
     this.drive.setVisible(drive);
     this.rack.setVisible(tubes);
     const held = drive ? this.drive : tubes ? this.rack : null;
     if (held) held.setPosition(this.player.x, this.player.y - CARRY_TOP + bobOf(this.player)).setDepth(this.player.depth + 0.5);
-    void time;
-    this.updatePartner(delta);
-    this.updateRobots(time, delta);
     if (!this.cartOn) return;
     const { stops, total } = this.route;
     if (!this.reduced) {
@@ -1129,106 +1009,34 @@ export class WorldScene extends Phaser.Scene {
     this.cartDrive.setPosition(pos.x, pos.y - 12).setDepth(pos.y + 6.5);
   }
 
-  /** Where a robot's follow target is right now (the trainee, the lab partner, or a simulated trainee). */
-  private followPoint(g: GameState, target: string): { x: number; y: number } | null {
-    if (target === PARTNER_ID) return this.partner ? { x: this.partner.sprite.x, y: this.partner.sprite.y } : null;
-    if (target === g.humanId) return { x: this.player.x, y: this.player.y };
-    const bot = simPositions.get(target);
-    return bot ? { x: bot.x, y: bot.y } : null;
-  }
-
-  /** Each team's K-mer hovers beside the member it follows (helper panel: "K-mer follows"). */
-  private updateRobots(time: number, delta: number): void {
-    const st = useStore.getState();
-    const g = st.game;
-    const teams = g && st.ui.helperOn ? (g.teams ?? []) : [];
-    for (const [id, r] of this.robots) {
-      if (!teams.some((tm) => tm.id === id)) {
-        r.sprite.destroy();
-        this.robots.delete(id);
-      }
+  /** K-mer hovers beside the trainee while the optional helper is enabled. */
+  private updateRobot(time: number, delta: number): void {
+    if (!useStore.getState().ui.helperOn) {
+      this.robot?.sprite.destroy();
+      this.robot = null;
+      return;
     }
-    if (!g) return;
-    for (const team of teams) {
-      const target = robotTarget(g, team);
-      const at = target ? this.followPoint(g, target) : null;
-      if (!at) continue;
-      let r = this.robots.get(team.id);
-      if (!r) {
-        const key = kmerTexture(this, team.color);
-        const sprite = this.add.sprite(at.x + 18, at.y - 6, key, 0).setOrigin(0.5, 0.92).setScale(1 / getRes());
-        sprite.play(`${key}-idle`);
-        if (teamOf(g, g.humanId)?.id === team.id) {
-          sprite.setInteractive({ useHandCursor: true });
-          sprite.on("pointerdown", () => bus.emit("openHelper", {}));
-        }
-        r = { sprite, x: at.x + 18, y: at.y - 6 };
-        this.robots.set(team.id, r);
-      }
-      // hover a little to the right of and behind the followed member; ease towards that spot
-      const gx = at.x + 17;
-      const gy = at.y - 5;
-      if (Math.hypot(gx - r.x, gy - r.y) > 240) {
-        r.x = gx;
-        r.y = gy;
-      } else {
-        const k = 1 - Math.pow(1 - 0.09, Math.min(4, delta / 16.67));
-        r.x += (gx - r.x) * k;
-        r.y += (gy - r.y) * k;
-      }
-      const bob = this.reduced ? 0 : Math.round((Math.sin(time / 330 + r.x * 0.01) * 1.6) / PX) * PX;
-      r.sprite.setPosition(r.x, r.y + bob).setDepth(r.y + 1);
+    const gx = this.player.x + 17;
+    const gy = this.player.y - 5;
+    if (!this.robot) {
+      const key = kmerTexture(this, "#5ab8b0");
+      const sprite = this.add.sprite(gx, gy, key, 0).setOrigin(0.5, 0.92).setScale(1 / getRes());
+      sprite.play(key + "-idle");
+      sprite.setInteractive({ useHandCursor: true });
+      sprite.on("pointerdown", () => bus.emit("openHelper", {}));
+      this.robot = { sprite, x: gx, y: gy };
     }
-  }
-
-  /** The lab partner trails the trainee along the path the trainee walked. */
-  private updatePartner(delta: number): void {
-    const pn = this.partner;
-    if (!pn) return;
-    const px = this.player.x;
-    const py = this.player.y;
-    if (Math.hypot(px - pn.sprite.x, py - pn.sprite.y) > 220) {
-      // the trainee was teleported (jump, summon): the partner arrives beside them
-      pn.sprite.setPosition(px - 22, py);
-      this.trail = [];
+    const robot = this.robot;
+    if (Math.hypot(gx - robot.x, gy - robot.y) > 240) {
+      robot.x = gx;
+      robot.y = gy;
+    } else {
+      const k = 1 - Math.pow(1 - 0.09, Math.min(4, delta / 16.67));
+      robot.x += (gx - robot.x) * k;
+      robot.y += (gy - robot.y) * k;
     }
-    const last = this.trail[this.trail.length - 1];
-    if (!last || Math.hypot(px - last.x, py - last.y) > 4) this.trail.push({ x: px, y: py });
-    const FOLLOW = 30;
-    // drop trail points until the oldest one is about FOLLOW pixels behind the trainee (along the trail)
-    let len = 0;
-    for (let i = this.trail.length - 1; i > 0; i--) {
-      len += Math.hypot(this.trail[i]!.x - this.trail[i - 1]!.x, this.trail[i]!.y - this.trail[i - 1]!.y);
-      if (len >= FOLLOW) {
-        this.trail.splice(0, i - 1);
-        break;
-      }
-    }
-    const target = this.trail[0] ?? { x: px - FOLLOW, y: py };
-    const s = pn.sprite;
-    const dx = target.x - s.x;
-    const dy = target.y - s.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 1.5 && Math.hypot(px - s.x, py - s.y) > FOLLOW - 6) {
-      const step = Math.min(dist, (PLAYER_SPEED * 1.08 * delta) / 1000);
-      s.setPosition(s.x + (dx / dist) * step, s.y + (dy / dist) * step);
-      pn.dir = dirFrom(dx, dy, pn.dir);
-      pn.still = 0;
-    } else pn.still += delta;
-    const walking = pn.still < 110;
-    const tubes = this.rackKey !== "";
-    const anim = `${pn.key}-${tubes ? "c" : ""}${walking ? "walk" : "idle"}-${walking ? pn.dir : "down"}`;
-    if (s.anims.currentAnim?.key !== anim) s.play(anim, true);
-    s.setDepth(s.y);
-    pn.tag.setPosition(s.x, s.y - HEAD_TOP - 4).setDepth(9001);
-    pn.rack.setVisible(tubes);
-    if (tubes) {
-      pn.rack.setPosition(s.x, s.y - CARRY_TOP + bobOf(s)).setDepth(s.depth + 0.5);
-      pn.tag.setPosition(s.x, s.y - CARRY_TOP - pn.rack.displayHeight - 4);
-    }
-    // the partner's tag fades while it would cover the trainee (or what the trainee holds)
-    const covering = Math.abs(s.x - px) < pn.tag.displayWidth / 2 + 16 && Math.abs(s.y - py) < 48;
-    pn.tag.setAlpha(covering ? 0.15 : 0.9);
+    const bob = this.reduced ? 0 : Math.round((Math.sin(time / 330 + robot.x * 0.01) * 1.6) / PX) * PX;
+    robot.sprite.setPosition(robot.x, robot.y + bob).setDepth(robot.y + 1);
   }
 
   /**
@@ -1267,7 +1075,7 @@ export class WorldScene extends Phaser.Scene {
     const g = useStore.getState().game;
     const p = me(g);
     let target: string | null = null;
-    if (g && p && g.mode === "solo") {
+    if (p) {
       const intro = SEQUENCES.get(STATIONS.get("vega")?.sequence ?? "");
       if (intro && p.checkpoints.length === 0 && !sequenceDone(intro, p, stepFilter())) target = "vega";
       else {
@@ -1291,8 +1099,6 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------ frame loop
 
   override update(time: number, delta: number): void {
-    sim.tick();
-    this.renderBots(delta);
     if (!this.player || !this.feet?.body) return;
     const body = this.feet.body as Phaser.Physics.Arcade.Body;
     const hatch = hatchAt({ tx: Math.floor(this.feet.x / T), ty: Math.floor(this.feet.y / T) });
@@ -1337,7 +1143,8 @@ export class WorldScene extends Phaser.Scene {
     this.player.setPosition(fx, fy - hop).setDepth(fy);
     if (moving && body.speed > 10) this.kickDust(time, fx, fy);
 
-    this.updateCourier(time, delta);
+    this.updateCourier(delta);
+    this.updateRobot(time, delta);
     this.updatePackets(time);
     this.updateAmbient(time);
     this.updateCamera(delta);
@@ -1687,58 +1494,6 @@ export class WorldScene extends Phaser.Scene {
       .setVisible(this.inputOn);
   }
 
-  private botKey(id: string): string {
-    let h = 0;
-    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return BOT_KEYS[h % BOT_KEYS.length]!;
-  }
-
-  private renderBots(delta: number): void {
-    const R = getRes();
-    for (const [id, p] of simPositions) {
-      let s = this.bots.get(id);
-      if (!s) {
-        const g = useStore.getState().game;
-        const team = g ? teamOf(g, id) : null;
-        const base = this.botKey(id);
-        const key = team ? teamCharacter(this, base.replace("ch-", ""), team.color) : base;
-        const sprite = this.add.sprite(p.x, p.y, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
-        sprite.play(`${key}-idle-down`);
-        const res = Math.ceil(this.cameras.main.zoom * (window.devicePixelRatio || 1));
-        // the same parchment plate as station tags, with the team colour as its stripe
-        const plate = tagTexture(this, `bot-${id}`, p.name, team?.color ?? "#b9a27a");
-        const label = this.add.image(p.x, p.y - HEAD_TOP - 2, plate.key).setOrigin(0.5, 1).setScale(tagScale()).setAlpha(0.9);
-        const flag = this.add.text(p.x + 10, p.y - 56, "?", { fontFamily: '"Pixelify Sans", system-ui, sans-serif', fontSize: "12px", color: "#e0622e", fontStyle: "bold", stroke: "#3d2a24", strokeThickness: 2, resolution: res }).setOrigin(0.5, 1);
-        flag.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-        s = { sprite, key, label, flag, lastX: p.x, lastY: p.y, dir: "down", still: 0 };
-        this.bots.set(id, s);
-      }
-      const dx = p.x - s.lastX;
-      const dy = p.y - s.lastY;
-      const movingNow = Math.hypot(dx, dy) > 0.05;
-      s.still = movingNow ? 0 : s.still + delta;
-      if (movingNow) s.dir = dirFrom(dx, dy, s.dir);
-      else if (p.phase === "work" || p.phase === "stuck") s.dir = "up";
-      const walking = s.still < 120;
-      const anim = `${s.key}-${walking ? "walk" : "idle"}-${s.dir}`;
-      if (s.sprite.anims.currentAnim?.key !== anim) s.sprite.play(anim, true);
-      s.sprite.anims.timeScale = walking ? 0.7 : 1;
-      s.lastX = p.x;
-      s.lastY = p.y;
-      s.sprite.setPosition(p.x, p.y).setDepth(p.y);
-      s.label.setPosition(p.x, p.y - HEAD_TOP - 2).setDepth(9001);
-      s.flag.setPosition(p.x + 9, p.y - HEAD_TOP - 10).setDepth(9002).setVisible(p.help);
-    }
-    for (const [id, s] of this.bots) {
-      if (!simPositions.has(id)) {
-        s.sprite.destroy();
-        s.label.destroy();
-        s.flag.destroy();
-        this.bots.delete(id);
-      }
-    }
-  }
-
   /** Test helper: where a station (or a tile) is on screen, in CSS pixels of the canvas. */
   screenOf(target: string | Tile): { x: number; y: number } | null {
     const cam = this.cameras.main;
@@ -1769,13 +1524,10 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const markerY = this.marker?.visible ? Math.round((this.marker.y - cam.worldView.y) * cam.zoom) : "-";
     const guide = `markerY=${markerY} arrow=${this.arrow?.visible ? "on" : "off"}`;
-    const lanes = (this.conduitLit.split("|")[1] ?? "").split(",").filter(Boolean).length;
-    const gNow = useStore.getState().game;
-    const myTeam = gNow ? teamOf(gNow, gNow.humanId) : null;
-    const robot = myTeam && this.robots.has(myTeam.id) ? (robotTarget(gNow!, myTeam) ?? "?") : "none";
-    const conduit = `conduit=${this.conduitLit.split("|")[0] || "-"} robots=${this.robots.size} robot=${robot} lanes=${lanes} drive=${this.drive?.visible ? this.driveKind : "none"} tubes=${this.rack?.visible ? this.rackKey.replace("rack-", "") : "none"} partner=${this.partner ? "yes" : "no"} cart=${this.cartOn ? "on" : "off"}`;
+    const robot = this.robot ? useStore.getState().game?.humanId : null;
+    const conduit = `conduit=${this.conduitLit.split("|")[0] || "-"} robots=${this.robot ? 1 : 0} robot=${robot ?? "none"} drive=${this.drive?.visible ? this.driveKind : "none"} tubes=${this.rack?.visible ? SAMPLES.length : "none"} cart=${this.cartOn ? "on" : "off"}`;
     const walk = this.auto ? `to:${this.auto.use ?? "floor"}:${this.auto.i + 1}/${this.auto.pts.length}` : "off";
-    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} bubble=${this.bubble?.visible ? "on" : "off"} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} bots=${simPositions.size} doors=[${doors.join(" ")}]`;
+    return `room=${roomAt(tx, ty) ?? "corridor"} tile=${tx},${ty} facing=${this.facing} anim=${anim} pose=${pose} walk=${walk} bubble=${this.bubble?.visible ? "on" : "off"} near=${this.near ?? "-"} objective=${this.objective ?? "-"} ${guide} ${conduit} doors=[${doors.join(" ")}]`;
   }
 }
 

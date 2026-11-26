@@ -8,6 +8,7 @@ test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to 
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   expect(await text(page)).toContain("objective=vega");
   await page.keyboard.down("d");
@@ -32,6 +33,7 @@ test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to 
 test("open-plan lab: stations wait for earlier checkpoints instead of doors", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.goto("library"));
   await page.evaluate(() => (window as any).__TTT__.open("liga"));
@@ -49,6 +51,7 @@ test("every area renders (tour)", async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   for (const room of ["briefing", "library", "pcr", "sequencing", "launch", "qc", "trim", "align", "salmon", "control", "oracle", "fdr", "volcano", "pathways", "council"]) {
     await page.evaluate((r) => (window as any).__TTT__.goto(r), room);
@@ -62,6 +65,7 @@ test("every area renders (tour)", async ({ page }) => {
 test("keys do not stick after a dialogue: no ghost walking, the next E works first time", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.keyboard.down("d");
   // walk until Dr. Vega is in reach (not a fixed time: a busy machine walks fewer frames per second)
@@ -80,6 +84,7 @@ test("keys do not stick after a dialogue: no ghost walking, the next E works fir
 test("the gold marker never hides under the HUD (wall-mounted Allocation Board)", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("vega"));
   await page.getByTestId("seq-next").click();
@@ -103,6 +108,7 @@ test("keyboard only: Enter reads on, answers the question and continues", async 
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("design");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
   const badge = page.getByTestId("seq-count");
@@ -116,26 +122,10 @@ test("keyboard only: Enter reads on, answers the question and continues", async 
   await expect(badge).toHaveText(/^3 \//);
 });
 
-test("teams: a name and a colour chosen on the title screen; the partner follows the trainee", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("team-name").fill("  Los <b>Ribosomas</b>  ");
-  await page.getByTestId("team-color-1").click();
-  await page.getByTestId("btn-solo").click();
-  await page.evaluate(() => (window as any).__TTT__.ready());
-  await expect(page.getByTestId("hud-team")).toHaveText("Los bRibosomas"); // trimmed, no angle brackets, at most 18 characters typed
-  const state = (await page.evaluate(() => (window as any).__TTT__.state())) as { teams: Array<{ name: string; color: string }>; players: Record<string, { team: string }> };
-  expect(state.teams).toHaveLength(1);
-  expect(state.teams[0]!.color).toBe("#b28dff");
-  expect(state.players.you!.team).toBe("team-1");
-  expect(await page.evaluate(() => (window as any).__TTT__.text())).toMatch(/lanes=1 .*partner=yes/); // solo: one (green) lane
-  // the choice is remembered for the next game
-  await page.goto("/");
-  await expect(page.getByTestId("team-name")).toHaveValue("Los bRibosomas");
-});
-
 test("pixel art: the trainee holds the data drive overhead with both arms, walking and standing (ADR-0011)", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   expect(await text(page)).toContain("pose=free");
   await page.evaluate(() => {
@@ -160,6 +150,7 @@ test("pixel art: the trainee holds the data drive overhead with both arms, walki
 test("click or tap to move: a click on the floor walks there; a click on a station walks to it and uses it", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   const at = (target: unknown) => page.evaluate((tg) => (window as any).__TTT__.screenOf(tg), target) as Promise<{ x: number; y: number }>;
   // a free tile of the Docking Bay: the trainee plans a way there and walks it
@@ -186,6 +177,7 @@ test("Lab Notebook: the station map says where you are; finished stations' Micro
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("pca");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   // entering an area shows its title card for a few seconds
   await expect(page.getByTestId("room-banner")).toContainText("MultiQC Room");
@@ -211,6 +203,7 @@ test("Magic Microscope: Enter steps a scene and scrubbing to the end unlocks Nex
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("fdr");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
   // N opens the Lab Notebook and closes it again
   await page.keyboard.press("n");

@@ -7,7 +7,7 @@
  */
 import * as Phaser from "phaser";
 import type { Station } from "@ttt/shared";
-import { avatarLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, DIRECTOR_LOOK, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, teamLook, TRAINEE_LOOKS, type CharSpec } from "./gfx/characters";
+import { customLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, specFor, type CharSpec } from "./gfx/characters";
 import { CART_H, CART_W, cart, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
 import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
 import { makeCanvas } from "./gfx/paint";
@@ -15,9 +15,6 @@ import { PX, Pix, sheet } from "./gfx/pixel";
 import { CONSOLE_RISE, consoleDeskFrame, drawPropFrame, PROP_ANIM, PROP_DRAWERS, propSize, SEQ_RISE, sequencer } from "./gfx/props";
 import { DECALS, type DecalKind, DOORS, EXTRAS, type FloorKind, MAP_FLOORS, PROPS, ROOMS, STATION_SPOTS, type Theme, WALL_DECOR, type PropKind } from "./map";
 
-export const PLAYER_KEY = "ch-player";
-export const DIRECTOR_KEY = "ch-director";
-export const BOT_KEYS = TRAINEE_LOOKS.map((_, i) => `ch-trainee${i}`);
 
 /** Register an art-resolution buffer as a texture (displayed at PX world units per art pixel). */
 export function addPix(scene: Phaser.Scene, key: string, pix: Pix | (() => Pix)): void {
@@ -111,34 +108,24 @@ function addCharacter(scene: Phaser.Scene, key: string, spec: CharSpec): void {
   else specialAnims(scene, key, spec.kind === "polly" ? 3 : spec.kind === "hologram" ? 6 : 4);
 }
 
-/** Walk sheet of an avatar ("player", "trainee0"…) wearing a team-coloured lab coat; built on first use. */
-export function teamCharacter(scene: Phaser.Scene, avatarId: string, color: string): string {
-  const look = avatarLook(avatarId) ?? PLAYER_LOOK;
-  const key = `ch-${avatarId}-team-${color.replace("#", "")}`;
-  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look: teamLook(look, color), walker: true });
-  return key;
-}
-
-/** Walk sheet of an avatar in its own clothes (no team coat); built on first use. */
-export function plainCharacter(scene: Phaser.Scene, avatarId: string): string {
-  const look = avatarLook(avatarId);
-  if (!look || avatarId === "player") return PLAYER_KEY;
-  const key = `ch-${avatarId}`;
-  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look, walker: true });
+/** Walk sheet for the look confirmed in the character editor. */
+export function traineeCharacter(scene: Phaser.Scene, avatar: string): string {
+  const key = `ch-${avatar}`;
+  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look: customLook(avatar), walker: true });
   return key;
 }
 
 /** Rack of four sample tubes; bit i of `mask` set = tube i holds a treated sample. */
 export function rackTexture(scene: Phaser.Scene, mask: number): string {
-  const key = `rack-${mask & 15}`;
-  addPix(scene, key, () => tubeRack(mask & 15));
+  const key = `rack-${mask}`;
+  addPix(scene, key, () => tubeRack(mask));
   return key;
 }
 
-/** A team's sample table: with its eight tubes (`full`) or after the team took them. */
-export function tableTexture(scene: Phaser.Scene, color: string | null, full: boolean): string {
-  const key = `tubetable-${color ? color.replace("#", "") : "none"}-${full ? "full" : "empty"}`;
-  addPix(scene, key, () => tubeTable(color, full ? 8 : 0));
+/** The sample table before or after the trainee picks up the tubes. */
+export function tableTexture(scene: Phaser.Scene, full: boolean): string {
+  const key = `tubetable-${full ? "full" : "empty"}`;
+  addPix(scene, key, () => tubeTable(full ? 8 : 0));
   return key;
 }
 
@@ -149,7 +136,7 @@ export function decalTexture(scene: Phaser.Scene, kind: DecalKind, w: number, d:
   return key;
 }
 
-/** K-mer in a team's colour (two frames; plays `<key>-idle`). */
+/** K-mer in the station's colours (two frames; plays `<key>-idle`). */
 export function kmerTexture(scene: Phaser.Scene, color: string): string {
   const key = `kmer-${color.replace("#", "")}`;
   if (!scene.textures.exists(key)) {
@@ -161,9 +148,6 @@ export function kmerTexture(scene: Phaser.Scene, color: string): string {
 
 export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): void {
   // characters
-  addCharacter(scene, PLAYER_KEY, { kind: "human", look: PLAYER_LOOK, walker: true });
-  addCharacter(scene, DIRECTOR_KEY, { kind: "human", look: DIRECTOR_LOOK, walker: true });
-  TRAINEE_LOOKS.forEach((look, i) => addCharacter(scene, BOT_KEYS[i]!, { kind: "human", look, walker: true }));
   for (const id of Object.keys(NPC_LOOKS)) {
     const spec = specFor(id);
     if (spec) addCharacter(scene, `ch-${id}`, spec);
@@ -257,20 +241,11 @@ export function setTextRes(r: number): void {
   TEXT_RES = Math.max(1, Math.min(8, Math.ceil(r)));
 }
 
-const TAG_FONT = `"Pixelify Sans", "Trebuchet MS", system-ui, sans-serif`;
+const TAG_FONT = "system-ui, sans-serif";
 const TAG_H = 14;
 const TAG_FONT_PX = 9;
 
-/**
- * Pixelify Sans maps the "fi"/"fl" ligatures to a wrong glyph ("first" → "Arst"):
- * a zero-width non-joiner after every "f" keeps the letters apart.
- */
-export function noLigatures(text: string): string {
-  return text.replace(/f(?=[filt])/g, "f\u200c");
-}
-
-function paintTag(raw: string, accent: string): { canvas: HTMLCanvasElement; w: number } {
-  const text = noLigatures(raw);
+function paintTag(text: string, accent: string): { canvas: HTMLCanvasElement; w: number } {
   const [, mg] = makeCanvas(1, 1, TEXT_RES);
   mg.font = `600 ${TAG_FONT_PX}px ${TAG_FONT}`;
   const w = Math.ceil((mg.measureText(text).width + 12) / PX) * PX;

@@ -11,7 +11,7 @@
  * - the whole set paints quickly.
  */
 import { describe, expect, it } from "vitest";
-import { AH, AW, COLS_WALKER, human, NPC_LOOKS, paintSheet, PLAYER_LOOK, specFor, TRAINEE_LOOKS, type Look } from "../src/game/gfx/characters";
+import { AH, AW, COLS_WALKER, human, NPC_LOOKS, paintSheet, customLook, DEFAULT_CUSTOM, specFor, type Look } from "../src/game/gfx/characters";
 import * as conduit from "../src/game/gfx/conduit";
 import * as env from "../src/game/gfx/environment";
 import { Pix, rgbaOf } from "../src/game/gfx/pixel";
@@ -46,7 +46,7 @@ function expectPixelClean(name: string, p: Pix, maxColors: number): void {
   expect.soft(s.colors, `${name}: colours`).toBeLessThanOrEqual(maxColors);
 }
 
-const LOOKS: Array<[string, Look]> = [["player", PLAYER_LOOK], ...TRAINEE_LOOKS.map((l, i) => [`trainee${i}`, l] as [string, Look]), ...Object.entries(NPC_LOOKS)];
+const LOOKS: Array<[string, Look]> = [["player", customLook(DEFAULT_CUSTOM)], ...Object.entries(NPC_LOOKS)];
 const DIRS = ["down", "left", "right", "up"] as const;
 
 describe("pixel-art rules: characters", () => {
@@ -72,14 +72,14 @@ describe("pixel-art rules: characters", () => {
   });
 
   it("walker sheets are 8 rows × COLS_WALKER frames; specials stay clean", () => {
-    const s = paintSheet({ kind: "human", look: PLAYER_LOOK, walker: true });
+    const s = paintSheet({ kind: "human", look: customLook(DEFAULT_CUSTOM), walker: true });
     expect(s.pix.w).toBe(AW * COLS_WALKER);
     expect(s.pix.h).toBe(AH * 8);
     for (const id of ["polly", "oracle", "wardens", "haste"]) expectPixelClean(`special ${id}`, paintSheet(specFor(id)!).pix, id === "haste" ? 128 : 96);
   });
 
   it("portraits are 64 × 64 and clean (composites and the hologram get a larger colour budget)", () => {
-    for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", "player", "trainee2"])
+    for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", DEFAULT_CUSTOM])
       for (const st of ["closed", "half", "open"] as const) {
         const p = portraitPix(id, st);
         expect(p.w).toBe(PORTRAIT_W);
@@ -155,7 +155,7 @@ describe("pixel-art rules: the world", () => {
     expect([conduit.TUBE_UNTRT, conduit.TUBE_TRT]).toEqual(["#4fd1a5", "#ff9f5a"]);
     for (const k of conduit.DRIVE_KINDS) expect([conduit.drive(k).w, conduit.drive(k).h]).toEqual([conduit.DRIVE_W, conduit.DRIVE_H]);
     expect([conduit.tubeRack(5).w, conduit.tubeRack(5).h]).toEqual([conduit.RACK_W, conduit.RACK_H]);
-    expect([conduit.tubeTable("#6ec6ff", 8).w, conduit.tubeTable(null, 0).h]).toEqual([conduit.TABLE_W, conduit.TABLE_H]);
+    expect([conduit.tubeTable(8).w, conduit.tubeTable(0).h]).toEqual([conduit.TABLE_W, conduit.TABLE_H]);
     expect([conduit.kmer("#b28dff", 0).w, conduit.cart(0).w]).toEqual([conduit.KMER_W, conduit.CART_W]);
   });
 });
@@ -163,7 +163,7 @@ describe("pixel-art rules: the world", () => {
 describe("pixel-art rules: determinism and speed", () => {
   it("painting twice gives the same pixels", () => {
     const same = (a: Pix, b: Pix) => a.d.length === b.d.length && a.d.every((c, i) => c === b.d[i]);
-    expect(same(paintSheet({ kind: "human", look: TRAINEE_LOOKS[2]!, walker: true }).pix, paintSheet({ kind: "human", look: TRAINEE_LOOKS[2]!, walker: true }).pix)).toBe(true);
+    expect(same(paintSheet({ kind: "human", look: customLook(DEFAULT_CUSTOM), walker: true }).pix, paintSheet({ kind: "human", look: customLook(DEFAULT_CUSTOM), walker: true }).pix)).toBe(true);
     expect(same(portraitPix("nav", "open"), portraitPix("nav", "open"))).toBe(true);
     for (const f of Object.keys(env.FLOOR_PATTERN) as Array<keyof typeof env.FLOOR_PATTERN>) expect(same(env.floor(f), env.floor(f))).toBe(true);
     for (const k of ["bench_prep", "plant", "river", "volcano_model"] as PropKind[]) {

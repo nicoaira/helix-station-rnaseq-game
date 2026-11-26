@@ -100,8 +100,8 @@ export const LIBRARY_INDEXES: Readonly<Record<string, { udi: string; i7: string;
 };
 
 /**
- * Index pairs of the other libraries that shared the flow cell with a team's eight (the sequencer's workstation:
- * a team copies only the reads that carry its own index pairs). Real pairs of the same index set, UDI0009 to
+ * Index pairs of the other libraries that shared the flow cell with the trainee's eight (the sequencer's workstation:
+ * the trainee copies only the reads that carry its own index pairs). Real pairs of the same index set, UDI0009 to
  * UDI0016, written like LIBRARY_INDEXES (F-SIM-011; Illumina Adapter Sequences, document 1000000002694 v22, page
  * "IDT for Illumina–TruSeq DNA and RNA UD Indexes", read 2026-11-23). No reads were simulated for them.
  */

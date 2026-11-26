@@ -1,6 +1,6 @@
 # World Bible — *Helix Station*
 
-> Status: **DRAFT v0.12** (2026-11-25, ADR-0016: Launch Bay moves to its own Command Deck and MultiQC stays on the Flow Deck). v0.11 (2026-11-25, ADR-0017: no session plan; the Director sets live how far teams may go; §4 and §9 edits approved by the instructor, 2026-11-25). v0.10 (2026-11-24, ADR-0015: tube 6 is flagged at the QC Observatory and left out at the Control Room). v0.9 (2026-11-24, ADR-0014: no Allocation Board and no RIN question; the tube split is fixed). v0.8 (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
+> Status: **DRAFT v0.13** (2026-11-25, ADR-0020: one trainee and a rack of eight tubes per expedition). v0.12 (2026-11-25, ADR-0016: Launch Bay moves to its own Command Deck and MultiQC stays on the Flow Deck). v0.11 (2026-11-25, ADR-0017: no session plan; the Director sets live how far teams may go; §4 and §9 edits approved by the instructor, 2026-11-25). v0.10 (2026-11-24, ADR-0015: tube 6 is flagged at the QC Observatory and left out at the Control Room). v0.9 (2026-11-24, ADR-0014: no Allocation Board and no RIN question; the tube split is fixed). v0.8 (2026-11-23, the instructor's second notes, ADR-0013: no Reality Cards (§1 rule 2, §6); the Haste Lab is first named at the Council (§2); Dr. Vega stands beside each of her stations and the keepers explain their computers (§5, "to confirm"); the data drive comes from the sequencer's workstation and is kept to the end (§3). v0.7 2026-11-22: §4 gained a paragraph of set dressing, "to confirm", ADR-0012; no other canon changed. 2026-11-14: lore review of ADR-0010 — §2 where tube 6's night happened (on Earth, before freezing) and that nobody on the station measures RIN, both new canon to confirm; §3 the Flow Engine's seven-sample samplesheet; §5 tube example; §6 card `the-study`). v0.6 (2026-11-13: ADR-0010 — two cell lines with two cultures each; every tube made with both kits; tube 6 damaged and left out after QC; §2 experiment, §6 card, §8 names). v0.5 (2026-11-13: the instructor's decisions of 2026-11-13 recorded in §2 — the Haste Lab signature "last year" and Vega's hint, the hidden genes of the opening scene, the hologram's second line, the two-road diagram; §2 answer as a hypothesis, experiment, cards; stale canon cleaned in §4–§6, §8 and §9 as listed in `lore-review-2026-11-12.md`). v0.4 (2026-11-13: §2 premise and mystery, §5 tube example and §8 naming changed for the simulated dataset, ADR-0009). Earlier: **DRAFT v0.3** (2026-11-12: §9 added — three sessions, Reference Vault download, shared indexes, Act IV by hand, second pipeline; §3 dated 2026-11-11; the rest is v0.2 of 2026-11-09 and partly stale, see `lore-review-2026-11-12.md`). Owner: course instructor. Canon for all in-game text.
 > Any agent writing dialogue, room descriptions, or UI copy MUST follow the rules in §1.
 
 Working title: **TUBE TO TRUTH — an RNA-seq expedition aboard Helix Station**
@@ -44,8 +44,8 @@ An oncology team on Earth has sent a puzzle:
 > HXS-6014 still binds BRAF, and their DNA shows no new mutation. What
 > changed?"*
 
-The players are a new cohort of **Trainee Analysts**. The **Station Director**
-(the instructor's avatar) leads the mission. The drug, the cell lines, the
+The player is a **Trainee Analyst**. The **Station Director**, Dr. Vega,
+leads the mission. The drug, the cell lines, the
 experiment and the reads are **invented** (a simulated dataset); the genes, the
 pathway and every tool are real.
 
@@ -145,18 +145,11 @@ that carried data from station to station — and set the **Hand-Run Rule**:
 - The Master Launch Key at the Council names the two input files for each
   pipeline and the two pinned releases.
 
-**Teams (canon since 2026-11-11).** Trainees work in pairs. A team chooses a
-name and a colour; both wear lab coats in that colour. A trainee who arrives
-alone is paired with **Trainee Vela**, a quiet lab partner who follows them
-and prepares the other four tubes (Vela never types a command for them). On
-the Bench Deck each partner carries a rack of four oversized sample tubes
-(sensitive teal, resistant orange) and each takes tubes of both colours.
-In a class, every team has its own lane of the Conduit in its colour; playing
-alone, the single lane is green. **K-mer** is the station's optional helper
-robot (ADR-0008): each team has one, in the team's colour, hovering beside
-whichever member the team chooses; it gives hints before answers and can be
-wrong. Each team also has its own **sample table** in the Briefing Corner,
-where its eight tubes wait.
+**The trainee and the sample table (ADR-0020).** The student creates their trainee and chooses an outfit colour before play. Their eight sample tubes wait on one
+table in the Briefing Corner. The trainee carries them in a single rack
+(sensitive teal, resistant orange). The Conduit has one green lane.
+**K-mer**, the station's optional helper robot (ADR-0008), hovers beside the
+trainee. It gives hints before answers and can be wrong.
 
 **Why this device:** it is how the skill is really learnt — commands first on
 a small test file, then a pipeline — and nothing in it is false: the tools,
@@ -193,8 +186,8 @@ options, outputs and the pipeline's parameters are the real ones.
 side in the same space:
 
 - the **Docking Bay** airlock where trainees arrive;
-- the **Briefing Corner**, with the teams' sample tables and the meeting table (no Allocation
-  Board since ADR-0014: the tubes wait there already shared out between the two kits);
+- the **Briefing Corner**, with the sample table and the meeting table.
+  The tubes wait with their kit assignments (ADR-0014).
 - the **Library Bench** islands, with the fume hood, fridge, −80 °C freezer
   and sink along the wall;
 - the **PCR Station**, with Polly and the QC instruments;
@@ -208,9 +201,8 @@ instrument appear as lab furniture.
 
 *Set dressing added 2026-11-22 (ADR-0012; author's choices, to confirm):* by the
 airlock stands the insulated box in which the Earth team's cells arrived; by the
-water cooler, a sofa and a low table (the trainees' corner); each team's sample
-table stands on one shared rug, and only the tables of teams that exist are
-there (all in the Briefing Corner). At FASTQ Intake a dock holds the sixteen
+water cooler, a sofa and a low table (the trainees' corner). The sample
+table stands on a rug in the Briefing Corner. At FASTQ Intake a dock holds the sixteen
 FASTQ cartridges, two per sample. The bookshelf that stood there now stands in
 the Council Chamber: the station's mission records (not reference files, which
 the station keeps no copies of, §9). The Lab Notebook (key N) gained a station
@@ -232,14 +224,14 @@ station that uses them.
 Acts (detail in `docs/pedagogy/course-map.md`). Acts are story units: Act I =
 Bench Deck; Act II = FASTQ Intake → Trimming Mill; Act III = Alignment
 Starfield → MultiQC Room and Command Deck; Act IV = Observatory Deck and
-Council Chamber. Nothing fixes which of them a class session covers: the
-Director decides live how far the class goes (ADR-0017, §9).
+Council Chamber. The instructor decides during class when to pause
+and where to stop (ADR-0017, ADR-0020, §9).
 
 ## 5. Characters
 
 | Character | Where | Function | Voice |
 |---|---|---|---|
-| **Station Director** | everywhere | Instructor avatar (GM). In solo mode an NPC, *Dr. Vega*, takes this role. Since 2026-11-23 (ADR-0013, to confirm) she stands beside each station she hosts, one at a time: the Docking Bay, the FASTQ inspection computer, the Launch Bay workstation, the Volcano, the Pathway Gardens and the Council console. She explains the task there, and the computer opens its terminal once she has. | Calm, Socratic |
+| **Station Director** | everywhere | *Dr. Vega*. Since 2026-11-23 (ADR-0013, to confirm) she stands beside each station she hosts, one at a time: the Docking Bay, the FASTQ inspection computer, the Launch Bay workstation, the Volcano, the Pathway Gardens and the Council console. She explains the task there, and the computer opens its terminal once she has. | Calm, Socratic |
 | **Liga** | Library Bench | Ligation & library-prep mentor | Precise, a little fussy about pipetting |
 | **Polly** | PCR station | Thermocycler robot; counts cycles aloud; warns about over-amplification | Cheerful, exponential enthusiasm |
 | **The Lumen** | Sequencing Core | Talking sequencer; explains clusters, colours, cycles | Ceremonial, speaks in cycles |
@@ -254,8 +246,8 @@ Director decides live how far the class goes (ADR-0017, §9).
 The Archivist (Reference Vault) was removed on 2026-11-12 (§9): crews fetch
 the reference themselves.
 
-Player avatars: chosen at the Docking Bay. Each trainee carries a rack of four
-tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
+Players choose their trainee when they start an expedition. The trainee carries
+a rack of eight tubes (e.g., *Tube 4 — HM27_resistant_rep2*) through Act I (§3).
 
 ## 6. Metaphor ↔ reality ledger
 
@@ -338,9 +330,9 @@ The older sections above were cleaned on 2026-11-13 (v0.5); where any still
 disagrees, this section wins. The lore review of 2026-11-12 lists what was
 stale and what still needs a decision (`docs/lore/lore-review-2026-11-12.md`).
 
-- **No session plan** (ADR-0017, 2026-11-25). Nothing in the game says what
-  a class session covers. Acts are story units. With gates on, the Director
-  sets live how far teams may go. The game is in English only.
+- **Class pacing** (ADR-0017 and ADR-0020, 2026-11-25). Acts are story units.
+  The instructor decides during class when to pause and where to stop.
+  The game is in English only.
 - **The Reference Vault keeps no copies.** The Great Overwrite was a launch
   with the wrong genome. Since then every crew fetches the reference itself
   — genome, annotation and transcripts, from GENCODE — and so knows which

@@ -476,7 +476,7 @@ export interface StationSpot {
 
 export const STATION_SPOTS: Record<string, StationSpot> = {
   vega: { tx: 6, ty: 6, w: 1, d: 1, use: { tx: 6, ty: 7 }, look: "npc", roams: "vega" },
-  // the team's sample table: eight tubes wait here (team 1's table; see TEAM_TABLES)
+  // Eight tubes wait here at the sample table.
   board: { tx: 10, ty: 12, w: 2, d: 1, use: { tx: 10, ty: 13 }, look: "tube_table" },
   liga: { tx: 21, ty: 9, w: 1, d: 1, use: { tx: 21, ty: 10 }, look: "npc" },
   polly: { tx: 29, ty: 7, w: 1, d: 1, use: { tx: 29, ty: 8 }, look: "robot" },
@@ -511,27 +511,8 @@ export const STATION_SPOTS: Record<string, StationSpot> = {
   haste: { tx: 13, ty: 54, w: 1, d: 1, use: { tx: 13, ty: 55 }, look: "hologram" },
 };
 
-/**
- * Sample tables: one per team (two tiles wide), each with four untreated and
- * four treated tubes until its team has taken them. Table 0 is the `board`
- * station (the only team in solo play); the others serve teams 2–6 in a class.
- */
-export const TEAM_TABLES: Array<{ tx: number; ty: number; use: Tile }> = [
-  { tx: 10, ty: 12, use: { tx: 10, ty: 13 } },
-  { tx: 13, ty: 12, use: { tx: 13, ty: 13 } },
-  { tx: 10, ty: 15, use: { tx: 10, ty: 16 } },
-  { tx: 13, ty: 15, use: { tx: 13, ty: 16 } },
-  { tx: 7, ty: 12, use: { tx: 7, ty: 13 } },
-  { tx: 7, ty: 15, use: { tx: 7, ty: 16 } },
-];
-
-/**
- * The rug under the team tables (decal kind `rug_lab`), sized for the tables
- * that stand: one team (solo play) or a class of up to six.
- */
-export function teamRug(teams: number): { tx: number; ty: number; w: number; d: number } {
-  return teams <= 1 ? { tx: 8, ty: 11, w: 6, d: 3 } : teams <= 4 ? { tx: 9, ty: 11, w: 7, d: 6 } : { tx: 6, ty: 11, w: 10, d: 6 };
-}
+/** Rug under the sample table in the Briefing Corner. */
+export const SAMPLE_RUG = { tx: 8, ty: 11, w: 6, d: 3 };
 
 /**
  * Characters without a station of their own. None since 2026-11-23 (ADR-0013): Cutter, Nav, Salma and the Oracle
@@ -577,11 +558,8 @@ function inRect(r: Rect, tx: number, ty: number): boolean {
   return tx >= r.x0 && tx <= r.x1 && ty >= r.y0 && ty <= r.y1;
 }
 
-/**
- * The collision grid. `tables` = how many team sample tables stand in the
- * Briefing Corner (one per team; the scene shows only those).
- */
-export function buildGrid(tables = TEAM_TABLES.length): CellType[][] {
+/** Build collision from the room and station footprints. */
+export function buildGrid(): CellType[][] {
   const g: CellType[][] = Array.from({ length: MAP_H }, () => new Array<CellType>(MAP_W).fill(Cell.VOID));
   const set = (x: number, y: number, c: CellType) => {
     if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) g[y]![x] = c;
@@ -599,7 +577,6 @@ export function buildGrid(tables = TEAM_TABLES.length): CellType[][] {
   // a character who is in one place at a time blocks only the spot where it stands (the scene sets that tile)
   for (const s of Object.values(STATION_SPOTS)) if (!s.roams) for (let y = s.ty; y < s.ty + s.d; y++) for (let x = s.tx; x < s.tx + s.w; x++) set(x, y, Cell.PROP);
   for (const e of EXTRAS) set(e.tx, e.ty, Cell.PROP);
-  for (const tb of TEAM_TABLES.slice(0, tables)) for (let x = tb.tx; x < tb.tx + 2; x++) set(x, tb.ty, Cell.PROP);
   for (const d of DOORS) for (const c of doorCells(d)) set(c.tx, c.ty, Cell.DOOR);
   return g;
 }
@@ -611,7 +588,7 @@ export function zone(id: string): ZoneDef {
 }
 
 /**
- * Tiles that belong to another area than their column's: the team tables' block reaches two columns into the
+ * Tiles that belong to another area than their column's: the sample table area reaches two columns into the
  * Docking Bay's strip, and every sample table stands in the Briefing Corner (world bible §3).
  */
 const ZONE_PATCHES: Array<{ id: string; rect: Rect }> = [{ id: "briefing", rect: { x0: 6, y0: 11, x1: 8, y1: 18 } }];

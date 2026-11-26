@@ -1,7 +1,6 @@
 /*
- * Tube to Truth — pixel-art RPG interface (ADR-0011).
- * Parchment panels in chunky wooden frames, a bundled pixel font
- * (Pixelify Sans, OFL — assets/LICENSES.md), crisp stepped corners and no
+ * Helix Station: The RNA Trail — pixel-art RPG interface (ADR-0011).
+ * Parchment panels in chunky wooden frames, plain typography, crisp stepped corners and no
  * gradients or glows. Every colour is a token below, easy to tweak.
  *
  * Two corner techniques:
@@ -49,17 +48,8 @@
   --bg-2: var(--paper-2);
   --panel: var(--paper);
   --panel-2: var(--paper-3);
-  /* "TTT Digits" covers the ten digits only (see its @font-face below): numbers are always read in a plain face */
-  --font: "TTT Digits", "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
-  --font-plain: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
-  /*
-   * The readable font: the pixel font's digits and punctuation are misread at
-   * small sizes ("46.5" as "46.S", "2" as "8", "QC" as "QO"), and science comes
-   * first. Dense data, numbers, tool names in small text and everything under
-   * 16 px use this one; headings, buttons, the HUD, name plates and dialogue
-   * text (18 px and up) keep the pixel font. One switch: change it here.
-   */
-  --font-read: var(--font-plain);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  --font-read: var(--font);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --radius: 0;
   /* parchment in a wooden frame (12 × 12, slice 4) */
@@ -77,29 +67,8 @@
 }
 
 * { box-sizing: border-box; }
-/*
- * The pixel font's digits are misread ("0.05" as "0.0S", "13,780" as "13,180", "Step 2/5" as "2/S"). In a science
- * game a number must never be guessed, so the digits of pixel-font text come from a plain font installed on the
- * computer (no download; if none of these is installed, the pixel digits stay).
- */
-@font-face {
-  font-family: "TTT Digits";
-  src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Ubuntu"), local("Noto Sans"), local("DejaVu Sans"), local("Liberation Sans"), local("Arial");
-  font-weight: 400;
-  unicode-range: U+30-39;
-}
-@font-face {
-  font-family: "TTT Digits";
-  src: local("Segoe UI Bold"), local("Roboto Bold"), local("Helvetica Neue Bold"), local("Ubuntu Bold"), local("Noto Sans Bold"), local("DejaVu Sans Bold"), local("Liberation Sans Bold"), local("Arial Bold");
-  font-weight: 700;
-  unicode-range: U+30-39;
-}
-/* Pixelify Sans draws its "fi"/"fl" ligatures as a wrong glyph ("first" read as "Arst"): never use ligatures */
-*, *::before, *::after { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }
 html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); }
-html.font-plain { --font: var(--font-plain); }
-body { overflow: hidden; font-size: 18px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
-html.font-plain body { font-size: 16px; line-height: 1.5; }
+body { overflow: hidden; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { font-weight: 700; letter-spacing: .01em; }
 a { color: var(--accent); }
@@ -287,8 +256,7 @@ img { image-rendering: pixelated; }
 }
 .speaker .who .role { font-size: 15px; color: var(--muted); }
 .speaker h3 { margin: 0 0 6px; font-size: 21px; }
-.speaker p { margin: 0; font-size: 19px; line-height: 1.45; }
-html.font-plain .speaker p { font-size: 17px; }
+.speaker p { margin: 0; font-size: 17px; line-height: 1.45; }
 
 /* dialogue crawl (letter-by-letter text) */
 .crawl { position: relative; cursor: pointer; }
@@ -492,25 +460,24 @@ table.data .mono { font-size: 14px; }
     4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
     0 10px 0 var(--ink), 4px 10px 0 var(--ink), -4px 10px 0 var(--ink);
 }
-.title-card h1 span { color: var(--gold); }
 .title-card .sub {
   display: inline-block; color: var(--text); font-size: 18px; margin: 16px 0 12px; padding: calc(var(--px) * 1) calc(var(--px) * 6);
   border: calc(var(--px) * 3) solid var(--ink); border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
 }
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.modes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
 .mode { padding: 6px 10px; display: flex; flex-direction: column; gap: 8px; }
 .mode h3 { margin: 0; font-size: 22px; }
 .mode p { margin: 0; color: var(--muted); font-size: 16px; flex: 1; font-family: var(--font-read); line-height: 1.35; }
 .mode.solo p { flex: none; }
 .mode .solo-go { display: flex; gap: 8px; flex-wrap: wrap; }
 .mode label { font-size: 16px; }
-.mode select, .mode input, .settings-row select, .gm select, .team-pick input[type=text] {
+.mode select, .mode input, .settings-row select {
   background: var(--paper-hi); color: var(--text); border: 0; padding: 3px 6px; margin: var(--px); border-radius: 0; max-width: 100%;
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line);
 }
 .fineprint { margin-top: 12px; color: var(--muted); font-size: 14px; }
 .title-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
-.title-head h1 { flex: none; }
+.title-head h1 { min-width: 0; }
 .title-head .settings-row { margin: 0 0 2px; gap: 12px; font-size: 15px; flex-wrap: nowrap; white-space: nowrap; }
 .title-head .settings-row select { max-width: 150px; }
 @media (max-width: 900px) { .title-head { flex-wrap: wrap; } }
@@ -526,11 +493,6 @@ table.data .mono { font-size: 14px; }
   padding: calc(var(--px) * 2) calc(var(--px) * 6); color: var(--text);
   border: calc(var(--px) * 3) solid var(--ink); border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
 }
-.avatars { display: grid; grid-template-columns: repeat(4, max-content); gap: 6px; }
-.avatar-pick { padding: 0; border: 0; margin: var(--px); background: var(--paper-2); cursor: pointer; overflow: hidden; line-height: 0;
-  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--wood-d), 0 var(--px) 0 0 var(--wood-d), calc(var(--px) * -1) 0 0 0 var(--wood-d), var(--px) 0 0 0 var(--wood-d); }
-.avatar-pick img { display: block; image-rendering: pixelated; }
-.avatar-pick.on { background: #ffe9a8; box-shadow: 0 calc(var(--px) * -2) 0 0 var(--accent-2), 0 calc(var(--px) * 2) 0 0 var(--accent-2), calc(var(--px) * -2) 0 0 0 var(--accent-2), calc(var(--px) * 2) 0 0 0 var(--accent-2); }
 .settings-row { margin-top: 14px; display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 16px; }
 
 /* ---------- character editor ---------- */
@@ -552,24 +514,6 @@ table.data .mono { font-size: 14px; }
 .char-chip:hover { background: #fff0cf; }
 .char-chip.on { background: var(--accent); color: #fff; font-weight: 700; box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink); }
 @media (max-width: 760px) { .char-editor { grid-template-columns: 1fr; } }
-
-/* ---------- Director console ---------- */
-.gm { position: absolute; top: 64px; right: 12px; bottom: 12px; width: min(540px, 46vw); z-index: 15; display: flex; flex-direction: column; }
-.gm .panel { width: 100%; height: 100%; max-height: none; }
-.gm .body { overflow-x: hidden; }
-.gm select { min-width: 0; }
-.gm .row-wrap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.gm .row-wrap > * { min-width: 0; }
-.gm table.data td, .gm table.data th { padding: 4px 6px; font-size: 14px; }
-.help-flag { color: var(--warn); font-weight: 700; }
-.tally { display: grid; gap: 6px; }
-.tally .row { display: grid; grid-template-columns: 1fr 160px 30px; gap: 8px; align-items: center; font-size: 14px; }
-.tally .bar { height: calc(var(--px) * 5); background: var(--paper-3); box-shadow: 0 0 0 var(--px) var(--ink); }
-.tally .bar > div { height: 100%; background: var(--accent); }
-.tally .bar > div.correct { background: var(--good); }
-.paused-banner { position: absolute; inset: 0; display: grid; place-items: center; z-index: 25; background: rgba(36, 22, 30, .7); }
-.paused-banner > span { font-size: 30px; font-weight: 700; padding: 12px 24px;
-  border: calc(var(--px) * 4) solid var(--wood); border-image: var(--frame-panel) 4 fill / calc(var(--px) * 4) / 0 stretch; }
 
 @media (max-width: 900px) {
   .modes, .grid2 { grid-template-columns: 1fr; }
@@ -682,17 +626,7 @@ body:has(.standalone-manual) { overflow: auto; }
 
 .caption-idle { color: var(--muted); }
 
-/* ---- team picker (title screen) ---- */
-.team-pick { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 16px; }
-.team-colors { display: flex; gap: 8px; }
-.team-color { width: 26px; height: 26px; border: 0; border-radius: 0; cursor: pointer; padding: 0; margin: var(--px);
-  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink), inset 0 calc(var(--px) * -2) 0 0 rgba(0,0,0,.2); }
-.team-color.on { box-shadow: 0 calc(var(--px) * -2) 0 0 var(--accent-2), 0 calc(var(--px) * 2) 0 0 var(--accent-2), calc(var(--px) * -2) 0 0 0 var(--accent-2), calc(var(--px) * 2) 0 0 0 var(--accent-2), inset 0 0 0 var(--px) #fff; }
-.team-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; padding: 1px 10px; white-space: nowrap; background: var(--paper); margin: var(--px);
-  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink); }
-.team-chip .dot { width: 12px; height: 12px; display: inline-block; box-shadow: 0 0 0 var(--px) var(--ink); }
-.helper-follow { display: flex; align-items: center; gap: 6px; padding: 6px 4px; border-bottom: var(--px) solid var(--line); font-size: 14.5px; flex-wrap: wrap; }
-.helper-follow .btn { padding: 0 8px; font-size: 14px; }
+
 
 /* ---- first-person bench: tubes in front of you, items dragged from the shelf ---- */
 .fp { position: relative; min-height: 470px; }
@@ -830,9 +764,9 @@ table.data, .status-grid, .enrich-table, .manual-opts, .slide-table, .card dl, .
 .badge, .tag, .kbd, .term-side, .req-steps, .file-note, .file-msg, .file-steps, .fineprint, .report-note, .report-modules, .report-select,
 .fp-task, .fp-item, .fp-rack-hint, .fp-switch, .fp-switch-what, .fp-micro-done, .bench-task, .bench-item, .bench-tubes-key, .fp svg text, .bench svg text,
 .doc-body, .manual-summary, .manual-notes, .slide-bullets, .caption, .caption-detail, .scope-legend, .scope svg, .scope svg text, .param-chips,
-.panel .body h3, .panel .body h4, .panel footer .left, .stat .l, .stat .n, .tally, .tube, .kitbar, .helper-msg, .helper-empty, .helper-note, .helper-follow,
-.toast, .team-chip, .char-label, .hud .deck, .gm .body, .settings-row, .chart-head, .library .lib-kind, .enrich-head, .errorbox,
-.panel select, .mode select, .mode input, .team-pick input, table.data .mono {
+.panel .body h3, .panel .body h4, .panel footer .left, .stat .l, .stat .n, .tube, .kitbar, .helper-msg, .helper-empty, .helper-note,
+.toast, .char-label, .hud .deck, .settings-row, .chart-head, .library .lib-kind, .enrich-head, .errorbox,
+.panel select, .mode select, .mode input, table.data .mono {
   font-family: var(--font-read);
   font-variant-numeric: tabular-nums;
 }
@@ -841,12 +775,6 @@ table.data, .status-grid, .enrich-table, .manual-opts, .slide-table, .card dl, .
 /* the Lab Notebook's reading text */
 [data-testid="notebook"] .body p, [data-testid="notebook"] .body td { font-family: var(--font-read); }
 
-/* ---- the projector view (class mode): parchment, dark ink, readable font; it is shown on a wall ---- */
-.projector { background: var(--paper) !important; color: var(--text); font-family: var(--font-read); font-variant-numeric: tabular-nums; }
-.projector h1, .projector h2 { font-family: var(--font); color: var(--ink); }
-.projector .muted-big { color: var(--text) !important; }
-.projector .stat { background: var(--paper-hi); }
-.projector .tally .bar { background: var(--paper-3); }
 .panel .body .speaker h3 { font-family: var(--font); }
 .mode .solo-go .btn.primary { flex: 1; }
 /* small or explanatory text inside panels (notes under charts, labels, hints, the bench's messages) */
@@ -886,3 +814,14 @@ table.data.run-table td, table.data.run-table th { padding: 1px 8px; line-height
 .download-foot .feedback:empty { visibility: hidden; }
 .download-done { display: inline-flex; align-items: center; gap: 10px; }
 @media (max-width: 900px) { .download-cols { grid-template-columns: 1fr; } }
+
+.student-roster { display: grid; gap: 6px; max-height: 25vh; overflow: auto; padding: 4px; }
+.student-roster label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; overflow-wrap: anywhere; }
+
+.instructor-stations { max-width: calc(100vw - 24px); margin: auto; }
+.instructor-stations:not([open]) { display: none; }
+.instructor-stations::backdrop { background: rgba(36, 22, 30, .58); }
+.instructor-stations .body p { margin: 0 0 14px; }
+.instructor-stations label { display: grid; gap: 6px; }
+.instructor-stations select { max-width: 100%; padding: 6px; }
+.instructor-stations footer { flex-wrap: wrap; }

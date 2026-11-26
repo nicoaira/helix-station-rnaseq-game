@@ -1,8 +1,8 @@
 /**
  * Pixel art for the Conduit (ADR-0007, ADR-0011): the data drive a trainee
  * holds overhead between stations while the pipeline is run by hand, the
- * tube rack carried during the wet lab, each team's sample table, the courier
- * cart that takes over once the pipeline is automated, and K-mer, the team
+ * tube rack carried during the wet lab, the sample table, the courier
+ * cart that takes over once the pipeline is automated, and K-mer, the station
  * helper robot. Sizes are art pixels (16 per tile). Light comes from the
  * top-left; floor shadows are translucent and use the same three alpha
  * levels as the props.
@@ -155,22 +155,26 @@ function tube(p: Pix, x: number, yb: number, color: string, w: 2 | 3): void {
   p.px(x, yb - 3, c("#ffffff"));
 }
 
-export const RACK_W = 18;
-export const RACK_H = 11;
+export const RACK_W = 20;
+export const RACK_H = 16;
 
-/** Four sample tubes in a small carry rack; `mask` bit i set = tube i is resistant (orange). */
+/** Eight sample tubes in two rows. Bit i in the mask marks a resistant tube. */
 export function tubeRack(mask: number): Pix {
   const p = new Pix(RACK_W, RACK_H);
   for (let i = 0; i < 4; i++) tube(p, 2 + i * 4, 7, mask & (1 << i) ? TUBE_TRT : TUBE_UNTRT, 3);
-  // the rack: a pale plastic bar with dark holes between the tubes, on two feet
   const r = ramp("#b9cde2");
-  p.rect(1, 7, 16, 2, r.b);
-  p.hl(1, 16, 7, r.h);
-  p.hl(1, 16, 8, r.s);
-  p.vl(16, 7, 8, r.d);
-  for (let i = 0; i < 4; i++) p.px(3 + i * 4, 8, r.d);
-  p.rect(2, 9, 2, 1, r.d);
-  p.rect(14, 9, 2, 1, r.d);
+  // The top and sides are visible between the rear and front rows.
+  p.rect(1, 7, 17, 5, r.l);
+  p.hl(1, 17, 7, r.h);
+  p.vl(1, 8, 11, r.s);
+  p.vl(17, 8, 11, r.s);
+  for (let i = 0; i < 4; i++) tube(p, 3 + i * 4, 12, mask & (1 << (i + 4)) ? TUBE_TRT : TUBE_UNTRT, 3);
+  p.rect(2, 12, 17, 2, r.b);
+  p.hl(2, 18, 12, r.h);
+  p.hl(2, 18, 13, r.s);
+  p.vl(18, 12, 13, r.d);
+  p.rect(3, 14, 2, 1, r.d);
+  p.rect(16, 14, 2, 1, r.d);
   p.outline();
   return p;
 }
@@ -182,13 +186,12 @@ export const TABLE_RISE = 15;
 export const TABLE_H = TABLE_RISE + 16;
 
 /**
- * A team's sample table in 3/4 view with a rack of eight tubes, four
+ * The sample table in 3/4 view with a rack of eight tubes, four
  * sensitive and four resistant (`tubes` = how many are still on it: 8, or 0
- * once the team has taken them, leaving the rack's empty holes). `color` is
- * the team colour on the apron (null = no team yet). The footprint
+ * once the trainee has taken them, leaving the rack's empty holes). The footprint
  * (32 × 16) starts at (0, TABLE_RISE).
  */
-export function tubeTable(color: string | null, tubes: number): Pix {
+export function tubeTable(tubes: number): Pix {
   const p = new Pix(TABLE_W, TABLE_H);
   const top = ramp("#f1ede4");
   const front = ramp("#c8d0da");
@@ -209,19 +212,12 @@ export function tubeTable(color: string | null, tubes: number): Pix {
   p.hl(2, TABLE_W - 3, 17, top.h);
   p.hl(1, TABLE_W - 2, 18, top.l);
   p.hl(1, TABLE_W - 2, 19, top.s);
-  // apron: the team colour band, or a plain panel with an empty name card
+  // apron: front panel with a label
   p.rect(1, 20, TABLE_W - 2, 3, front.b);
   p.hl(1, TABLE_W - 2, 20, front.d);
   p.vl(TABLE_W - 2, 21, 22, front.s);
-  if (color) {
-    const t = ramp(color);
-    p.hl(1, TABLE_W - 2, 21, t.l);
-    p.hl(1, TABLE_W - 2, 22, t.s);
-    p.hl(2, 6, 21, t.h);
-  } else {
-    p.rect(12, 21, 8, 2, c("#f6f4ee"));
-    p.hl(13, 18, 22, c("#d9d6cc"));
-  }
+  p.rect(12, 21, 8, 2, c("#f6f4ee"));
+  p.hl(13, 18, 22, c("#d9d6cc"));
   // the rack: pale plastic, a top face with eight holes, a front face with a label strip
   const r = ramp("#a9c8e4");
   p.rect(4, 12, 24, 2, r.l);
@@ -270,7 +266,7 @@ export function tubeTable(color: string | null, tubes: number): Pix {
 export const KMER_W = 12;
 export const KMER_H = 15;
 
-/** K-mer, a team's hovering helper robot, in the team colour (frame 1 = blink). */
+/** K-mer, the station's hovering helper robot (frame 1 = blink). */
 export function kmer(color: string, frame: number): Pix {
   const p = new Pix(KMER_W, KMER_H);
   const t = ramp(color);

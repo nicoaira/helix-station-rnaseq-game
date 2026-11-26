@@ -9,7 +9,6 @@ import {
   CLASS_SPLIT_MASK,
   counterfactualMask,
   createGame,
-  broadcastView,
   doorOpen,
   HASTE_LAB_MASK,
   GENES_TO_FIND,
@@ -77,50 +76,36 @@ describe("allocation", () => {
   });
 });
 
-describe("reducer", () => {
-  const base = () => createGame({ mode: "rehearsal", seed: 1, humanId: "gm", humanName: "Director" });
+describe("solo expedition", () => {
+  const base = () => createGame({ seed: 1, humanId: "me", humanName: "Trainee" });
 
-  it("joins players and records checkpoints once", () => {
-    let s = reduce(base(), { type: "join", id: "b1", name: "Trainee Nova", kind: "bot" });
-    s = reduce(s, { type: "reach", playerId: "b1", checkpoint: "alloc" });
-    s = reduce(s, { type: "reach", playerId: "b1", checkpoint: "alloc" });
-    expect(s.players.b1!.checkpoints).toEqual(["alloc"]);
+  it("starts one trainee and records each checkpoint once", () => {
+    const state = base();
+    expect(Object.keys(state.players)).toEqual(["me"]);
+    expect(doorOpen(state, "me", "fastq")).toBe(false);
+    const reached = reduce(state, { type: "reach", playerId: "me", checkpoint: "fastq" });
+    expect(doorOpen(reached, "me", "fastq")).toBe(true);
+    expect(reduce(reached, { type: "reach", playerId: "me", checkpoint: "fastq" })).toBe(reached);
+    expect(reached.players.me!.checkpoints).toEqual(["fastq"]);
   });
 
-  it("with gates on, teams go only as far as the Director sets live (ADR-0017: no session plan)", () => {
-    let s = reduce(base(), { type: "join", id: "b1", name: "Trainee Nova", kind: "bot" });
-    s = reduce(s, { type: "gmGrant", checkpoint: "reads" });
-    expect(s.openUpTo).toBe("alloc"); // a new class game waits after the first station
-    expect(doorOpen(s, "b1", "alloc")).toBe(false);
-    s = reduce(s, { type: "gmOpenUpTo", checkpoint: "reads" });
-    expect(doorOpen(s, "b1", "pcr")).toBe(true);
-    expect(doorOpen(s, "b1", "fastq")).toBe(true); // leads to the Launch Bay (reads): within the limit
-    expect(doorOpen(s, "b1", "reads")).toBe(false); // leads to the QC Observatory: beyond it
-    s = reduce(s, { type: "gmOpenUpTo", checkpoint: "nope" }); // unknown ids are ignored
-    expect(s.openUpTo).toBe("reads");
-    s = reduce(s, { type: "gmOpenUpTo", checkpoint: null });
-    expect(doorOpen(s, "b1", "reads")).toBe(true);
+  it("prepares the earlier checkpoints when jumping to a station", () => {
+    const state = base();
+    const preview = reduce(state, { type: "grantThrough", checkpoint: "fastq" });
+    expect(preview.players.me!.checkpoints).toEqual(["alloc", "ligation", "pcr", "fastq"]);
+    expect(doorOpen(preview, "me", "fastq")).toBe(true);
+    expect(doorOpen(preview, "me", "reads")).toBe(false);
+    expect(reduce(preview, { type: "grantThrough", checkpoint: "unknown" })).toBe(preview);
   });
 
-  it("solo mode never gates doors", () => {
-    let s = createGame({ mode: "solo", seed: 1, humanId: "me", humanName: "Trainee" });
-    s = reduce(s, { type: "reach", playerId: "me", checkpoint: "fastq" });
-    expect(doorOpen(s, "me", "fastq")).toBe(true);
-  });
-
-  it("starts every game with the game's tube split and deals tubes to squads as players join (ADR-0014)", () => {
-    let s = base();
-    expect(s.allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
-    expect(s.allocation.locked).toEqual(allocationFromMask(CLASS_SPLIT_MASK));
-    for (let i = 1; i <= 8; i++) s = reduce(s, { type: "join", id: `b${i}`, name: `B${i}`, kind: "bot" });
-    const tubes = Object.values(s.players).map((p) => p.tube).filter((t) => t !== null);
-    expect(new Set(tubes).size).toBe(8);
-    // the instructor's preview can load another split, but never an unbalanced one
+  it("uses the fixed split by default and accepts a playable split for station preview", () => {
+    const state = base();
+    expect(state.allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
+    expect(state.allocation.locked).toEqual(allocationFromMask(CLASS_SPLIT_MASK));
     const unbalanced: Allocation = { 1: "B", 2: "B", 3: "B", 4: "B", 5: "B", 6: "A", 7: "A", 8: "A" };
-    expect(reduce(s, { type: "lockAllocation", allocation: unbalanced }).allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
-    s = reduce(s, { type: "lockAllocation", allocation: allocationFromMask(BLOCKED_REFERENCE_MASK) });
-    expect(s.allocation.lockedMask).toBe(BLOCKED_REFERENCE_MASK);
-    expect(new Set(Object.values(s.players).map((p) => p.tube).filter((t) => t !== null)).size).toBe(8);
+    expect(reduce(state, { type: "lockAllocation", allocation: unbalanced })).toBe(state);
+    const preview = reduce(state, { type: "lockAllocation", allocation: allocationFromMask(BLOCKED_REFERENCE_MASK) });
+    expect(preview.allocation.lockedMask).toBe(BLOCKED_REFERENCE_MASK);
   });
 
   it("the game's tube split is playable and crossed: each kit holds one culture of every cell line and condition", () => {
@@ -128,32 +113,9 @@ describe("reducer", () => {
     expect(allValidMasks()).toContain(CLASS_SPLIT_MASK);
     expect(classifyAllocation(split)).toBe("crossed");
     for (const kit of ["A", "B"] as const) {
-      const mine = SAMPLES.filter((x) => split[x.tube] === kit);
-      expect(new Set(mine.map((x) => `${x.line} ${x.condition}`)).size).toBe(4);
+      const samples = SAMPLES.filter((sample) => split[sample.tube] === kit);
+      expect(new Set(samples.map((sample) => [sample.line, sample.condition].join(" "))).size).toBe(4);
     }
-    const solo = createGame({ mode: "solo", seed: 1, humanId: "me", humanName: "Trainee" });
-    expect(solo.allocation.lockedMask).toBe(CLASS_SPLIT_MASK);
-  });
-
-  it("collects one broadcast answer per player", () => {
-    let s = reduce(base(), { type: "join", id: "b1", name: "B1", kind: "bot" });
-    s = reduce(s, { type: "gmBroadcast", quizId: "q1" });
-    s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 2 });
-    s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 0 });
-    expect(s.broadcast!.answers).toEqual({ b1: 2 });
-  });
-  it("shows of an open vote only how many have voted; the counts per option come when it is closed, without names", () => {
-    let s = createGame({ mode: "rehearsal", seed: 1, humanId: "director", humanName: "Director" });
-    for (const id of ["b1", "b2", "b3"]) s = reduce(s, { type: "join", id, name: id, kind: "bot" });
-    s = reduce(s, { type: "gmBroadcast", quizId: "q1" });
-    s = reduce(s, { type: "answerBroadcast", playerId: "b1", option: 2 });
-    s = reduce(s, { type: "answerBroadcast", playerId: "b3", option: 0 });
-    const voters = ["b1", "b2", "b3"];
-    expect(broadcastView(s.broadcast!, 3, voters)).toEqual({ open: true, voted: 2, voters: 3, tally: null });
-    s = reduce(s, { type: "gmCloseBroadcast" });
-    const closed = broadcastView(s.broadcast!, 3, voters);
-    expect(closed).toEqual({ open: false, voted: 2, voters: 3, tally: [1, 0, 1] });
-    expect(JSON.stringify(closed)).not.toMatch(/b1|b3/);
   });
 });
 

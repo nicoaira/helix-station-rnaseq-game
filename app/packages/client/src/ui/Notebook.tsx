@@ -104,13 +104,12 @@ export function Notebook({ onClose }: { onClose: () => void }) {
     );
   }
   const guides = [...GUIDES.values()];
-  // the Microscope shelf: scenes of the stations already done (every scene for the Station Director, who projects them)
-  const director = game?.mode === "rehearsal";
+  // The Microscope shelf opens scenes as the trainee completes stations.
   const started = (p?.checkpoints.length ?? 0) > 0 || (p?.parts?.length ?? 0) > 0;
   const shelf: Array<{ id: SceneId; open: boolean }> = [];
   for (const seq of CONTENT.sequences)
     for (const id of scenesOfSequence(seq)) {
-      const open = director || (seq.completes ? !!p?.checkpoints.includes(seq.completes) : started);
+      const open = seq.completes ? !!p?.checkpoints.includes(seq.completes) : started;
       const seen = shelf.find((x) => x.id === id);
       if (seen) seen.open ||= open;
       else shelf.push({ id, open });
@@ -118,7 +117,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
   // scenes that no station shows by itself (the "deeper" guides of the Library, the overview): open once the expedition
   // has started; the overview names the three genes, so it waits until the Volcano has revealed them
   for (const id of SCENES.keys() as IterableIterator<SceneId>)
-    if (!shelf.some((x) => x.id === id)) shelf.push({ id, open: director || (id === "overview" ? !!p?.checkpoints.includes("volcano") : started) });
+    if (!shelf.some((x) => x.id === id)) shelf.push({ id, open: id === "overview" ? !!p?.checkpoints.includes("volcano") : started });
   // decisions, in the trainee's words: the station and the option chosen (not the internal keys)
   const decisions = CONTENT.sequences.flatMap((seq) =>
     seq.steps.flatMap((st) => {
@@ -140,7 +139,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         <p style={{ color: "var(--muted)", marginTop: 0 }}>The expedition, place by place, and what you leave each place with. Together they are a whole RNA-seq analysis.</p>
         <StationMap />
         <h3>Experiment</h3>
-        {alloc && (game?.mode !== "solo" || p?.checkpoints.includes("alloc")) ? (
+        {alloc && p?.checkpoints.includes("alloc") ? (
           <table className="data">
             <thead>
               <tr>
@@ -189,9 +188,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         )}
         <h3>Magic Microscope</h3>
         <p style={{ color: "var(--muted)", marginTop: 0 }}>
-          {director
-            ? "Every scene on Helix Station, to show on the class screen."
-            : "The scenes of the stations you have finished, to watch again. The others open as you go."}
+          The scenes of the stations you have finished, to watch again. The others open as you go.
         </p>
         <div className="library" data-testid="scene-shelf">
           {shelf.map(({ id, open }) => (

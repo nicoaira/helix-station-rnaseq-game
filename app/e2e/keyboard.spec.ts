@@ -8,6 +8,7 @@ test("Esc leaves the terminal for the panel's buttons; a second Esc closes the p
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("trim");
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   // Cutter explains; after his last page the console opens its terminal (ADR-0013)
   await api(page, "window.__TTT__.open('npc_cutter')");
@@ -26,9 +27,10 @@ test("Esc leaves the terminal for the panel's buttons; a second Esc closes the p
   await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
 });
 
-test("Esc in a Notebook guide closes only the guide; the Director console closes on Esc", async ({ page }) => {
+test("Esc in a Notebook guide closes one layer at a time", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   await page.keyboard.press("n");
   await page.locator("[data-testid^=library-]").nth(1).click();
@@ -38,12 +40,4 @@ test("Esc in a Notebook guide closes only the guide; the Director console closes
   await expect(page.getByTestId("notebook")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("notebook")).toHaveCount(0);
-
-  await page.goto("/");
-  await page.getByTestId("btn-rehearse").click();
-  await api(page, "window.__TTT__.ready()");
-  if (!(await page.getByTestId("gm-console").count())) await page.getByTestId("btn-gm").click();
-  await expect(page.getByTestId("gm-console")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("gm-console")).toHaveCount(0);
 });

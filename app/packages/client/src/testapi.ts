@@ -3,11 +3,11 @@
  * Playwright can drive the canvas game. Installed on window.__TTT__.
  */
 import type * as Phaser from "phaser";
-import { CHECKPOINTS, stationForNextPart, type Step } from "@ttt/shared";
+import { allocationFromMask, CHECKPOINTS, stationForNextPart, type Step } from "@ttt/shared";
 import { bus } from "./bus";
 import { CONTENT, SEQUENCES, STATIONS } from "./content";
-import { simPositions } from "./sim";
 import { me, useStore } from "./store";
+import { prepareUpTo, resetTerminal } from "./terminalState";
 import type { WorldScene } from "./game/WorldScene";
 
 let game: Phaser.Game | null = null;
@@ -30,11 +30,10 @@ export function installTestApi(): void {
       const p = me(s.game);
       const next = CHECKPOINTS.find((c) => !p?.checkpoints.includes(c.id));
       return [
-        `screen=${s.ui.screen} mode=${s.game?.mode ?? "-"} paused=${s.game?.paused ?? false}`,
+        `screen=${s.ui.screen} mode=${s.game?.mode ?? "-"}`,
         scene()?.describe() ?? "world=not-ready",
         `checkpoints=${p?.checkpoints.join(",") || "none"} next=${next?.id ?? "done"}`,
-        `panel=${s.ui.panel ? JSON.stringify(s.ui.panel) : "none"} gm=${s.ui.gmOpen}`,
-        `trainees=${[...simPositions.values()].map((b) => `${b.name}:${b.phase}`).join(" ") || "none"}`,
+        `panel=${s.ui.panel ? JSON.stringify(s.ui.panel) : "none"}`,
       ].join("\n");
     },
     goto: (roomId: string) => bus.emit("teleport", { roomId }),
@@ -42,7 +41,14 @@ export function installTestApi(): void {
       if (!STATIONS.has(stationId)) throw new Error(`unknown station ${stationId}`);
       bus.emit("interact", { stationId });
     },
-    grant: (checkpoint: string) => useStore.getState().dispatch({ type: "gmGrant", checkpoint }),
+    grant: (checkpoint: string) => useStore.getState().dispatch({ type: "grantThrough", checkpoint }),
+    /** Load an alternate dataset for regression tests of the analysis console. */
+    loadTubeSplit: (mask: number) => {
+      const store = useStore.getState();
+      store.dispatch({ type: "lockAllocation", allocation: allocationFromMask(mask) });
+      resetTerminal();
+      prepareUpTo(me(useStore.getState().game)?.checkpoints ?? []);
+    },
     /**
      * Where a sequence goes on for the player (the computer after its character's explanation, the character again
      * after the work): the id of that station, or null once the sequence is done. Scripts follow a station with it.

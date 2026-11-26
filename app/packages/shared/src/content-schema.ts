@@ -78,7 +78,7 @@ export const Step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
   z.object({ type: z.literal("council") }),
   z.object({ type: z.literal("controls") }),
-  // The sequencer's workstation: pick the libraries that carry your team's indexes and copy their reads to the data drive.
+  // The sequencer's workstation: pick the libraries that carry your samples’ indexes and copy their reads to the data drive.
   z.object({ type: z.literal("download"), labels: z.record(z.string(), Text) }),
 ]);
 export type Step = z.infer<typeof Step>;

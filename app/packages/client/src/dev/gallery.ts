@@ -60,8 +60,7 @@ function onFloor(pix: Pix, bg = "#d8cfbd", foot?: { x: number; y: number; w: num
 
 // ---- characters
 const walk = section("walk", "Walk sheets (rows: down, left, right, up, then the same carrying; cols: idle, blink, breathe, 4 walk frames)");
-show(walk, "player", () => chars.paintSheet({ kind: "human", look: chars.PLAYER_LOOK, walker: true }).pix);
-chars.TRAINEE_LOOKS.forEach((look, i) => show(walk, `trainee ${i}`, () => chars.paintSheet({ kind: "human", look, walker: true }).pix));
+show(walk, "player", () => chars.paintSheet({ kind: "human", look: chars.customLook(chars.DEFAULT_CUSTOM), walker: true }).pix);
 const npcs = section("npcs", "NPCs (idle + blink per direction)");
 for (const id of Object.keys(chars.NPC_LOOKS)) show(npcs, id, () => chars.paintSheet({ kind: "human", look: chars.NPC_LOOKS[id]!, walker: false }).pix);
 const specials = section("specials", "Specials", true);
@@ -70,7 +69,7 @@ for (const id of ["polly", "oracle", "wardens", "haste"]) show(specials, id, () 
 // ---- portraits (frames: closed, half, open, blink)
 const ports = section("portraits", "Portraits (closed, half, open, blink)");
 if (ports && (!only || only.some((o) => o.startsWith("portrait")))) {
-  for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", "player", "trainee2"]) {
+  for (const id of ["vega", "liga", "polly", "lumen", "archivist", "phred", "cutter", "nav", "salma", "oracle", "wardens", "haste", chars.DEFAULT_CUSTOM]) {
     const d = document.createElement("div");
     d.className = "item";
     try {
@@ -118,9 +117,9 @@ for (const [kind, a] of Object.entries(props.PROP_ANIM) as Array<[PropKind, { fr
 const cd = section("conduit", "Conduit: drives, cart, tube racks, tube tables, K-mer");
 for (const k of conduit.DRIVE_KINDS) show(cd, `drive ${k}`, () => onFloor(conduit.drive(k)), zoom + 2);
 show(cd, "cart", () => onFloor(conduit.cart(0)), zoom + 1);
-show(cd, "rack 0b0101", () => onFloor(conduit.tubeRack(0b0101)), zoom + 2);
-show(cd, "table full", () => onFloor(conduit.tubeTable("#6ec6ff", 8)), zoom + 1);
-show(cd, "table empty", () => onFloor(conduit.tubeTable(null, 0)), zoom + 1);
+show(cd, "eight-tube rack", () => onFloor(conduit.tubeRack(0b11001100)), zoom + 2);
+show(cd, "table full", () => onFloor(conduit.tubeTable(8)), zoom + 1);
+show(cd, "table empty", () => onFloor(conduit.tubeTable(0)), zoom + 1);
 show(cd, "kmer", () => onFloor(conduit.kmer("#b28dff", 0)), zoom + 2);
 
 // ---- environment

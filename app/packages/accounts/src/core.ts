@@ -1,0 +1,205 @@
+import { base64url, createRemoteJWKSet, jwtVerify } from "jose";
+import { CHECKPOINTS } from "../../shared/src/checkpoints.ts";
+
+export interface AccountEnv {
+  TTT_GOOGLE_CLIENT_ID?: string;
+  TTT_GOOGLE_CLIENT_SECRET?: string;
+  TTT_ADMIN_EMAIL?: string;
+  TTT_PUBLIC_URL?: string;
+}
+
+export type AccountParam = string | number | null;
+export interface AccountStore {
+  first<T>(sql: string, ...params: AccountParam[]): Promise<T | undefined>;
+  all<T>(sql: string, ...params: AccountParam[]): Promise<T[]>;
+  run(sql: string, ...params: AccountParam[]): Promise<number>;
+}
+
+type Account = { id: string; email: string; maxAct: number; save: string | null };
+
+const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+const random = () => base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
+const utf8 = new TextEncoder();
+const hash = async (value: string) => base64url.encode(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(value))));
+const sessionAge = 60 * 60 * 24 * 7;
+const oauthAge = 600;
+// Leave room for the other columns in D1's 2 MB row limit.
+const maxBody = 1_900_000;
+
+function cookie(req: Request, name: string) {
+  return req.headers.get("cookie")?.split(/;\s*/).find((v) => v.startsWith(name + "="))?.slice(name.length + 1) ?? "";
+}
+
+function headers() {
+  return new Headers({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+}
+
+function json(status: number, data: unknown, cookies: string[] = []) {
+  const result = headers();
+  for (const cookie of cookies) result.append("Set-Cookie", cookie);
+  return Response.json(data, { status, headers: result });
+}
+
+function redirect(location: string, ...cookies: string[]) {
+  const result = headers();
+  result.set("Location", location);
+  for (const cookie of cookies) result.append("Set-Cookie", cookie);
+  return new Response(null, { status: 303, headers: result });
+}
+
+class RequestError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super();
+    this.status = status;
+  }
+}
+
+async function readJson(req: Request): Promise<unknown> {
+  if (!req.headers.get("content-type")?.startsWith("application/json")) throw new RequestError(415);
+  if (Number(req.headers.get("content-length")) > maxBody) throw new RequestError(413);
+  if (!req.body) throw new RequestError(400);
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let value = "";
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > maxBody) {
+        await reader.cancel();
+        throw new RequestError(413);
+      }
+      value += decoder.decode(chunk.value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try { return JSON.parse(value + decoder.decode()); }
+  catch { throw new RequestError(400); }
+}
+
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function validSave(value: unknown, maxAct: number): boolean {
+  if (!record(value) || !record(value.game) || !record(value.terminal)) return false;
+  const game = value.game;
+  if (game.mode !== "solo" || game.humanId !== "you" || !Number.isSafeInteger(game.seed)
+    || typeof game.avatar !== "string" || !/^custom-[0-9a-z]{11}$/.test(game.avatar) || !record(game.players)) return false;
+  const p = game.players.you;
+  if (Object.keys(game.players).length !== 1 || !record(p) || p.id !== "you" || typeof p.room !== "string"
+    || !record(p.choices) || !Array.isArray(p.parts) || !p.parts.every((part) => typeof part === "string")
+    || !Array.isArray(p.checkpoints)) return false;
+  return p.checkpoints.every((id, i) => id === CHECKPOINTS[i]?.id && CHECKPOINTS[i]!.act <= maxAct);
+}
+
+export async function accountRequest(req: Request, env: AccountEnv, store: () => AccountStore): Promise<Response> {
+  const url = new URL(req.url);
+  const route = url.pathname.slice("/api/account/".length);
+  const clientId = env.TTT_GOOGLE_CLIENT_ID;
+  const secret = env.TTT_GOOGLE_CLIENT_SECRET;
+  const adminEmail = env.TTT_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!clientId || !secret || !adminEmail || !env.TTT_PUBLIC_URL) return json(503, { error: "Sign-in is not configured." });
+  const origin = new URL(env.TTT_PUBLIC_URL).origin;
+  const https = origin.startsWith("https:");
+  if (!https && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json(503, { error: "Sign-in is not configured." });
+  const makeCookie = (name: string, value: string, age: number) =>
+    `${name}=${value}; Max-Age=${age}; Path=/; HttpOnly; SameSite=Lax${https ? "; Secure" : ""}`;
+  const callback = origin + "/api/account/callback";
+  const asAdmin = (account: Account) => account.email.toLowerCase() === adminEmail;
+  const now = Math.floor(Date.now() / 1000);
+
+  try {
+    const db = store();
+    if (route === "login" && req.method === "GET") {
+      const state = random();
+      const verifier = random();
+      await db.run("DELETE FROM oauth WHERE expires <= ?", now);
+      await db.run("INSERT INTO oauth VALUES (?, ?, ?)", await hash(state), verifier, now + oauthAge);
+      const params = new URLSearchParams({
+        client_id: clientId, redirect_uri: callback, response_type: "code", scope: "openid email",
+        state, nonce: state, code_challenge: await hash(verifier), code_challenge_method: "S256", prompt: "select_account",
+      });
+      return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params, makeCookie("ttt_oauth", state, oauthAge));
+    }
+    if (route === "callback" && req.method === "GET") {
+      const expired = makeCookie("ttt_oauth", "", 0);
+      const state = url.searchParams.get("state");
+      const code = url.searchParams.get("code");
+      if (!state || !code || state !== cookie(req, "ttt_oauth")) return redirect("/?sign-in=failed", expired);
+      const exchange = await db.first<{ verifier: string }>("DELETE FROM oauth WHERE state = ? AND expires > ? RETURNING verifier", await hash(state), now);
+      if (!exchange) return redirect("/?sign-in=failed", expired);
+      const token = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        body: new URLSearchParams({ client_id: clientId, client_secret: secret, redirect_uri: callback, grant_type: "authorization_code", code, code_verifier: exchange.verifier }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!token.ok) return redirect("/?sign-in=failed", expired);
+      const tokens: unknown = await token.json();
+      if (!record(tokens) || typeof tokens.id_token !== "string") return redirect("/?sign-in=failed", expired);
+      const { payload } = await jwtVerify(tokens.id_token, googleKeys, {
+        issuer: ["https://accounts.google.com", "accounts.google.com"],
+        audience: clientId, algorithms: ["RS256"], requiredClaims: ["exp", "sub", "nonce"],
+      });
+      const { sub, email, email_verified, nonce } = payload;
+      if (!sub || typeof email !== "string" || !email || email_verified !== true || nonce !== state) return redirect("/?sign-in=failed", expired);
+      await db.run("INSERT INTO accounts (id, email) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET email=excluded.email", sub, email);
+      await db.run("DELETE FROM sessions WHERE expires <= ? OR token = ?", now, await hash(cookie(req, "ttt_session")));
+      const session = random();
+      await db.run("INSERT INTO sessions VALUES (?, ?, ?)", await hash(session), sub, now + sessionAge);
+      return redirect("/", expired, makeCookie("ttt_session", session, sessionAge));
+    }
+
+    const sessionCookie = cookie(req, "ttt_session");
+    if (!sessionCookie) return json(401, { error: "Sign in to continue." });
+    const session = await hash(sessionCookie);
+    const account = await db.first<Account>("SELECT accounts.* FROM accounts JOIN sessions ON sessions.account = accounts.id WHERE token = ? AND expires > ?", session, now);
+    if (!account) return json(401, { error: "Sign in to continue." });
+    const admin = asAdmin(account);
+    const maxAct = admin ? 4 : account.maxAct;
+    if (req.method !== "GET" && req.headers.get("origin") !== origin) return json(403, { error: "Request rejected." });
+    if (route === "session" && req.method === "GET") {
+      return json(200, { admin, maxAct, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
+    }
+    if (route === "access" && req.method === "GET") return json(200, { admin, maxAct });
+    if (route === "logout" && req.method === "POST") {
+      await db.run("DELETE FROM sessions WHERE token = ?", session);
+      return json(200, {}, [makeCookie("ttt_session", "", 0)]);
+    }
+    if (route === "save" && req.method === "PUT") {
+      const input = await readJson(req);
+      if (!record(input) || !validSave(input.save, maxAct)) return json(400, { error: "Invalid save or stage is locked." });
+      const version = account.save ? await hash(account.save) : null;
+      if (input.version !== version) return json(409, { error: "The save changed in another tab or device." });
+      const serialized = JSON.stringify(input.save);
+      // Match the previous snapshot and the still-active session in the same update.
+      const changed = await db.run(`
+        UPDATE accounts SET save = ? WHERE id = ? AND save IS ?
+        AND EXISTS (SELECT 1 FROM sessions WHERE token = ? AND account = accounts.id AND expires > ?)
+      `, serialized, account.id, account.save, session, now);
+      if (!changed) return json(409, { error: "The save changed in another tab or device." });
+      return json(200, { version: await hash(serialized) });
+    }
+    if (route === "students") {
+      if (!admin) return json(403, { error: "Admin access required." });
+      if (req.method === "GET") {
+        const students = await db.all("SELECT id, email, maxAct FROM accounts WHERE lower(email) != ? ORDER BY email", adminEmail);
+        return json(200, { students });
+      }
+      if (req.method === "PUT") {
+        const input = await readJson(req);
+        if (!record(input) || typeof input.id !== "string" || typeof input.maxAct !== "number" || ![1, 2, 3, 4].includes(input.maxAct)) {
+          return json(400, { error: "Invalid student or act." });
+        }
+        const changed = await db.run("UPDATE accounts SET maxAct = max(maxAct, ?) WHERE id = ? AND lower(email) != ?", input.maxAct, input.id, adminEmail);
+        return changed ? json(200, {}) : json(404, { error: "Student not found." });
+      }
+    }
+    return json(404, { error: "Not found" });
+  } catch (error) {
+    if (route === "callback") return redirect("/?sign-in=failed", makeCookie("ttt_oauth", "", 0));
+    return json(error instanceof RequestError ? error.status : 500, { error: "Account request failed." });
+  }
+}

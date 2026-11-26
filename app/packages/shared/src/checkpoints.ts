@@ -1,7 +1,7 @@
 /**
  * Ordered progression. Completing a task grants its checkpoint; each
  * checkpoint opens the blast door with the same id. Nothing assigns checkpoints
- * to class sessions: the Director sets live how far teams may go (ADR-0017).
+ * to class sessions: the Director sets live when to pause for discussion (ADR-0017).
  */
 
 /** Checkpoints whose stations sit on the Conduit (the pipeline's path through the Flow Deck), in order. */

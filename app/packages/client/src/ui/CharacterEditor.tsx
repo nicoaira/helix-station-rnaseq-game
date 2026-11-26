@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
-import { CUSTOM_FIELDS, customChoices, customCode, customLook, figure, teamLook } from "../game/gfx/characters";
+import { uiText } from "../content";
+import { CUSTOM_FIELDS, customChoices, customCode, customLook, figure } from "../game/gfx/characters";
 
 /**
- * Character editor: the trainee picks skin tone, face, hair, eyewear and
+ * Character editor: the trainee picks skin tone, hair, eyewear and
  * clothes. The look is one short code (see CUSTOM_FIELDS), so it needs no
  * extra storage and nothing about the player beyond the choices themselves.
- * The coat takes the team colour, as it does in the game.
  */
-export function CharacterEditor({ code, teamColor, onChange, onClose }: { code: string; teamColor: string; onChange: (code: string) => void; onClose: () => void }) {
+export function CharacterEditor({ code, onChange, onConfirm, onClose }: { code: string; onChange: (code: string) => void; onConfirm: () => void; onClose: () => void }) {
   const choices = customChoices(code);
-  const look = teamLook(customLook(code), teamColor);
+  const look = customLook(code);
   const box = useRef<HTMLDivElement>(null);
   // the caller passes a new onClose on every render: keep the latest in a ref so focus is set once, when the editor opens
   const close = useRef(onClose);
@@ -18,14 +18,22 @@ export function CharacterEditor({ code, teamColor, onChange, onClose }: { code: 
     box.current?.querySelector<HTMLButtonElement>("button[aria-checked=true]")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
+      if (e.key !== "Tab") return;
+      const stops = box.current?.querySelectorAll<HTMLButtonElement>("button:not([tabindex='-1'])");
+      if (!stops?.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const set = (field: number, value: number) => onChange(customCode(choices.map((c, k) => (k === field ? value : c))));
-  const random = () => onChange(customCode(CUSTOM_FIELDS.map((f) => Math.floor(Math.random() * f.values.length))));
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="Make your trainee" data-testid="char-editor" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay" role="dialog" aria-modal="true" aria-label={uiText("character_title")} data-testid="char-editor" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="char-editor" ref={box}>
         <div className="char-preview">
           <div className="char-figures" data-testid="char-preview" data-code={code}>
@@ -33,21 +41,18 @@ export function CharacterEditor({ code, teamColor, onChange, onClose }: { code: 
               <img key={dir} src={figure(look, dir)} alt="" width={96} height={156} />
             ))}
           </div>
-          <div className="fineprint" style={{ margin: 0 }}>
-            Front, side and back. The coat, or the main colour of your outfit, is your team colour.
-          </div>
           <div className="char-actions">
-            <button className="btn" onClick={random} data-testid="char-random">
-              Surprise me
+            <button className="btn" onClick={onClose} data-testid="char-cancel">
+              {uiText("character_cancel")}
             </button>
-            <button className="btn primary" onClick={onClose} data-testid="char-done">
-              Done
+            <button className="btn primary" onClick={onConfirm} data-testid="char-done">
+              {uiText("character_start")}
             </button>
           </div>
         </div>
         <div className="char-options">
-          <h3>Make your trainee</h3>
-          {CUSTOM_FIELDS.map((f, k) => (
+          <h3>{uiText("character_title")}</h3>
+          {CUSTOM_FIELDS.map((f, k) => f.id !== "face" && (
             <div
               key={f.id}
               className="char-row"

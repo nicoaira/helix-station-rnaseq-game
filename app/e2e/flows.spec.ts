@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, next, test, watch } from "./fixtures";
 
-/** The blocked tube split the tests run with (HM27 and HM41 with kit A): its real DESeq2 summaries. */
 /** The scenario pack of the game's tube split (crossed, mask 170: ADR-0014). */
 const PACK = JSON.parse(readFileSync(new URL("../packages/client/public/data/scenarios/alloc_170.json", import.meta.url), "utf8"));
 const N_SIG = (design: string): number => PACK.designs[design].summary.n_sig;
@@ -43,12 +42,12 @@ async function trackErrors(page: Page): Promise<string[]> {
   return errors;
 }
 
-/** The instructor's "Jump to a station". `design`: another tube split than the game's (240 = blocked), for the preview. */
-async function jumpTo(page: Page, checkpoint: string, design?: number) {
+/** Start a station preview with the fixed tube split. */
+async function jumpTo(page: Page, checkpoint: string) {
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption(checkpoint);
-  if (design !== undefined) await page.getByTestId("jump-design").selectOption(String(design));
   await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   await page.waitForTimeout(400);
 }
@@ -57,6 +56,7 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   const errors = await trackErrors(page);
   await page.goto("/");
   await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
@@ -135,16 +135,15 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await expect(page.getByTestId("sequence-panel")).not.toContainText(/Haste Lab|Reality Card/);
   await page.getByTestId("seq-finish").click();
 
-  // the lab partner is there from the start; no tubes yet
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/tubes=none partner=yes/);
+  expect(await api(page, "window.__TTT__.text()")).toContain("tubes=none");
   await api(page, "window.__TTT__.goto('briefing')");
   await api(page, "window.__TTT__.open('board')");
   // the tube split is fixed (instructor's decision, 2026-11-24, ADR-0014): one page, with no question about the
   // batch effect, no board to click and no decision
   const table = page.getByTestId("sequence-panel");
   await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
-  await expect(table).toContainText("tubes 1, 3, 5 and 7 with Kit A");
-  await expect(table).toContainText("tubes 2, 4, 6 and 8 with Kit B");
+  await expect(table).toContainText("Kit A for tubes 1, 3, 5 and 7");
+  await expect(table).toContainText("Kit B for tubes 2, 4, 6 and 8");
   await expect(table).not.toContainText(/batch|differs|Lock the design|pipette/i);
   await expect(page.locator("[data-testid=allocation], [data-testid^='option-'], [data-testid^='decision-'], [data-testid^='tube-']")).toHaveCount(0);
   await shot(page, "11-sample-table");
@@ -152,7 +151,8 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   const text = (await api(page, "window.__TTT__.text()")) as string;
   expect(text).toContain("checkpoints=alloc");
   expect(text).toContain("objective=liga"); // the open-plan lab points to the next station
-  expect(text).toMatch(/tubes=10 partner=yes/); // you carry tubes 1, 3, 5, 7: sensitive, resistant, sensitive, resistant
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("tubes=8");
+  await shot(page, "11b-eight-tube-rack");
   expect(errors).toEqual([]);
 });
 
@@ -325,9 +325,10 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   expect(errors).toEqual([]);
 });
 
-test("Preview with the blocked tube split: a design that cannot be fitted gives DESeq2's real error", async ({ page }) => {
+test("A blocked tube split fixture reproduces DESeq2's rank deficiency error", async ({ page }) => {
   const errors = await trackErrors(page);
-  await jumpTo(page, "design", 240);
+  await jumpTo(page, "design");
+  await api(page, "window.__TTT__.loadTubeSplit(240)");
   expect(await api(page, "window.__TTT__.state().allocation.lockedMask")).toBe(240);
   await api(page, "window.__TTT__.open('npc_oracle')");
   await next(page);
@@ -550,38 +551,5 @@ test("Council: side-by-side counterfactual", async ({ page }) => {
   await shot(page, "20c-what-is-real");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("resistance can still develop");
-  expect(errors).toEqual([]);
-});
-
-test("Class rehearsal: simulated trainees, Director console, broadcast quiz", async ({ page }) => {
-  const errors = await trackErrors(page);
-  await page.goto("/");
-  await page.getByTestId("btn-rehearse").click();
-  await api(page, "window.__TTT__.ready()");
-  await expect(page.getByTestId("gm-console")).toBeVisible();
-  await page.waitForTimeout(4000);
-  await shot(page, "21-rehearsal");
-  await page.getByTestId("gm-broadcast").click();
-  await page.waitForTimeout(9000);
-  // an open vote shows only how many have voted, never the answers (instructor's notes, 2026-11-23)
-  await expect(page.getByTestId("gm-tally")).toHaveAttribute("data-open", "yes");
-  await expect(page.getByTestId("gm-voted")).toContainText(/\d of 9 have voted/);
-  await expect(page.getByTestId("gm-tally")).not.toContainText("It identifies which sample a read came from");
-  await shot(page, "22-broadcast-open");
-  await page.getByTestId("gm-projector").click();
-  await expect(page.getByTestId("projector-quiz")).toHaveAttribute("data-open", "yes");
-  await expect(page.getByTestId("projector-voted")).toContainText("have voted");
-  await expect(page.getByTestId("projector-quiz").locator(".bar .correct")).toHaveCount(0);
-  await page.keyboard.press("p");
-  // closed: the counts per option and the explanation
-  await page.getByRole("button", { name: /^Close \(/ }).click();
-  await expect(page.getByTestId("gm-tally")).toHaveAttribute("data-open", "no");
-  await expect(page.getByTestId("gm-tally")).toContainText("It identifies which sample a read came from");
-  await shot(page, "22-broadcast-tally");
-  const rows = await page.getByTestId("gm-row").count();
-  expect(rows).toBe(9);
-  await page.getByTestId("gm-projector").click();
-  await expect(page.getByTestId("projector")).toBeVisible();
-  await shot(page, "23-projector");
   expect(errors).toEqual([]);
 });

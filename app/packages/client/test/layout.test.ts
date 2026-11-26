@@ -17,11 +17,10 @@ import {
   roomAt,
   roomCenter,
   ROOMS,
+  SAMPLE_RUG,
   SPAWN,
   STATION_SPOTS,
   STATION_SPOTS_XY,
-  TEAM_TABLES,
-  teamRug,
   WALL_DECOR,
   walkable,
   ZONES,
@@ -99,19 +98,16 @@ describe("station layout", () => {
     }
   });
 
-  it("team tables: only the tables of existing teams block the way, and each has a free tile to stand on", () => {
-    const solo = buildGrid(1);
-    TEAM_TABLES.forEach((tb, i) => {
-      expect(walkable(grid[tb.use.ty]![tb.use.tx]), `table ${i} use tile`).toBe(true);
-      expect(roomAt(tb.use.tx, tb.use.ty), `table ${i} is in the Briefing Corner`).toBe("briefing");
-      expect(grid[tb.ty]![tb.tx], `table ${i} blocks in a class`).toBe(Cell.PROP);
-      expect(solo[tb.ty]![tb.tx], `table ${i} in solo play`).toBe(i === 0 ? Cell.PROP : Cell.FLOOR);
-      const rug = teamRug(6);
-      expect(tb.tx >= rug.tx && tb.tx + 1 < rug.tx + rug.w && tb.ty >= rug.ty && tb.ty < rug.ty + rug.d, `table ${i} on the class rug`).toBe(true);
-    });
-    const one = teamRug(1);
-    const t0 = TEAM_TABLES[0]!;
-    expect(t0.tx >= one.tx && t0.tx + 1 < one.tx + one.w && t0.ty >= one.ty && t0.use.ty < one.ty + one.d).toBe(true);
+  it("the sample table and its walkable approach fit on the Briefing Corner rug", () => {
+    const table = STATION_SPOTS.board!;
+    const rug = SAMPLE_RUG;
+    expect(roomAt(table.use.tx, table.use.ty)).toBe("briefing");
+    expect(walkable(grid[table.use.ty]![table.use.tx])).toBe(true);
+    expect(grid[table.ty]!.slice(table.tx, table.tx + table.w)).toEqual([Cell.PROP, Cell.PROP]);
+    expect(table.tx).toBeGreaterThanOrEqual(rug.tx);
+    expect(table.tx + table.w).toBeLessThanOrEqual(rug.tx + rug.w);
+    expect(table.ty).toBeGreaterThanOrEqual(rug.ty);
+    expect(table.use.ty).toBeLessThan(rug.ty + rug.d);
   });
 
   it("the console positions used for the screen glows are the consoles' own tiles", () => {

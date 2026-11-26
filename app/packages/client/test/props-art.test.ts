@@ -1,6 +1,6 @@
 /**
  * Props and Conduit items (ADR-0011): contact shadows inside the canvas, and
- * sample tables that read as a rack with empty holes or with the team's tubes.
+ * sample tables that read as a rack with empty holes or with the trainee's tubes.
  */
 import { describe, expect, it } from "vitest";
 import { TABLE_W, TUBE_TRT, TUBE_UNTRT, tubeTable } from "../src/game/gfx/conduit";
@@ -54,8 +54,8 @@ describe("props stand on the floor", () => {
 
 describe("sample tables", () => {
   it("show eight empty rack holes once the tubes are taken, and the eight tubes in the canon colours before", () => {
-    const empty = tubeTable(null, 0);
-    const full = tubeTable("#6ec6ff", 8);
+    const empty = tubeTable(0);
+    const full = tubeTable(8);
     const lum = (c: number) => (c & 255) * 0.2126 + ((c >>> 8) & 255) * 0.7152 + ((c >>> 16) & 255) * 0.0722;
     for (let i = 0; i < 8; i++) {
       const x = 5 + i * 3;

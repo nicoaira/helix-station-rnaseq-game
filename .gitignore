@@ -57,3 +57,10 @@ graphify-out/.graphify_root
 graphify-out/.graphify_build_state.json
 graphify-out/.graphify_partition_cache.json
 graphify-out/.graphify_labels.pending.json
+
+# Local account data
+/app/.local/
+
+# Local Cloudflare builds and Workers secrets
+**/.cloudflare/
+**/.dev.vars*

@@ -2,7 +2,7 @@
  * Pixel-art painters (ADR-0011): pure buffers, so they are tested without a DOM.
  */
 import { describe, expect, it } from "vitest";
-import { AH, AW, CARRY_ROW, COLS_WALKER, customLook, DEFAULT_CUSTOM, human, NPC_LOOKS, paintSheet, PLAYER_LOOK, TRAINEE_LOOKS } from "../src/game/gfx/characters";
+import { AH, AW, CARRY_ROW, COLS_WALKER, customLook, DEFAULT_CUSTOM, human, NPC_LOOKS, paintSheet } from "../src/game/gfx/characters";
 import { bottomDoor, floor, FLOOR_PATTERN, sideDoor, wallFace } from "../src/game/gfx/environment";
 import { col, Pix, ramp, rgbaOf } from "../src/game/gfx/pixel";
 import { PORTRAIT_H, PORTRAIT_W, portraitPix } from "../src/game/gfx/portraits";
@@ -47,7 +47,7 @@ describe("pixel toolkit", () => {
 
 describe("characters", () => {
   it("walk sheets have 8 rows (on foot, then carrying) of idle, blink, breathe and 4 walk frames", () => {
-    const s = paintSheet({ kind: "human", look: PLAYER_LOOK, walker: true });
+    const s = paintSheet({ kind: "human", look: customLook(DEFAULT_CUSTOM), walker: true });
     expect(s.cols).toBe(COLS_WALKER);
     expect(s.cols).toBe(7);
     expect(s.rows).toBe(CARRY_ROW * 2);
@@ -56,7 +56,7 @@ describe("characters", () => {
   });
 
   it("characters are small: about 21 art pixels from hair to shoes, feet on row 22", () => {
-    for (const look of [PLAYER_LOOK, ...TRAINEE_LOOKS, ...Object.values(NPC_LOOKS)]) {
+    for (const look of [customLook(DEFAULT_CUSTOM), ...Object.values(NPC_LOOKS)]) {
       const rows = opaqueRows(human(look, "down", null));
       expect(rows[rows.length - 1]).toBeLessThanOrEqual(23);
       expect(rows[rows.length - 1]! - rows[0]!).toBeLessThanOrEqual(23);
@@ -64,26 +64,26 @@ describe("characters", () => {
   });
 
   it("the carry pose raises both hands above the head", () => {
-    const skin = col(PLAYER_LOOK.skin);
+    const skin = col(customLook(DEFAULT_CUSTOM).skin);
     for (const dir of ["down", "up"] as const) {
-      const p = human(PLAYER_LOOK, dir, null, true);
+      const p = human(customLook(DEFAULT_CUSTOM), dir, null, true);
       const left = [4, 5].some((x) => [2, 3].some((y) => p.get(x, y) === skin));
       const right = [10, 11].some((x) => [2, 3].some((y) => p.get(x, y) === skin));
       expect(left && right).toBe(true);
       // without the item the hands hang down: nothing skin-coloured that high
-      const still = human(PLAYER_LOOK, dir, null, false);
+      const still = human(customLook(DEFAULT_CUSTOM), dir, null, false);
       expect([4, 5, 10, 11].some((x) => [2, 3].some((y) => still.get(x, y) === skin))).toBe(false);
     }
   });
 
   it("walking moves the legs and blinking closes the eyes", () => {
-    const idle = human(PLAYER_LOOK, "down", null);
-    expect(differs(idle, human(PLAYER_LOOK, "down", 0), 4, 18, 11, 23)).toBe(true);
-    expect(differs(idle, human(PLAYER_LOOK, "down", null, false, true), 4, 8, 11, 11)).toBe(true);
+    const idle = human(customLook(DEFAULT_CUSTOM), "down", null);
+    expect(differs(idle, human(customLook(DEFAULT_CUSTOM), "down", 0), 4, 18, 11, 23)).toBe(true);
+    expect(differs(idle, human(customLook(DEFAULT_CUSTOM), "down", null, false, true), 4, 8, 11, 11)).toBe(true);
     // breathing moves the head but not the raised hands (a carried item stays put)
-    const breath = human(PLAYER_LOOK, "down", null, true, false, true);
-    expect(differs(human(PLAYER_LOOK, "down", null, true), breath, 3, 4, 12, 12)).toBe(true);
-    for (const x of [4, 11]) expect(differs(human(PLAYER_LOOK, "down", null, true), breath, x, 2, x, 3)).toBe(false);
+    const breath = human(customLook(DEFAULT_CUSTOM), "down", null, true, false, true);
+    expect(differs(human(customLook(DEFAULT_CUSTOM), "down", null, true), breath, 3, 4, 12, 12)).toBe(true);
+    for (const x of [4, 11]) expect(differs(human(customLook(DEFAULT_CUSTOM), "down", null, true), breath, x, 2, x, 3)).toBe(false);
   });
 
   it("every editor look paints", () => {
@@ -93,7 +93,7 @@ describe("characters", () => {
 
 describe("portraits", () => {
   it("are 64 × 64 busts whose mouth moves and whose eyes blink", () => {
-    for (const id of ["vega", "liga", "polly", "lumen", "oracle", "wardens", "haste", "player", "trainee2"]) {
+    for (const id of ["vega", "liga", "polly", "lumen", "oracle", "wardens", "haste", DEFAULT_CUSTOM]) {
       const closed = portraitPix(id, "closed");
       expect(closed.w).toBe(PORTRAIT_W);
       expect(closed.h).toBe(PORTRAIT_H);

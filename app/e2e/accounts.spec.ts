@@ -1,0 +1,113 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+const accountUrl = process.env.ACCOUNT_URL;
+test.skip(!accountUrl, "Serve the production build and set ACCOUNT_URL.");
+
+async function mockAccount(page: Page, role: "guest" | "student" | "admin") {
+  let save: unknown = null;
+  let version: string | null = null;
+  let studentAct = 1;
+  await page.route("**/api/account/**", async (route) => {
+    const endpoint = new URL(route.request().url()).pathname.split("/").at(-1);
+    if (role === "guest") return route.fulfill({ status: 401, json: {} });
+    const access = { admin: role === "admin", maxAct: role === "admin" ? 4 : 1 };
+    if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
+    if (endpoint === "access") return route.fulfill({ json: access });
+    if (endpoint === "save" && route.request().method() === "PUT") {
+      save = route.request().postDataJSON().save;
+      version = "saved";
+      return route.fulfill({ json: { version } });
+    }
+    if (role === "admin" && endpoint === "students") {
+      if (route.request().method() === "PUT") {
+        studentAct = route.request().postDataJSON().maxAct;
+        return route.fulfill({ json: {} });
+      }
+      return route.fulfill({ json: { students: [{ id: "example", email: "student@example.test", maxAct: studentAct }] } });
+    }
+    return route.fulfill({ status: 403, json: {} });
+  });
+  return () => save as { game: { players: { you: { room: string; checkpoints: string[] } } } } | null;
+}
+
+test("requires login before showing the expedition", async ({ page }) => {
+  await mockAccount(page, "guest");
+  await page.goto(accountUrl!);
+  await expect(page.getByRole("heading", { name: "Helix Station: The RNA Trail" })).toBeVisible();
+  await expect(page.getByTestId("sign-in")).toHaveAttribute("href", "/api/account/login");
+  const previews = page.getByTestId("landing").getByRole("img");
+  await expect(previews).toHaveCount(4);
+  await page.getByTestId("landing-explore").click();
+  await expect(page.getByRole("heading", { name: "Inside the station" })).toBeInViewport();
+  for (const preview of await previews.all()) {
+    await preview.scrollIntoViewIfNeeded();
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.getByTestId("game-canvas")).toHaveCount(0);
+  await expect(page.getByTestId("btn-solo")).toHaveCount(0);
+});
+
+test("a student creates one character, then can only continue their expedition", async ({ page }) => {
+  await mockAccount(page, "student");
+  await page.goto(accountUrl!);
+  await expect(page.getByTestId("btn-jump")).toHaveCount(0);
+  await expect(page.getByTestId("btn-admin")).toHaveCount(0);
+  await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-outfit-color-1").click();
+  const save = page.waitForResponse((r) => r.url().endsWith("/api/account/save") && r.ok());
+  await page.getByTestId("char-done").click();
+  await save;
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByTestId("btn-instructor-stations")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("btn-continue")).toBeVisible();
+  await expect(page.getByTestId("btn-solo")).toHaveCount(0);
+  await page.getByTestId("btn-continue").click();
+  await expect(page.locator("canvas")).toBeVisible();
+});
+
+test("the admin can preview a station and grant students access", async ({ page }) => {
+  await mockAccount(page, "admin");
+  await page.goto(accountUrl!);
+  await expect(page.getByTestId("btn-jump")).toBeVisible();
+  await expect(page.getByTestId("jump-select")).toBeVisible();
+  await expect(page.getByTestId("jump-design")).toHaveCount(0);
+  await page.getByTestId("btn-admin").click();
+  await expect(page.getByTestId("admin-panel")).toBeVisible();
+  const picker = page.getByTestId("student-act");
+  await expect(picker).toHaveValue("1");
+  await picker.selectOption("3");
+  await expect(picker).toHaveValue("3");
+  await page.screenshot({ path: "e2e/artifacts/instructor-access.png" });
+});
+
+test("instructor can unlock and jump stations in their saved expedition", async ({ page }) => {
+  const saved = await mockAccount(page, "admin");
+  await page.goto(accountUrl!);
+  await page.getByTestId("btn-solo").click();
+  await page.getByTestId("char-done").click();
+  const stations = page.getByTestId("btn-instructor-stations");
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
+  await stations.click();
+  const dialog = page.getByTestId("instructor-stations");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await stations.click();
+  await dialog.getByTestId("instructor-station-select").selectOption("pcr");
+  await dialog.getByTestId("instructor-stations-unlock").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
+  await expect.poll(() => saved()?.game.players.you.checkpoints).toEqual(["alloc", "ligation"]);
+
+  await stations.click();
+  await dialog.getByTestId("instructor-station-select").selectOption("qc");
+  await dialog.getByTestId("instructor-stations-jump").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("QC Observatory");
+  await expect.poll(() => saved()?.game.players.you).toMatchObject({
+    room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"],
+  });
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("QC Observatory");
+});

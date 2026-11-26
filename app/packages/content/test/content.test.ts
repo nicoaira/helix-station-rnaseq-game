@@ -66,7 +66,7 @@ describe("game content", () => {
     const split = allocationFromMask(CLASS_SPLIT_MASK);
     for (const kit of ["A", "B"] as const) {
       const tubes = SAMPLES.filter((s) => split[s.tube] === kit).map((s) => s.tube);
-      expect(body).toContain(`tubes ${tubes.slice(0, -1).join(", ")} and ${tubes.at(-1)} with Kit ${kit}`);
+      expect(body).toContain(`Kit ${kit} for tubes ${tubes.slice(0, -1).join(", ")} and ${tubes.at(-1)}`);
     }
     // the batch effect is not raised at the start of the game, and Liga asks no RIN question
     const act1 = c.sequences.filter((s) => ["docking_vega", "briefing_allocation", "library_liga"].includes(s.id));

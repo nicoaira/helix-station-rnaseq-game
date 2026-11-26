@@ -5,7 +5,7 @@ type Events = {
   roomChanged: { roomId: string };
   teleport: { roomId: string };
   inputEnabled: { enabled: boolean };
-  /** The player clicked their team's robot. */
+  /** The player clicked K-mer. */
   openHelper: Record<string, never>;
 };
 

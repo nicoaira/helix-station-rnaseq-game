@@ -1,6 +1,12 @@
 # Short texts of the interface, keyed by the id the client asks for (content as data: never hard-coded).
 # {name} placeholders are filled by the client.
 
+game_title: "Helix Station: The RNA Trail"
+game_subtitle: An RNA-seq expedition aboard Helix Station
+character_title: Create your trainee
+character_cancel: Cancel
+character_start: Start expedition
+
 # --- stations: a character explains, the computer opens its work directly (ADR-0013)
 prompt_talk: "Talk to {station}"
 prompt_use: "Use {station}"
@@ -52,3 +58,50 @@ about_body: >-
 # --- class questions (the Director's broadcast): anonymous; results only once the vote is closed
 vote_progress: "{voted} of {voters} have voted"
 vote_hidden: The answers stay hidden until the vote is closed, so that nobody is steered by the others. Votes are anonymous.
+
+account_loading: Loading account…
+account_unavailable: Sign-in is currently unavailable. Please try again later.
+account_sign_in_failed: Google sign-in did not finish. Please try again.
+account_sign_in: Sign in with Google
+account_sign_out: Sign out
+account_sign_out_failed: Could not finish saving or signing out. Please try again.
+account_save_failed: Your progress could not be saved yet. Keep this tab open while we retry.
+account_preview_help: Preview a station with all earlier checkpoints complete.
+account_preview_station: Station to preview
+account_stations_title: Stations
+account_stations_info: Choose a station. Both actions mark its earlier checkpoints complete in your saved expedition. Only Jump moves you to the station.
+account_stations_pick: Station
+account_stations_unlock: Unlock and stay here
+account_stations_jump: Jump and save
+account_stations_unlocked: "Unlocked through {station}."
+account_stations_jumped: "Jumped to {station}."
+account_admin: Instructor panel
+account_admin_help: Students appear here after their first sign-in. Choose the last act each student can access.
+account_admin_failed: Could not update the instructor panel. Please try again.
+account_no_students: No students have signed in yet.
+account_act: "Through Act {act}"
+account_refresh_students: Refresh students
+account_stage_locked: This act opens when your instructor grants access.
+account_save_conflict: This expedition changed in another tab or device. Reload to resume the latest saved progress.
+
+landing_kicker: A solo RNA-seq game
+landing_station: Helix Station
+landing_trail: The RNA Trail
+landing_lede: Join Dr. Vega aboard Helix Station. Start with a rack of samples and follow the trail from the lab bench to an RNA-seq result you can explain.
+landing_explore: See how it plays
+landing_account_note: Sign in to play. You can resume your saved expedition on another device.
+landing_docking_alt: A trainee meets Dr. Vega in the brightly lit station lab.
+landing_docking_caption: Docking Bay, your first stop on Helix Station
+landing_inside: Inside the station
+landing_inside_intro: Walk through the lab, look inside the experiment, and work with the data.
+landing_lab_title: Start at the bench
+landing_lab_body: Create your trainee, collect your samples, and visit the stations where samples are prepared for sequencing.
+landing_lab_alt: A trainee holding the sample rack between two lab benches.
+landing_microscope_title: Look closer
+landing_microscope_body: Step through the Magic Microscope animations to see what happens during library preparation.
+landing_microscope_alt: A Magic Microscope scene showing adapters attached to a library fragment.
+landing_terminal_title: Work with the reads
+landing_terminal_body: Run commands in a simulated terminal, check the quality reports, and interpret differences in gene expression.
+landing_terminal_alt: The in-game terminal showing FastQC output beside a checklist.
+landing_simulation_note: The experiment and sequencing reads are simulated. The genes and pathways are real.
+landing_class_note: Your instructor can unlock later parts of the game as the class progresses.

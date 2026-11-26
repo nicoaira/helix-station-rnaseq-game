@@ -52,35 +52,13 @@ export const HEAD_TOP = (23 - 1) * PX;
 
 const COAT = "#f4f1ea";
 
-/** Trainee looks (the player + simulated classmates). Varied on purpose. */
-export const TRAINEE_LOOKS: Look[] = [
-  { skin: "#f3d3bd", hair: "#c46f2c", style: "ponytail", top: COAT, kind: "labcoat", shirt: "#f2c14e", trim: "#f2c14e", pants: "#3d4a66", shoes: "#3a2b2f" },
-  { skin: "#8d5a3b", hair: "#2a1d1b", style: "curly", top: COAT, kind: "labcoat", shirt: "#b28dff", trim: "#b28dff", pants: "#2f3a52", shoes: "#3a2b2f" },
-  { skin: "#d9a47e", hair: "#7a3b5c", style: "hijab", top: COAT, kind: "labcoat", shirt: "#8ecae6", trim: "#8ecae6", pants: "#394766", shoes: "#3a2b2f" },
-  { skin: "#c88d64", hair: "#2a1d1b", style: "spiky", top: COAT, kind: "labcoat", shirt: "#ff8c69", trim: "#ff8c69", pants: "#2e3850", shoes: "#3a2b2f", glasses: true },
-  { skin: "#f1c9a5", hair: "#e0c27a", style: "bob", top: COAT, kind: "labcoat", shirt: "#7bd389", trim: "#7bd389", pants: "#3a4560", shoes: "#3a2b2f" },
-  { skin: "#5e3b28", hair: "#1f1715", style: "buzz", top: COAT, kind: "labcoat", shirt: "#6ec6ff", trim: "#6ec6ff", pants: "#2c3549", shoes: "#3a2b2f", glasses: true },
-];
-
-export const PLAYER_LOOK: Look = {
-  skin: "#e8b896", hair: "#4a3226", style: "short", top: COAT, kind: "labcoat", shirt: "#5ab8b0", trim: "#5ab8b0",
-  pants: "#33415c", shoes: "#3a2b2f", goggles: true,
-};
-
-/** Looks a trainee can pick on the title screen (ids match ui/prefs.ts AVATAR_IDS). */
-export function avatarLook(id: string): Look | null {
-  if (id === "player") return PLAYER_LOOK;
-  if (isCustomAvatar(id)) return customLook(id);
-  const m = /^trainee(\d)$/.exec(id);
-  return m ? TRAINEE_LOOKS[Number(m[1])] ?? null : null;
-}
-
 // ---- the character editor: a look written as a short code ("custom-" + one base-36 digit per choice)
 
-/** What the editor offers, in the order of the code's digits. `values` are what the painter uses; `labels` are shown to the player. */
+/** Appearance fields in the order of the saved code’s digits. */
 export const CUSTOM_FIELDS = [
   { id: "skin", label: "Skin tone", swatch: true, values: ["#f8e0cf", "#f1c9a5", "#e8b896", "#d9a47e", "#c88d64", "#a8714f", "#8d5a3b", "#5e3b28"], labels: ["Very light", "Light", "Light medium", "Medium", "Tan", "Brown", "Dark brown", "Deep"] },
-  { id: "face", label: "Gender", swatch: false, values: ["neutral", "lashes", "brows"], labels: ["Neutral", "Feminine", "Masculine"] },
+  // Keep the face digit so existing saved characters retain their appearance.
+  { id: "face", values: ["neutral", "lashes", "brows"] },
   { id: "style", label: "Hair", swatch: false, values: ["short", "bob", "long", "bun", "ponytail", "curly", "buzz", "spiky", "bald", "hijab"], labels: ["Short", "Bob", "Long", "Bun", "Ponytail", "Curly", "Buzz cut", "Spiky", "Bald", "Headscarf"] },
   { id: "hair", label: "Hair or scarf colour", swatch: true, values: ["#1f1715", "#4a3226", "#7a4a2a", "#c46f2c", "#e0c27a", "#b8bcc4", "#eeeeee", "#7a3b5c", "#3f6fd1", "#2f8f7a"], labels: ["Black", "Dark brown", "Brown", "Auburn", "Blonde", "Grey", "White", "Plum", "Blue", "Teal"] },
   { id: "beard", label: "Beard", swatch: false, values: ["no", "yes"], labels: ["No", "Yes"] },
@@ -89,6 +67,7 @@ export const CUSTOM_FIELDS = [
   { id: "bottom", label: "Bottom", swatch: false, values: ["trousers", "skirt"], labels: ["Trousers", "Skirt"] },
   { id: "pants", label: "Bottom colour", swatch: true, values: ["#33415c", "#2b3446", "#4b4038", "#5b6b4a", "#7a3b5c", "#8a8f9c", "#b9a27a"], labels: ["Navy", "Charcoal", "Brown", "Olive", "Plum", "Grey", "Sand"] },
   { id: "shoes", label: "Shoes", swatch: true, values: ["#3a2b2f", "#6a4430", "#f4f1e8", "#c0392b", "#2f8f7a"], labels: ["Black", "Brown", "White", "Red", "Teal"] },
+  { id: "outfit-color", label: "Outfit colour", swatch: true, values: ["#5aa9ff", "#b28dff", "#ff8fb1", "#f7c948", "#9ccc65", "#e57373"], labels: ["Blue", "Purple", "Pink", "Gold", "Green", "Red"] },
 ] as const;
 export type CustomFieldId = (typeof CUSTOM_FIELDS)[number]["id"];
 const CUSTOM_RE = new RegExp(`^custom-[0-9a-z]{${CUSTOM_FIELDS.length}}$`);
@@ -108,7 +87,7 @@ export function customCode(choices: readonly number[]): string {
   return "custom-" + CUSTOM_FIELDS.map((f, k) => (((choices[k] ?? 0) % f.values.length) + f.values.length) % f.values.length).map((n) => n.toString(36)).join("");
 }
 
-/** The look a code describes. Coat, trim and shirt colours are the defaults here: in the game they take the team colour. */
+/** The look a code describes. The outfit shade keeps the face readable. */
 export function customLook(id: string): Look {
   const c = customChoices(id);
   const v = (field: CustomFieldId): string => {
@@ -117,14 +96,15 @@ export function customLook(id: string): Look {
   };
   const face = v("face");
   const eyes = v("eyes");
+  const outfit = col(v("outfit-color"));
   return {
     skin: v("skin"),
     hair: v("hair"),
     style: v("style") as HairStyle,
-    top: COAT,
+    top: hexOfC(mixC(outfit, col("#ffffff"), 0.45)),
     kind: v("kind") as TopKind,
-    shirt: "#5ab8b0",
-    trim: "#5ab8b0",
+    shirt: hexOfC(shift(outfit, -0.2)),
+    trim: hexOfC(shift(outfit, -0.12)),
     pants: v("pants"),
     shoes: v("shoes"),
     ...(face === "lashes" || face === "brows" ? { face } : {}),
@@ -135,12 +115,6 @@ export function customLook(id: string): Look {
 }
 
 const hexOfC = (x: C) => "#" + [x & 255, (x >>> 8) & 255, (x >>> 16) & 255].map((n) => n.toString(16).padStart(2, "0")).join("");
-
-/** The same person in their team's lab coat: the coat takes the team colour, softened so the face stays readable. */
-export function teamLook(look: Look, color: string): Look {
-  const c = col(color);
-  return { ...look, top: hexOfC(mixC(c, col("#ffffff"), 0.45)), trim: hexOfC(shift(c, -0.12)), shirt: hexOfC(shift(c, -0.2)) };
-}
 
 export const DIRECTOR_LOOK: Look = {
   skin: "#d9a07c", hair: "#5a3b2a", style: "short", top: "#2f4a78", kind: "jacket", shirt: "#f4f1e8", trim: "#f2c14e",

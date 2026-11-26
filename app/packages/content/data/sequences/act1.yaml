@@ -92,13 +92,12 @@
   steps:
     - type: info
       speaker: vega
-      title: Eight tubes, two pairs of hands
+      title: Eight sample tubes
       body: >-
-        Here are the eight sample tubes: two cell lines, two cultures each of
-        sensitive cells (teal) and resistant cells (orange). You work as a
-        team of two, and the tubes are already shared out. One of you
-        prepares tubes 1, 3, 5 and 7 with Kit A; the other prepares tubes 2,
-        4, 6 and 8 with Kit B. Take your tubes to Liga at the Library Bench.
+        Here are your eight sample tubes with teal labels for sensitive
+        cultures and orange labels for resistant cultures. The station uses
+        Kit A for tubes 1, 3, 5 and 7 and Kit B for tubes 2, 4, 6 and 8.
+        Take the rack to Liga at the Library Bench.
 
 - id: library_liga
   title: Building the library
@@ -287,7 +286,7 @@
       labels:
         title: Sequencer workstation — run H7SIMDSXX, sorted by index
         intro: >-
-          Tick the index pairs that are on your team's tubes, then copy
+          Tick the index pairs that are on your tubes, then copy
           their reads to the data drive.
         rack_title: Your tube labels
         rack_note: Each tube's label shows its sample and the index pair in its adapters, written as in the read header (index 1 + index 2).

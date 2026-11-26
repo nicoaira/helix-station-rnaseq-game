@@ -1,10 +1,13 @@
 /**
  * App store: the authoritative GameState (via the shared reducer) + UI state.
- * Solo games are saved to localStorage; class rehearsals are not.
+ * Expeditions are saved to localStorage.
  */
+import { accountHasSave, accountRequired, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, cleanTeamName, createGame, DEFAULT_TEAM_NAME, partKey, reduce, TEAM_COLORS, type Action, type GameState, type Mode, type PartId } from "@ttt/shared";
-import { loadAvatar, loadGuideLevel, loadTeam, loadTextSpeed, saveAvatar, saveGuideLevel, saveTeam, saveTextSpeed, type AvatarId, type GuideLevel, type TextSpeed } from "./ui/prefs";
+import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
+import { loadGuideLevel, loadTextSpeed, saveGuideLevel, saveTextSpeed, type GuideLevel, type TextSpeed } from "./ui/prefs";
+
+import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
 
 export interface Toast {
   id: number;
@@ -14,22 +17,17 @@ export interface Toast {
 export interface UiState {
   screen: "title" | "game";
   /** An open station: `play` are the parts of the sequence it plays, `part` what finishing them finishes (null: a revisit). */
-  panel: { kind: "sequence"; sequenceId: string; stationId: string; play: PartId[]; part: PartId | null } | { kind: "notebook" } | null;
-  gmOpen: boolean;
-  projector: boolean;
+  panel: { kind: "sequence"; sequenceId: string; stationId: string; play: PartId[]; part: PartId | null } | { kind: "notebook" } | { kind: "instructor-stations" } | null;
   nearStation: string | null;
   room: string;
   toasts: Toast[];
   reducedMotion: boolean;
-  simSpeed: number;
   textSpeed: TextSpeed;
-  avatar: AvatarId;
+  avatar: string;
   guideLevel: GuideLevel;
-  /** What the helper bot may know about the console the player has open (ADR-0008). */
-  /** The player's team name and colour (title screen; lab coat and, in a class, the team's Conduit lane). */
-  team: { name: string; color: string };
-  /** True once the server says the helper bot is switched on: the team robots then appear in the world. */
+  /** True once the server says the helper bot is switched on. */
   helperOn: boolean;
+  /** What the helper bot may know about the console the player has open (ADR-0008). */
   helper: { console: string; attempt?: { command: string; unmet: string[] }; done?: string[] } | null;
 }
 
@@ -37,14 +35,12 @@ interface Store {
   game: GameState | null;
   ui: UiState;
   dispatch: (a: Action) => void;
-  start: (mode: Mode, opts?: { seed?: number; name?: string }) => void;
+  start: (avatar: string) => void;
   setUi: (patch: Partial<UiState>) => void;
   toast: (text: string) => void;
   loadSaved: () => boolean;
   setTextSpeed: (v: TextSpeed) => void;
-  setAvatar: (v: AvatarId) => void;
   setGuideLevel: (v: GuideLevel) => void;
-  setTeam: (v: { name: string; color: string }) => void;
 }
 
 const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
@@ -66,50 +62,46 @@ export const useStore = create<Store>((set, get) => ({
   ui: {
     screen: "title",
     panel: null,
-    gmOpen: false,
-    projector: false,
     nearStation: null,
     room: "docking",
     toasts: [],
     reducedMotion: prefersReducedMotion(),
-    simSpeed: 1,
     textSpeed: loadTextSpeed(prefersReducedMotion()),
-    avatar: loadAvatar(),
+    avatar: DEFAULT_CUSTOM,
     guideLevel: loadGuideLevel(),
-    team: loadTeam() ?? { name: DEFAULT_TEAM_NAME, color: TEAM_COLORS[0] },
     helperOn: false,
     helper: null,
   },
   dispatch: (a) => {
     const g = get().game;
     if (!g) return;
+    if (accountRequired) {
+      const session = useAccount.getState().session;
+      if (!session || a.type === "lockAllocation" || (!session.admin && a.type === "grantThrough")) return;
+      if (a.type === "reach") {
+        const next = CHECKPOINTS[me(g)?.checkpoints.length ?? 0];
+        if (!next || next.id !== a.checkpoint || next.act > session.maxAct) return;
+      }
+    }
     const next = reduce(g, a);
     if (next !== g) {
       set({ game: next });
-      if (next.mode === "solo") persist(next);
+      persist(next);
     }
   },
-  start: (mode, opts = {}) => {
-    const seed = opts.seed ?? Math.floor(Date.now() % 100000);
-    const humanId = mode === "solo" ? "you" : "director";
-    const game = createGame({ mode, seed, humanId, humanName: opts.name ?? (mode === "solo" ? "You" : "Director"), now: Date.now(), team: get().ui.team });
-    set({ game, ui: { ...get().ui, screen: "game", panel: null, gmOpen: mode === "rehearsal", room: "docking" } });
-    if (mode === "solo") persist(game);
+  start: (avatar) => {
+    if (!isCustomAvatar(avatar)) return;
+    if (accountRequired && (!useAccount.getState().session || (!isPreview() && accountHasSave()))) return;
+    const seed = Math.floor(Date.now() % 100000);
+    const game = createGame({ seed, humanId: "you", humanName: "You" });
+    set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking" } });
+    persist(game);
   },
   setUi: (patch) => set({ ui: { ...get().ui, ...patch } }),
   toast: (text) => {
     const id = ++toastId;
     set({ ui: { ...get().ui, toasts: [...get().ui.toasts, { id, text }] } });
     setTimeout(() => set({ ui: { ...get().ui, toasts: get().ui.toasts.filter((t) => t.id !== id) } }), 4500);
-  },
-  setAvatar: (v) => {
-    saveAvatar(v);
-    set({ ui: { ...get().ui, avatar: v } });
-  },
-  setTeam: (v) => {
-    const team = { name: v.name.slice(0, 40), color: v.color };
-    saveTeam({ name: cleanTeamName(team.name), color: team.color });
-    set({ ui: { ...get().ui, team } });
   },
   setGuideLevel: (v) => {
     saveGuideLevel(v);
@@ -121,26 +113,35 @@ export const useStore = create<Store>((set, get) => ({
   },
   loadSaved: () => {
     try {
-      const current = localStorage.getItem(currentSoloSave.game);
-      const raw = current ?? localStorage.getItem(previousSoloSave.game);
+      const current = accountRequired ? getAccountData("game") : localStorage.getItem(currentSoloSave.game);
+      const raw = current ?? (accountRequired ? null : localStorage.getItem(previousSoloSave.game));
       if (!raw) return false;
-      const game = JSON.parse(raw) as GameState;
-      for (const player of Object.values(game.players)) {
-        player.parts ??= [];
-        // The FASTQ terminal used to finish before its questions. Resume that work at the computer.
-        if (!player.checkpoints.includes("reads")) player.parts = player.parts.filter((part) => part !== partKey("launch_bay", "work"));
-        // Players who already automated the run can continue to the full-run report.
-        const auto = player.checkpoints.indexOf("auto");
-        if (auto >= 0 && !player.checkpoints.includes("manual_qc")) player.checkpoints.splice(auto, 0, "manual_qc");
-      }
-      // a save from before 2026-11-24 in which the sample table had not been used yet: the split is fixed now (ADR-0014)
-      if (!game.allocation?.locked) game.allocation = { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK };
-      // a save from before 2026-11-25 carries the old session gate: a solo game has no limit (ADR-0017)
-      const old = game as GameState & { releasedSession?: unknown };
-      if (old.openUpTo === undefined) old.openUpTo = null;
-      delete old.releasedSession;
+      const saved = JSON.parse(raw) as GameState & { avatar?: unknown };
+      const player = saved.players[saved.humanId];
+      if (saved.mode !== "solo" || !player) return false;
+      const { id, name, room, choices, checkpoints } = player;
+      let parts = player.parts ?? [];
+      // Older saves could leave this station before finishing its questions.
+      if (!checkpoints.includes("reads")) parts = parts.filter((part) => part !== partKey("launch_bay", "work"));
+      const auto = checkpoints.indexOf("auto");
+      if (auto >= 0 && !checkpoints.includes("manual_qc")) checkpoints.splice(auto, 0, "manual_qc");
+      const game: GameState = {
+        mode: "solo",
+        seed: saved.seed,
+        humanId: saved.humanId,
+        players: { [saved.humanId]: { id, name, room, choices, checkpoints, parts } },
+        allocation: saved.allocation?.locked
+          ? saved.allocation
+          : { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK },
+      };
+      const legacyAvatar = accountRequired ? null : localStorage.getItem("ttt.avatar");
+      const avatar = typeof saved.avatar === "string" && isCustomAvatar(saved.avatar)
+        ? saved.avatar
+        : legacyAvatar && /^custom-[0-9a-z]{10}$/.test(legacyAvatar)
+          ? legacyAvatar + "0"
+          : DEFAULT_CUSTOM;
       soloSave = current === null ? previousSoloSave : currentSoloSave;
-      set({ game, ui: { ...get().ui, screen: "game", panel: null, room: game.players[game.humanId]?.room ?? "docking" } });
+      set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: room ?? "docking" } });
       return true;
     } catch {
       return false;
@@ -152,9 +153,14 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 function persist(g: GameState): void {
   if (saveTimer) clearTimeout(saveTimer);
   const key = soloSave.game;
+  const avatar = useStore.getState().ui.avatar;
+  if (accountRequired) {
+    setAccountData("game", { ...g, avatar });
+    return;
+  }
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(g));
+      localStorage.setItem(key, JSON.stringify({ ...g, avatar }));
     } catch {
       /* storage unavailable (private mode) — play continues without saving */
     }

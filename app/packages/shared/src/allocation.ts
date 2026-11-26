@@ -62,7 +62,7 @@ export function isPlayable(a: Allocation): boolean {
   return isBalancedSize(a) && a[PRACTICE_TUBE] === "A";
 }
 
-/** Does each kit (= each partner of a team) hold tubes of both conditions? */
+/** Does each kit hold tubes of both conditions? */
 export function eachHasBothConditions(a: Allocation): boolean {
   return (["A", "B"] as const).every((kit) => {
     const conds = new Set(SAMPLES.filter((s) => a[s.tube] === kit).map((s) => s.condition));
