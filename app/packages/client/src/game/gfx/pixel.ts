@@ -62,7 +62,7 @@ export function mixC(a: C, b: C, t: number): C {
 
 // ------------------------------------------------------------------ HSL ramps
 
-function toHsl(c: C): [number, number, number] {
+export function toHsl(c: C): [number, number, number] {
   const [r0, g0, b0] = rgbaOf(c);
   const r = r0 / 255;
   const g = g0 / 255;
@@ -80,7 +80,7 @@ function toHsl(c: C): [number, number, number] {
   return [h * 60, s, l];
 }
 
-function fromHsl(h: number, s: number, l: number, a = 255): C {
+export function fromHsl(h: number, s: number, l: number, a = 255): C {
   h = ((h % 360) + 360) % 360;
   s = Math.max(0, Math.min(1, s));
   l = Math.max(0, Math.min(1, l));

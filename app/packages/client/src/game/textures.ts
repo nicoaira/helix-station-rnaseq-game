@@ -7,7 +7,8 @@
  */
 import * as Phaser from "phaser";
 import type { Station } from "@ttt/shared";
-import { customLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, specFor, type CharSpec } from "./gfx/characters";
+import { CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, specFor, type CharSpec } from "./gfx/characters";
+import { paintPilotNpc, paintPilotPlayer } from "./gfx/pilotCharacters";
 import { CART_H, CART_W, cart, countCartridge, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
 import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, metroPanel, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
 import { makeCanvas } from "./gfx/paint";
@@ -110,9 +111,13 @@ function addCharacter(scene: Phaser.Scene, key: string, spec: CharSpec): void {
 }
 
 /** Walk sheet for the look confirmed in the character editor. */
-export function traineeCharacter(scene: Phaser.Scene, avatar: string): string {
-  const key = `ch-${avatar}`;
-  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look: customLook(avatar), walker: true });
+export function traineeCharacter(scene: Phaser.Scene, avatar: string, reducedMotion: boolean): string {
+  const key = `ch-${avatar}${reducedMotion ? "-reduced" : ""}`;
+  if (!scene.textures.exists(key)) {
+    const s = paintPilotPlayer(avatar, reducedMotion);
+    addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
+    charAnims(scene, key, true);
+  }
   return key;
 }
 
@@ -159,8 +164,15 @@ export function kmerTexture(scene: Phaser.Scene, color: string): string {
 export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): void {
   // characters
   for (const id of Object.keys(NPC_LOOKS)) {
-    const spec = specFor(id);
-    if (spec) addCharacter(scene, `ch-${id}`, spec);
+    const key = `ch-${id}`;
+    const s = paintPilotNpc(id);
+    if (s) {
+      addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
+      charAnims(scene, key, false);
+    } else {
+      const spec = specFor(id);
+      if (spec) addCharacter(scene, key, spec);
+    }
   }
   for (const id of ["polly", "oracle"]) addCharacter(scene, `ch-${id}`, specFor(id)!);
 

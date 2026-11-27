@@ -6,6 +6,86 @@ game_subtitle: An RNA-seq expedition aboard Helix Station
 character_title: Create your trainee
 character_cancel: Cancel
 character_start: Start expedition
+character_preview: Standing trainee, front view
+character_field_skin: Skin tone
+character_field_style: Hair
+character_field_hat: Headwear
+character_field_hair: Hair or headwear colour
+character_field_eyes: Eyewear
+character_field_beard: Beard
+character_field_beard-color: Beard colour
+character_field_kind: Outfit
+character_field_outfit-color: Outfit colour
+character_field_pants: Trouser colour
+character_field_shoes: Shoe colour
+character_value_skin_0: Very light
+character_value_skin_1: Light
+character_value_skin_2: Light medium
+character_value_skin_3: Medium
+character_value_skin_4: Tan
+character_value_skin_5: Brown
+character_value_skin_6: Dark brown
+character_value_skin_7: Deep
+character_value_style_0: Short
+character_value_style_1: Bob
+character_value_style_2: Long waves
+character_value_style_3: Bun
+character_value_style_4: Ponytail
+character_value_style_5: Curly
+character_value_style_6: Buzz cut
+character_value_style_7: Spiky
+character_value_style_8: Bald
+character_value_style_9: Headscarf
+character_value_style_10: Crown braid
+character_value_style_11: High puff
+character_value_style_12: Undercut
+character_value_hat_0: None
+character_value_hat_1: Ball cap
+character_value_hat_2: Knit beanie
+character_value_hat_3: Scrub cap
+character_value_hair_0: Black
+character_value_hair_1: Dark brown
+character_value_hair_2: Brown
+character_value_hair_3: Auburn
+character_value_hair_4: Blonde
+character_value_hair_5: Grey
+character_value_hair_6: White
+character_value_hair_7: Plum
+character_value_hair_8: Blue
+character_value_hair_9: Teal
+character_value_eyes_0: None
+character_value_eyes_1: Round glasses
+character_value_eyes_2: Aviator goggles
+character_value_beard_0: None
+character_value_beard_1: Short
+character_value_beard_2: Long
+character_value_beard-color_0: Charcoal
+character_value_beard-color_1: Auburn
+character_value_beard-color_2: Silver
+character_value_kind_0: Lab coat
+character_value_kind_6: Scrubs
+character_value_outfit-color_0: Blue
+character_value_outfit-color_1: Purple
+character_value_outfit-color_2: Pink
+character_value_outfit-color_3: Gold
+character_value_outfit-color_4: Green
+character_value_outfit-color_5: Red
+character_value_outfit-color_6: White
+character_value_outfit-color_7: Sage
+character_value_outfit-color_8: Brick
+character_value_outfit-color_9: Denim
+character_value_pants_0: Navy
+character_value_pants_1: Charcoal
+character_value_pants_2: Brown
+character_value_pants_3: Olive
+character_value_pants_4: Plum
+character_value_pants_5: Grey
+character_value_pants_6: Sand
+character_value_shoes_0: Black
+character_value_shoes_1: Brown
+character_value_shoes_2: White
+character_value_shoes_3: Red
+character_value_shoes_4: Teal
 
 # --- stations: a character explains, the computer opens its work directly (ADR-0013)
 prompt_talk: "Talk to {station}"

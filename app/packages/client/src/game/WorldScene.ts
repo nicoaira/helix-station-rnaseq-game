@@ -10,7 +10,8 @@ import { useAccount } from "../account";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS, uiText } from "../content";
 import { me, useStore } from "../store";
-import { CARRY_TOP, FEET, FH, HEAD_TOP } from "./gfx/characters";
+import { FEET, FH, HEAD_TOP } from "./gfx/characters";
+import { hasPilotNpc, PILOT_CARRY_TOP, PILOT_HEAD_TOP, PILOT_ORIGIN, pilotStrideLift } from "./gfx/pilotCharacters";
 import { getRes } from "./gfx/paint";
 import { col, PX, Pix } from "./gfx/pixel";
 import {
@@ -171,14 +172,6 @@ function routeOf(nodes: readonly ConduitNode[]): FloorRoute {
   return { pts, cum, stops, total, seg };
 }
 
-/** Vertical bob of a walking sprite (world units): the body rises one art pixel on frames 2 and 4 of a walk cycle. */
-function bobOf(s: Phaser.GameObjects.Sprite): number {
-  const key = s.anims.currentAnim?.key ?? "";
-  if (!key.includes("walk-")) return 0;
-  const i = s.anims.currentFrame?.index ?? 1;
-  return i % 2 === 0 ? -PX : 0;
-}
-
 export class WorldScene extends Phaser.Scene {
   private feet!: Phaser.GameObjects.Zone;
   private player!: Phaser.GameObjects.Sprite;
@@ -297,8 +290,8 @@ export class WorldScene extends Phaser.Scene {
     body.setCollideWorldBounds(true);
     for (const layer of this.collisionLayers.values()) this.physics.add.collider(this.feet, layer);
     const st = useStore.getState();
-    this.avatar = traineeCharacter(this, st.ui.avatar);
-    this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
+    this.avatar = traineeCharacter(this, st.ui.avatar, this.reduced);
+    this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, PILOT_ORIGIN).setScale(1 / R);
     this.player.play(`${this.avatar}-idle-down`);
 
     // the Conduit: floor line + nodes, the carried data drive, the courier cart
@@ -517,10 +510,12 @@ export class WorldScene extends Phaser.Scene {
         // tags sit just above the machine itself (the textures have head-room above it)
         topY = spot.ty * T - (spot.look === "sequencer" ? 54 : 30);
       } else {
-        const key = `ch-${spot.sprite ?? st.id}`;
+        const id = spot.sprite ?? st.id;
+        const key = `ch-${id}`;
+        const pilot = hasPilotNpc(id);
         const fx = cx;
         const fy = spot.ty * T + 26;
-        const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+        const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, pilot ? PILOT_ORIGIN : FEET / FH).setScale(1 / R).setDepth(fy);
         this.people.push(s);
         person = s;
         if (spot.look === "npc") {
@@ -528,7 +523,7 @@ export class WorldScene extends Phaser.Scene {
           this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
         } else s.play(`${key}-idle`);
         if (spot.look === "oracle" && !this.reduced) this.tweens.add({ targets: s, y: fy - 3, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        topY = fy - (spot.look === "robot" ? 44 : HEAD_TOP + 4);
+        topY = fy - (spot.look === "robot" ? 44 : (pilot ? PILOT_HEAD_TOP : HEAD_TOP) + 4);
       }
       // name tag (text from content)
       const accent = st.color ?? "#5ad1c8";
@@ -555,7 +550,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.textures.exists(key)) continue;
       const fx = e.tx * T + T / 2;
       const fy = e.ty * T + 26;
-      const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+      const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, hasPilotNpc(e.id) ? PILOT_ORIGIN : FEET / FH).setScale(1 / R).setDepth(fy);
       this.people.push(s);
       if (this.anims.exists(`${key}-idle-down`)) {
         s.play(`${key}-idle-down`);
@@ -1142,7 +1137,10 @@ export class WorldScene extends Phaser.Scene {
     this.drive.setVisible(drive);
     this.rack.setVisible(tubes);
     const held = drive ? this.drive : tubes ? this.rack : null;
-    if (held) held.setPosition(this.player.x, this.player.y - CARRY_TOP + bobOf(this.player)).setDepth(this.player.depth + 0.5);
+    if (held) {
+      const lift = pilotStrideLift(Number(this.player.frame.name), this.reduced) * PX;
+      held.setPosition(this.player.x, this.player.y - PILOT_CARRY_TOP - lift).setDepth(this.player.depth + 0.5);
+    }
     if (!this.cartOn) return;
     const { stops, total } = this.route;
     if (!this.reduced) {

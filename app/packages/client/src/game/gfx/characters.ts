@@ -7,6 +7,7 @@
  * bodies are painted per outfit; `Pix.outline` adds the contour.
  * The large dialogue portraits live in `portraits.ts`.
  */
+import { isCustomAvatar, LEGACY_AVATAR_FIELDS } from "@ttt/shared";
 import type { Dir } from "../map";
 import { col, groundShadow, mixC, PX, Pix, ramp, sheet, shift, type C, type Ramp } from "./pixel";
 
@@ -57,31 +58,34 @@ const COAT = "#f4f1ea";
 
 /** Appearance fields in the order of the saved code’s digits. */
 export const CUSTOM_FIELDS = [
-  { id: "skin", label: "Skin tone", swatch: true, values: ["#f8e0cf", "#f1c9a5", "#e8b896", "#d9a47e", "#c88d64", "#a8714f", "#8d5a3b", "#5e3b28"], labels: ["Very light", "Light", "Light medium", "Medium", "Tan", "Brown", "Dark brown", "Deep"] },
-  // Keep the face digit so existing saved characters retain their appearance.
-  { id: "face", values: ["neutral", "lashes", "brows"] },
-  { id: "style", label: "Hair", swatch: false, values: ["short", "bob", "long", "bun", "ponytail", "curly", "buzz", "spiky", "bald", "hijab"], labels: ["Short", "Bob", "Long", "Bun", "Ponytail", "Curly", "Buzz cut", "Spiky", "Bald", "Headscarf"] },
-  { id: "hair", label: "Hair or scarf colour", swatch: true, values: ["#1f1715", "#4a3226", "#7a4a2a", "#c46f2c", "#e0c27a", "#b8bcc4", "#eeeeee", "#7a3b5c", "#3f6fd1", "#2f8f7a"], labels: ["Black", "Dark brown", "Brown", "Auburn", "Blonde", "Grey", "White", "Plum", "Blue", "Teal"] },
-  { id: "beard", label: "Beard", swatch: false, values: ["no", "yes"], labels: ["No", "Yes"] },
-  { id: "eyes", label: "Eyewear", swatch: false, values: ["none", "glasses", "goggles"], labels: ["None", "Glasses", "Lab goggles"] },
-  { id: "kind", label: "Outfit", swatch: false, values: ["labcoat", "jacket", "cardigan", "overalls", "vest", "uniform"], labels: ["Lab coat", "Jacket", "Cardigan", "Overalls", "Vest", "Station uniform"] },
-  { id: "bottom", label: "Bottom", swatch: false, values: ["trousers", "skirt"], labels: ["Trousers", "Skirt"] },
-  { id: "pants", label: "Bottom colour", swatch: true, values: ["#33415c", "#2b3446", "#4b4038", "#5b6b4a", "#7a3b5c", "#8a8f9c", "#b9a27a"], labels: ["Navy", "Charcoal", "Brown", "Olive", "Plum", "Grey", "Sand"] },
-  { id: "shoes", label: "Shoes", swatch: true, values: ["#3a2b2f", "#6a4430", "#f4f1e8", "#c0392b", "#2f8f7a"], labels: ["Black", "Brown", "White", "Red", "Teal"] },
-  { id: "outfit-color", label: "Outfit colour", swatch: true, values: ["#5aa9ff", "#b28dff", "#ff8fb1", "#f7c948", "#9ccc65", "#e57373"], labels: ["Blue", "Purple", "Pink", "Gold", "Green", "Red"] },
+  { id: "skin", swatch: true, values: ["#f8e0cf", "#f1c9a5", "#e8b896", "#d9a47e", "#c88d64", "#a8714f", "#8d5a3b", "#5e3b28"] },
+  // Retired editor fields keep their digit positions for old saves.
+  { id: "face", swatch: false, values: ["neutral", "lashes", "brows"] },
+  { id: "style", swatch: false, values: ["short", "bob", "long", "bun", "ponytail", "curly", "buzz", "spiky", "bald", "hijab", "crown-braid", "high-puff", "undercut"] },
+  { id: "hair", swatch: true, values: ["#1f1715", "#4a3226", "#7a4a2a", "#c46f2c", "#e0c27a", "#b8bcc4", "#eeeeee", "#7a3b5c", "#3f6fd1", "#2f8f7a"] },
+  { id: "beard", swatch: false, values: ["no", "yes", "long"] },
+  { id: "eyes", swatch: false, values: ["none", "glasses", "goggles"] },
+  { id: "kind", swatch: false, values: ["labcoat", "jacket", "cardigan", "overalls", "vest", "uniform", "scrubs"] },
+  { id: "bottom", swatch: false, values: ["trousers", "skirt"] },
+  { id: "pants", swatch: true, values: ["#33415c", "#2b3446", "#4b4038", "#5b6b4a", "#7a3b5c", "#8a8f9c", "#b9a27a"] },
+  { id: "shoes", swatch: true, values: ["#3a2b2f", "#6a4430", "#f4f1e8", "#c0392b", "#2f8f7a"] },
+  { id: "outfit-color", swatch: true, values: ["#5aa9ff", "#b28dff", "#ff8fb1", "#f7c948", "#9ccc65", "#e57373", "#f2efe6", "#a5bda1", "#bd725d", "#557b9e"] },
+  { id: "hat", swatch: false, values: ["none", "baseball-cap", "knit-beanie", "scrub-cap"] },
+  { id: "beard-color", swatch: false, values: ["charcoal", "auburn", "silver"] },
 ] as const;
 export type CustomFieldId = (typeof CUSTOM_FIELDS)[number]["id"];
-const CUSTOM_RE = new RegExp(`^custom-[0-9a-z]{${CUSTOM_FIELDS.length}}$`);
-export const DEFAULT_CUSTOM = "custom-" + "2".padEnd(CUSTOM_FIELDS.length, "0");
-
-export function isCustomAvatar(id: string): boolean {
-  return CUSTOM_RE.test(id);
-}
+export const DEFAULT_CUSTOM = "custom-" + "2".padEnd(LEGACY_AVATAR_FIELDS, "0");
+export { isCustomAvatar };
 
 /** The choices behind a code, one index per field (an index past the end wraps, so an old code still gives a look). */
 export function customChoices(id: string): number[] {
   const digits = isCustomAvatar(id) ? id.slice(7) : DEFAULT_CUSTOM.slice(7);
-  return CUSTOM_FIELDS.map((f, k) => parseInt(digits[k]!, 36) % f.values.length);
+  return CUSTOM_FIELDS.map((f, k) => parseInt(digits[k] ?? "0", 36) % f.values.length);
+}
+
+export function customValue(choices: readonly number[], field: CustomFieldId): string {
+  const index = CUSTOM_FIELDS.findIndex((f) => f.id === field);
+  return CUSTOM_FIELDS[index]!.values[choices[index] ?? 0]!;
 }
 
 export function customCode(choices: readonly number[]): string {
@@ -91,25 +95,27 @@ export function customCode(choices: readonly number[]): string {
 /** The look a code describes. The outfit shade keeps the face readable. */
 export function customLook(id: string): Look {
   const c = customChoices(id);
-  const v = (field: CustomFieldId): string => {
-    const k = CUSTOM_FIELDS.findIndex((f) => f.id === field);
-    return CUSTOM_FIELDS[k]!.values[c[k]!]!;
-  };
+  const v = (field: CustomFieldId) => customValue(c, field);
   const face = v("face");
   const eyes = v("eyes");
+  const style = v("style");
+  const kind = v("kind");
   const outfit = col(v("outfit-color"));
+  // The full pilot silhouettes are used in the world. Portraits still use
+  // the equivalent shapes from the existing, separately drawn busts.
+  const portraitHair: Partial<Record<string, HairStyle>> = { "crown-braid": "bun", "high-puff": "curly", undercut: "short" };
   return {
     skin: v("skin"),
     hair: v("hair"),
-    style: v("style") as HairStyle,
+    style: portraitHair[style] ?? (style as HairStyle),
     top: hexOfC(mixC(outfit, col("#ffffff"), 0.45)),
-    kind: v("kind") as TopKind,
+    kind: kind === "scrubs" ? "uniform" : (kind as TopKind),
     shirt: hexOfC(shift(outfit, -0.2)),
     trim: hexOfC(shift(outfit, -0.12)),
     pants: v("pants"),
     shoes: v("shoes"),
     ...(face === "lashes" || face === "brows" ? { face } : {}),
-    ...(v("beard") === "yes" ? { beard: true } : {}),
+    ...(v("beard") !== "no" ? { beard: true } : {}),
     ...(eyes === "glasses" ? { glasses: true } : eyes === "goggles" ? { goggles: true } : {}),
     ...(v("bottom") === "skirt" ? { bottom: "skirt" as const } : {}),
   };

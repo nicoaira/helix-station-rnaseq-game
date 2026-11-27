@@ -1,5 +1,6 @@
 import { base64url, createRemoteJWKSet, jwtVerify } from "jose";
 import { CHECKPOINTS } from "../../shared/src/checkpoints.ts";
+import { isCustomAvatar } from "../../shared/src/avatar.ts";
 
 export interface AccountEnv {
   TTT_GOOGLE_CLIENT_ID?: string;
@@ -87,7 +88,7 @@ export function validSave(value: unknown, maxAct: number): boolean {
   if (!record(value) || !record(value.game) || !record(value.terminal)) return false;
   const game = value.game;
   if (game.mode !== "solo" || game.humanId !== "you" || !Number.isSafeInteger(game.seed)
-    || typeof game.avatar !== "string" || !/^custom-[0-9a-z]{11}$/.test(game.avatar) || !record(game.players)) return false;
+    || !isCustomAvatar(game.avatar) || !record(game.players)) return false;
   const p = game.players.you;
   if (Object.keys(game.players).length !== 1 || !record(p) || p.id !== "you" || typeof p.room !== "string"
     || !record(p.choices) || !Array.isArray(p.parts) || !p.parts.every((part) => typeof part === "string")
