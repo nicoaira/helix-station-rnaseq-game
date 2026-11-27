@@ -185,6 +185,89 @@ account_refresh_students: Refresh students
 account_stage_locked: This act opens when your instructor grants access.
 account_save_conflict: This expedition changed in another tab or device. Reload to resume the latest saved progress.
 
+# --- instructor panel (ADR-0025): seen by the instructor only; the Answers tab has no names, so it can be projected
+instructor_close: Close
+instructor_refresh: Refresh
+instructor_hide_emails: Hide emails (for the projector)
+instructor_tabs: Instructor panel sections
+instructor_tab_students: Students
+instructor_tab_class: Whole class
+instructor_tab_answers: Answers
+instructor_student_n: "Student {n}"
+instructor_students_help: Open a profile to see a student's answers and commands, or to unlock a room for them.
+instructor_col_student: Student
+instructor_col_access: Access
+instructor_col_done: Stations done
+instructor_col_next: Working on
+instructor_col_saved: Last save
+instructor_open_profile: Profile
+instructor_open_profile_of: "Open the profile of {student}"
+instructor_done_count: "{done} of {total}"
+instructor_finished: All stations done
+instructor_no_save: No save yet
+instructor_waiting: Waiting for access
+instructor_saved_never: never
+instructor_saved_now: just now
+instructor_saved_minutes: "{n} min ago"
+instructor_saved_hours: "{n} h ago"
+instructor_saved_days: "{n} days ago"
+instructor_back: All students
+instructor_profile_title: "Profile of {student}"
+instructor_profile_room: Current room
+instructor_rooms_title: Rooms beyond the act
+instructor_rooms_help: Unlocking a room lets this student work there before its act opens. They still need the stations before it. A room cannot be locked again from here.
+instructor_room_act: "Act {act}"
+instructor_room_open_act: Open with the act
+instructor_room_open_class: Unlocked for the class
+instructor_room_open_student: Unlocked
+instructor_room_unlock: Unlock
+instructor_room_unlock_for: "Unlock {room} for {student}"
+instructor_checkpoints_title: Checkpoints
+instructor_checkpoint_done: done
+instructor_checkpoint_todo: not yet
+instructor_answers_title: Answers
+instructor_answers_none: No answers saved yet. Answers are saved from this version of the game on.
+instructor_col_question: Question
+instructor_col_first: Answers, in order
+instructor_col_room: Room
+instructor_col_opens: Opens with
+instructor_col_state: Status
+instructor_class_act_note: "Act {act} for the class"
+instructor_col_result: Result
+instructor_right_first: Right first time
+instructor_right_after: "Right after {n} tries"
+instructor_not_yet_right: Not right yet
+instructor_decision: Decision (no right answer)
+instructor_other_choices: Other choices
+instructor_terminal_title: Terminal commands
+instructor_terminal_none: No commands saved yet.
+instructor_terminal_count: "{n} commands"
+instructor_terminal_history: Earlier commands (saved before the game recorded the station)
+instructor_class_title: Access for the whole class
+instructor_class_help: These grants apply to every student, including students who sign in later. They add to each student's own access and cannot be withdrawn from here.
+instructor_class_act: Every student can play
+instructor_class_act_apply: Apply to everyone
+instructor_class_room: Unlock a room for everyone
+instructor_class_room_apply: Unlock for everyone
+instructor_class_room_none: Every room is already open for the class.
+instructor_class_rooms: "Rooms unlocked for everyone: {rooms}"
+instructor_class_rooms_none: No room is unlocked for everyone.
+instructor_confirm_act: "Let every student play through Act {act}? This cannot be undone from the panel."
+instructor_confirm_room: "Unlock {room} for every student? This cannot be undone from the panel."
+instructor_confirm: Confirm
+instructor_cancel: Cancel
+instructor_where_title: Where the class is
+instructor_where_one: 1 student
+instructor_where_many: "{n} students"
+instructor_grid_title: Progress by checkpoint
+instructor_grid_help: Each column is a checkpoint, in route order. Point at a column number to see its name.
+instructor_grid_done: "{student}: {checkpoint} done"
+instructor_summary_help: How many students picked each option on their first try. No names are shown, so you can project this page to discuss the questions.
+instructor_summary_none: No answers saved yet.
+instructor_summary_counts: "{answered} answered, {right} right first time"
+instructor_summary_answered: "{answered} answered"
+instructor_right_option: right answer
+
 landing_kicker: A solo RNA-seq game
 landing_station: Helix Station
 landing_trail: The RNA Trail

@@ -133,6 +133,61 @@ test("the admin can preview a station and grant students access", async ({ page 
   await page.screenshot({ path: "e2e/artifacts/instructor-access.png" });
 });
 
+test("the instructor panel shows a student's profile and unlocks rooms (ADR-0025)", async ({ page }) => {
+  const sent: { route: string; body: unknown }[] = [];
+  const urls: string[] = [];
+  const cls = { maxAct: 1, rooms: [] as string[] };
+  const rooms: string[] = [];
+  const progress = { room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"], choices: {}, answers: { "pcr_polly#0": [1, 0] } };
+  const student = () => ({ id: "example", email: "student@example.test", maxAct: 2, rooms, savedAt: Math.floor(Date.now() / 1000) - 120, progress });
+  await page.route("**/api/account/**", async (route) => {
+    const request = route.request();
+    urls.push(request.url());
+    const endpoint = new URL(request.url()).pathname.split("/").at(-1)!;
+    if (request.method() !== "GET") sent.push({ route: endpoint, body: request.postDataJSON() });
+    if (endpoint === "session") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [], save: null, version: null } });
+    if (endpoint === "access") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [] } });
+    if (endpoint === "students") return route.fulfill({ json: { access: cls, students: [student()] } });
+    if (endpoint === "profile") {
+      return route.fulfill({ json: { access: cls, student: { ...student(), terminal: { log: [{ s: "launch", c: "ls -l raw_reads" }], history: ["ls -l raw_reads"] } } } });
+    }
+    if (endpoint === "rooms") { rooms.push(request.postDataJSON().room); return route.fulfill({ json: {} }); }
+    if (endpoint === "class") { cls.rooms.push(request.postDataJSON().room); return route.fulfill({ json: { access: cls } }); }
+    return route.fulfill({ status: 403, json: {} });
+  });
+  await page.goto(accountUrl!);
+  await page.getByTestId("btn-admin").click();
+  const panel = page.getByTestId("admin-panel");
+  await expect(panel.getByTestId("student-row")).toContainText("5 of 18");
+  await panel.getByTestId("open-profile").click();
+  await expect(panel.getByTestId("profile-room")).toHaveText("QC Observatory");
+  await expect(panel.getByTestId("profile-answers").getByTestId("answer-result")).toHaveCount(1);
+  await expect(panel.getByTestId("profile-terminal")).toContainText("ls -l raw_reads");
+  await panel.getByTestId("room-unlock-align").click();
+  await expect(panel.getByTestId("room-state-align")).toBeVisible();
+  await page.screenshot({ path: "e2e/artifacts/instructor-profile.png" });
+  await panel.getByTestId("instructor-hide-emails").check();
+  await expect(panel).not.toContainText("@example.test");
+  await panel.getByTestId("instructor-tab-class").click();
+  await panel.getByTestId("class-room").selectOption("salmon");
+  await panel.getByTestId("class-room-apply").click();
+  await expect(panel.getByTestId("class-confirm")).toBeVisible();
+  expect(sent.filter((r) => r.route === "class")).toHaveLength(0);
+  await panel.getByTestId("class-confirm-apply").click();
+  await expect(panel.getByTestId("class-rooms")).toContainText("Salmon Run");
+  await panel.getByTestId("instructor-tab-answers").click();
+  await expect(panel.getByTestId("answer-summary")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId("btn-admin")).toBeFocused();
+  expect(sent).toEqual([
+    { route: "profile", body: { id: "example" } }, { route: "rooms", body: { id: "example", room: "align" } },
+    { route: "profile", body: { id: "example" } }, { route: "class", body: { room: "salmon" } },
+    { route: "profile", body: { id: "example" } },
+  ]);
+  expect(urls.every((u) => !u.includes("example"))).toBe(true);
+});
+
 test("instructor can unlock and jump stations in their saved expedition", async ({ page }) => {
   const saved = await mockAccount(page, "admin");
   await page.goto(accountUrl!);

@@ -1,7 +1,9 @@
 import { create } from "zustand";
+import { checkpointAllowed, type Checkpoint } from "@ttt/shared";
 
 type Snapshot = { game: unknown; terminal: unknown };
-type Session = { admin: boolean; maxAct: number };
+/** `rooms`: rooms unlocked beyond the act grant, for this student or the class (ADR-0025). */
+type Session = { admin: boolean; maxAct: number; rooms: readonly string[] };
 export const accountRequired = import.meta.env.MODE !== "e2e";
 export const useAccount = create<{
   status: "loading" | "signed-in" | "signed-out" | "unavailable";
@@ -27,10 +29,10 @@ export async function loadSession() {
       useAccount.setState({ status: response.status === 401 ? "signed-out" : "unavailable", session: null });
       return;
     }
-    const { admin, maxAct, save, version: remoteVersion } = (await response.json()) as Session & { save: Snapshot | null; version: string | null };
+    const { admin, maxAct, rooms, save, version: remoteVersion } = (await response.json()) as Session & { save: Snapshot | null; version: string | null };
     version = remoteVersion;
     snapshot = save ?? { game: null, terminal: null };
-    useAccount.setState({ status: "signed-in", session: { admin, maxAct } });
+    useAccount.setState({ status: "signed-in", session: { admin, maxAct, rooms: rooms ?? [] } });
   } catch {
     useAccount.setState({ status: "unavailable", session: null });
   }
@@ -42,9 +44,11 @@ export async function refreshAccess() {
     if (response.status === 401) {
       useAccount.setState({ status: "signed-out", session: null });
     } else if (response.ok) {
-      const session = await response.json() as Session;
+      const result = await response.json() as Session;
+      const session = { ...result, rooms: result.rooms ?? [] };
       const previous = useAccount.getState().session;
-      if (previous && (previous.admin !== session.admin || previous.maxAct !== session.maxAct)) {
+      if (previous && (previous.admin !== session.admin || previous.maxAct !== session.maxAct
+        || previous.rooms.join() !== session.rooms.join())) {
         useAccount.setState({ session });
       }
       if (dirty) void syncSave();
@@ -52,6 +56,11 @@ export async function refreshAccess() {
   } catch {
     // Keep playing within the last granted act and retry when the connection returns.
   }
+}
+
+/** Whether this account may earn the checkpoint now (act grant or unlocked room); without accounts (e2e mode) all are open. */
+export function canEarn(c: Checkpoint): boolean {
+  return checkpointAllowed(c, useAccount.getState().session ?? { maxAct: 4, rooms: [] });
 }
 
 let preview = false;

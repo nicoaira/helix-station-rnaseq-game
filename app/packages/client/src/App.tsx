@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
 import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence, type Step } from "@ttt/shared";
-import { accountRequired, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
+import { accountRequired, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
 import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
 import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
@@ -174,8 +174,8 @@ function GameScreen() {
     const seq = st ? SEQUENCES.get(st.sequence) : undefined;
     const s = useStore.getState();
     if (!st || !seq || s.ui.panel) return;
-    const act = CHECKPOINTS.find((c) => c.id === seq.completes)?.act;
-    if (act && act > (useAccount.getState().session?.maxAct ?? 4)) {
+    const completes = CHECKPOINTS.find((c) => c.id === seq.completes);
+    if (completes && !canEarn(completes)) {
       toast(uiText("account_stage_locked"));
       return;
     }

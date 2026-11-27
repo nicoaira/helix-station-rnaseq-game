@@ -6,7 +6,8 @@ import { DEFAULT_CUSTOM } from "../game/gfx/characters";
 import { CharacterEditor } from "./CharacterEditor";
 import { forgetTerminal, prepareUpTo } from "../terminalState";
 import { accountHasSave, accountRequired, setPreview, useAccount } from "../account";
-import { AdminPanel, SignOut } from "./AccountControls";
+import { SignOut } from "./AccountControls";
+import { InstructorPanel } from "./InstructorPanel";
 import { partsBeforeCheckpoint, uiText } from "../content";
 
 export function Title() {
@@ -14,6 +15,7 @@ export function Title() {
   const canPreview = !accountRequired || session?.admin === true;
   const saved = accountRequired ? accountHasSave() : hasSave();
   const [adminOpen, setAdminOpen] = useState(false);
+  const adminButton = useRef<HTMLButtonElement>(null);
   const start = useStore((s) => s.start);
   const loadSaved = useStore((s) => s.loadSaved);
   const dispatch = useStore((s) => s.dispatch);
@@ -82,7 +84,7 @@ export function Title() {
                 {uiText(saved ? "title_new_game" : "title_new_expedition")}
               </button>
               {accountRequired && <SignOut />}
-              {session?.admin && <button className="btn" aria-expanded={adminOpen} data-testid="btn-admin" onClick={() => setAdminOpen(!adminOpen)}>{uiText("account_admin")}</button>}
+              {session?.admin && <button ref={adminButton} className="btn" aria-haspopup="dialog" data-testid="btn-admin" onClick={() => setAdminOpen(true)}>{uiText("account_admin")}</button>}
             </div>
           </div>
           {canPreview && <div className="mode">
@@ -100,7 +102,6 @@ export function Title() {
             </button>
           </div>}
         </div>
-        {session?.admin && adminOpen && <AdminPanel />}
         {/* The game's one disclaimer (instructor's decision, 2026-11-23): the stations no longer repeat it. */}
         <div className="fineprint" data-testid="disclaimer">
           <strong>{uiText("about_title")}</strong> {uiText("about_body")}
@@ -128,6 +129,9 @@ export function Title() {
             </button>
           </footer>
         </dialog>
+      )}
+      {session?.admin && adminOpen && (
+        <InstructorPanel onClose={() => { setAdminOpen(false); requestAnimationFrame(() => adminButton.current?.focus()); }} />
       )}
       {editing && (
         <CharacterEditor

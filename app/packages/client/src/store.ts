@@ -2,9 +2,9 @@
  * App store: the authoritative GameState (via the shared reducer) + UI state.
  * Expeditions are saved to localStorage.
  */
-import { accountHasSave, accountRequired, getAccountData, isPreview, setAccountData, useAccount } from "./account";
+import { accountHasSave, accountRequired, canEarn, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, checkpointAllowed, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
 import { loadGuideLevel, loadTextSpeed, saveGuideLevel, type GuideLevel, type TextSpeed } from "./ui/prefs";
 
 import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
@@ -82,7 +82,7 @@ export const useStore = create<Store>((set, get) => ({
       if (!session || a.type === "lockAllocation" || (!session.admin && a.type === "grantThrough")) return;
       if (a.type === "reach") {
         const next = CHECKPOINTS[me(g)?.checkpoints.length ?? 0];
-        if (!next || next.id !== a.checkpoint || next.act > session.maxAct) return;
+        if (!next || next.id !== a.checkpoint || !checkpointAllowed(next, session)) return;
       }
     }
     const next = reduce(g, a);
@@ -123,7 +123,7 @@ export const useStore = create<Store>((set, get) => ({
       const saved = JSON.parse(raw) as GameState & { avatar?: unknown };
       const player = saved.players[saved.humanId];
       if (saved.mode !== "solo" || !player) return false;
-      const { id, name, choices } = player;
+      const { id, name, choices, answers } = player;
       let { room } = player;
       let parts = player.parts ?? [];
       const firstMismatch = player.checkpoints.findIndex((id, i) => id !== CHECKPOINTS[i]?.id);
@@ -131,8 +131,7 @@ export const useStore = create<Store>((set, get) => ({
       if (firstMismatch !== -1) {
         // Keep completed work on the shared route and resume where the new route diverges.
         const next = CHECKPOINTS[firstMismatch];
-        const maxAct = useAccount.getState().session?.maxAct ?? 4;
-        room = next && next.act <= maxAct ? next.room : CHECKPOINTS[firstMismatch - 1]?.room ?? room;
+        room = next && canEarn(next) ? next.room : CHECKPOINTS[firstMismatch - 1]?.room ?? room;
         parts = parts.filter((part) => !movedSequences.has(part.split(":")[0]!));
       }
       // Older saves could leave this station before finishing its questions.
@@ -141,7 +140,7 @@ export const useStore = create<Store>((set, get) => ({
         mode: "solo",
         seed: saved.seed,
         humanId: saved.humanId,
-        players: { [saved.humanId]: { id, name, room, choices, checkpoints, parts } },
+        players: { [saved.humanId]: { id, name, room, choices, checkpoints, parts, ...(answers ? { answers } : {}) } },
         allocation: saved.allocation?.locked
           ? saved.allocation
           : { locked: allocationFromMask(CLASS_SPLIT_MASK), lockedMask: CLASS_SPLIT_MASK },

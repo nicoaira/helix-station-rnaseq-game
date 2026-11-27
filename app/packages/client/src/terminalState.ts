@@ -4,7 +4,7 @@
  * Persisted alongside the solo save.
  */
 import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
-import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLES, SAMPLESHEET_COMPLETE, Vfs, type Allocation, type Params, type ToolConsoleId } from "@ttt/shared";
+import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, restoreCommandLog, SAMPLES, SAMPLESHEET_COMPLETE, SAVE_LIMITS, Vfs, type Allocation, type CommandLogEntry, type Params, type ToolConsoleId } from "@ttt/shared";
 import { currentAllocation, libraryKey } from "./libraries";
 import { accountRequired, getAccountData, setAccountData } from "./account";
 import { soloTerminalKey } from "./store";
@@ -15,6 +15,8 @@ export interface TerminalContext {
   cache: Record<string, string>;
   runIndex: number;
   history: string[];
+  /** Commands with the console they were typed in, for the instructor's panel (ADR-0025). */
+  log: CommandLogEntry[];
 }
 
 let ctx: TerminalContext | null = null;
@@ -51,12 +53,12 @@ function classLibraries(alloc = currentAllocation()): { heads: Record<string, st
 
 function fresh(alloc?: Allocation): TerminalContext {
   const { heads, libraries } = classLibraries(alloc);
-  return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), libraries), lastParams: null, cache: {}, runIndex: 0, history: [] };
+  return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), libraries), lastParams: null, cache: {}, runIndex: 0, history: [], log: [] };
 }
 
 export function save(): void {
   if (!ctx) return;
-  const data = { fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100) };
+  const data = { fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100), log: ctx.log.slice(-SAVE_LIMITS.log) };
   if (accountRequired) {
     setAccountData("terminal", data);
     return;
@@ -73,7 +75,7 @@ function restore(): TerminalContext | null {
     const raw = accountRequired ? getAccountData("terminal") : localStorage.getItem(soloTerminalKey());
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [] };
+    return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [], log: restoreCommandLog(d.log) };
   } catch {
     return null;
   }
