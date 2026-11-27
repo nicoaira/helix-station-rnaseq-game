@@ -12,8 +12,9 @@ test("open-plan lab: the trainee walks with animated legs and Dr. Vega turns to 
   await page.evaluate(() => (window as any).__TTT__.ready());
   expect(await text(page)).toContain("objective=vega");
   await page.keyboard.down("d");
-  await page.waitForTimeout(450);
-  const walking = await text(page);
+  // the legs move from the first frame; at full speed Dr. Vega comes in reach about half a second after the key
+  let walking = "";
+  await expect.poll(async () => (walking = await text(page))).toContain("anim=walk");
   await page.screenshot({ path: "e2e/artifacts/03-walking.png" });
   // walk until Dr. Vega is in reach (not a fixed time: a busy machine walks fewer frames per second)
   await expect.poll(() => text(page), { timeout: 8000 }).toContain("near=vega");
