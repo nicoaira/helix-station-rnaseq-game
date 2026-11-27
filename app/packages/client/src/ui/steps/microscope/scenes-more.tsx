@@ -23,19 +23,29 @@ const FY = [96, 136, 176, 216];
 /** Char width: 8.6 px at 14 px, narrower for long reads so that the record fits (100 bases: 8.0 px). */
 const CHW = Math.min(8.6, 800 / Math.max(1, (REC[1] ?? "").length));
 const FONT = Math.round((CHW / 8.6) * 14 * 10) / 10;
-/** Quality characters we decode: the first base, then the first base of each other quality character (index in the string). */
-const DECODE = ((q: string) => {
-  const out = [0];
-  for (let i = 1; i < q.length && out.length < 4; i++) if (!out.some((j) => q[j] === q[i])) out.push(i);
-  return out;
-})(REC[3] ?? "");
-/** Centre of the k-th decoding box. */
-const boxX = (k: number) => 480 + (k - (DECODE.length - 1) / 2) * 200;
 const phred = (c: string) => c.charCodeAt(0) - 33;
+const qColor = (q: number) => (q >= 30 ? "#7bd389" : q >= 20 ? "#f7c948" : "#ff7a7a");
+/**
+ * The two bases boxed on the quality step, each above its quality character: the surest and the least sure base of
+ * the read (the first of each), read from the record. How a character becomes a number is Phred's lesson in the QC
+ * Observatory (instructor, 2026-11-27), so this scene does no decoding.
+ */
+const PAIRS = ((q: string) => {
+  const qs = q.split("").map(phred);
+  if (!qs.length) return [];
+  return [
+    { i: qs.indexOf(Math.max(...qs)), key: "sure", fallback: "base {n}, {b}: sure" },
+    { i: qs.indexOf(Math.min(...qs)), key: "unsure", fallback: "base {n}, {b}: unsure" },
+  ];
+})(REC[3] ?? "");
+/** Centre of the label under a boxed base: kept on the stage. */
+const pairX = (i: number) => Math.min(860, Math.max(100, FX + i * CHW + CHW / 2));
 
 export const fastq: SceneDef = {
   render: (L) => {
     const [h, seqL, plus, qual] = [REC[0] ?? "", REC[1] ?? "", REC[2] ?? "+", REC[3] ?? ""];
+    // two labels closer than this would overlap: the second goes one row lower
+    const close = PAIRS.length === 2 && Math.abs(pairX(PAIRS[0]!.i) - pairX(PAIRS[1]!.i)) < 170;
     return (
       <>
         <Defs />
@@ -56,11 +66,27 @@ export const fastq: SceneDef = {
         </text>
         <text className="ln ln3" x={FX} y={FY[3]} fontFamily={MONO} fontSize={FONT} fontWeight={700} opacity={0}>
           {qual.split("").map((c, i) => (
-            <tspan key={i} x={FX + i * CHW} fill={phred(c) >= 30 ? "#7bd389" : phred(c) >= 20 ? "#f7c948" : "#ff7a7a"} className={DECODE.includes(i) ? `qc qc${i}` : undefined}>
+            <tspan key={i} x={FX + i * CHW} fill={qColor(phred(c))}>
               {c}
             </tspan>
           ))}
         </text>
+        {/* step 3: line 4 is framed, and two bases are boxed together with the quality character below each */}
+        <rect className="q4" x={FX - 6} y={FY[3]! - FONT - 1} width={qual.length * CHW + 12} height={FONT + 9} rx={4} fill="none" stroke="#ffd166" strokeWidth={1.6} opacity={0} />
+        {PAIRS.map(({ i, key, fallback }, k) => {
+          const q = phred(qual[i] ?? "!");
+          const cx = pairX(i);
+          const y = close && k === 1 ? 292 : 268;
+          return (
+            <g key={key} className={`pair pair-${key}`} opacity={0}>
+              <rect x={FX + i * CHW - 2} y={FY[1]! - FONT - 1} width={CHW + 4} height={FY[3]! - FY[1]! + FONT + 8} rx={3} fill={qColor(q)} fillOpacity={0.14} stroke={qColor(q)} strokeWidth={1.6} />
+              <line x1={FX + i * CHW + CHW / 2} y1={FY[3]! + 7} x2={cx} y2={y - 14} stroke={qColor(q)} strokeWidth={1.2} strokeDasharray="3 3" />
+              <Label x={cx} y={y} size={13} color={qColor(q)}>
+                {L(key, fallback).replace("{n}", String(i + 1)).replace("{b}", seqL[i] ?? "")}
+              </Label>
+            </g>
+          );
+        })}
         {[
           L("n1", "① name"),
           L("n2", "② sequence"),
@@ -71,23 +97,6 @@ export const fastq: SceneDef = {
             {t}
           </Label>
         ))}
-        {DECODE.map((i, k) => {
-          const c = qual[i] ?? "F";
-          const q = phred(c);
-          const x = FX + i * CHW + 4;
-          return (
-            <g key={i} className="dec" opacity={0}>
-              <line x1={x} y1={FY[3]! + 6} x2={boxX(k)} y2={262} stroke="#9aa6d6" strokeWidth={1} strokeDasharray="3 3" />
-              <rect x={boxX(k) - 70} y={262} width={140} height={46} rx={8} fill="#0f1733" stroke={q >= 30 ? "#7bd389" : q >= 20 ? "#f7c948" : "#ff7a7a"} />
-              <text x={boxX(k)} y={281} fill="#e8ecff" fontSize={13} fontFamily={MONO} textAnchor="middle" fontWeight={700}>
-                {`'${c}' ${c.charCodeAt(0)}−33 = Q${q}`}
-              </text>
-              <text className="perr" x={boxX(k)} y={299} fill="#9aa6d6" fontSize={11.5} fontFamily={MONO} textAnchor="middle" opacity={0}>
-                {q >= 10 ? `1 error in ${Math.round(10 ** (q / 10)).toLocaleString("en")}` : `${Math.round(10 ** (-q / 10) * 100)}% error`}
-              </text>
-            </g>
-          );
-        })}
       </>
     );
   },
@@ -98,10 +107,11 @@ export const fastq: SceneDef = {
     tl.addLabel("s1");
     tl.to(q(".ln0, .ln2, .num0, .num2"), { opacity: 0.35, duration: 0.4 }, "s1");
     tl.to(q(".ln1"), { scale: 1.02, transformOrigin: "0% 50%", duration: 0.3, yoyo: true, repeat: 1 }, "s1+=0.3");
+    // the last step: line 4 is framed, then each boxed base shows its quality character right below it
     tl.addLabel("s2");
-    tl.to(q(".dec"), { opacity: 1, duration: 0.4, stagger: 0.25 }, "s2");
-    tl.addLabel("s3");
-    tl.to(q(".perr"), { opacity: 1, duration: 0.4, stagger: 0.2 }, "s3");
+    tl.to(q(".q4"), { opacity: 1, duration: 0.4 }, "s2");
+    tl.to(q(".ln3"), { scale: 1.02, transformOrigin: "0% 50%", duration: 0.3, yoyo: true, repeat: 1 }, "s2+=0.2");
+    tl.to(q(".pair"), { opacity: 1, duration: 0.4, stagger: 0.35 }, "s2+=0.6");
   },
 };
 

@@ -44,6 +44,20 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
 
 export const CHECKPOINT_IDS = CHECKPOINTS.map((c) => c.id);
 
+/** Rooms the instructor can unlock for a student or the class (ADR-0025): where checkpoints after Act I are earned, in route order. */
+export const GRANTABLE_ROOMS: readonly string[] = [...new Set(CHECKPOINTS.filter((c) => c.act > 1).map((c) => c.room))];
+
+/** What an account may earn: its act grant (ADR-0023) plus the rooms unlocked for it (ADR-0025). */
+export interface Access {
+  maxAct: number;
+  rooms: readonly string[];
+}
+
+/** A room grant opens a room's checkpoints beyond the act grant; the earlier checkpoints are still needed. */
+export function checkpointAllowed(c: Checkpoint, access: Access): boolean {
+  return c.act <= access.maxAct || access.rooms.includes(c.room);
+}
+
 export function checkpointIndex(id: string): number {
   return CHECKPOINT_IDS.indexOf(id);
 }

@@ -10,7 +10,8 @@ import { useAccount } from "../account";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS, uiText } from "../content";
 import { me, useStore } from "../store";
-import { CARRY_TOP, FEET, FH, HEAD_TOP } from "./gfx/characters";
+import { FEET, FH, HEAD_TOP } from "./gfx/characters";
+import { hasPilotNpc, PILOT_CARRY_TOP, PILOT_HEAD_TOP, PILOT_ORIGIN, pilotStrideLift } from "./gfx/pilotCharacters";
 import { getRes } from "./gfx/paint";
 import { col, PX, Pix } from "./gfx/pixel";
 import {
@@ -49,8 +50,9 @@ import {
   WALL_DECOR,
   type Tile,
 } from "./map";
-import { TABLE_RISE } from "./gfx/conduit";
+import { CART_H, CART_WHEEL_Y, cartCradleRise, TABLE_PAD, TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
+import { LOOP_FPS } from "./loop";
 import { CARTRIDGE_TRIP_MS, type MetroLine, nextPanelStep, PANEL_PX, PANEL_STEP_MS, panelGoesBack, panelState, type PanelState, pipePorts } from "./panels";
 import { buildWorldTextures, CONSOLE_RISE_W, COUNT_CARTRIDGE_KEY, decalTexture, decorKey, doorKey, kmerTexture, metroTexture, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, tagScale, tagTexture, traineeCharacter, themeAt, wallCapsKey } from "./textures";
 
@@ -163,14 +165,6 @@ function routeOf(nodes: readonly ConduitNode[]): FloorRoute {
     seg.push([from, pts.length - 1]);
   });
   return { pts, cum, stops, total, seg };
-}
-
-/** Vertical bob of a walking sprite (world units): the body rises one art pixel on frames 2 and 4 of a walk cycle. */
-function bobOf(s: Phaser.GameObjects.Sprite): number {
-  const key = s.anims.currentAnim?.key ?? "";
-  if (!key.includes("walk-")) return 0;
-  const i = s.anims.currentFrame?.index ?? 1;
-  return i % 2 === 0 ? -PX : 0;
 }
 
 export class WorldScene extends Phaser.Scene {
@@ -291,8 +285,8 @@ export class WorldScene extends Phaser.Scene {
     body.setCollideWorldBounds(true);
     for (const layer of this.collisionLayers.values()) this.physics.add.collider(this.feet, layer);
     const st = useStore.getState();
-    this.avatar = traineeCharacter(this, st.ui.avatar);
-    this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, FEET / FH).setScale(1 / R);
+    this.avatar = traineeCharacter(this, st.ui.avatar, this.reduced);
+    this.player = this.add.sprite(px, py + 3, this.avatar, 0).setOrigin(0.5, PILOT_ORIGIN).setScale(1 / R);
     this.player.play(`${this.avatar}-idle-down`);
 
     // the Conduit: floor line + nodes, the carried data drive, the courier cart
@@ -306,7 +300,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildRoute();
     this.drive = this.add.image(px, py, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
     this.rack = this.add.image(px, py, rackTexture(this, SAMPLE_RACK_MASK)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
-    this.cart = this.add.sprite(0, 0, "cart", 0).setOrigin(0.5, 0.9).setScale(1 / R).setVisible(false);
+    this.cart = this.add.sprite(0, 0, "cart-side", 0).setOrigin(0.5, CART_WHEEL_Y / CART_H).setScale(1 / R).setVisible(false);
     this.cartDrive = this.add.image(0, 0, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
 
     // objective marker + ring (no pulsing when the player prefers reduced motion)
@@ -379,7 +373,7 @@ export class WorldScene extends Phaser.Scene {
         this.jumpToTile(roomCenter(roomId));
       }),
       useAccount.subscribe((now, previous) => {
-        if (now.session?.maxAct !== previous.session?.maxAct) this.syncDoors();
+        if (now.session?.maxAct !== previous.session?.maxAct || now.session?.rooms !== previous.session?.rooms) this.syncDoors();
       }),
       useStore.subscribe(() => {
         this.checkCelebrate();
@@ -500,8 +494,8 @@ export class WorldScene extends Phaser.Scene {
         if (spot.look === "screen_wall") this.screenWalls.push({ img, key: stationTexture(st.id) });
         topY = (spot.ty - 2) * T + 6;
       } else if (spot.look === "tube_table") {
-        // drawn by buildTables; only the label and use zone are set here
-        topY = spot.ty * T - 26;
+        // Leave room for the full rack drawn by buildSampleTable.
+        topY = spot.ty * T - (TABLE_RISE + 1) * PX;
       } else if (spot.look === "sequencer" || spot.look === "console") {
         const rise = spot.look === "sequencer" ? SEQ_RISE_W : CONSOLE_RISE_W;
         const obj = this.reduced
@@ -511,10 +505,12 @@ export class WorldScene extends Phaser.Scene {
         // tags sit just above the machine itself (the textures have head-room above it)
         topY = spot.ty * T - (spot.look === "sequencer" ? 54 : 30);
       } else {
-        const key = `ch-${spot.sprite ?? st.id}`;
+        const id = spot.sprite ?? st.id;
+        const key = `ch-${id}`;
+        const pilot = hasPilotNpc(id);
         const fx = cx;
         const fy = spot.ty * T + 26;
-        const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+        const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, pilot ? PILOT_ORIGIN : FEET / FH).setScale(1 / R).setDepth(fy);
         this.people.push(s);
         person = s;
         if (spot.look === "npc") {
@@ -522,7 +518,7 @@ export class WorldScene extends Phaser.Scene {
           this.turners.push({ sprite: s, key, x: fx, y: fy, facing: "down" });
         } else s.play(`${key}-idle`);
         if (spot.look === "oracle" && !this.reduced) this.tweens.add({ targets: s, y: fy - 3, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        topY = fy - (spot.look === "robot" ? 44 : HEAD_TOP + 4);
+        topY = fy - (spot.look === "robot" ? 44 : (pilot ? PILOT_HEAD_TOP : HEAD_TOP) + 4);
       }
       // name tag (text from content)
       const accent = st.color ?? "#5ad1c8";
@@ -537,9 +533,10 @@ export class WorldScene extends Phaser.Scene {
         : new Phaser.Geom.Rectangle((spot.tx - 1) * T - slack, (spot.ty - 1) * T - slack, (spot.w + 2) * T + 2 * slack, (spot.d + 2) * T + 2 * slack);
       // a click or tap anywhere on the station (the wall screen, the machine, the person) walks there and uses it
       const above = spot.tx * T === 0 ? 0 : Math.max(0, spot.ty * T - topY);
+      const sideSlack = spot.look === "tube_table" ? TABLE_PAD * PX : 2;
       const click = spot.wall
         ? new Phaser.Geom.Rectangle(spot.wall.tx * T, (spot.ty - 2) * T, spot.wall.w * T, 2 * T)
-        : new Phaser.Geom.Rectangle(spot.tx * T - 2, spot.ty * T - above, Math.max(spot.w, 1) * T + 4, Math.max(spot.d, 1) * T + above);
+        : new Phaser.Geom.Rectangle(spot.tx * T - sideSlack, spot.ty * T - above, Math.max(spot.w, 1) * T + 2 * sideSlack, Math.max(spot.d, 1) * T + above);
       // the objective marker floats just above the name tag
       this.stations.push({ id: st.id, on: true, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 }, click });
       if (spot.roams && person) this.roamers.push({ id: st.id, who: spot.roams, sprite: person, tag: tagImg, tx: spot.tx, ty: spot.ty, zone: roomAt(spot.tx, spot.ty) });
@@ -549,7 +546,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.textures.exists(key)) continue;
       const fx = e.tx * T + T / 2;
       const fy = e.ty * T + 26;
-      const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, FEET / FH).setScale(1 / R).setDepth(fy);
+      const s = this.add.sprite(fx, fy, key, 0).setOrigin(0.5, hasPilotNpc(e.id) ? PILOT_ORIGIN : FEET / FH).setScale(1 / R).setDepth(fy);
       this.people.push(s);
       if (this.anims.exists(`${key}-idle-down`)) {
         s.play(`${key}-idle-down`);
@@ -567,7 +564,7 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(rug.tx * T, rug.ty * T, decalTexture(this, "rug_lab", rug.w, rug.d)).setOrigin(0).setScale(1 / R).setDepth(-90);
     const table = STATION_SPOTS.board!;
     this.sampleTable = this.add
-      .image(table.tx * T, table.ty * T - TABLE_RISE * PX, tableTexture(this, true))
+      .image(table.tx * T - TABLE_PAD * PX, table.ty * T - TABLE_RISE * PX, tableTexture(this, true, SAMPLE_RACK_MASK))
       .setOrigin(0)
       .setScale(1 / R)
       .setDepth((table.ty + 1) * T);
@@ -665,9 +662,12 @@ export class WorldScene extends Phaser.Scene {
     if (!g || !this.collisionLayers.size) return;
     const R = getRes();
     const allowed = useAccount.getState().session?.maxAct ?? 4;
+    const rooms = useAccount.getState().session?.rooms ?? [];
     for (const { door, img, theme } of this.doorImgs) {
       const nextAct = door.cp === "fastq" ? 2 : door.cp === "trim" ? 3 : door === OBSERVATORY_WAY_DOWN ? 4 : 1;
-      const open = nextAct <= allowed && (door.cp === null || doorOpen(g, g.humanId, door.cp));
+      // an act door also opens when the room of the station behind it is unlocked for this student (ADR-0025)
+      const behind = nextAct > 1 && door.cp ? CHECKPOINTS[CHECKPOINTS.findIndex((c) => c.id === door.cp) + 1] : undefined;
+      const open = (nextAct <= allowed || (!!behind && rooms.includes(behind.room))) && (door.cp === null || doorOpen(g, g.humanId, door.cp));
       const key = doorId(door);
       if (this.doorState.get(key) === open) continue;
       this.doorState.set(key, open);
@@ -725,18 +725,21 @@ export class WorldScene extends Phaser.Scene {
     this.obsRoute = routeOf(OBSERVATORY_NODES);
   }
 
-  /** Position on the courier route at distance `d` from its start. */
-  private routeAt(d: number): { x: number; y: number } {
+  /** Position and heading on the courier route at distance `d` from its start. */
+  private routeAt(d: number): { x: number; y: number; heading: Dir } {
     const { pts, cum } = this.route;
     for (let i = 1; i < pts.length; i++) {
       if (d <= cum[i]!) {
         const span = cum[i]! - cum[i - 1]! || 1;
         const k = (d - cum[i - 1]!) / span;
-        return { x: pts[i - 1]![0] + (pts[i]![0] - pts[i - 1]![0]) * k, y: pts[i - 1]![1] + (pts[i]![1] - pts[i - 1]![1]) * k };
+        const [x, y] = pts[i - 1]!;
+        const dx = pts[i]![0] - x;
+        const dy = pts[i]![1] - y;
+        return { x: x + dx * k, y: y + dy * k, heading: dirFrom(dx, dy, "right") };
       }
     }
     const end = pts[pts.length - 1] ?? [0, 0];
-    return { x: end[0], y: end[1] };
+    return { x: end[0], y: end[1], heading: "right" };
   }
 
   /**
@@ -776,7 +779,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const collectedTubes = reached.includes("alloc");
-    const table = tableTexture(this, !collectedTubes);
+    const table = tableTexture(this, !collectedTubes, SAMPLE_RACK_MASK);
     if (table !== this.sampleTable.texture.key) this.sampleTable.setTexture(table);
     // The trainee carries the rack until the libraries go into the sequencer.
     const loaded = reached.includes("fastq") || !!p?.parts?.includes(partKey(STATIONS.get("lumen")?.sequence ?? "", "brief"));
@@ -796,7 +799,8 @@ export class WorldScene extends Phaser.Scene {
       this.cartStop = 0;
       this.cart.setVisible(on);
       this.cartDrive.setVisible(on);
-      if (on && !this.reduced) this.cart.play("cart-roll");
+      if (!on) this.cart.stop();
+      else if (!this.reduced) this.cart.play("cart-side-roll");
     }
   }
 
@@ -1136,7 +1140,10 @@ export class WorldScene extends Phaser.Scene {
     this.drive.setVisible(drive);
     this.rack.setVisible(tubes);
     const held = drive ? this.drive : tubes ? this.rack : null;
-    if (held) held.setPosition(this.player.x, this.player.y - CARRY_TOP + bobOf(this.player)).setDepth(this.player.depth + 0.5);
+    if (held) {
+      const lift = pilotStrideLift(Number(this.player.frame.name), this.reduced) * PX;
+      held.setPosition(this.player.x, this.player.y - PILOT_CARRY_TOP - lift).setDepth(this.player.depth + 0.5);
+    }
     if (!this.cartOn) return;
     const { stops, total } = this.route;
     if (!this.reduced) {
@@ -1154,12 +1161,20 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const pos = this.routeAt(this.cartDist);
-    const load = CART_LOAD[Math.max(0, Math.min(CART_LOAD.length - 1, this.cartStop - 1))] ?? "raw";
+    const loadIndex = this.reduced ? CART_LOAD.length - 1 : Math.max(0, Math.min(CART_LOAD.length - 1, this.cartStop - 1));
+    const load = CART_LOAD[loadIndex] ?? "raw";
     if (this.cartDrive.texture.key !== `drive-${load}`) this.cartDrive.setTexture(`drive-${load}`).setScale(1 / getRes());
+    const view = pos.heading === "up" || pos.heading === "down" ? "front" : "side";
+    const cartKey = `cart-${view}`;
+    if (this.cart.texture.key !== cartKey) {
+      if (this.reduced) this.cart.setTexture(cartKey, 0);
+      else this.cart.play(`${cartKey}-roll`);
+    }
+    this.cart.setFlipX(pos.heading === "left");
     if (this.cartPause > 0 || this.reduced) this.cart.anims.pause();
     else this.cart.anims.resume();
     this.cart.setPosition(pos.x, pos.y + 6).setDepth(pos.y + 6);
-    this.cartDrive.setPosition(pos.x, pos.y - 12).setDepth(pos.y + 6.5);
+    this.cartDrive.setPosition(pos.x, pos.y + 6 - cartCradleRise(view) * PX).setDepth(pos.y + 6.5);
   }
 
   /** K-mer hovers beside the trainee while the optional helper is enabled. */
@@ -1169,12 +1184,14 @@ export class WorldScene extends Phaser.Scene {
       this.robot = null;
       return;
     }
-    const gx = this.player.x + 17;
+    // The trainee reaches 12 art pixels out from its centre (raised arms, wide hair) and K-mer is 16 wide,
+    // so 21 art pixels to the side leaves one pixel of floor between them instead of K-mer tucked behind.
+    const gx = this.player.x + 21 * PX;
     const gy = this.player.y - 5;
     if (!this.robot) {
       const key = kmerTexture(this, "#5ab8b0");
       const sprite = this.add.sprite(gx, gy, key, 0).setOrigin(0.5, 0.92).setScale(1 / getRes());
-      sprite.play(key + "-idle");
+      if (!this.reduced) sprite.play(`${key}-idle`);
       sprite.setInteractive({ useHandCursor: true });
       sprite.on("pointerdown", () => bus.emit("openHelper", {}));
       this.robot = { sprite, x: gx, y: gy };
@@ -1659,6 +1676,11 @@ export class WorldScene extends Phaser.Scene {
     return { x: Math.round((wx - cam.worldView.x) * cam.zoom), y: Math.round((wy - cam.worldView.y) * cam.zoom) };
   }
 
+  /** Test helper: where the avatar's feet are, in world units (walking-speed checks). */
+  feetAt(): { x: number; y: number } | null {
+    return this.feet ? { x: this.feet.x, y: this.feet.y } : null;
+  }
+
   /** Test/GM helpers */
   teleportTo(roomId: string): void {
     bus.emit("teleport", { roomId });
@@ -1694,6 +1716,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     // pixel art (ADR-0011): nearest-neighbour sampling, no smoothing
     pixelArt: true,
     scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
+    // real-time clock from the first frame (no slow walk after start, load or a tab switch): see loop.ts
+    fps: LOOP_FPS,
     physics: { default: "arcade", arcade: { debug: false } },
     scene: [WorldScene],
   });

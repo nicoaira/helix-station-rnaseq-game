@@ -57,6 +57,29 @@ export function nextPart(seq: Sequence, p: Progress): PartId | null {
   return PART_IDS.find((id) => parts[id].length > 0 && !done.includes(partKey(seq.id, id))) ?? null;
 }
 
+/**
+ * The sequence a player must finish before `seq` opens (its `after`), or null when nothing holds it back. The tubes
+ * wait for Dr. Vega's talk (instructor's request, 2026-11-27): it is finished once its last page is, and its question
+ * page lets the player go on only after an answer. A sequence already done stays open, so a save from before the
+ * gate keeps its tubes.
+ */
+export function waitingFor(seq: Sequence, p: Progress, sequences: ReadonlyMap<string, Sequence>): Sequence | null {
+  if (!seq.after || sequenceDone(seq, p)) return null;
+  const first = sequences.get(seq.after);
+  return first && !sequenceDone(first, p) ? first : null;
+}
+
+/**
+ * The parts to record so that `seq`'s `after` counts as done: a jump to a station (instructor, station preview)
+ * starts with everything before it done, as `grantThrough` does for the checkpoints: every non-empty part.
+ */
+export function partsBefore(seq: Sequence, sequences: ReadonlyMap<string, Sequence>): string[] {
+  const first = seq.after ? sequences.get(seq.after) : undefined;
+  if (!first) return [];
+  const parts = sequenceParts(first);
+  return PART_IDS.filter((id) => parts[id].length > 0).map((id) => partKey(first.id, id));
+}
+
 /** True when finishing `part` finishes the sequence (so its checkpoint is reached). */
 export function isLastPart(seq: Sequence, part: PartId): boolean {
   const parts = sequenceParts(seq);

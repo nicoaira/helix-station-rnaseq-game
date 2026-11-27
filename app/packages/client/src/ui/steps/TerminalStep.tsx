@@ -31,6 +31,7 @@ import {
   KEEPER_OUT_DIR,
   keeperCommand,
   keeperRuns,
+  logCommand,
   MANUAL_OF,
   parseCsv,
   parseParamsYaml,
@@ -516,6 +517,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       if (cmd.trim()) {
         t.history.push(cmd);
         histIdx = t.history.length;
+        logCommand(t.log, consoleId, cmd);
       }
       const res = runShell(t.vfs, cmd, { ...shellCtx, cols: term.cols });
       print(res.out);

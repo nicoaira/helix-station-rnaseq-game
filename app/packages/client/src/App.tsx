@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
-import { CHECKPOINTS, stationUse, stepsOfParts, t } from "@ttt/shared";
-import { accountRequired, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
+import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence } from "@ttt/shared";
+import { accountRequired, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
 import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
 import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
@@ -103,7 +103,9 @@ function GameScreen() {
   const lockedBy = nearSeq?.requires && meNow && !meNow.checkpoints.includes(nearSeq.requires) ? CHECKPOINTS.find((c) => c.id === nearSeq.requires) : undefined;
   const lockStation = lockedBy ? [...STATIONS.values()].find((st) => SEQUENCES.get(st.sequence)?.completes === lockedBy.id) : undefined;
   // a computer stays locked until the character beside it has explained the task
-  const nearUse = near && nearSeq && meNow && !lockedBy ? stationUse(near, nearSeq, meNow) : null;
+  // a station that waits for another talk first (the tubes wait for Dr. Vega's talk and question)
+  const waiting = nearSeq && meNow && !lockedBy ? waitingFor(nearSeq, meNow, SEQUENCES) : null;
+  const nearUse = near && nearSeq && meNow && !lockedBy && !waiting ? stationUse(near, nearSeq, meNow) : null;
   const nearTalker = nearSeq ? stationsOf(nearSeq.id).talk : undefined;
   const room = ROOMS.get(ui.room);
 
@@ -112,11 +114,16 @@ function GameScreen() {
       <div className="game-canvas" ref={host} data-testid="game-canvas" />
       <Hud />
       {near && !ui.panel && (
-        <div className={`prompt ${lockedBy || nearUse?.kind === "locked" ? "locked" : ""}`} data-testid="interact-prompt">
+        <div className={`prompt ${lockedBy || waiting || nearUse?.kind === "locked" ? "locked" : ""}`} data-testid="interact-prompt">
           {lockedBy ? (
             <>
               <span className="lock" aria-hidden />
               {uiText("prompt_locked_checkpoint", { station: t(near.name), checkpoint: lockedBy.label, where: lockStation ? ` (${t(lockStation.name)})` : "" })}
+            </>
+          ) : waiting ? (
+            <>
+              <span className="lock" aria-hidden />
+              {uiText("prompt_locked_after", { station: t(near.name), talker: talkerOf(waiting) })}
             </>
           ) : nearUse?.kind === "locked" ? (
             <>
@@ -169,8 +176,8 @@ function GameScreen() {
     const seq = st ? SEQUENCES.get(st.sequence) : undefined;
     const s = useStore.getState();
     if (!st || !seq || s.ui.panel) return;
-    const act = CHECKPOINTS.find((c) => c.id === seq.completes)?.act;
-    if (act && act > (useAccount.getState().session?.maxAct ?? 4)) {
+    const completes = CHECKPOINTS.find((c) => c.id === seq.completes);
+    if (completes && !canEarn(completes)) {
       toast(uiText("account_stage_locked"));
       return;
     }
@@ -181,6 +188,8 @@ function GameScreen() {
       return;
     }
     // a character explains; the computer opens its work directly, once the task has been explained (ADR-0013)
+    const first = waitingFor(seq, p ?? { checkpoints: [], parts: [] }, SEQUENCES);
+    if (first) return toast(uiText("toast_locked_after", { talker: talkerOf(first) }));
     const use = stationUse(st, seq, p ?? { checkpoints: [], parts: [] });
     const { talk, work } = stationsOf(seq.id);
     if (use.kind === "locked") return toast(uiText("toast_locked_brief", { talker: talk ? t(talk.name) : "" }));
@@ -188,4 +197,11 @@ function GameScreen() {
     if (!stepsOfParts(seq, use.play).length) return;
     setUi({ panel: { kind: "sequence", sequenceId: seq.id, stationId, play: use.play, part: use.part } });
   }
+}
+
+/** Who to talk to for a sequence: its character, or the station that plays it whole (Dr. Vega). */
+function talkerOf(seq: Sequence): string {
+  const { talk, all } = stationsOf(seq.id);
+  const st = talk ?? all[0];
+  return st ? t(st.name) : "";
 }

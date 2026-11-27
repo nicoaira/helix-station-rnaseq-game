@@ -90,7 +90,7 @@ The current [ADR-0009](../architecture/decisions/ADR-0009-simulated-dataset.md) 
 - [ ] Include the chart, all three questions, and the exact boxplot explanation. First fix the extra chart's provenance: it currently labels simulated-library figures as ENA reads.
 - [ ] Middle ground: keep one check on why an expected red flag is not an exclusion rule, and keep the whisker explanation next to the plot; make the longer comparison optional.
 
-**Status:** done. Your Q30 question is in the route, after tube 6 is flagged. The chart, the duplication and sequence-content questions, the boxplot detail line and `--threads` left with the toggle (ADR-0018), so the chart's provenance fix is no longer needed. New since (ADR-0020, ADR-0021): after the student's run, Phred repeats the same command on the full files of all eight tubes.
+**Status:** done. Your Q30 question is in the route, right after Phred's picture of a quality plot (pedagogy review, 2026-11-27). The chart, the duplication and sequence-content questions, the boxplot detail line and `--threads` left with the toggle (ADR-0018), so the chart's provenance fix is no longer needed. New since (ADR-0020, ADR-0021): after the student's run, Phred repeats the same command on the full files of all eight tubes.
 
 **My notes / wording (chart / questions / manual):**
 

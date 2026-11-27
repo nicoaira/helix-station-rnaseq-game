@@ -2,16 +2,23 @@
  "launch": {
   "title": "FASTQ inspection computer",
   "tasks": [
-   "List the files the sequencer delivered, two per sample: ls -l fastq",
-   "Look at one read: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4",
-   "How many reads does that file hold? This counts its lines: zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l"
+   "List the files in the folder fastq, with their sizes: the sequencer delivered two files per sample.",
+   "Print only the first read of fastq/HM27_sensitive_rep1_1.fastq.gz: its four lines. The file is compressed (.gz): zcat prints its text, and a pipe (|) can send that text into head.",
+   "How many reads does that file hold? Count its lines: zcat again, this time with a pipe into wc."
   ],
   "steps": [],
   "hints": [
-   "Type each command exactly as written, then press Enter. The ↑ key brings back your last command.",
-   "The | sign (a pipe) sends the output of the first command into the second one."
+   "Each command has a manual on the right (or type man and its name, for example man zcat). Read How to run it and the options. The ↑ key brings back your last command.",
+   "ls has an option for the long format. head has an option for the number of lines (one read is four lines). wc has an option that counts only lines. The Pipe (|) manual shows how to join two commands.",
+   "Shapes, with blanks to fill: ls __ fastq · zcat __ | head __ __ · zcat __ | wc __"
   ],
-  "manuals": []
+  "manuals": [
+   "ls",
+   "zcat",
+   "head",
+   "wc",
+   "pipe"
+  ]
  },
  "fastqc": {
   "title": "QC Observatory console",

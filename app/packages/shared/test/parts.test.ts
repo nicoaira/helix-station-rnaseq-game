@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLastPart, nextPart, partKey, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts } from "../src";
+import { isLastPart, nextPart, partKey, partsBefore, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts, waitingFor } from "../src";
 
 /** A station with work at a computer: two pages of talk, the terminal, two questions. */
 const seq = Sequence.parse({
@@ -77,5 +77,47 @@ describe("parts of a sequence (ADR-0013: a character explains, the computer open
     expect(stationForNextPart(stations, seq, { checkpoints: [], parts: [partKey("qc", "brief")] })?.id).toBe("qc_console");
     expect(stationForNextPart(stations, seq, { checkpoints: [], parts: [partKey("qc", "brief"), partKey("qc", "work")] })?.id).toBe("phred");
     expect(stationForNextPart(stations, seq, { checkpoints: ["qc"], parts: [] })).toBeNull();
+  });
+});
+
+describe("a station that waits for another talk: the tubes wait for Dr. Vega (instructor's request, 2026-11-27)", () => {
+  /** Dr. Vega's welcome: pages, a question, then the last page; no checkpoint. */
+  const welcome = Sequence.parse({
+    id: "welcome",
+    title: "Welcome",
+    steps: [
+      { type: "info", body: "Hello." },
+      { type: "mcq", prompt: "What else?", options: [{ text: "a", feedback: "", correct: true }, { text: "b", feedback: "" }] },
+      { type: "info", body: "How to move." },
+    ],
+  });
+  const tubes = Sequence.parse({ id: "tubes", title: "The tubes", completes: "alloc", after: "welcome", steps: [{ type: "info", body: "Here." }] });
+  const all = new Map([welcome, tubes].map((s) => [s.id, s]));
+  const talked = partKey("welcome", "brief");
+
+  it("holds the tubes back until the talk, question included, is finished", () => {
+    expect(waitingFor(tubes, { checkpoints: [], parts: [] }, all)?.id).toBe("welcome");
+    // the talk is recorded only when its last page is finished, after the question page let the player go on
+    expect(waitingFor(tubes, { checkpoints: [], parts: [talked] }, all)).toBeNull();
+    // another station's parts do not count
+    expect(waitingFor(tubes, { checkpoints: [], parts: [partKey("qc", "brief")] }, all)?.id).toBe("welcome");
+  });
+
+  it("keeps old saves: tubes already collected stay open, with or without the talk", () => {
+    expect(waitingFor(tubes, { checkpoints: ["alloc"], parts: [] }, all)).toBeNull();
+    expect(waitingFor(tubes, { checkpoints: ["alloc", "ligation"] }, all)).toBeNull();
+  });
+
+  it("does not hold back a station without `after`, or one whose `after` is unknown", () => {
+    expect(waitingFor(welcome, { checkpoints: [], parts: [] }, all)).toBeNull();
+    expect(waitingFor(seq, { checkpoints: [], parts: [] }, all)).toBeNull();
+    expect(waitingFor(tubes, { checkpoints: [], parts: [] }, new Map())).toBeNull();
+  });
+
+  it("a jump to the tubes records the talk, so the tubes open", () => {
+    expect(partsBefore(tubes, all)).toEqual([talked]);
+    expect(partsBefore(welcome, all)).toEqual([]);
+    const jumped = { checkpoints: [], parts: partsBefore(tubes, all) };
+    expect(waitingFor(tubes, jumped, all)).toBeNull();
   });
 });

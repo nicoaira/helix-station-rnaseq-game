@@ -92,6 +92,30 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await page.getByTestId("btn-solo").click();
   await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
+  // the tubes wait until Dr. Vega's talk and question are finished (instructor's request, 2026-11-27): a click on the
+  // sample table walks there and says where to go instead of opening it
+  expect(await api(page, "window.__TTT__.text()")).toContain("objective=vega");
+  const board = (await api(page, "window.__TTT__.screenOf('board')")) as { x: number; y: number };
+  await page.mouse.click(board.x, board.y);
+  await expect(page.locator(".toast").first()).toHaveText(
+    "Not yet. Finish your talk with Dr. Vega (Station Director) and answer the question: the gold marker shows where.",
+    { timeout: 10000 },
+  );
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toMatch(/near=board objective=vega /);
+  await expect(page.getByTestId("interact-prompt")).toHaveText("Sample table — not yet. First talk to Dr. Vega (Station Director).");
+  await expect(page.getByTestId("interact-prompt")).toHaveClass(/locked/);
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  await shot(page, "10a-tubes-wait-for-vega");
+  // starting her talk is not enough: it must be finished
+  await api(page, "window.__TTT__.open('vega')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Welcome aboard");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  await api(page, "window.__TTT__.open('board')");
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  const waiting = (await api(page, "window.__TTT__.text()")) as string;
+  for (const s of ["tubes=none", "checkpoints=none next=alloc", "panel=none"]) expect(waiting).toContain(s);
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual([]);
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await shot(page, "10-vega");
@@ -168,6 +192,8 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await page.getByTestId("seq-finish").click();
 
   expect(await api(page, "window.__TTT__.text()")).toContain("tubes=none");
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual(["docking_vega:brief"]);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("objective=board"); // now the tubes
   await api(page, "window.__TTT__.goto('briefing')");
   await api(page, "window.__TTT__.open('board')");
   // the tube split is fixed (instructor's decision, 2026-11-24, ADR-0014): one page, with no question about the
@@ -185,6 +211,18 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   expect(text).toContain("objective=liga"); // the open-plan lab points to the next station
   await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("tubes=8");
   await shot(page, "11b-eight-tube-rack");
+  expect(errors).toEqual([]);
+});
+
+test("a jump to the sample table starts after Dr. Vega's talk: the tubes open at once", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "alloc");
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual(["docking_vega:brief"]);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("objective=board");
+  await api(page, "window.__TTT__.open('board')");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
+  await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toContain("checkpoints=alloc");
   expect(errors).toEqual([]);
 });
 
@@ -297,6 +335,35 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
   expect(await api(page, "window.__TTT__.text()")).toContain("objective=phred");
   await api(page, "window.__TTT__.open('phred')");
+  // Phred first turns line 4 of a FASTQ record into numbers (instructor, 2026-11-27): a page, the table, two questions
+  await expect(page.getByTestId("sequence-panel")).toContainText("A number in every character");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Subtract 33 and you have Q");
+  await next(page); // the table, computed from the first read of tube 1 (F-FASTQ-005)
+  await expect(page.getByTestId("guide-guide_phred")).toBeVisible();
+  await expect(page.getByTestId("guide-guide_phred").locator("table tr")).toHaveCount(7);
+  await expect(page.getByTestId("guide-guide_phred")).toContainText("about 1 in 2,500");
+  // the whole table is above the fold at 1280 × 720: its last row ends above the panel's buttons
+  const lastRow = await page.getByTestId("guide-guide_phred").locator("table tr").last().boundingBox();
+  const buttons = await page.getByTestId("seq-next").boundingBox();
+  expect(lastRow!.y + lastRow!.height).toBeLessThan(buttons!.y);
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 6000 }); // the "locked" toast from above has gone
+  await shot(page, "13c-phred-table");
+  await next(page); // the question that was Dr. Vega's: 'F' is Q37
+  await expect(page.locator(".bubble")).toContainText("the quality character 'F', ASCII code 70");
+  await page.getByTestId("option-0").click(); // Q70: the offset was forgotten
+  await expect(page.locator(".feedback")).toContainText("Subtract 33");
+  await page.getByTestId("option-1").click();
+  await expect(page.locator(".feedback")).toContainText("about 1 wrong base in 5,000");
+  await shot(page, "13d-phred-q37");
+  await next(page); // the question that was the Lumen's: Q30 is 1 error in 1,000
+  await expect(page.locator(".bubble")).toContainText("A base has quality Q30");
+  await page.getByTestId("option-1").click(); // 1 in 30: the scale is not linear
+  await expect(page.locator(".feedback")).toContainText("not linear");
+  await page.getByTestId("option-2").click();
+  await expect(page.locator(".feedback")).toContainText("Q30 1 in 1,000");
+  await shot(page, "13e-phred-q30");
+  await next(page); // "I only ever pressed the button": FastQC sums the characters up
+  await expect(page.getByTestId("sequence-panel")).toContainText("position by position");
   await next(page, 1); // the illustrated guide: its pages must be turned before going on
   await expect(page.getByTestId("guide-guide_fastqc")).toBeVisible();
   await expect(page.getByTestId("seq-finish")).toBeDisabled();

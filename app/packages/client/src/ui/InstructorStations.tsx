@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CHECKPOINTS, t } from "@ttt/shared";
 import { isPreview, syncSave, useAccount } from "../account";
 import { bus } from "../bus";
-import { ROOMS, uiText } from "../content";
+import { partsBeforeCheckpoint, ROOMS, uiText } from "../content";
 import { me, useStore } from "../store";
 import { prepareUpTo } from "../terminalState";
 
@@ -36,6 +36,7 @@ export function InstructorStations() {
     if (!target) return;
     const previous = CHECKPOINTS[index - 1];
     if (previous) store.dispatch({ type: "grantThrough", checkpoint: previous.id });
+    for (const part of partsBeforeCheckpoint(target.id)) store.dispatch({ type: "finishPart", playerId: store.game.humanId, part });
     prepareUpTo(me(useStore.getState().game)?.checkpoints ?? []);
     if (jump) {
       store.dispatch({ type: "enterRoom", playerId: store.game.humanId, room: target.room });

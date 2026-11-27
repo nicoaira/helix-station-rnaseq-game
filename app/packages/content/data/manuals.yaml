@@ -262,6 +262,109 @@
   notes:
     - "A star (*) in a file name stands for any text: downloads/*.gz means every file in downloads whose name ends in .gz."
 
+# The FASTQ inspection computer (console launch): the shell commands it needs, and the pipe that joins them
+# (instructor's request, 2026-11-27: manuals instead of full commands). Option texts from each tool's --help
+# (GNU coreutils 9.4, gzip 1.12, GNU Bash 5.2.21: Ubuntu 24.04) and the GNU manuals linked.
+- id: ls
+  name: ls
+  version: "GNU coreutils 9.4"
+  docs_url: https://www.gnu.org/software/coreutils/manual/html_node/ls-invocation.html
+  docs_label: ls invocation, GNU Coreutils manual (gnu.org)
+  facts: [F-TOOL-012]
+  summary: >-
+    ls lists the files in a folder. Without a folder name, it lists the
+    folder you are in.
+  synopsis:
+    - "ls [options] [FOLDER]"
+  options:
+    - flag: "-l"
+      what: "Long format: one file per line, with details such as its size and the date it was last changed."
+  examples:
+    - "ls -l downloads"
+
+- id: zcat
+  name: zcat
+  version: "gzip 1.12"
+  docs_url: https://www.gnu.org/software/gzip/manual/gzip.html
+  docs_label: GNU Gzip manual (gnu.org)
+  facts: [F-TOOL-013, F-FASTQ-003]
+  summary: >-
+    zcat unpacks a compressed file (its name ends in .gz) and prints its
+    text. The file itself stays as it was: still compressed.
+  synopsis:
+    - "zcat FILE.gz ..."
+  options:
+    - flag: "FILE.gz ..."
+      what: "One or more compressed files. zcat prints the text of each, one after the other."
+  examples:
+    - "zcat downloads/table.txt.gz"
+  notes:
+    - "cat, head and wc read a .gz file as it is stored: compressed data, not text. zcat gives you the text."
+    - "A FASTQ file has millions of lines. To see only the first ones, or to count them, send zcat's text into another command with a pipe (|): see the Pipe (|) manual."
+
+- id: head
+  name: head
+  version: "GNU coreutils 9.4"
+  docs_url: https://www.gnu.org/software/coreutils/manual/html_node/head-invocation.html
+  docs_label: head invocation, GNU Coreutils manual (gnu.org)
+  facts: [F-TOOL-012]
+  summary: >-
+    head prints the first lines of a text: 10 lines, unless you ask for
+    another number.
+  synopsis:
+    - "head [options] FILE"
+    - "COMMAND | head [options]"
+  options:
+    - flag: "-n"
+      arg: "N"
+      what: "Print the first N lines instead of 10. Long form: --lines=N"
+  examples:
+    - "head -n 3 README.txt"
+  notes:
+    - "Without a FILE, head reads the text that a pipe (|) sends it from the command before."
+
+- id: wc
+  name: wc
+  version: "GNU coreutils 9.4"
+  docs_url: https://www.gnu.org/software/coreutils/manual/html_node/wc-invocation.html
+  docs_label: wc invocation, GNU Coreutils manual (gnu.org)
+  facts: [F-TOOL-012]
+  summary: >-
+    wc counts what a text holds. Without an option it prints three numbers:
+    its lines, words and bytes.
+  synopsis:
+    - "wc [options] FILE"
+    - "COMMAND | wc [options]"
+  options:
+    - flag: "-l"
+      what: "Print only the number of lines. Long form: --lines"
+  examples:
+    - "wc -l README.txt"
+  notes:
+    - "Without a FILE, wc counts the text that a pipe (|) sends it from the command before."
+    - "Given a FILE, wc prints the number, then the file name. Reading from a pipe, it prints the number alone."
+
+- id: pipe
+  name: "Pipe (|)"
+  version: "GNU Bash 5.2"
+  docs_url: https://www.gnu.org/software/bash/manual/html_node/Pipelines.html
+  docs_label: Pipelines, GNU Bash Reference Manual (gnu.org)
+  facts: [F-TOOL-014]
+  summary: >-
+    The pipe | joins two commands: what the first command prints goes into
+    the second command, as its input, instead of onto the screen.
+  synopsis:
+    - "command1 | command2"
+  options:
+    - flag: "|"
+      what: "Sends the output of the command on its left into the command on its right. Only the output of the last command reaches the screen; error messages still appear."
+  examples:
+    - "ls fastq | wc -l"
+  notes:
+    - "In the example, ls sends the names in fastq into the pipe, one per line, and wc -l counts those lines: the number of files."
+    - "The command after | gets no file name: it reads what the pipe sends."
+    - "More commands can follow: command1 | command2 | command3"
+
 - id: rowsums
   name: rowSums (base R)
   version: "4.3.3"

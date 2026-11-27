@@ -16,7 +16,8 @@ async function mockAccount(page: Page, role: "guest" | "student" | "admin", init
     if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
     if (endpoint === "access") return route.fulfill({ json: access });
     if (endpoint === "save" && route.request().method() === "PUT") {
-      const next = route.request().postDataJSON().save;
+      const { save: next, version: baseVersion } = route.request().postDataJSON();
+      if (baseVersion !== version) return route.fulfill({ status: 409, json: {} });
       if (!validSave(next, access.maxAct)) return route.fulfill({ status: 400, json: {} });
       save = next;
       version = "saved";
@@ -51,7 +52,7 @@ test("requires login before showing the expedition", async ({ page }) => {
   await expect(page.getByTestId("btn-solo")).toHaveCount(0);
 });
 
-test("a student creates one character, then can only continue their expedition", async ({ page }) => {
+test("a student creates a character and can return to their expedition", async ({ page }) => {
   await mockAccount(page, "student");
   await page.goto(accountUrl!);
   await expect(page.getByTestId("btn-jump")).toHaveCount(0);
@@ -64,10 +65,57 @@ test("a student creates one character, then can only continue their expedition",
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByTestId("btn-instructor-stations")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("btn-continue")).toBeVisible();
-  await expect(page.getByTestId("btn-solo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New Game", exact: true })).toBeVisible();
   await page.getByTestId("btn-continue").click();
   await expect(page.locator("canvas")).toBeVisible();
+});
+
+test("New Game replaces an account save only after a new trainee is ready", async ({ page }) => {
+  const original = {
+    game: {
+      mode: "solo",
+      seed: 10,
+      avatar: "custom-20000000001",
+      humanId: "you",
+      players: { you: { id: "you", name: "You", room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"], parts: [], choices: {} } },
+    },
+    terminal: { history: ["ls -l raw_reads"] },
+  };
+  const saved = await mockAccount(page, "student", original);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/account/save")) writes.push(request.method());
+  });
+  await page.goto(accountUrl!);
+  const newGame = page.getByRole("button", { name: "New Game", exact: true });
+  const warning = page.getByRole("alertdialog", { name: "Start a new game?" });
+  const confirm = warning.getByRole("button", { name: "Create new trainee" });
+  await newGame.click();
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await newGame.click();
+  await confirm.click();
+  await expect(page.getByTestId("char-editor")).toBeVisible();
+  expect(saved()).toEqual(original);
+  expect(writes).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("QC Observatory");
+  await page.reload();
+
+  await newGame.click();
+  await confirm.click();
+  const put = page.waitForResponse((r) => r.url().endsWith("/api/account/save") && r.ok());
+  await page.getByTestId("char-done").click();
+  await put;
+  expect(writes).toEqual(["PUT"]);
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
+  expect(saved()).toMatchObject({
+    game: { players: { you: { room: "docking", checkpoints: [], parts: [], choices: {} } } },
+    terminal: { history: [], cache: {}, runIndex: 0, lastParams: null },
+  });
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
 });
 
 test("the admin can preview a station and grant students access", async ({ page }) => {
@@ -83,6 +131,61 @@ test("the admin can preview a station and grant students access", async ({ page 
   await picker.selectOption("3");
   await expect(picker).toHaveValue("3");
   await page.screenshot({ path: "e2e/artifacts/instructor-access.png" });
+});
+
+test("the instructor panel shows a student's profile and unlocks rooms (ADR-0025)", async ({ page }) => {
+  const sent: { route: string; body: unknown }[] = [];
+  const urls: string[] = [];
+  const cls = { maxAct: 1, rooms: [] as string[] };
+  const rooms: string[] = [];
+  const progress = { room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"], choices: {}, answers: { "pcr_polly#0": [1, 0] } };
+  const student = () => ({ id: "example", email: "student@example.test", maxAct: 2, rooms, savedAt: Math.floor(Date.now() / 1000) - 120, progress });
+  await page.route("**/api/account/**", async (route) => {
+    const request = route.request();
+    urls.push(request.url());
+    const endpoint = new URL(request.url()).pathname.split("/").at(-1)!;
+    if (request.method() !== "GET") sent.push({ route: endpoint, body: request.postDataJSON() });
+    if (endpoint === "session") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [], save: null, version: null } });
+    if (endpoint === "access") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [] } });
+    if (endpoint === "students") return route.fulfill({ json: { access: cls, students: [student()] } });
+    if (endpoint === "profile") {
+      return route.fulfill({ json: { access: cls, student: { ...student(), terminal: { log: [{ s: "launch", c: "ls -l raw_reads" }], history: ["ls -l raw_reads"] } } } });
+    }
+    if (endpoint === "rooms") { rooms.push(request.postDataJSON().room); return route.fulfill({ json: {} }); }
+    if (endpoint === "class") { cls.rooms.push(request.postDataJSON().room); return route.fulfill({ json: { access: cls } }); }
+    return route.fulfill({ status: 403, json: {} });
+  });
+  await page.goto(accountUrl!);
+  await page.getByTestId("btn-admin").click();
+  const panel = page.getByTestId("admin-panel");
+  await expect(panel.getByTestId("student-row")).toContainText("5 of 18");
+  await panel.getByTestId("open-profile").click();
+  await expect(panel.getByTestId("profile-room")).toHaveText("QC Observatory");
+  await expect(panel.getByTestId("profile-answers").getByTestId("answer-result")).toHaveCount(1);
+  await expect(panel.getByTestId("profile-terminal")).toContainText("ls -l raw_reads");
+  await panel.getByTestId("room-unlock-align").click();
+  await expect(panel.getByTestId("room-state-align")).toBeVisible();
+  await page.screenshot({ path: "e2e/artifacts/instructor-profile.png" });
+  await panel.getByTestId("instructor-hide-emails").check();
+  await expect(panel).not.toContainText("@example.test");
+  await panel.getByTestId("instructor-tab-class").click();
+  await panel.getByTestId("class-room").selectOption("salmon");
+  await panel.getByTestId("class-room-apply").click();
+  await expect(panel.getByTestId("class-confirm")).toBeVisible();
+  expect(sent.filter((r) => r.route === "class")).toHaveLength(0);
+  await panel.getByTestId("class-confirm-apply").click();
+  await expect(panel.getByTestId("class-rooms")).toContainText("Salmon Run");
+  await panel.getByTestId("instructor-tab-answers").click();
+  await expect(panel.getByTestId("answer-summary")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId("btn-admin")).toBeFocused();
+  expect(sent).toEqual([
+    { route: "profile", body: { id: "example" } }, { route: "rooms", body: { id: "example", room: "align" } },
+    { route: "profile", body: { id: "example" } }, { route: "class", body: { room: "salmon" } },
+    { route: "profile", body: { id: "example" } },
+  ]);
+  expect(urls.every((u) => !u.includes("example"))).toBe(true);
 });
 
 test("instructor can unlock and jump stations in their saved expedition", async ({ page }) => {

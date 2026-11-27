@@ -1,107 +1,54 @@
-/**
- * Pixel art for the Conduit (ADR-0007, ADR-0011): the data drive a trainee
- * holds overhead between stations while the pipeline is run by hand, the
- * tube rack carried during the wet lab, the sample table, the courier
- * cart that takes over once the pipeline is automated, and K-mer, the station
- * helper robot. Sizes are art pixels (16 per tile). Light comes from the
- * top-left; floor shadows are translucent and use the same three alpha
- * levels as the props.
- */
-import { col, Pix, ramp, shift, type C } from "./pixel";
+/** Conduit art (ADR-0007, ADR-0011). Positions and sizes are art pixels, 16 per tile. */
+import { col, Pix, ramp, type Ramp } from "./pixel";
+import {
+  CART_FRONT_ART, CART_SIDE_ART, DRIVE_BAM_ART, DRIVE_COUNTS_ART, DRIVE_RAW_ART, DRIVE_TRIMMED_ART,
+  KMER_POSES, kmerRaster, paintPilot, RACK_ART, TABLE_ART,
+} from "./pilot-conduit";
+import type { KmerPose } from "./pilot-conduit";
 
+export { KMER_POSES };
 export type DriveKind = "raw" | "trimmed" | "bam" | "counts";
 export const DRIVE_KINDS: readonly DriveKind[] = ["raw", "trimmed", "bam", "counts"];
 
 const SH_NEAR = col("#2a1c26", 120);
 const SH_FAR = col("#2a1c26", 62);
 const SH_SOFT = col("#2a1c26", 32);
-const c = (hex: string): C => col(hex);
 
 /** A soft oval floor shadow with a darker core, leaning right. */
-function ovalShadow(S: Pix, cx: number, cy: number, rx: number, ry: number): void {
-  S.ell(cx + 1, cy, rx, ry, SH_SOFT);
-  S.ell(cx + 0.5, cy, Math.max(1, rx - 1.5), Math.max(0.6, ry - 0.5), SH_FAR);
+function ovalShadow(p: Pix, cx: number, cy: number, rx: number, ry: number): void {
+  p.ell(cx + 1, cy, rx, ry, SH_SOFT);
+  p.ell(cx + 0.5, cy, Math.max(1, rx - 1.5), Math.max(0.6, ry - 0.5), SH_FAR);
 }
 
-// ---------------------------------------------------------------- the data drive
+// ---------------------------------------------------------------- data drives
 
-export const DRIVE_W = 14;
-export const DRIVE_H = 9;
+const DRIVES = { raw: DRIVE_RAW_ART, trimmed: DRIVE_TRIMMED_ART, bam: DRIVE_BAM_ART, counts: DRIVE_COUNTS_ART };
+export const DRIVE_W = DRIVE_RAW_ART.rows[0]!.length;
+export const DRIVE_H = DRIVE_RAW_ART.rows.length;
 
-/**
- * Body colour and a glyph on the label window, so the four contents differ
- * by shape as well as colour: raw reads (ragged lines), trimmed reads (even
- * lines between cut marks), aligned reads (staggered along a reference),
- * counts (a little histogram).
- */
-const DRIVE_LOOK: Record<DriveKind, { body: string; glyph: string[] }> = {
-  raw: { body: "#5aa9ff", glyph: ["1111.", ".1111", "111.."] },
-  trimmed: { body: "#4fd1a5", glyph: ["21112", "21112", "21112"] },
-  bam: { body: "#b28dff", glyph: ["111..", ".111.", "..111"] },
-  counts: { body: "#ff9fb2", glyph: ["..1..", ".111.", "11111"] },
-};
-
-/** A chunky USB flash drive lying on its side, plug to the right. */
+/** The stage's data drive, with its own colour and glyph on the label window. */
 export function drive(kind: DriveKind): Pix {
-  const p = new Pix(DRIVE_W, DRIVE_H);
-  const { body, glyph } = DRIVE_LOOK[kind];
-  const B = ramp(body);
-  // body: lit top edge and left end, shaded underside and right end
-  p.rrect(1, 1, 10, 7, B.b, 1);
-  p.hl(2, 9, 1, B.l);
-  p.px(2, 1, B.h);
-  p.px(1, 2, B.l);
-  p.vl(1, 3, 5, B.l);
-  p.vl(10, 2, 6, B.s);
-  p.hl(2, 9, 7, B.s);
-  p.px(10, 6, B.d);
-  // metal plug with two contacts
-  const m = ramp("#c9d0da");
-  p.rect(11, 2, 2, 5, m.b);
-  p.hl(11, 12, 2, m.h);
-  p.hl(11, 12, 6, m.s);
-  p.px(12, 3, c("#4a5262"));
-  p.px(12, 5, c("#4a5262"));
-  // label window with the content glyph and a glint
-  p.rect(3, 2, 7, 5, c("#1e2440"));
-  p.px(3, 2, c("#3a4570"));
-  const ink = c("#e6f5ff");
-  const cut = c("#ffd27a");
-  glyph.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) {
-      if (row[i] === "1") p.px(4 + i, 3 + j, ink);
-      else if (row[i] === "2") p.px(4 + i, 3 + j, cut);
-    }
-  });
-  // activity light
-  p.px(2, 6, c("#eaffd0"));
-  p.outline();
-  return p;
+  return paintPilot(DRIVES[kind]);
 }
 
 export const COUNT_CARTRIDGE_W = 10;
 export const COUNT_CARTRIDGE_H = 6;
 
-/**
- * The count cartridge (ADR-0019, decision 10): nf-core/rnaseq's gene counts in a capsule, sent along the glass tube
- * on the Command Deck to the second pipeline. The counts drive's colour and glyph, so it reads as the same data.
- */
+/** The Command Deck's count cartridge (ADR-0019): the counts drive's colour and histogram in a smaller capsule. */
 export function countCartridge(): Pix {
   const p = new Pix(COUNT_CARTRIDGE_W, COUNT_CARTRIDGE_H);
-  const { body, glyph } = DRIVE_LOOK.counts;
-  const B = ramp(body);
-  p.rrect(0, 0, 10, 6, B.d, 1);
-  p.rect(1, 1, 8, 4, B.b);
-  p.hl(1, 8, 1, B.l);
-  p.px(1, 1, B.h);
-  p.vl(1, 2, 4, B.l);
-  p.hl(2, 8, 4, B.s);
-  p.vl(8, 2, 4, B.s);
-  // label window with the counts glyph
-  p.rect(3, 1, 5, 3, c("#1e2440"));
-  glyph.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) if (row[i] === "1") p.px(3 + i, 1 + j, c("#e6f5ff"));
-  });
+  const body = ramp("#ff9fb2");
+  p.rrect(0, 0, 10, 6, body.d, 1);
+  p.rect(1, 1, 8, 4, body.b);
+  p.hl(1, 8, 1, body.l);
+  p.px(1, 1, body.h);
+  p.vl(1, 2, 4, body.l);
+  p.hl(2, 8, 4, body.s);
+  p.vl(8, 2, 4, body.s);
+  p.rect(3, 1, 5, 3, col("#1e2440"));
+  p.px(5, 1, col("#e6f5ff"));
+  p.hl(4, 6, 2, col("#e6f5ff"));
+  p.hl(3, 7, 3, col("#e6f5ff"));
   return p;
 }
 
@@ -109,225 +56,127 @@ export function countCartridge(): Pix {
 
 export const CART_W = 20;
 export const CART_H = 15;
+export const CART_WHEEL_Y = 13;
+export const CART_VIEWS = ["side", "front"] as const;
+export type CartView = (typeof CART_VIEWS)[number];
 
-/** Courier cart of the Flow Engine: a low robot platform with a cradle for one drive (frame 0–1: roll / blink). */
-export function cart(frame: number): Pix {
+/** Vertical travel uses the straight-on view; horizontal travel mirrors the side view when facing left. */
+export function cart(frame: number, view: CartView = "side"): Pix {
+  const raster = view === "front" ? CART_FRONT_ART : CART_SIDE_ART;
+  const art = paintPilot(raster, (hex) => (frame && (hex === "#16d9f9" || hex === "#04c9e4") ? col("#90f9fd") : undefined));
   const p = new Pix(CART_W, CART_H);
-  const body = ramp("#3c4c7a");
-  const tyre = ramp("#2c3242");
-  // wheels: tyre, lit hub, a spoke that turns
-  for (const x of [3, 13]) {
-    p.rect(x, 10, 4, 3, tyre.b);
-    p.hl(x, x + 3, 12, tyre.d);
-    p.px(x + 1, 10, tyre.l);
-    p.px(x + (frame ? 2 : 1), 11, c("#8a94ab"));
-  }
-  // chassis: lit top edge, shaded skirt, bumper
-  p.rrect(1, 5, 18, 6, body.b, 1);
-  p.hl(2, 17, 5, body.l);
-  p.hl(2, 6, 5, body.h);
-  p.vl(1, 6, 9, body.l);
-  p.hl(2, 17, 10, body.s);
-  p.vl(18, 6, 9, body.s);
-  p.hl(1, 18, 9, body.d);
-  // green running light (the Conduit colour)
-  p.hl(4, 15, 8, frame ? c("#a6ffd0") : c("#5df2a4"));
-  p.px(4, 8, c("#e6fff2"));
-  // face plate with an eye, cradle forks on top
-  p.rect(7, 2, 6, 3, c("#e2e8f2"));
-  p.hl(7, 12, 2, c("#ffffff"));
-  p.hl(8, 11, 3, c("#0e1630"));
-  p.px(frame ? 10 : 9, 3, c("#5df2a4"));
-  p.vl(3, 3, 4, c("#8a94ab"));
-  p.vl(16, 3, 4, c("#8a94ab"));
-  p.px(3, 3, c("#c9d1e0"));
-  p.px(16, 3, c("#c9d1e0"));
-  // antenna
-  p.vl(10, 0, 1, c("#8a94ab"));
-  p.outline();
-  const out = new Pix(CART_W, CART_H);
-  ovalShadow(out, 10, 13.5, 9, 1.4);
-  out.blit(p, 0, 0);
-  return out;
+  ovalShadow(p, CART_W / 2, CART_WHEEL_Y + 0.5, art.w / 2, 1.4);
+  return p.blit(art, Math.floor((p.w - art.w) / 2), CART_WHEEL_Y - art.h);
 }
 
-// ---------------------------------------------------------------- sample tubes
+/** Drive's bottom edge, in pixels above the cart's floor anchor. */
+export function cartCradleRise(view: CartView): number {
+  return (view === "front" ? CART_FRONT_ART : CART_SIDE_ART).rows.length - 1;
+}
 
-/** Sample tube colours (same as the bench and the charts): sensitive teal, resistant orange. */
+// ---------------------------------------------------------------- sample rack
+
+/** Canon sample tube colours: sensitive teal, resistant orange. */
 export const TUBE_UNTRT = "#4fd1a5";
 export const TUBE_TRT = "#ff9f5a";
+const TUBE_RAMPS = [ramp(TUBE_UNTRT), ramp(TUBE_TRT)];
+const DEFAULT_SAMPLE_MASK = 0b11001100;
 
-/**
- * One sample tube `w` (2 or 3) pixels wide whose lowest visible row is `yb`:
- * a coloured cap (lit, with its hinge), a clear band of empty tube, then the
- * coloured sample. The conical tip is hidden in the rack.
- */
-function tube(p: Pix, x: number, yb: number, color: string, w: 2 | 3): void {
-  const L = ramp(color);
-  const glass = c("#f4f7ff");
-  const glassS = c("#cdd6e8");
-  p.hl(x, x + w - 1, yb - 6, L.l);
-  p.px(x, yb - 6, L.h);
-  p.hl(x, x + w - 1, yb - 5, L.s);
-  p.px(x + w, yb - 5, L.d);
-  p.hl(x, x + w - 1, yb - 4, glass);
-  p.px(x + w - 1, yb - 4, glassS);
-  p.hl(x, x + w - 1, yb - 3, L.l);
-  p.hl(x, x + w - 1, yb - 2, L.b);
-  p.hl(x, x + w - 1, yb - 1, L.b);
-  p.px(x + w - 1, yb - 2, L.s);
-  p.px(x + w - 1, yb - 1, L.s);
-  p.hl(x, x + w - 1, yb, L.s);
-  p.px(x, yb - 3, c("#ffffff"));
-}
+export const RACK_W = RACK_ART.rows[0]!.length;
+export const RACK_H = RACK_ART.rows.length;
 
-export const RACK_W = 20;
-export const RACK_H = 16;
+/** Only the tube inks are recoloured; the glass, contour and rack keep the original palette. */
+const TUBE_INKS: Readonly<Record<string, keyof Ramp>> = {
+  "#02a68c": "b", "#02bead": "b", "#07b69b": "b", "#ffe123": "b", "#ffcd28": "l", "#fe9e0d": "b",
+  "#008d79": "s", "#008072": "s", "#008e6a": "s", "#fe8b0a": "b", "#fe7b04": "s", "#fc6602": "s",
+  "#00868b": "b", "#08d4b9": "l", "#1ef5dd": "h", "#009a96": "s", "#087784": "s", "#982c06": "d",
+  "#fffb57": "h", "#ffb919": "l", "#00755b": "d", "#ab3c00": "d", "#ab0f0a": "d", "#632e1a": "d",
+};
 
-/** Eight sample tubes in two rows. Bit i in the mask marks a resistant tube. */
+/** Eight tubes, back row then front row, left to right. Bit i marks a resistant sample. */
 export function tubeRack(mask: number): Pix {
-  const p = new Pix(RACK_W, RACK_H);
-  for (let i = 0; i < 4; i++) tube(p, 2 + i * 4, 7, mask & (1 << i) ? TUBE_TRT : TUBE_UNTRT, 3);
-  const r = ramp("#b9cde2");
-  // The top and sides are visible between the rear and front rows.
-  p.rect(1, 7, 17, 5, r.l);
-  p.hl(1, 17, 7, r.h);
-  p.vl(1, 8, 11, r.s);
-  p.vl(17, 8, 11, r.s);
-  for (let i = 0; i < 4; i++) tube(p, 3 + i * 4, 12, mask & (1 << (i + 4)) ? TUBE_TRT : TUBE_UNTRT, 3);
-  p.rect(2, 12, 17, 2, r.b);
-  p.hl(2, 18, 12, r.h);
-  p.hl(2, 18, 13, r.s);
-  p.vl(18, 12, 13, r.d);
-  p.rect(3, 14, 2, 1, r.d);
-  p.rect(16, 14, 2, 1, r.d);
-  p.outline();
-  return p;
+  return paintPilot(RACK_ART, (hex, x, y) => {
+    const tone = TUBE_INKS[hex];
+    if (!tone) return undefined;
+    const column = x <= 7 ? 0 : x <= 12 ? 1 : x <= 18 ? 2 : 3;
+    const i = column + (y < 4 ? 0 : 4);
+    return TUBE_RAMPS[(mask >> i) & 1]![tone];
+  });
 }
 
-// ---------------------------------------------------------------- sample tables
+/** The rack's front apron is unchanged; without tubes both rows of sockets are visible. */
+function emptyRack(): Pix {
+  const p = new Pix(RACK_W, 13);
+  const rim = col("#1e1a25");
+  p.rect(3, 1, 23, 6, rim);
+  p.rect(1, 5, 26, 3, rim);
+  p.rect(4, 2, 21, 4, col("#d3daed"));
+  p.rect(2, 4, 24, 3, col("#b7c5d7"));
+  for (const x of [5, 11, 17, 22]) {
+    p.hl(x - 1, x + 1, 2, col("#394455"));
+    p.hl(x - 1, x + 1, 3, col("#728196"));
+    p.hl(x - 1, x + 1, 5, col("#394455"));
+    p.hl(x - 1, x + 1, 6, col("#728196"));
+  }
+  return p.blit(paintPilot(RACK_ART).crop(0, 15, RACK_W, 6), 0, 7);
+}
 
-export const TABLE_W = 32;
-export const TABLE_RISE = 15;
+// ---------------------------------------------------------------- sample table
+
+/** The 32 × 16 ground footprint stays put; the solid top overhangs by two pixels on each side. */
+export const TABLE_PAD = 2;
+export const TABLE_W = 32 + 2 * TABLE_PAD;
+export const TABLE_RISE = 30;
 export const TABLE_H = TABLE_RISE + 16;
 
-/**
- * The sample table in 3/4 view with a rack of eight tubes, four
- * sensitive and four resistant (`tubes` = how many are still on it: 8, or 0
- * once the trainee has taken them, leaving the rack's empty holes). The footprint
- * (32 × 16) starts at (0, TABLE_RISE).
- */
-export function tubeTable(tubes: number): Pix {
+export function tubeTable(tubes: number, mask = DEFAULT_SAMPLE_MASK): Pix {
   const p = new Pix(TABLE_W, TABLE_H);
-  const top = ramp("#f1ede4");
-  const front = ramp("#c8d0da");
-  const leg = ramp("#9aa4b4");
-  const yb = TABLE_H - 4;
-  // legs with darker foot caps and a cross bar
-  for (const lx of [2, TABLE_W - 4]) {
-    p.vl(lx, 23, yb, leg.l);
-    p.vl(lx + 1, 23, yb, leg.s);
-    p.hl(lx, lx + 1, yb, leg.d);
+  const table = paintPilot(TABLE_ART);
+  const tableX = Math.floor((p.w - table.w) / 2);
+  const feet = TABLE_H - 4;
+  const top = feet + 1 - table.h;
+  p.rect(4, feet - 5, TABLE_W - 8, 5, SH_SOFT);
+  for (const x of [tableX + 2, tableX + table.w - 6]) {
+    p.hl(x, x + 4, feet + 1, SH_NEAR);
+    p.hl(x + 1, x + 5, feet + 2, SH_FAR);
   }
-  p.hl(4, TABLE_W - 5, 25, leg.s);
-  // the top: back edge in shade, lit left edge and front lip, then the rounded slab edge
-  p.rect(1, 11, TABLE_W - 2, 7, top.b);
-  p.hl(1, TABLE_W - 2, 11, top.s);
-  p.vl(1, 12, 17, top.l);
-  p.vl(TABLE_W - 2, 12, 17, top.s);
-  p.hl(2, TABLE_W - 3, 17, top.h);
-  p.hl(1, TABLE_W - 2, 18, top.l);
-  p.hl(1, TABLE_W - 2, 19, top.s);
-  // apron: front panel with a label
-  p.rect(1, 20, TABLE_W - 2, 3, front.b);
-  p.hl(1, TABLE_W - 2, 20, front.d);
-  p.vl(TABLE_W - 2, 21, 22, front.s);
-  p.rect(12, 21, 8, 2, c("#f6f4ee"));
-  p.hl(13, 18, 22, c("#d9d6cc"));
-  // the rack: pale plastic, a top face with eight holes, a front face with a label strip
-  const r = ramp("#a9c8e4");
-  p.rect(4, 12, 24, 2, r.l);
-  p.hl(4, 27, 12, r.h);
-  for (let i = 0; i < 8; i++) {
-    p.px(5 + i * 3, 12, c("#2a3550"));
-    p.px(6 + i * 3, 12, c("#2a3550"));
-    p.px(5 + i * 3, 13, c("#4a5f86"));
-    p.px(6 + i * 3, 13, c("#4a5f86"));
-  }
-  p.outline();
-  const L = new Pix(TABLE_W, TABLE_H);
-  for (let i = 0; i < Math.min(8, tubes); i++) tube(L, 5 + i * 3, 13, i < 4 ? TUBE_UNTRT : TUBE_TRT, 2);
-  if (tubes > 0) {
-    L.outline();
-    p.blit(L, 0, 0);
-  }
-  // the rack's front face stays in front of the tubes
-  p.rect(4, 14, 24, 3, r.b);
-  p.hl(4, 27, 14, r.l);
-  p.hl(4, 27, 16, r.s);
-  p.vl(27, 14, 16, r.s);
-  p.px(3, 14, r.o);
-  p.px(28, 14, r.o);
-  p.vl(3, 15, 16, r.o);
-  p.vl(28, 15, 16, r.o);
-  p.hl(7, 12, 15, c("#f6f8fb"));
-  p.hl(19, 24, 15, c("#f6f8fb"));
-  p.px(7, 15, c(TUBE_UNTRT));
-  p.px(19, 15, c(TUBE_TRT));
-  const out = new Pix(TABLE_W, TABLE_H);
-  // shadow under the top between the legs, darker at the back, and small pads under the feet
-  out.rect(3, 23, TABLE_W - 5, 4, SH_SOFT);
-  out.rect(4, 22, TABLE_W - 7, 2, SH_FAR);
-  for (const lx of [2, TABLE_W - 4]) {
-    out.hl(lx - 1, lx + 2, yb + 2, SH_NEAR);
-    out.px(lx + 2, yb + 1, SH_NEAR);
-    out.px(lx + 3, yb + 1, SH_FAR);
-  }
-  out.blit(p, 0, 0);
-  return out;
+  p.blit(table, tableX, top);
+  const rack = tubes > 0 ? tubeRack(mask) : emptyRack();
+  return p.blit(rack, Math.floor((p.w - rack.w) / 2), top + 9 - rack.h);
 }
 
 // ---------------------------------------------------------------- K-mer
 
-export const KMER_W = 12;
-export const KMER_H = 15;
+export const KMER_W = 16;
+export const KMER_H = 19;
+export const KMER_FRAME_MS = 120;
 
-/** K-mer, the station's hovering helper robot (frame 1 = blink). */
+/** Pilot GIF's 24-beat cadence; cycle spark levels through the blink over three loops. */
+export const KMER_IDLE: readonly KmerPose[] = (["off", "on", "bright"] as const).flatMap((blink) => {
+  const flame = ["off", "off", "off", "on", "bright", "bright", "on", "off", "off", "off", "off", "off", "on", "bright", "bright", "on"] as const;
+  return Array.from({ length: 24 }, (_, i): KmerPose => {
+    const eyes = i === 17 || i === 20 ? "half" : i === 18 || i === 19 ? "closed" : "open";
+    const antenna = i % 2 === 0 ? "long" : "short";
+    return `${eyes}-${antenna}-${eyes === "open" ? (flame[i] ?? "off") : blink}`;
+  });
+});
+
+const KMER_SHELL: Readonly<Record<string, keyof Ramp>> = {
+  "#005a7c": "d", "#018163": "s", "#03b6aa": "b", "#00cbac": "l", "#0fd8c3": "l",
+  "#078592": "s", "#39fdfd": "h", "#02cbcd": "l", "#15435f": "d", "#0bafc6": "b",
+  "#009b90": "b", "#009c5f": "b", "#008753": "s", "#00bf7c": "b", "#01d7a5": "l",
+  "#009973": "b", "#005536": "d", "#006944": "d",
+};
+
+/** K-mer in the chosen colour; keep the face, antenna and thruster readable in their original inks. */
 export function kmer(color: string, frame: number): Pix {
+  const tint = ramp(color);
+  const art = paintPilot(kmerRaster(KMER_POSES[frame] ?? KMER_POSES[0]!), (hex, x, y) => {
+    const tone = KMER_SHELL[hex];
+    const face = x >= 5 && x <= 10 && y >= 7 && y <= 10;
+    return !face && y >= 4 && y <= 13 && tone ? tint[tone] : undefined;
+  });
   const p = new Pix(KMER_W, KMER_H);
-  const t = ramp(color);
-  // antenna
-  p.vl(6, 1, 2, c("#8a94ab"));
-  p.px(6, 0, frame ? c("#ffffff") : t.h);
-  // round body: lit upper left, shaded lower right
-  p.rrect(1, 3, 10, 8, t.b, 2);
-  p.hl(3, 8, 3, t.l);
-  p.px(3, 4, t.h);
-  p.px(2, 5, t.l);
-  p.vl(1, 5, 8, t.l);
-  p.vl(10, 5, 8, t.s);
-  p.hl(3, 8, 10, t.s);
-  p.px(9, 9, t.s);
-  p.px(9, 10, t.d);
-  // face plate and eyes
-  p.rect(3, 5, 6, 3, c("#eef3fb"));
-  p.hl(3, 8, 7, c("#d3dcea"));
-  if (frame) {
-    p.hl(4, 4, 6, c("#1e2440"));
-    p.hl(7, 7, 6, c("#1e2440"));
-  } else {
-    p.vl(4, 5, 6, c("#1e2440"));
-    p.vl(7, 5, 6, c("#1e2440"));
-    p.px(4, 5, c("#4a5a8a"));
-    p.px(7, 5, c("#4a5a8a"));
-  }
-  // little thruster
-  p.hl(5, 6, 11, shift(color, -0.3));
-  p.outline();
-  const out = new Pix(KMER_W, KMER_H);
-  ovalShadow(out, 6, 14, 3.5, 1);
-  // the thruster's glow under the body
-  out.hl(5, 6, 13, col(color, 62));
-  out.blit(p, 0, 0);
-  return out;
+  ovalShadow(p, 7.5, 18, 3.5, 1);
+  return p.blit(art, 0, 0);
 }

@@ -74,8 +74,12 @@ persistent SQLite volume outside the published directory. The default database
 is `app/.local/accounts.sqlite`; set `TTT_ACCOUNT_DB` to an absolute path
 on the volume in production. Back up the database as private course data.
 The server stores the Google account identifier, verified email, stage grant,
-and latest game and simulated terminal state. Google tokens are used during
-sign-in and are discarded. Anonymous browser saves from older builds are
+rooms unlocked by the instructor, the time of the last save, and the latest
+game and simulated terminal state. Since ADR-0025 that state includes the
+student's multiple-choice picks (at most 200 questions, 10 picks each) and the
+last 300 commands typed at each station's console (300 characters each), which
+the instructor panel shows. Google tokens are used during sign-in and are
+discarded. Anonymous browser saves from older builds are
 separate from the account saves.
 
 GitHub Pages can serve static files but cannot run this sign-in and save service.
@@ -150,6 +154,10 @@ stage database UUID and set `HELIX_DEPLOY_TARGET=staging` when running
 The workflow checks the code and classroom data before publishing, then
 checks the running site's account endpoint. Apply and review any D1 schema
 migrations separately. Keep pushes to `main` outside the classroom freeze.
+Apply `0003_instructor_panel.sql` (new tables only, ADR-0025) on the staging
+and production databases before deploying the instructor panel. Until then,
+students keep playing with their act grants and the roster still raises acts,
+but profiles, room unlocks and class-wide grants return errors.
 
 ### Hosted K-mer
 

@@ -6,7 +6,8 @@ import { DatabaseSync } from "node:sqlite";
 import { Readable } from "node:stream";
 import { accountRequest, type AccountEnv, type AccountParam, type AccountStore } from "./core.ts";
 
-const schema = new URL("../migrations/0001_accounts.sql", import.meta.url);
+// Both files only create missing tables, so they run at every start.
+const schema = [new URL("../migrations/0001_accounts.sql", import.meta.url), new URL("../migrations/0003_instructor_panel.sql", import.meta.url)];
 
 export function accountHandler(env: AccountEnv, dbFile: string) {
   let store: AccountStore | undefined;
@@ -15,7 +16,7 @@ export function accountHandler(env: AccountEnv, dbFile: string) {
     if (dbFile !== ":memory:") mkdirSync(dirname(dbFile), { recursive: true, mode: 0o700 });
     const db = new DatabaseSync(dbFile);
     db.exec("PRAGMA foreign_keys = ON");
-    db.exec(readFileSync(schema, "utf8"));
+    for (const file of schema) db.exec(readFileSync(file, "utf8"));
     store = {
       async first<T>(sql: string, ...params: AccountParam[]) {
         return db.prepare(sql).get(...params) as T | undefined;

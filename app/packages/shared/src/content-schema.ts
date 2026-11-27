@@ -113,6 +113,8 @@ export const Sequence = z.object({
   title: Text,
   completes: z.string().optional(),
   requires: z.string().optional(),
+  /** A sequence (by id) to finish first: until then this one does not open (the tubes wait for Dr. Vega's talk). */
+  after: z.string().optional(),
   /** Keep the questions and feedback after the work at the same computer. */
   debriefAtComputer: z.boolean().optional(),
   lo: Ids,
@@ -188,8 +190,10 @@ export const TerminalConsole = z.object({
    * suggestion. With `match` (a regular expression) it is a task the station
    * ticks off when a command that matches it runs without error (looking into
    * a file, counting lines); the station is complete only when all are ticked.
+   * `answer`: for a task whose text gives no command (the FASTQ inspection computer: manuals instead, instructor
+   * 2026-11-27), the command the instructor's cheatsheet shows. It is never shown to students.
    */
-  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string() })])).default([]),
+  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string(), answer: z.string().optional() })])).default([]),
   hints: z.array(Text).default([]),
   /** Tool consoles: the commands to run, in order. */
   steps: z.array(ToolStepText).default([]),
@@ -278,6 +282,7 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
     for (const st of s.steps) if ("speaker" in st && st.speaker && !speakers.has(st.speaker)) problems.push(`sequence ${s.id}: unknown speaker ${st.speaker}`);
     if (s.completes && !known.checkpoints.includes(s.completes)) problems.push(`sequence ${s.id}: unknown checkpoint ${s.completes}`);
     if (s.requires && !known.checkpoints.includes(s.requires)) problems.push(`sequence ${s.id}: unknown checkpoint ${s.requires}`);
+    if (s.after && (!seqs.has(s.after) || s.after === s.id)) problems.push(`sequence ${s.id}: after must name another sequence (${s.after})`);
     if (known.facts) for (const f of s.facts) if (!known.facts.has(f)) problems.push(`sequence ${s.id}: unknown fact ${f}`);
   }
   const consoles = new Set(c.terminal.map((x) => x.id));

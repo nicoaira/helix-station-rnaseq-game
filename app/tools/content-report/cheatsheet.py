@@ -269,7 +269,11 @@ def hint_commands(step: dict) -> list[str]:
 
 
 def look_command(task: dict) -> str:
-    """The command a task with a `match` asks for: the piece of its text that the pattern accepts."""
+    """The command a task with a `match` asks for: its `answer` when the text gives none (the FASTQ inspection
+    computer, instructor 2026-11-27), otherwise the piece of its text that the pattern accepts."""
+    if task.get("answer"):
+        assert re.search(task["match"], task["answer"]), f"answer does not match its pattern: {task['answer']}"
+        return task["answer"]
     pieces = [p.strip() for p in re.split(r": | — ", text(task["text"]))]
     # a command can end a sentence: "…: samtools view … | head. Each alignment is…" (ADR-0021)
     pieces += [p.split(". ")[0] for p in pieces if ". " in p]
@@ -279,6 +283,8 @@ def look_command(task: dict) -> str:
 
 
 def look_reason(task: dict) -> str:
+    if task.get("answer"):
+        return text(task["text"]).strip()
     return text(task["text"]).split(look_command(task))[0].rstrip(": ").strip()
 
 

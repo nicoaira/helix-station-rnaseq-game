@@ -26,9 +26,9 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 2 | The sample tubes | Sample table | Briefing Corner (Bench Deck) | `alloc` | reading only |
 | 3 | Building the library | Liga | Library Bench (Bench Deck) | `ligation` | 1 question |
 | 4 | Amplifying the library | Polly the thermocycler | PCR Station (Bench Deck) | `pcr` | 1 question |
-| 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 1 question, your index pairs |
-| 6 | Your reads have landed | Dr. Vega | FASTQ Intake (Flow Deck) | `reads` | 2 questions, console commands |
-| 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 2 questions, console commands |
+| 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 2 questions, your index pairs |
+| 6 | Your reads have landed | Dr. Vega | FASTQ Intake (Flow Deck) | `reads` | 1 question, console commands |
+| 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 4 questions, console commands |
 | 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands, a decision |
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
@@ -122,14 +122,17 @@ Where: **The Lumen sequencer** (who explains) and **Sequencer workstation** (the
 3. Read: "Mixed in, sorted out".
 4. **Magic Microscope: One run, many samples: sorting reads by index** (5 steps). Press Step until the last one: Next waits for it.
 5. Read: "Your FASTQ files".
-6. **Question** (The Lumen): A base has quality Q30. What is the chance that this base call is wrong?
-    - **Answer: 1 in 1,000** (first of 3 options)
-    - Why: Q = −10·log10(P). Q20 is 1 in 100, Q30 is 1 in 1,000, Q40 is 1 in 10,000.
-7. Read: "Collect your reads".
+6. **Question** (The Lumen): I read 100 bases from each end of every fragment. What do you get for each sample?
+    - **Answer: Two FASTQ files, Read 1 and Read 2, with the pairs in the same order** (second of 3 options)
+    - Why: One file holds one end of every fragment and the other file the other end, in the same order: the first read of one file pairs with the first read of the other, and so on. Most aligners need that order to keep each pair together.
+7. **Question** (The Lumen): Your libraries shared this run with other libraries in the pool. How does my workstation know which reads are yours?
+    - **Answer: By the two indexes read from each fragment's adapters** (third of 3 options)
+    - Why: Each adapter carries an index, and I read both indexes of every fragment in two short index reads. Each sample has its own pair, and my workstation sorts the reads by it: demultiplexing. Your tube labels show your pairs.
+8. Read: "Collect your reads".
 
     *Finish, then go to **Sequencer workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-8. **Sequencer workstation — run H7SIMDSXX, sorted by index.** Tick the index pairs that are on your tube labels (the labels are on the same screen), then press the copy button. The order of the list changes from game to game; these are the eight to tick:
+9. **Sequencer workstation — run H7SIMDSXX, sorted by index.** Tick the index pairs that are on your tube labels (the labels are on the same screen), then press the copy button. The order of the list changes from game to game; these are the eight to tick:
     - `CCGCGGTT+CTAGCGCT` (HM27_sensitive_rep1, UDI0001)
     - `TTATAACC+TCGATATC` (HM27_sensitive_rep2, UDI0002)
     - `GGACTTGG+CGTCTGCG` (HM27_resistant_rep1, UDI0003)
@@ -152,7 +155,7 @@ Where: **Dr. Vega** (who explains) and **FASTQ inspection computer** (the comput
 > A first look inside a FASTQ file, in the terminal: one read takes four lines, and the quality line stores Q + 33 as one character per base. From here on, every tool is run by hand once before anything is automated.
 
 1. Read: "By hand first", "Your data drive".
-2. **Magic Microscope: Inside a FASTQ file** (4 steps). Press Step until the last one: Next waits for it.
+2. **Magic Microscope: Inside a FASTQ file** (3 steps). Press Step until the last one: Next waits for it.
 
     *Finish, then go to **FASTQ inspection computer** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
@@ -160,17 +163,17 @@ Where: **Dr. Vega** (who explains) and **FASTQ inspection computer** (the comput
 
     Type each command, then Enter:
 
-    List the files the sequencer delivered, two per sample.
+    List the files in the folder fastq, with their sizes: the sequencer delivered two files per sample.
     ```bash
     ls -l fastq
     ```
 
-    Look at one read.
+    Print only the first read of fastq/HM27_sensitive_rep1_1.fastq.gz: its four lines. The file is compressed (.gz): zcat prints its text, and a pipe (|) can send that text into head.
     ```bash
     zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4
     ```
 
-    How many reads does that file hold? This counts its lines.
+    How many reads does that file hold? Count its lines: zcat again, this time with a pipe into wc.
     ```bash
     zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l
     ```
@@ -180,10 +183,7 @@ Where: **Dr. Vega** (who explains) and **FASTQ inspection computer** (the comput
 4. **Question** (Dr. Vega): How many reads does the file fastq/HM27_sensitive_rep1_1.fastq.gz hold?
     - **Answer: 27,760,262** (first of 3 options)
     - Why: The file has 111,041,048 lines, and each read takes four of them, as you saw when you printed one read.
-5. **Question** (Dr. Vega): In the first read of HM27_sensitive_rep1_1, base 1 has the quality character 'F' (ASCII code 70). What is its Phred quality?
-    - **Answer: Q37 — the ASCII code minus 33** (first of 3 options)
-    - Why: 70 − 33 = 37. Q30 is 1 error in 1,000 and Q40 is 1 in 10,000, so Q37 is about 1 in 5,000.
-6. Read: "A practice slice".
+5. Read: "A practice slice".
 
 ### 7. FastQC, by hand
 
@@ -191,12 +191,20 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
 > Run FastQC by hand on the practice file; Phred then repeats the command on the other seven tubes and explains why: try a command on one sample, check it, then run it unchanged on every sample, as the pipeline does for each row of the samplesheet. Then Phred's illustrated guide and the real reports for all 16 files. Sequence-content and duplication flags can be expected in RNA-seq. Compare the same checks across files and look for unusual quality flags or low read counts. Tube 6 is flagged as a suspect here; it still goes through the pipeline, and it is left out at the MultiQC Room (ADR-0015).
 
-1. Read: "I only ever pressed the button".
-2. **Guide: FastQC: look before you analyse.** Turn every page (Next page): Next waits for the last page.
+1. Read: "A number in every character".
+2. **Guide: Phred+33: from character to chance of error.** Turn every page (Next page): Next waits for the last page.
+3. **Question** (Phred): Base 4 of that first read has the quality character 'F', ASCII code 70. What is its Phred quality?
+    - **Answer: Q37, the ASCII code minus 33** (second of 3 options)
+    - Why: 70 − 33 = 37. Then P = 10^(−3.7) ≈ 0.0002, about 1 wrong base in 5,000: between Q30 (1 in 1,000) and Q40 (1 in 10,000). I rate your answer Q40.
+4. **Question** (Phred): A base has quality Q30. What is the chance that it is wrong?
+    - **Answer: 1 in 1,000** (third of 3 options)
+    - Why: 30 ÷ 10 = 3, so P = 10^(−3) = 0.001. Every 10 points make an error ten times rarer: Q20 is 1 in 100, Q30 1 in 1,000, Q40 1 in 10,000.
+5. Read: "I only ever pressed the button".
+6. **Guide: FastQC: look before you analyse.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **QC Observatory console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-3. **Console: QC Observatory console.**
+7. **Console: QC Observatory console.**
 
     **Run FastQC on the practice slice.**
     ```bash
@@ -209,17 +217,17 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
     *Finish, then go back to **Phred** for the questions about what you found.*
 
-4. Read: "Once on a slice, then on all", "How to read it".
-5. **Magic Microscope: How to read a FastQC report** (5 steps). Press Step until the last one: Next waits for it.
-6. **Question** (Phred): In a quality plot, most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
+8. Read: "Once on a slice, then on all", "How to read it".
+9. **Magic Microscope: How to read a FastQC report** (5 steps). Press Step until the last one: Next waits for it.
+10. **Question** (Phred): In a quality plot, most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
     - **Answer: Normal for Illumina reads — quality declines slightly along the read.** (first of 3 options)
     - Why: A gentle 3' drop is expected; a collapse below Q20 would worry us.
-7. Read: "Reading a real report".
-8. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
-9. **Question** (Phred): Before the reads go on: which tube's reports stand apart from all the others?
+11. Read: "Reading a real report".
+12. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
+13. **Question** (Phred): Before the reads go on: which tube's reports stand apart from all the others?
     - **Answer: Tube 6 (HM41_sensitive_rep2).** (third of 4 options)
     - Why: Only tube 6 fails Adapter Content, about three in four of its reads are duplicates (about half elsewhere), and it holds about 14 million read pairs, against 23 to 28 million. That makes it a suspect. These reports cannot say what went wrong in the tube.
-10. Read: "A suspect, not a verdict".
+14. Read: "A suspect, not a verdict".
 
 ### 8. Trim Galore, by hand
 

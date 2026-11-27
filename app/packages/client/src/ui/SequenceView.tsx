@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
-import { CHECKPOINTS, isLastPart, partKey, stepsOfParts, t, type PartId, type Step } from "@ttt/shared";
+import { CHECKPOINTS, isLastPart, partKey, stepsOfParts, t, type PartId, type Sequence, type Step } from "@ttt/shared";
 import { ROOMS, SEQUENCES, SPEAKERS, stationsOf, uiText } from "../content";
+import { questionKey } from "../instructor";
 import { me, useStore } from "../store";
 import { CrawlContext, CrawlText } from "./crawl";
 import { Portrait } from "./Portrait";
@@ -180,7 +181,7 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
         </button>
       </header>
       <div className="body" onClick={onBodyClick}>
-        <StepView step={step} onDone={markDone} key={i} />
+        <StepView step={step} seq={seq} onDone={markDone} key={i} />
       </div>
       <div className="sr-only" aria-live="polite">
         {announce(step)}
@@ -246,12 +247,12 @@ function announce(step: Step): string {
   return "";
 }
 
-function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
+function StepView({ step, seq, onDone }: { step: Step; seq: Sequence; onDone: () => void }) {
   switch (step.type) {
     case "info":
       return <Speech speaker={step.speaker} title={t(step.title)} body={t(step.body)} />;
     case "mcq":
-      return <Mcq step={step} onDone={onDone} />;
+      return <Mcq step={step} seq={seq} onDone={onDone} />;
     case "decision":
       return <Decision step={step} onDone={onDone} />;
     case "microscope":
@@ -305,7 +306,16 @@ export function Speech({ speaker, title, body, onDone, cue = true }: { speaker?:
   );
 }
 
-function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: () => void }) {
+/** Record a pick for the instructor's panel (ADR-0025): the picks in order, until the right one. */
+function recordAnswer(seq: Sequence, step: Extract<Step, { type: "mcq" }>, option: number) {
+  const { game, dispatch } = useStore.getState();
+  const key = questionKey(seq, step);
+  if (!game || !key) return;
+  const picks = me(game)?.answers?.[key] ?? [];
+  if (!picks.some((i) => step.options[i]?.correct)) dispatch({ type: "answer", playerId: game.humanId, key, option });
+}
+
+function Mcq({ step, seq, onDone }: { step: Extract<Step, { type: "mcq" }>; seq: Sequence; onDone: () => void }) {
   const stage = useContext(StageContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -332,6 +342,7 @@ function Mcq({ step, onDone }: { step: Extract<Step, { type: "mcq" }>; onDone: (
             ref={k === 0 ? firstOpt : undefined}
             onClick={() => {
               setPicked(k);
+              recordAnswer(seq, step, k);
               // a right answer makes the speaker smile; a wrong one keeps a neutral face
               stage?.onMood(o.correct ? "happy" : "neutral");
               onDone();

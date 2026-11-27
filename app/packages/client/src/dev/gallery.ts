@@ -5,6 +5,7 @@
  * Modules are imported as namespaces so one unfinished painter does not blank the page.
  */
 import * as chars from "../game/gfx/characters";
+import { paintPilotNpc, paintPilotPlayer } from "../game/gfx/pilotCharacters";
 import * as conduit from "../game/gfx/conduit";
 import * as env from "../game/gfx/environment";
 import * as props from "../game/gfx/props";
@@ -61,9 +62,9 @@ function onFloor(pix: Pix, bg = "#d8cfbd", foot?: { x: number; y: number; w: num
 
 // ---- characters
 const walk = section("walk", "Walk sheets (rows: down, left, right, up, then the same carrying; cols: idle, blink, breathe, 4 walk frames)");
-show(walk, "player", () => chars.paintSheet({ kind: "human", look: chars.customLook(chars.DEFAULT_CUSTOM), walker: true }).pix);
-const npcs = section("npcs", "NPCs (idle + blink per direction)");
-for (const id of Object.keys(chars.NPC_LOOKS)) show(npcs, id, () => chars.paintSheet({ kind: "human", look: chars.NPC_LOOKS[id]!, walker: false }).pix);
+show(walk, "player", () => paintPilotPlayer(chars.DEFAULT_CUSTOM).pix);
+const npcs = section("npcs", "NPCs (four directions)");
+for (const id of Object.keys(chars.NPC_LOOKS)) show(npcs, id, () => (paintPilotNpc(id) ?? chars.paintSheet(chars.specFor(id)!)).pix);
 const specials = section("specials", "Specials", true);
 for (const id of ["polly", "oracle"]) show(specials, id, () => chars.paintSheet(chars.specFor(id)!).pix);
 

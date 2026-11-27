@@ -1,4 +1,4 @@
-/** Player preferences kept in this browser (no imports: shared by the store, the crawl and the title screen). */
+/** Player preferences kept in this browser. */
 /** Characters per second (0 = instant). */
 export const TEXT_SPEEDS = { slow: 26, normal: 50, fast: 100, instant: 0 } as const;
 export type TextSpeed = keyof typeof TEXT_SPEEDS;
@@ -13,12 +13,4 @@ export function loadTextSpeed(reducedMotion: boolean): TextSpeed {
     /* storage unavailable */
   }
   return reducedMotion ? "instant" : "normal";
-}
-
-export function saveTextSpeed(v: TextSpeed): void {
-  try {
-    localStorage.setItem(TEXT_SPEED_KEY, v);
-  } catch {
-    /* storage unavailable */
-  }
 }

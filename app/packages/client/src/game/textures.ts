@@ -7,8 +7,9 @@
  */
 import * as Phaser from "phaser";
 import type { Station } from "@ttt/shared";
-import { customLook, CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, specFor, type CharSpec } from "./gfx/characters";
-import { CART_H, CART_W, cart, countCartridge, DRIVE_KINDS, drive, KMER_H, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
+import { CARRY_ROW, COLS_IDLE, COLS_NPC, COLS_WALKER, WALK_FRAMES, DIRS, NPC_LOOKS, paintSheet, specFor, type CharSpec } from "./gfx/characters";
+import { paintPilotNpc, paintPilotPlayer } from "./gfx/pilotCharacters";
+import { CART_H, CART_VIEWS, CART_W, cart, countCartridge, DRIVE_KINDS, drive, KMER_FRAME_MS, KMER_H, KMER_IDLE, KMER_POSES, KMER_W, kmer, tubeRack, tubeTable } from "./gfx/conduit";
 import { arrow, board, bottomDoor, decal, floor, FLOOR_PATTERN, marker, metroPanel, ring, screenWall, sideDoor, starfield, starfieldNear, volcanoScreen, wallCaps, wallDecor, wallFace } from "./gfx/environment";
 import { makeCanvas } from "./gfx/paint";
 import { PX, Pix, sheet } from "./gfx/pixel";
@@ -110,9 +111,13 @@ function addCharacter(scene: Phaser.Scene, key: string, spec: CharSpec): void {
 }
 
 /** Walk sheet for the look confirmed in the character editor. */
-export function traineeCharacter(scene: Phaser.Scene, avatar: string): string {
-  const key = `ch-${avatar}`;
-  if (!scene.textures.exists(key)) addCharacter(scene, key, { kind: "human", look: customLook(avatar), walker: true });
+export function traineeCharacter(scene: Phaser.Scene, avatar: string, reducedMotion: boolean): string {
+  const key = `ch-${avatar}${reducedMotion ? "-reduced" : ""}`;
+  if (!scene.textures.exists(key)) {
+    const s = paintPilotPlayer(avatar, reducedMotion);
+    addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
+    charAnims(scene, key, true);
+  }
   return key;
 }
 
@@ -125,7 +130,7 @@ export function metroTexture(scene: Phaser.Scene, line: MetroLine, lit: number, 
   return key;
 }
 
-/** Rack of four sample tubes; bit i of `mask` set = tube i holds a treated sample. */
+/** Rack of eight sample tubes; bit i of `mask` set = tube i is resistant. */
 export function rackTexture(scene: Phaser.Scene, mask: number): string {
   const key = `rack-${mask}`;
   addPix(scene, key, () => tubeRack(mask));
@@ -133,9 +138,9 @@ export function rackTexture(scene: Phaser.Scene, mask: number): string {
 }
 
 /** The sample table before or after the trainee picks up the tubes. */
-export function tableTexture(scene: Phaser.Scene, full: boolean): string {
-  const key = `tubetable-${full ? "full" : "empty"}`;
-  addPix(scene, key, () => tubeTable(full ? 8 : 0));
+export function tableTexture(scene: Phaser.Scene, full: boolean, mask: number): string {
+  const key = `tubetable-${full ? `full-${mask}` : "empty"}`;
+  addPix(scene, key, () => tubeTable(full ? 8 : 0, mask));
   return key;
 }
 
@@ -146,12 +151,14 @@ export function decalTexture(scene: Phaser.Scene, kind: DecalKind, w: number, d:
   return key;
 }
 
-/** K-mer in the station's colours (two frames; plays `<key>-idle`). */
+/** K-mer in the station's colours, with one frame for each edited pilot pose. */
 export function kmerTexture(scene: Phaser.Scene, color: string): string {
   const key = `kmer-${color.replace("#", "")}`;
   if (!scene.textures.exists(key)) {
-    addPixSheet(scene, key, sheet([[kmer(color, 0), kmer(color, 1)]], KMER_W, KMER_H), 2, 1, KMER_W, KMER_H);
-    scene.anims.create({ key: `${key}-idle`, frames: [{ key, frame: 0, duration: 2200 }, { key, frame: 1, duration: 160 }], repeat: -1 });
+    const art = KMER_POSES.map((_, i) => kmer(color, i));
+    addPixSheet(scene, key, sheet([art], KMER_W, KMER_H), art.length, 1, KMER_W, KMER_H);
+    const frames = KMER_IDLE.map((pose) => ({ key, frame: KMER_POSES.indexOf(pose) }));
+    scene.anims.create({ key: `${key}-idle`, frames, frameRate: 1000 / KMER_FRAME_MS, repeat: -1 });
   }
   return key;
 }
@@ -159,8 +166,15 @@ export function kmerTexture(scene: Phaser.Scene, color: string): string {
 export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): void {
   // characters
   for (const id of Object.keys(NPC_LOOKS)) {
-    const spec = specFor(id);
-    if (spec) addCharacter(scene, `ch-${id}`, spec);
+    const key = `ch-${id}`;
+    const s = paintPilotNpc(id);
+    if (s) {
+      addPixSheet(scene, key, s.pix, s.cols, s.rows, s.fw, s.fh);
+      charAnims(scene, key, false);
+    } else {
+      const spec = specFor(id);
+      if (spec) addCharacter(scene, key, spec);
+    }
   }
   for (const id of ["polly", "oracle"]) addCharacter(scene, `ch-${id}`, specFor(id)!);
 
@@ -220,9 +234,12 @@ export function buildWorldTextures(scene: Phaser.Scene, stations: Station[]): vo
   // the Conduit: data drives and the courier cart
   for (const kind of DRIVE_KINDS) addPix(scene, `drive-${kind}`, () => drive(kind));
   addPix(scene, COUNT_CARTRIDGE_KEY, () => countCartridge());
-  if (!scene.textures.exists("cart")) {
-    addPixSheet(scene, "cart", sheet([[cart(0), cart(1)]], CART_W, CART_H), 2, 1, CART_W, CART_H);
-    scene.anims.create({ key: "cart-roll", frames: [0, 1].map((f) => ({ key: "cart", frame: f })), frameRate: 5, repeat: -1 });
+  for (const view of CART_VIEWS) {
+    const key = `cart-${view}`;
+    if (scene.textures.exists(key)) continue;
+    const frames = [cart(0, view), cart(1, view)];
+    addPixSheet(scene, key, sheet([frames], CART_W, CART_H), frames.length, 1, CART_W, CART_H);
+    scene.anims.create({ key: `${key}-roll`, frames: frames.map((_, frame) => ({ key, frame })), frameRate: 5, repeat: -1 });
   }
 
   // objective markers

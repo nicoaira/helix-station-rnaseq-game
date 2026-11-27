@@ -1,6 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { uiText } from "../content";
-import { CUSTOM_FIELDS, customChoices, customCode, customLook, figure } from "../game/gfx/characters";
+import { CUSTOM_FIELDS, customChoices, customCode, customValue, type CustomFieldId } from "../game/gfx/characters";
+import { pilotStandingFigure } from "../game/gfx/pilotCharacters";
+
+const fieldOrder: readonly CustomFieldId[] = ["skin", "style", "hat", "hair", "eyes", "beard", "beard-color", "kind", "outfit-color", "pants", "shoes"];
+const pilotOutfits: ReadonlySet<string> = new Set(["labcoat", "scrubs"]);
 
 /**
  * Character editor: the trainee picks skin tone, hair, eyewear and
@@ -9,13 +13,13 @@ import { CUSTOM_FIELDS, customChoices, customCode, customLook, figure } from "..
  */
 export function CharacterEditor({ code, onChange, onConfirm, onClose }: { code: string; onChange: (code: string) => void; onConfirm: () => void; onClose: () => void }) {
   const choices = customChoices(code);
-  const look = customLook(code);
+  const figure = useMemo(() => pilotStandingFigure(code), [code]);
   const box = useRef<HTMLDivElement>(null);
   // the caller passes a new onClose on every render: keep the latest in a ref so focus is set once, when the editor opens
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    box.current?.querySelector<HTMLButtonElement>("button[aria-checked=true]")?.focus();
+    box.current?.querySelector<HTMLButtonElement>("button[aria-checked=true]")?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab") return;
@@ -36,10 +40,8 @@ export function CharacterEditor({ code, onChange, onConfirm, onClose }: { code: 
     <div className="overlay" role="dialog" aria-modal="true" aria-label={uiText("character_title")} data-testid="char-editor" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="char-editor" ref={box}>
         <div className="char-preview">
-          <div className="char-figures" data-testid="char-preview" data-code={code}>
-            {(["down", "right", "up"] as const).map((dir) => (
-              <img key={dir} src={figure(look, dir)} alt="" width={96} height={156} />
-            ))}
+          <div className="char-figure" data-testid="char-preview" data-code={code}>
+            <img src={figure} alt={uiText("character_preview")} width={160} height={160} />
           </div>
           <div className="char-actions">
             <button className="btn" onClick={onClose} data-testid="char-cancel">
@@ -52,37 +54,45 @@ export function CharacterEditor({ code, onChange, onConfirm, onClose }: { code: 
         </div>
         <div className="char-options">
           <h3>{uiText("character_title")}</h3>
-          {CUSTOM_FIELDS.map((f, k) => f.id !== "face" && (
-            <div
-              key={f.id}
-              className="char-row"
-              role="radiogroup"
-              aria-label={f.label}
-              onKeyDown={(e) => {
-                const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-                if (!step) return;
-                e.preventDefault();
-                const next = (choices[k]! + step + f.values.length) % f.values.length;
-                set(k, next);
-                (e.currentTarget.querySelectorAll("button")[next] as HTMLButtonElement | undefined)?.focus();
-              }}
-            >
-              <span className="char-label">{f.label}</span>
-              <span className="char-choices">
-                {f.values.map((v, i) => {
-                  const on = choices[k] === i;
-                  const common = { role: "radio", "aria-checked": on, tabIndex: on ? 0 : -1, onClick: () => set(k, i), "data-testid": `char-${f.id}-${i}` } as const;
-                  return f.swatch ? (
-                    <button key={v} {...common} className={`char-swatch ${on ? "on" : ""}`} style={{ background: v }} aria-label={f.labels[i]} title={f.labels[i]} />
-                  ) : (
-                    <button key={v} {...common} className={`char-chip ${on ? "on" : ""}`}>
-                      {f.labels[i]}
-                    </button>
-                  );
-                })}
-              </span>
-            </div>
-          ))}
+          {fieldOrder.map((field) => {
+            if (field === "beard-color" && customValue(choices, "beard") === "no") return null;
+            const k = CUSTOM_FIELDS.findIndex((entry) => entry.id === field);
+            const f = CUSTOM_FIELDS[k]!;
+            const indexes = f.values.map((_, i) => i).filter((i) => field !== "kind" || pilotOutfits.has(f.values[i]!));
+            const selected = indexes.includes(choices[k]!) ? choices[k]! : indexes[0]!;
+            const label = uiText(`character_field_${field}`);
+            return (
+              <div
+                key={field}
+                className="char-row"
+                role="radiogroup"
+                aria-label={label}
+                onKeyDown={(e) => {
+                  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  const next = (indexes.indexOf(selected) + step + indexes.length) % indexes.length;
+                  set(k, indexes[next]!);
+                  e.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+                }}
+              >
+                <span className="char-label">{label}</span>
+                <span className="char-choices">
+                  {indexes.map((i) => {
+                    const v = f.values[i]!;
+                    const option = uiText(`character_value_${field}_${i}`);
+                    const on = selected === i;
+                    const common = { role: "radio", "aria-checked": on, tabIndex: on ? 0 : -1, onClick: () => set(k, i), "data-testid": `char-${field}-${i}` } as const;
+                    return f.swatch ? (
+                      <button key={v} {...common} className={`char-swatch ${on ? "on" : ""}`} style={{ background: v }} aria-label={option} title={option} />
+                    ) : (
+                      <button key={v} {...common} className={`char-chip ${on ? "on" : ""}`}>{option}</button>
+                    );
+                  })}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

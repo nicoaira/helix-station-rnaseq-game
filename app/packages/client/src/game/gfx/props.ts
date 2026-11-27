@@ -19,6 +19,9 @@
  * Observatory night-sky indigo with brass.
  */
 import { PROP_KINDS, type PropKind } from "../map";
+import { BENCH_ART, BOTTLES_ART, CENTRIFUGE_ART, MICROSCOPE_ART, PIPETTES_ART, SCOPE_BOTTLES_ART, THERMOCYCLER_ART, TIP_BOX_ART } from "./pilot-benches";
+import { paintPilot } from "./pilot-conduit";
+import { SHIPPER_ART, SOFA_ART } from "./pilot-furniture";
 import { col, outlineOf, pack, Pix, ramp, rgbaOf, rng, shift, type C, type Ramp } from "./pixel";
 
 export interface Drawer {
@@ -443,37 +446,8 @@ function vial(L: Pix, x: number, yb: number, kind: BottleKind, cap: string, h = 
   else L.hl(x, x + 1, yb - Math.floor(h / 2), kind === "amber" ? c("#f3ead8") : K.l);
 }
 
-/** A pipette stand: base plate, post and rail with three pipettes (coloured plungers, white bodies, thin shafts). */
-function pipetteStand(L: Pix, x: number, yb: number): void {
-  const s = R("#7d8796");
-  L.rect(x, yb - 1, 11, 2, s.b);
-  L.hl(x, x + 10, yb - 1, s.l);
-  L.hl(x + 1, x + 10, yb, s.s);
-  L.vl(x, yb - 12, yb - 2, s.b);
-  L.vl(x + 1, yb - 12, yb - 2, s.s);
-  L.px(x, yb - 12, s.h);
-  L.hl(x + 1, x + 10, yb - 10, s.b);
-  L.hl(x + 2, x + 10, yb - 9, s.d);
-  for (const [i, top, len] of [[3, HEX.yellow, 9], [6, HEX.blue, 10], [9, HEX.orange, 8]] as const) {
-    const px = x + i - 1;
-    L.vl(px, yb - 13, yb - 12, c(top));
-    L.px(px + 1, yb - 12, shift(top, -0.15));
-    L.vl(px, yb - 11, yb - 13 + len - 3, c("#f6f6f2"));
-    L.vl(px + 1, yb - 11, yb - 13 + len - 3, c("#cbd0d6"));
-    L.vl(px, yb - 13 + len - 2, yb - 13 + len, c("#9aa3ad"));
-  }
-}
-
-/** A pipette lying on the worktop, tip to the right. */
-function pipetteLying(L: Pix, x: number, yb: number, cap: string): void {
-  L.hl(x, x + 1, yb, c(cap));
-  L.hl(x + 2, x + 6, yb, c("#f6f6f2"));
-  L.hl(x + 2, x + 6, yb + 1, c("#cbd0d6"));
-  L.hl(x + 7, x + 9, yb + 1, c("#9aa3ad"));
-}
-
-/** Tubes in a rack: coloured caps, clear bodies, a rack whose front shows the rows of holes. */
-function tubeRackItem(L: Pix, x: number, yb: number, caps: string[]): void {
+/** The legacy benchtop rack, with coloured caps and a bevelled blue base. */
+function tubeRackItem(L: Pix, x: number, yb: number, caps: readonly string[]): void {
   const n = caps.length;
   const w = n * 3 + 1;
   const r = R("#8fb4d6");
@@ -495,77 +469,6 @@ function tubeRackItem(L: Pix, x: number, yb: number, caps: string[]): void {
   for (let i = 0; i < n; i++) L.px(x + 1 + i * 3, yb - 1, r.s);
 }
 
-function iceBucket(L: Pix, x: number, yb: number): void {
-  const b = R("#4f8fd6");
-  // ice heaped above the rim, tubes stuck in it
-  for (const [i, tc] of [[3, HEX.pink], [6, HEX.orange], [8, HEX.teal]] as const) {
-    L.vl(x + i, yb - 8, yb - 6, c("#f6f8fb"));
-    L.px(x + i, yb - 8, c(tc));
-  }
-  L.hl(x + 2, x + 9, yb - 6, c("#f4fbff"));
-  L.hl(x + 1, x + 10, yb - 5, c("#e2f1fa"));
-  for (const i of [2, 5, 9]) L.px(x + i, yb - 6, c("#cfe6f4"));
-  L.px(x + 4, yb - 5, c("#ffffff"));
-  // the bucket: lit rim, front face, shaded right side and base
-  L.hl(x, x + 11, yb - 4, b.l);
-  L.rect(x, yb - 3, 12, 4, b.b);
-  L.vl(x, yb - 3, yb - 1, b.l);
-  L.vl(x + 11, yb - 3, yb, b.s);
-  L.hl(x + 1, x + 11, yb, b.s);
-  L.hl(x + 3, x + 7, yb - 2, c("#fbfdff"));
-}
-
-function vortex(L: Pix, x: number, yb: number): void {
-  const g = R("#dfe3e8");
-  // the rubber cup with a tube pressed in it
-  L.px(x + 3, yb - 8, c(HEX.pink));
-  L.vl(x + 3, yb - 7, yb - 6, c("#f6f8fb"));
-  L.hl(x + 1, x + 5, yb - 5, c("#3a3f4a"));
-  L.px(x + 1, yb - 5, c("#5c6372"));
-  L.hl(x + 2, x + 4, yb - 4, c("#2c3038"));
-  L.rect(x, yb - 3, 7, 4, g.b);
-  L.hl(x, x + 6, yb - 3, g.h);
-  L.vl(x + 6, yb - 2, yb, g.s);
-  L.hl(x + 1, x + 6, yb, g.s);
-  L.px(x + 1, yb - 1, c(HEX.steelDark));
-  L.px(x + 5, yb - 1, c(HEX.led));
-}
-
-function miniFuge(L: Pix, x: number, yb: number): void {
-  const w = R(HEX.white);
-  // clear domed lid over the rotor
-  L.hl(x + 2, x + 5, yb - 6, c("#d7ecf5"));
-  L.hl(x + 1, x + 6, yb - 5, c("#bcdbe6"));
-  L.px(x + 2, yb - 6, c("#ffffff"));
-  L.hl(x + 3, x + 4, yb - 5, c("#7d8a99"));
-  L.rect(x, yb - 4, 8, 5, w.b);
-  L.hl(x, x + 7, yb - 4, w.h);
-  L.vl(x + 7, yb - 3, yb, w.s);
-  L.hl(x + 1, x + 7, yb, w.s);
-  L.hl(x + 1, x + 6, yb - 3, w.s);
-  L.px(x + 2, yb - 1, c(HEX.blue));
-}
-
-function magRack(L: Pix, x: number, yb: number): void {
-  const b = R("#3b5b9c");
-  for (let i = 0; i < 3; i++) {
-    const tx = x + 1 + i * 3;
-    L.hl(tx, tx + 1, yb - 7, c(HEX.pink));
-    L.px(tx + 1, yb - 7, shift(HEX.pink, -0.15));
-    L.px(tx, yb - 6, c("#f6f8fb"));
-    L.px(tx + 1, yb - 6, c("#d4dbe6"));
-    L.px(tx, yb - 5, c("#8a6a4a"));
-    L.px(tx + 1, yb - 5, c("#6d5038"));
-  }
-  L.rect(x, yb - 4, 9, 5, b.b);
-  L.hl(x, x + 8, yb - 4, b.h);
-  L.vl(x + 8, yb - 3, yb, b.s);
-  L.hl(x, x + 8, yb, b.s);
-  // the magnet strip
-  L.hl(x + 1, x + 7, yb - 2, c("#d6dee8"));
-  L.px(x + 1, yb - 2, c("#ffffff"));
-}
-
 /** A tip box: closed (coloured lid) or open (a grid of tips). */
 function tipBox(L: Pix, x: number, yb: number, lid: string, open: boolean): void {
   const l = R(lid);
@@ -585,19 +488,6 @@ function tipBox(L: Pix, x: number, yb: number, lid: string, open: boolean): void
     for (let i = 1; i < 7; i += 2) L.px(x + i, yb - 4, l.s);
   }
   L.hl(x + 1, x + 4, yb - 2, c("#fbfdff"));
-}
-
-function gloveBox(L: Pix, x: number, yb: number): void {
-  const p = R(HEX.purple);
-  L.hl(x + 2, x + 4, yb - 5, c("#fbfbff"));
-  L.px(x + 3, yb - 6, c("#fbfbff"));
-  L.px(x + 4, yb - 5, c("#dcd8f0"));
-  L.rect(x, yb - 4, 8, 5, p.b);
-  L.hl(x, x + 7, yb - 4, p.l);
-  L.hl(x + 2, x + 5, yb - 4, p.d);
-  L.vl(x + 7, yb - 3, yb, p.s);
-  L.hl(x + 1, x + 7, yb, p.s);
-  L.hl(x + 1, x + 3, yb - 2, c("#e9e2f8"));
 }
 
 function beaker(L: Pix, x: number, yb: number, liquid: string): void {
@@ -629,39 +519,6 @@ function flask(L: Pix, x: number, yb: number, liquid: string): void {
   L.px(x + 1, yb - 1, Q.h);
 }
 
-/** An upright microscope: wide foot with the lamp, curved arm, stage with a slide, turret, head and eyepieces. */
-function microscope(L: Pix, x: number, yb: number): void {
-  const w = R(HEX.white);
-  const d = R("#3a4256");
-  L.rect(x, yb - 1, 10, 2, w.b);
-  L.hl(x, x + 9, yb - 1, w.h);
-  L.hl(x + 1, x + 9, yb, w.s);
-  L.px(x + 3, yb - 1, c("#ffe9a6"));
-  // arm
-  L.rect(x + 6, yb - 11, 2, 10, w.b);
-  L.vl(x + 8, yb - 10, yb - 2, w.s);
-  L.vl(x + 6, yb - 10, yb - 2, w.l);
-  L.px(x + 8, yb - 5, c(HEX.steelDark));
-  L.px(x + 9, yb - 5, c(HEX.steel));
-  // stage and slide
-  L.hl(x + 1, x + 7, yb - 5, d.b);
-  L.hl(x + 1, x + 7, yb - 4, d.s);
-  L.hl(x + 2, x + 4, yb - 6, c("#e6f4f8"));
-  L.px(x + 3, yb - 6, c("#e88aa8"));
-  // turret and objectives
-  L.hl(x + 3, x + 5, yb - 8, c(HEX.steel));
-  L.px(x + 3, yb - 7, c(HEX.steelDark));
-  L.px(x + 5, yb - 7, c(HEX.steelDark));
-  // head and eyepieces
-  L.rect(x + 2, yb - 11, 6, 3, w.b);
-  L.hl(x + 2, x + 7, yb - 11, w.h);
-  L.hl(x + 3, x + 7, yb - 9, w.s);
-  L.px(x + 3, yb - 12, d.b);
-  L.px(x + 2, yb - 13, d.l);
-  L.px(x + 5, yb - 12, d.b);
-  L.px(x + 4, yb - 13, d.l);
-}
-
 function laptop(L: Pix, x: number, yb: number): void {
   const bez = R("#2c3246");
   L.rect(x + 1, yb - 8, 9, 7, bez.b);
@@ -687,10 +544,10 @@ function notebook(L: Pix, x: number, yb: number, cover = HEX.green): void {
   L.line(x + 4, yb - 4, x + 7, yb - 1, c("#3b5b9c"));
 }
 
-/** A thermocycler: white base with display, vents and LED; a coloured heated lid with latch, or the lid raised over the well block. */
-function thermocycler(L: Pix, x: number, yb: number, accent: string, open: boolean): void {
+/** Open thermocycler from the legacy bench: raised lid, sample wells and a teal display. */
+function openThermocycler(L: Pix, x: number, yb: number): void {
   const w = R("#eceef0");
-  const a = R(accent);
+  const a = R("#e0605a");
   L.rect(x, yb - 5, 13, 6, w.b);
   L.vl(x, yb - 5, yb - 1, w.l);
   L.vl(x + 12, yb - 5, yb, w.s);
@@ -699,28 +556,17 @@ function thermocycler(L: Pix, x: number, yb: number, accent: string, open: boole
   L.hl(x + 3, x + 5, yb - 3, c(HEX.screenGlow));
   L.px(x + 3, yb - 2, c(HEX.screenGlow));
   for (const vx of [9, 11]) L.vl(x + vx, yb - 4, yb - 2, w.s);
-  L.px(x + 8, yb - 2, c(open ? HEX.yellow : HEX.led));
-  if (open) {
-    // lid raised at the back, its grey heating plate facing us; the silver well block with tubes
-    L.rect(x + 1, yb - 12, 11, 5, a.s);
-    L.hl(x + 1, x + 11, yb - 12, a.l);
-    L.rect(x + 2, yb - 11, 9, 3, c("#9aa3ad"));
-    L.hl(x + 2, x + 10, yb - 11, c("#b9c1ca"));
-    L.rect(x + 1, yb - 7, 11, 2, c("#c9d1d9"));
-    for (let i = 0; i < 5; i++) {
-      L.px(x + 2 + i * 2, yb - 7, c("#7d8794"));
-      L.px(x + 3 + i * 2, yb - 6, c("#7d8794"));
-    }
-    for (const [i, tc] of [[2, HEX.orange], [4, HEX.orange], [6, HEX.teal], [8, HEX.teal]] as const) L.px(x + i, yb - 8, c(tc));
-  } else {
-    L.rect(x, yb - 9, 13, 4, a.b);
-    L.hl(x + 1, x + 11, yb - 9, a.h);
-    L.vl(x, yb - 8, yb - 6, a.l);
-    L.vl(x + 12, yb - 8, yb - 6, a.s);
-    L.hl(x, x + 12, yb - 6, a.s);
-    L.hl(x + 5, x + 7, yb - 7, c("#3a3f4a"));
-    L.px(x + 5, yb - 7, c("#6c7282"));
+  L.px(x + 8, yb - 2, c(HEX.yellow));
+  L.rect(x + 1, yb - 12, 11, 5, a.s);
+  L.hl(x + 1, x + 11, yb - 12, a.l);
+  L.rect(x + 2, yb - 11, 9, 3, c("#9aa3ad"));
+  L.hl(x + 2, x + 10, yb - 11, c("#b9c1ca"));
+  L.rect(x + 1, yb - 7, 11, 2, c("#c9d1d9"));
+  for (let i = 0; i < 5; i++) {
+    L.px(x + 2 + i * 2, yb - 7, c("#7d8794"));
+    L.px(x + 3 + i * 2, yb - 6, c("#7d8794"));
   }
+  for (const [i, tc] of [[2, HEX.orange], [4, HEX.orange], [6, HEX.teal], [8, HEX.teal]] as const) L.px(x + i, yb - 8, c(tc));
 }
 
 /** The size-trace instrument: a white unit with a screen showing a peak, a sample bay and a status light. */
@@ -752,22 +598,6 @@ function qubit(L: Pix, x: number, yb: number): void {
   L.rect(x + 1, yb - 3, 4, 2, c(HEX.screen));
   L.hl(x + 2, x + 3, yb - 2, c(HEX.screenGlow));
   L.px(x + 6, yb - 2, c(HEX.yellow));
-}
-
-/** A benchtop centrifuge: rounded white body, a lid window over the rotor, display and start button. */
-function benchFuge(L: Pix, x: number, yb: number): void {
-  const w = R(HEX.white);
-  L.rrect(x, yb - 7, 11, 8, w.b, 2);
-  L.hl(x + 2, x + 8, yb - 7, w.h);
-  L.vl(x, yb - 5, yb - 2, w.l);
-  L.vl(x + 10, yb - 5, yb - 1, w.s);
-  L.hl(x + 2, x + 9, yb, w.s);
-  L.ell(x + 5.5, yb - 4.5, 3, 1.5, c("#9fb8c4"));
-  L.ring(x + 5.5, yb - 4.5, 3, 1.5, c("#6d7a88"));
-  L.px(x + 4, yb - 5, c("#d9eef5"));
-  L.hl(x + 2, x + 4, yb - 1, c(HEX.screen));
-  L.px(x + 3, yb - 1, c(HEX.screenGlow));
-  L.px(x + 8, yb - 1, c(HEX.led));
 }
 
 /** A kit box with a lit top edge, shaded side and a label stripe. */
@@ -820,112 +650,79 @@ function keyboard(L: Pix, x: number, yb: number, w: number): void {
 
 // ---------------------------------------------------------------- lab furniture
 
-/**
- * An island lab bench: worktop and cabinets (`pattern`, see `cabinets`), a
- * service spine along the back edge with sockets, gas taps and bottles, and
- * the equipment laid out by `place(L, x, yBack, w, yFront)`.
- */
-function labBench(W: number, D: number, rise: number, pattern: string, seed: number, place: (L: Pix, x: number, y: number, w: number, yf: number) => void): Pix {
-  const { p, x0, yb } = canvas(W, D, rise, 2);
-  const td = D - 8;
-  const x = x0 + 1;
-  const w = W - 2;
-  const top = bench(p, x, yb, w, td, 12, pattern, seed);
-  const tp = R(HEX.benchTop);
-  const rs = R("#cfe0dc");
-  const sx0 = x + 2;
-  const sx1 = x + w - 3;
-  p.rect(sx0, top - 3, sx1 - sx0 + 1, 5, rs.b);
-  p.hl(sx0, sx1, top - 3, rs.h);
-  p.hl(sx0, sx1, top - 2, rs.l);
-  p.hl(sx0, sx1, top + 1, rs.s);
-  p.vl(sx1, top - 2, top + 1, rs.s);
-  p.hl(sx0 + 1, sx1 + 1, top + 2, tp.s);
-  for (let sx = sx0 + 5; sx + 7 < sx1; sx += 15) {
-    p.hl(sx, sx + 2, top - 1, c("#fbfaf4"));
-    p.hl(sx, sx + 2, top, c("#e3e4dc"));
-    p.px(sx, top, c("#6d757e"));
-    p.px(sx + 2, top, c("#6d757e"));
-    p.px(sx + 6, top - 1, c("#f0c35a"));
-    p.px(sx + 6, top, c("#9a6b2a"));
-  }
-  p.outline();
-  items(p, (L) => {
-    const rr = rng(seed + 3);
-    const caps = [HEX.blue, HEX.teal, HEX.red, HEX.yellow, HEX.purple, HEX.green];
-    for (let bx = sx0 + 2; bx < sx1 - 5; bx += 4 + Math.floor(rr() * 5)) {
-      if (rr() < 0.3) continue;
-      const k = rr();
-      vial(L, bx, top - 4, k < 0.45 ? "white" : k < 0.75 ? "amber" : "glass", caps[Math.floor(rr() * caps.length)]!, 4 + Math.floor(rr() * 3));
-    }
-    place(L, x, top + Math.floor(td * 0.45), w, top + td - 3);
-  });
-  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, td));
+/** An outlined, tightly cropped sprite from a legacy worktop painter. */
+function worktopArt(draw: (L: Pix, x: number, yb: number) => void, outline = outlineOf): Pix {
+  const L = new Pix(20, 20);
+  draw(L, 2, 16);
+  L.outline(outline);
+  const { x0, y0, x1, y1 } = L.bounds()!;
+  return L.crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 }
 
-/** Lay items left to right from `x` with gaps; returns a function that places one item of width `wd`. */
-function row(x: number): (wd: number, f: (x: number) => void, gap?: number) => void {
-  let cx = x;
-  return (wd, f, gap = 3) => {
-    f(cx);
-    cx += wd + gap;
-  };
+/** Left and base are art-pixel offsets from the back-left of the counter. */
+type BenchItem = readonly [art: Pix, left: number, base: number];
+
+/** Recompose the cabinet panels at native pixel size for the existing 8- and 4-tile islands. */
+function labBench(W: number, D: number, rise: number, equipment: readonly BenchItem[]): Pix {
+  const { p, x0, yb } = canvas(W, D, rise, 2);
+  const bench = paintPilot(BENCH_ART);
+  const top = yb + 2 - bench.h;
+  const baySlices = W >= bench.w
+    ? [[0, 48], [4, 2], [10, 17], [31, 17], [48, 44]] // 128 px: add a door/drawer bay
+    : [[0, 25], [49, 16], [69, 23]]; // 64 px: keep the ends and a centre door bay
+  let x = x0;
+  for (const [start, width] of baySlices) {
+    p.blit(bench.crop(start!, 0, width!, bench.h), x, top);
+    x += width!;
+  }
+
+  for (const [art, left, base] of equipment) {
+    const x = x0 + left;
+    const y = top + base;
+    p.hl(x + 2, x + art.w, y + 1, c("#d3d7dc"));
+    p.blit(art, x, y + 1 - art.h);
+  }
+  return withShadow(p, (S) => boxSh(S, x0, x0 + W - 1, yb + 1, D - 8));
 }
 
 function benchPrep(W: number, D: number): Pix {
-  return labBench(W, D, 17, "rlwolrwl", 1, (L, x, y, _w, yf) => {
-    const put = row(x + 3);
-    put(11, (px) => pipetteStand(L, px, y));
-    put(16, (px) => tubeRackItem(L, px, y + 1, [HEX.teal, HEX.teal, HEX.orange, HEX.orange, HEX.pink]));
-    put(4, (px) => bottle(L, px, y - 1, "white", HEX.blue), 1);
-    put(4, (px) => bottle(L, px, y - 1, "amber", "#3a2e2e"));
-    put(12, (px) => iceBucket(L, px, y + 2));
-    put(7, (px) => vortex(L, px, y));
-    put(8, (px) => miniFuge(L, px, y + 1));
-    put(9, (px) => magRack(L, px, y));
-    put(8, (px) => tipBox(L, px, y + 1, HEX.blue, false));
-    put(8, (px) => gloveBox(L, px, y));
-    put(5, (px) => beaker(L, px, y - 1, "#d8f0f8"));
-    // front row
-    notebook(L, x + 16, yf);
-    tipBox(L, x + 50, yf, HEX.yellow, true);
-    pipetteLying(L, x + 70, yf - 1, HEX.yellow);
-    beaker(L, x + 96, yf, "#f5d58a");
-  });
+  return labBench(W, D, 17, [
+    [paintPilot(CENTRIFUGE_ART), 12, 9],
+    [paintPilot(BOTTLES_ART), 37, 10],
+    [paintPilot(TIP_BOX_ART), 68, 9],
+    [paintPilot(PIPETTES_ART), 95, 10],
+  ]);
 }
 
 function benchScope(W: number, D: number): Pix {
-  return labBench(W, D, 18, "lrwlorwr", 2, (L, x, y, _w, yf) => {
-    const put = row(x + 3);
-    put(10, (px) => microscope(L, px, y + 1));
-    put(7, (px) => flask(L, px, y, "#7fd29a"), 2);
-    put(7, (px) => flask(L, px, y - 1, "#b9a2f0"));
-    put(5, (px) => beaker(L, px, y + 1, "#f5a9a0"), 5);
-    put(11, (px) => benchFuge(L, px, y + 1), 5);
-    put(11, (px) => laptop(L, px, y), 5);
-    put(4, (px) => bottle(L, px, y - 1, "white", HEX.blue), 1);
-    put(4, (px) => bottle(L, px, y - 1, "glass", HEX.red, "#f2a3a3"), 1);
-    put(4, (px) => bottle(L, px, y - 1, "amber", "#3a2e2e"), 4);
-    put(16, (px) => tubeRackItem(L, px, y + 1, [HEX.purple, HEX.purple, HEX.pink, HEX.pink, HEX.teal]));
-    // front row
-    notebook(L, x + 38, yf, HEX.blue);
-    tipBox(L, x + 60, yf, HEX.blue, false);
-    gloveBox(L, x + 84, yf);
-  });
+  return labBench(W, D, 18, [
+    // Short vials sit at the back, visible in the gaps between the taller groups.
+    [worktopArt((L, x, y) => vial(L, x, y, "white", HEX.red, 5)), 26, 3],
+    [worktopArt((L, x, y) => vial(L, x, y, "glass", HEX.blue, 6)), 56, 3],
+    [worktopArt((L, x, y) => vial(L, x, y, "white", HEX.purple, 5)), 98, 3],
+    [paintPilot(MICROSCOPE_ART), 10, 9],
+    // The glassware stands as one touching group, the lilac flask a row behind the other two.
+    // The beaker's first column is only its lip outline, so it starts one pixel further left.
+    [worktopArt((L, x, y) => flask(L, x, y, "#b9a2f0")), 39, 5],
+    [worktopArt((L, x, y) => flask(L, x, y, "#7fd29a")), 31, 6],
+    [worktopArt((L, x, y) => beaker(L, x, y, "#f5a9a0")), 46, 6],
+    // The legacy code-painted tube rack, kept with its original ink outline.
+    [worktopArt((L, x, y) => tubeRackItem(L, x, y, [HEX.purple, HEX.purple, HEX.pink, HEX.pink, HEX.teal]), ink), 62, 6],
+    [paintPilot(SCOPE_BOTTLES_ART), 83, 7],
+    [worktopArt((L, x, y) => bottle(L, x, y, "white", HEX.yellow)), 103, 6],
+    [worktopArt((L, x, y) => bottle(L, x, y, "amber", HEX.red)), 109, 7],
+    [worktopArt((L, x, y) => vial(L, x, y, "white", HEX.green)), 116, 7],
+  ]);
 }
 
 function benchPcr(W: number, D: number): Pix {
-  return labBench(W, D, 17, "rwlr", 3, (L, x, y, _w, yf) => {
-    const put = row(x + 3);
-    put(13, (px) => thermocycler(L, px, y + 1, HEX.orange, false));
-    put(13, (px) => thermocycler(L, px, y + 1, "#e0605a", true));
-    put(13, (px) => tubeRackItem(L, px, y + 1, [HEX.orange, HEX.orange, HEX.teal, HEX.teal]));
-    put(8, (px) => miniFuge(L, px, y));
-    // front row
-    notebook(L, x + 10, yf);
-    iceBucket(L, x + 25, yf);
-    tipBox(L, x + 44, yf, HEX.blue, true);
-  });
+  return labBench(W, D, 17, [
+    [worktopArt((L, x, y) => vial(L, x, y, "white", HEX.purple, 4)), 24, 3],
+    [paintPilot(THERMOCYCLER_ART), 6, 9],
+    [worktopArt((L, x, y) => beaker(L, x, y, "#8fcbe6")), 28, 8],
+    [worktopArt((L, x, y) => vial(L, x, y, "amber", HEX.orange)), 37, 7],
+    [worktopArt(openThermocycler), 44, 8],
+  ]);
 }
 
 function wallBenchQc(W: number, D: number): Pix {
@@ -1685,59 +1482,12 @@ function chair(W: number, D: number, facing: "left" | "right" | "up"): Pix {
   });
 }
 
-/**
- * A three-seat sofa seen from the front: a tall back, two arms, three seat
- * cushions and two scatter cushions. The trainees' corner by the water cooler.
- */
+/** Three-seat sofa in the trainees' corner by the water cooler. */
 function sofa(W: number, D: number): Pix {
-  const rise = 9;
-  const { p, x0, yb } = canvas(W, D, rise, 2);
-  const x = x0 + 1;
-  const w = W - 2;
-  const fab = R("#6fa7a0");
-  const seat = R("#84b8b0");
-  const leg = R("#6b4a36");
-  // feet
-  for (const fx of [x + 2, x + w - 4]) p.rect(fx, yb - 1, 2, 2, leg.b);
-  // back
-  p.rrect(x + 3, yb - 20, w - 6, 12, fab.b, 2);
-  p.hl(x + 5, x + w - 6, yb - 20, fab.h);
-  p.hl(x + 4, x + w - 5, yb - 19, fab.l);
-  p.hl(x + 4, x + w - 5, yb - 10, fab.s);
-  // the back is three panels: two stitched seams
-  for (const sx of [x + Math.round(w / 3), x + Math.round((2 * w) / 3)]) p.vl(sx, yb - 18, yb - 11, fab.s);
-  // seat: top face, then the front band
-  p.rect(x + 3, yb - 9, w - 6, 5, seat.b);
-  p.hl(x + 3, x + w - 4, yb - 9, seat.h);
-  p.hl(x + 3, x + w - 4, yb - 5, seat.s);
-  for (const sx of [x + Math.round(w / 3), x + Math.round((2 * w) / 3)]) {
-    p.vl(sx, yb - 9, yb - 5, seat.s);
-    p.px(sx + 1, yb - 9, seat.h);
-  }
-  p.rect(x + 3, yb - 4, w - 6, 3, fab.s);
-  p.hl(x + 3, x + w - 4, yb - 2, fab.d);
-  // arms: rounded tops, lit on the left
-  for (const ax of [x, x + w - 4]) {
-    p.rrect(ax, yb - 14, 4, 13, fab.b, 1);
-    p.hl(ax + 1, ax + 2, yb - 14, fab.h);
-    p.vl(ax, yb - 13, yb - 3, fab.l);
-    p.vl(ax + 3, yb - 13, yb - 2, fab.s);
-    p.hl(ax, ax + 3, yb - 2, fab.d);
-  }
-  p.outline();
-  items(p, (L) => {
-    // scatter cushions: a cream one leaning on the left arm, an amber one on the right
-    const cream = R("#f0e2c4");
-    L.rrect(x + 5, yb - 14, 7, 6, cream.b, 1);
-    L.hl(x + 6, x + 10, yb - 14, cream.h);
-    L.hl(x + 6, x + 10, yb - 9, cream.s);
-    L.px(x + 8, yb - 12, cream.s);
-    const amber = R("#e2a54a");
-    L.rrect(x + w - 13, yb - 13, 7, 5, amber.b, 1);
-    L.hl(x + w - 12, x + w - 8, yb - 13, amber.h);
-    L.hl(x + w - 12, x + w - 8, yb - 9, amber.s);
-  });
-  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
+  const { p, x0, yb } = canvas(W, D, 9, 2);
+  const sprite = paintPilot(SOFA_ART);
+  p.blit(sprite, x0 + Math.floor((W - sprite.w) / 2), yb + 2 - sprite.h);
+  return withShadow(p, (S) => boxSh(S, x0, x0 + W - 1, yb + 1, 3));
 }
 
 /** A low wooden table with two mugs (one still steaming) and an open journal. */
@@ -1786,41 +1536,23 @@ function coffeeTable(W: number, D: number): Pix {
   });
 }
 
-/**
- * The insulated box the Earth team's cells travelled in: a white foam shipper
- * with a blue lid band, a cold-chain label and frost drifting off the lid.
- */
+const SHIPPER_RISE = 12;
+
+/** Insulated shipper with a painted temperature plate and a separate cold mist layer. */
 function cryoShipper(W: number, D: number): Pix {
-  const rise = 8;
-  const { p, x0, yb } = canvas(W, D, rise, 2);
-  const x = x0 + 1;
-  const w = W - 2;
-  const foam = R("#e9eef2");
-  const lid = R("#f6f9fb");
-  const fy = box(p, x, yb, w, 12, 7, lid, foam) + 7;
-  // lid: a blue band round the rim and two straps over the top
-  const band = R("#4f8fc7");
-  p.hl(x, x + w - 1, fy, band.b);
-  p.hl(x, x + w - 1, fy + 1, band.s);
-  for (const sx of [x + 6, x + w - 8]) {
-    p.vl(sx, fy - 6, fy + 11, band.b);
-    p.vl(sx + 1, fy - 6, fy + 11, band.s);
-    p.px(sx, fy - 6, band.l);
-  }
-  // cold-chain label: a pale plate with the temperature, and an orange hazard square
-  p.rect(x + 10, fy + 4, 15, 7, c("#fbfdff"));
-  p.frame(x + 10, fy + 4, 15, 7, c("#9fb4c6"));
-  digits(p, "-80", x + 12, fy + 5, c("#2f5f8f"));
-  p.rect(x + w - 6, fy + 4, 4, 4, c(HEX.orange));
-  p.px(x + w - 5, fy + 5, c("#fff1c9"));
-  // frost on the lid's back edge
-  for (const fx of [x + 3, x + 11, x + 12, x + 19, x + w - 4]) p.px(fx, fy - 6, c("#ffffff"));
-  p.outline();
-  // cold mist rolling off the lid (drifts between frames)
+  const { p, x0, yb } = canvas(W, D, SHIPPER_RISE, 2);
+  const sprite = paintPilot(SHIPPER_ART);
+  const x = x0 + Math.floor((W - sprite.w) / 2);
+  const y = yb + 2 - sprite.h;
+  p.blit(sprite, x, y);
+  p.rect(x + 9, y + 14, 12, 6, c("#84848e"));
+  p.rect(x + 9, y + 14, 12, 5, c("#d4d7db"));
+  digits(p, "-80", x + 9, y + 14, c("#2f5f8f"));
   const k = FRAME % 4;
-  for (const [mx, my, a] of [[5, -9, A.near], [13, -10, A.mist], [14, -9, A.near], [21, -9, A.near], [9, -11, A.far], [18, -11, A.far]] as const)
-    p.px(x + mx + ((k + mx) % 3 === 0 ? 1 : 0), fy + my - (k === 2 || (k === 1 && mx % 2) ? 1 : 0), WHITE_A(a));
-  return withShadow(p, (S) => boxSh(S, x - 1, x + w, yb + 1, 3));
+  for (const [mx, my, opacity] of [[5, 1, A.near], [13, 3, A.mist], [14, 2, A.near], [21, 1, A.near], [9, 4, A.far], [18, 4, A.far]] as const) {
+    p.px(x + mx + ((k + mx) % 3 === 0 ? 1 : 0), y - my - (k === 2 ? 1 : 0), WHITE_A(opacity));
+  }
+  return withShadow(p, (S) => boxSh(S, x0, x0 + W - 1, yb + 1, 3));
 }
 
 function stool(W: number, D: number): Pix {
@@ -2573,7 +2305,7 @@ export const PROP_DRAWERS: Record<PropKind, Drawer> = {
   stool: { rise: 4, pad: 1, draw: stool },
   sofa: { rise: 9, pad: 2, draw: sofa },
   coffee_table: { rise: 4, pad: 2, draw: coffeeTable },
-  cryo_shipper: { rise: 8, pad: 2, draw: cryoShipper },
+  cryo_shipper: { rise: SHIPPER_RISE, pad: 2, draw: cryoShipper },
   desk_monitors: { rise: 14, pad: 2, draw: (W, D) => deskMonitors(W, D) },
   bin_bio: { rise: 2, pad: 1, draw: binBio },
   bin: { rise: 1, pad: 1, draw: bin },

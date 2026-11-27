@@ -175,62 +175,37 @@ function controlFloor(p: Pix): void {
     }
 }
 
-/** Bench Deck: glazed lab tiles (cream and mint checker) with a little honest wear. */
+/** Bench Deck: porcelain panels with narrow seams and a few worn patches. */
 function labFloor(p: Pix): void {
   const n = p.w / 16;
-  const tiles = [K("#ece6d8"), K("#e2ebe4")];
-  const grout = K("#cfc5b2");
-  for (let ty = 0; ty < n; ty++)
+  const porcelain = ramp("#e6ded0");
+  const celadon = ramp("#d9e2d9");
+  for (let ty = 0; ty < n; ty++) {
     for (let tx = 0; tx < n; tx++) {
-      const h = (k: number) => hash(tx, ty, k, 11);
-      const x0 = tx * 16;
-      const y0 = ty * 16;
-      let base = tiles[(tx + ty) % 2]!;
-      const tone = h(1);
-      if (tone < 0.07) base = mixC(base, K("#d6cdbb"), 0.2);
-      else if (tone < 0.15) base = mixC(base, K("#f7f4ec"), 0.45);
-      else if (tone < 0.165) base = mixC(base, K("#dfe9ee"), 0.45); // a replaced tile, a touch cooler
-      p.rect(x0, y0, 16, 16, base);
-      p.hl(x0 + 1, x0 + 14, y0 + 1, shift(base, 0.04));
-      p.vl(x0 + 1, y0 + 1, y0 + 14, shift(base, 0.03));
-      p.hl(x0 + 1, x0 + 15, y0 + 15, shift(base, -0.04));
-      p.vl(x0 + 15, y0 + 1, y0 + 15, shift(base, -0.04));
-      p.hl(x0, x0 + 15, y0, grout);
-      p.vl(x0, y0, y0 + 15, grout);
-      for (let i = 0; i < 3; i++) p.px(x0 + 3 + Math.floor(h(10 + i) * 10), y0 + 3 + Math.floor(h(20 + i) * 10), shift(base, -0.05));
-      const kind = h(2);
-      const dark = mixC(base, K("#8d8373"), 0.3);
-      if (kind < 0.1) {
-        // a scuff: a short streak of shoe rubber
-        const sx = x0 + 3 + Math.floor(h(3) * 7);
-        const sy = y0 + 4 + Math.floor(h(4) * 8);
-        const len = 3 + Math.floor(h(5) * 3);
-        for (let i = 0; i < len; i++) p.px(sx + i, sy + (i > len / 2 && h(6) < 0.5 ? 1 : 0), i === 0 || i === len - 1 ? mixC(base, dark, 0.5) : dark);
-      } else if (kind < 0.125) {
-        // a hairline crack running in from a corner
-        const fx = h(3) < 0.5;
-        let cx = fx ? x0 + 14 : x0 + 1;
-        let cy = y0 + 1 + Math.floor(h(4) * 3);
-        const crack = mixC(base, K("#7d7466"), 0.4);
-        for (let i = 0; i < 4 + Math.floor(h(7) * 2); i++) {
-          p.px(cx, cy, crack);
-          if (i % 2) p.px(cx, cy - 1, shift(base, 0.05));
-          cx += fx ? -1 : 1;
-          cy += h(30 + i) < 0.6 ? 1 : 0;
-        }
-      } else if (kind < 0.15) {
-        // a chipped corner
-        const cx = h(3) < 0.5 ? x0 + 1 : x0 + 14;
-        const cy = h(4) < 0.5 ? y0 + 1 : y0 + 14;
-        p.px(cx, cy, mixC(grout, base, 0.3));
-        p.px(cx + (cx === x0 + 1 ? 1 : -1), cy, mixC(grout, base, 0.6));
-        p.px(cx, cy + (cy === y0 + 1 ? 1 : -1), mixC(grout, base, 0.6));
-      } else if (kind < 0.16) {
-        // a faint dried ring where someone once set down a bottle
-        const c = mixC(base, K("#b8b09c"), 0.35);
-        p.ring(x0 + 8, y0 + 8.5, 2.5, 2, c);
+      const x = tx * 16;
+      const y = ty * 16;
+      // Offset the cool inserts in each row of larger panels.
+      const cool = (Math.floor(tx / 2) + 2 * Math.floor(ty / 2)) % 4 === 0;
+      const material = cool ? celadon : porcelain;
+      const tone = hash(tx, ty, 11);
+      const base = shift(material.b, tone < 0.15 ? -0.018 : tone > 0.8 ? 0.014 : 0);
+      const seam = mixC(material.s, material.b, 0.64);
+      const lip = mixC(material.l, base, 0.7);
+      p.rect(x, y, 16, 16, base);
+      p.hl(x, x + 15, y, seam);
+      p.vl(x, y, y + 15, seam);
+      p.hl(x + 1, x + 13, y + 1, lip);
+      p.vl(x + 1, y + 2, y + 12, lip);
+      if (hash(tx, ty, 31) < 0.19) {
+        const sx = x + 3 + Math.floor(hash(tx, ty, 32) * 8);
+        const sy = y + 3 + Math.floor(hash(tx, ty, 33) * 8);
+        const scuff = mixC(base, material.s, 0.22);
+        p.hl(sx, sx + 2, sy, scuff);
+        p.px(sx + 3, sy + 1, scuff);
+        p.px(sx + 1, sy + 1, mixC(scuff, base, 0.5));
       }
     }
+  }
 }
 
 /** Flow Deck: steel deck plates with tread, vents, a drain and the odd large plate. */
@@ -453,7 +428,7 @@ interface WallPal {
 }
 
 const WALL: Record<Theme, WallPal> = {
-  lab: { upper: "#d4e9e2", seam: "#bcd8cf", rail: "#5ea69d", lower: "#ece3cf", base: "#8b7866", cap: "#56606b", capEdge: "#7d8a95", floor: "#e8e2d4" },
+  lab: { upper: "#e3e7dc", seam: "#c2cec4", rail: "#578b83", lower: "#b5c7bf", base: "#777e7b", cap: "#56606b", capEdge: "#7d8a95", floor: "#e6ded0" },
   flow: { upper: "#525e6e", seam: "#434e5c", rail: "#e3ae46", lower: "#454f5e", base: "#2c323d", cap: "#2b303a", capEdge: "#4a5361", floor: "#5b6777" },
   obs: { upper: "#36356a", seam: "#2c2b59", rail: "#c9a14a", lower: "#2b2a55", base: "#1c1b3a", cap: "#1c1b39", capEdge: "#3d3b74", floor: "#2e3161" },
 };
@@ -738,15 +713,15 @@ export function wallFace(theme: Theme): Pix {
     p.hl(0, W - 1, 21, rail.b);
     p.hl(0, W - 1, 22, rail.s);
     if (theme === "lab") {
-      for (let k = 0; k < W / 16; k++) {
-        const x0 = k * 16;
-        p.frame(x0 + 3, 24, 10, 4, lo.s);
-        p.hl(x0 + 4, x0 + 11, 24, lo.d);
+      // Flush service panels pick up the low teal rail and the gray cabinet trim.
+      for (let x = 0; x < W; x += 32) {
+        p.rect(x + 3, 24, 26, 4, lo.s);
+        p.rect(x + 4, 25, 24, 2, lo.b);
+        p.hl(x + 4, x + 27, 28, lo.l);
+        p.hl(x + 13, x + 18, 25, rail.s);
+        p.px(x + 5, 26, lo.d).px(x + 26, 26, lo.d);
       }
-      // scuffs left by trolleys and shoes on the lower panels
-      for (const [x, y] of [[9, 27], [10, 27], [41, 28], [43, 27], [44, 27]] as const) p.px(x, y, shift(lo.b, -0.08));
-      // a screw head at the top of every seam
-      for (let k = 0; k < W / 16; k++) if (k !== 1) p.px(k * 16 + 15, 3, up.d);
+      for (const x of [15, 47, 63]) p.px(x, 3, up.s).px((x + 1) % W, 4, up.l);
     } else {
       const r = rng(31);
       for (let i = 0; i < 14; i++) p.px(1 + Math.floor(r() * (W - 2)), 3 + Math.floor(r() * 15), r() > 0.85 ? K("#7a78c4") : K("#5a59a0"));

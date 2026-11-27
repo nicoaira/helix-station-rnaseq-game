@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { accountHandler } from "../src/accounts";
+import { accountRequest, type AccountParam, type AccountStore } from "../src/core";
 import { CHECKPOINTS } from "../../shared/src/checkpoints";
+import { SAVE_LIMITS } from "../../shared/src/game";
 
 const dir = mkdtempSync(join(tmpdir(), "helix-accounts-"));
 const dbPath = join(dir, "test.sqlite");
@@ -78,4 +80,194 @@ it("keeps saves private, rejects stale saves and enforces the act grant", async 
   expect((await request("students", "teacher", { id: "student", maxAct: 2 })).status).toBe(200);
   expect((await (await request("access", "student")).json()).maxAct).toBe(2);
   expect((await request("save", "student", { save: later, version })).status).toBe(200);
+});
+
+// ---- Instructor panel (ADR-0025) ----
+
+const send = (method: string, path: string, session?: string, input: unknown = {}, origin = config.TTT_PUBLIC_URL) => fetch(url + "/api/account/" + path, {
+  method,
+  redirect: "manual",
+  headers: { ...(session ? { Cookie: "ttt_session=" + session } : {}), Origin: origin, "Content-Type": "application/json" },
+  body: JSON.stringify(input),
+});
+
+function addStudent(id: string) {
+  const db = new DatabaseSync(dbPath);
+  db.prepare("INSERT INTO accounts (id, email) VALUES (?, ?)").run(id, id + "@example.test");
+  db.prepare("INSERT INTO sessions VALUES (?, ?, ?)").run(hash(id), id, Math.floor(Date.now() / 1000) + 120);
+  db.close();
+}
+
+const through = (id: string) => CHECKPOINTS.slice(0, CHECKPOINTS.findIndex((c) => c.id === id) + 1).map((c) => c.id);
+const access = async (session: string) => (await request("access", session)).json() as Promise<{ maxAct: number; rooms: string[] }>;
+
+/** Save in turn as one account, keeping the version the server returns. */
+function saver(session: string) {
+  let version: string | null = null;
+  return async (save: unknown) => {
+    const response = await request("save", session, { save, version });
+    if (response.ok) version = (await response.json() as { version: string }).version;
+    return response.status;
+  };
+}
+
+function withExtras(checkpoints: string[], player: Record<string, unknown> = {}, terminal: Record<string, unknown> = {}) {
+  const save = snapshot(checkpoints);
+  Object.assign(save.game.players.you, player);
+  Object.assign(save.terminal, terminal);
+  return save;
+}
+
+it("keeps the new instructor routes to the signed-in administrator on the site's own origin", async () => {
+  for (const [method, path, input] of [
+    ["PUT", "rooms", { id: "other", room: "qc" }],
+    ["PUT", "class", { maxAct: 2 }],
+    ["POST", "profile", { id: "other" }],
+  ] as const) {
+    expect((await send(method, path, undefined, input)).status, path).toBe(401);
+    expect((await send(method, path, "student", input)).status, path).toBe(403);
+    expect((await send(method, path, "teacher", input, "https://example.test")).status, path).toBe(403);
+  }
+  expect((await request("students", "student")).status).toBe(403);
+  expect((await request("profile", "teacher")).status).toBe(404); // the id travels in a POST body, never in the URL
+  expect((await access("other")).rooms).toEqual([]);
+});
+
+it("validates room and class grants", async () => {
+  const room = (input: unknown) => send("PUT", "rooms", "teacher", input).then((r) => r.status);
+  expect(await room({ id: "other", room: "briefing" })).toBe(400); // Act I is always open
+  expect(await room({ id: "other", room: "nowhere" })).toBe(400);
+  expect(await room({ id: "other" })).toBe(400);
+  expect(await room({ id: "missing", room: "qc" })).toBe(404);
+  expect(await room({ id: "teacher", room: "qc" })).toBe(404);
+  expect(await room({ id: "*", room: "qc" })).toBe(404);
+  const cls = (input: unknown) => send("PUT", "class", "teacher", input).then((r) => r.status);
+  expect(await cls({ maxAct: 5 })).toBe(400);
+  expect(await cls({ maxAct: 2, room: "qc" })).toBe(400);
+  expect(await cls({ room: "briefing" })).toBe(400);
+  expect(await cls({})).toBe(400);
+  expect((await send("PUT", "class", "teacher", "x".repeat(5000))).status).toBe(413);
+});
+
+it("a room grant lets one student save that room's checkpoints, and the earlier ones are still needed", async () => {
+  const save = saver("other");
+  expect(await save(snapshot(through("fastq")))).toBe(200);
+  expect(await save(snapshot(through("reads")))).toBe(400);
+  expect((await send("PUT", "rooms", "teacher", { id: "other", room: "qc" })).status).toBe(200);
+  expect((await send("PUT", "rooms", "teacher", { id: "other", room: "qc" })).status).toBe(200); // granting twice is harmless
+  expect(await access("other")).toEqual({ admin: false, maxAct: 1, rooms: ["qc"] });
+  expect(await save(snapshot(through("qc")))).toBe(400); // "reads" (Launch Bay, Act II) is not granted
+  expect((await send("PUT", "rooms", "teacher", { id: "other", room: "launch" })).status).toBe(200);
+  expect((await access("other")).rooms).toEqual(["launch", "qc"]);
+  expect(await save(snapshot(through("qc")))).toBe(200);
+  expect(await save(snapshot(through("trim")))).toBe(400);
+  expect((await access("student")).rooms).toEqual([]);
+  const session = await (await request("session", "other")).json();
+  expect(session).toMatchObject({ maxAct: 1, rooms: ["launch", "qc"] });
+});
+
+it("rejects saves beyond the caps on answers and the command log, and accepts saves within them", async () => {
+  addStudent("caps");
+  const save = saver("caps");
+  const log = Array.from({ length: SAVE_LIMITS.log }, (_, i) => ({ s: "fastqc", c: "fastqc reads_" + i }));
+  const answers = Object.fromEntries(Array.from({ length: SAVE_LIMITS.questions }, (_, i) => ["library_liga#" + i, [1, 0]]));
+  expect(await save(withExtras([], { answers }, { log }))).toBe(200);
+  const tooMany = { ...answers, "library_liga#999": [0] };
+  for (const bad of [
+    withExtras([], { answers: tooMany }),
+    withExtras([], { answers: { "library_liga#0": Array.from({ length: SAVE_LIMITS.picks + 1 }, (_, i) => i) } }),
+    withExtras([], { answers: { "library_liga#0": [SAVE_LIMITS.option + 1] } }),
+    withExtras([], { answers: { "library_liga#0": [] } }),
+    withExtras([], { answers: { "Library Liga": [0] } }),
+    withExtras([], { answers: [] }),
+    withExtras([], {}, { log: [...log, { s: "fastqc", c: "ls" }] }),
+    withExtras([], {}, { log: [{ s: "fastqc", c: "x".repeat(SAVE_LIMITS.command + 1) }] }),
+    withExtras([], {}, { log: [{ s: "Fast QC", c: "ls" }] }),
+    withExtras([], {}, { log: [{ c: "ls" }] }),
+    withExtras([], {}, { log: "ls" }),
+  ]) expect(await save(bad)).toBe(400);
+});
+
+it("shows the instructor each student's progress, answers, commands and last save, without files or position", async () => {
+  const before = Math.floor(Date.now() / 1000);
+  const answers = { "library_liga#0": [2, 0], "pcr_polly#1": [1] };
+  const log = [{ s: "launch", c: "ls -l raw_reads" }, { s: "fastqc", c: "fastqc -o qc raw_reads/*.fastq.gz" }];
+  const save = withExtras(through("qc"), { room: "qc", answers, choices: { design: "full" } }, { log, history: ["ls -l raw_reads"], fs: { root: { secret: "FILE CONTENT" } } });
+  const current = await (await request("session", "other")).json();
+  expect((await request("save", "other", { save, version: current.version })).status).toBe(200);
+
+  const roster = await (await request("students", "teacher")).json();
+  expect(roster.access).toEqual({ maxAct: 1, rooms: [] });
+  const other = roster.students.find((s: { id: string }) => s.id === "other");
+  expect(other).toMatchObject({
+    email: "other@example.test", maxAct: 1, rooms: ["launch", "qc"],
+    progress: { room: "qc", checkpoints: through("qc"), choices: { design: "full" }, answers },
+  });
+  expect(other.savedAt).toBeGreaterThanOrEqual(before);
+  expect(JSON.stringify(roster)).not.toContain("FILE CONTENT");
+  expect(JSON.stringify(roster)).not.toContain("ls -l raw_reads");
+  expect(Object.keys(roster.students.find((s: { id: string }) => s.id === "caps").progress.answers)).toHaveLength(SAVE_LIMITS.questions);
+  addStudent("fresh");
+  const rosterAfter = await (await request("students", "teacher")).json();
+  expect(rosterAfter.students.find((s: { id: string }) => s.id === "fresh")).toMatchObject({ progress: null, savedAt: null, rooms: [] });
+
+  const profile = await send("POST", "profile", "teacher", { id: "other" });
+  expect(profile.status).toBe(200);
+  const { student } = await profile.json();
+  expect(student).toMatchObject({ id: "other", rooms: ["launch", "qc"], progress: { answers }, terminal: { log, history: ["ls -l raw_reads"] } });
+  expect(JSON.stringify(student)).not.toContain("FILE CONTENT");
+  expect((await send("POST", "profile", "teacher", { id: "missing" })).status).toBe(404);
+  expect((await send("POST", "profile", "teacher", { id: "teacher" })).status).toBe(404);
+  expect((await send("POST", "profile", "teacher", {})).status).toBe(400);
+  const empty = await (await send("POST", "profile", "teacher", { id: "fresh" })).json();
+  expect(empty.student).toMatchObject({ progress: null, savedAt: null, terminal: { log: [], history: [] } });
+});
+
+it("class grants reach every student, including later sign-ins, and are never lowered", async () => {
+  const grant = await send("PUT", "class", "teacher", { maxAct: 3 });
+  expect(grant.status).toBe(200);
+  expect((await grant.json()).access).toEqual({ maxAct: 3, rooms: [] });
+  expect((await send("PUT", "class", "teacher", { maxAct: 2 })).status).toBe(200);
+  addStudent("late");
+  expect(await access("late")).toMatchObject({ maxAct: 3, rooms: [] });
+  expect((await access("other")).maxAct).toBe(3);
+  expect((await send("PUT", "class", "teacher", { room: "sieve" })).status).toBe(200);
+  expect((await access("late")).rooms).toEqual(["sieve"]);
+  expect((await access("other")).rooms).toEqual(["launch", "qc", "sieve"]);
+  const roster = await (await request("students", "teacher")).json();
+  expect(roster.access).toEqual({ maxAct: 3, rooms: ["sieve"] });
+  expect(roster.students.find((s: { id: string }) => s.id === "late")).toMatchObject({ maxAct: 1, rooms: [] }); // own grants only
+  const save = saver("late");
+  expect(await save(snapshot(through("quant")))).toBe(200);
+  expect(await save(snapshot(through("filter")))).toBe(200);
+  expect(await save(snapshot(through("design")))).toBe(400);
+});
+
+it("students keep their act grant and can save, and the roster still grants acts, on a database without the instructor-panel tables", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../migrations/0001_accounts.sql", import.meta.url), "utf8"));
+  db.prepare("INSERT INTO accounts (id, email, maxAct) VALUES ('old', 'old@example.test', 2)").run();
+  db.prepare("INSERT INTO accounts (id, email) VALUES ('teacher', 'teacher@example.test')").run();
+  for (const id of ["old", "teacher"]) db.prepare("INSERT INTO sessions VALUES (?, ?, ?)").run(hash(id), id, Math.floor(Date.now() / 1000) + 120);
+  const store: AccountStore = {
+    async first<T>(sql: string, ...params: AccountParam[]) { return db.prepare(sql).get(...params) as T | undefined; },
+    async all<T>(sql: string, ...params: AccountParam[]) { return db.prepare(sql).all(...params) as T[]; },
+    async run(sql, ...params) { return Number(db.prepare(sql).run(...params).changes); },
+  };
+  const call = (path: string, input?: unknown, session = "old") => accountRequest(new Request("http://localhost/api/account/" + path, {
+    method: input ? "PUT" : "GET",
+    headers: { Cookie: "ttt_session=" + session, Origin: config.TTT_PUBLIC_URL, "Content-Type": "application/json" },
+    ...(input ? { body: JSON.stringify(input) } : {}),
+  }), config, () => store);
+  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 2, rooms: [] });
+  expect((await call("save", { save: snapshot(through("trim")), version: null })).status).toBe(200);
+  const roster = await call("students", undefined, "teacher");
+  expect(roster.status).toBe(200);
+  expect(await roster.json()).toMatchObject({
+    access: { maxAct: 1, rooms: [] },
+    students: [{ id: "old", maxAct: 2, rooms: [], savedAt: null, progress: { room: "docking", checkpoints: through("trim") } }],
+  });
+  expect((await call("students", { id: "old", maxAct: 3 }, "teacher")).status).toBe(200);
+  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 3, rooms: [] });
+  db.close();
 });

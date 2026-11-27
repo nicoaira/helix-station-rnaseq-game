@@ -47,7 +47,7 @@
 | Station | Activity |
 |---|---|
 | Docking Bay | Vega introduces BRAF V600E, the drug and the regrowth puzzle in the Microscope. |
-| Briefing Corner | Dr. Vega hands out the eight tubes, already shared out between the two library-prep kits (ADR-0014: no allocation board, no batch question). |
+| Briefing Corner | Dr. Vega hands out the eight tubes, already shared out between the two library-prep kits (ADR-0014: no allocation board, no batch question). The table opens only once her Docking Bay talk, question included, is finished (instructor's request, 2026-11-27); before that it sends the trainee to her. |
 | Library Bench | Liga walks through poly(A) capture, cDNA synthesis and adapter ligation in the Microscope. |
 | PCR Station | Polly shows amplification in the Microscope and asks whether the ratio of a gene's copies between two samples changes during PCR, then says how kits choose the number of cycles. |
 | Sequencing Core | Lumen shows sequencing by synthesis and demultiplexing. At the connected workstation, trainees match the index pairs printed on their tube labels and copy their paired FASTQ files to the data drive. |

@@ -79,16 +79,24 @@ test("new expeditions require a created character and keep its outfit colour", a
 
   await page.keyboard.press("Enter");
   await page.getByTestId("char-skin-6").click();
-  await page.getByTestId("char-kind-1").click();
+  await page.getByTestId("char-kind-6").click();
+  await page.getByTestId("char-style-10").click();
+  await page.getByTestId("char-eyes-1").click();
+  await page.getByTestId("char-beard-2").click();
+  await page.getByTestId("char-beard-color-2").click();
   await expect(page.getByRole("radiogroup", { name: "Gender", exact: true })).toHaveCount(0);
   const preview = page.getByTestId("char-preview");
-  const before = await preview.locator("img").first().getAttribute("src");
+  await expect(preview.locator("img")).toHaveCount(1);
+  const standing = preview.getByRole("img", { name: "Standing trainee, front view" });
+  await expect(standing).toBeVisible();
+  await expect(page.getByRole("group", { name: "Preview pose" })).toHaveCount(0);
+  const before = await standing.getAttribute("src");
   await page.getByTestId("char-outfit-color-0").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("char-outfit-color-1")).toHaveAttribute("aria-checked", "true");
-  await expect(preview.locator("img").first()).not.toHaveAttribute("src", before!);
+  await expect(standing).not.toHaveAttribute("src", before!);
   const code = await preview.getAttribute("data-code");
-  expect(code).toMatch(/^custom-[0-9a-z]{10}1$/);
+  expect(code).toMatch(/^custom-[0-9a-z]{10}102$/);
   await shot(page, "01b-character-editor");
   await page.getByTestId("char-done").press("Enter");
   await page.evaluate(() => (window as any).__TTT__.ready());

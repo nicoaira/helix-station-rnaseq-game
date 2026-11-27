@@ -26,14 +26,18 @@ import {
   KEEPER_OUT_DIR,
   KEEPER_STEPS,
   keeperCommand,
+  partKey,
+  partsBefore,
   pipelineResultsTsv,
   PRACTICE,
+  PRACTICE_LIBRARY,
   readyIndexFiles,
   runShell,
   SAMPLES,
   SHELL_TEXTS,
   tokenize,
   TOOL_STEPS,
+  waitingFor,
   type ToolConsoleId,
 } from "@ttt/shared";
 import { DATASET_INTRO, DE_RUN, FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
@@ -75,6 +79,43 @@ describe("game content", () => {
     expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(32);
   });
 
+  it("Phred teaches the quality line: the Lumen asks no Phred question, Phred's table is computed from the first read (2026-11-27)", () => {
+    const en = (t: string | { en: string }) => (typeof t === "string" ? t : t.en);
+    const steps = (id: string) => c.sequences.find((s) => s.id === id)!.steps;
+    const shape = (id: string) => steps(id).map((st) => (st.type === "info" ? en(st.title ?? "") : st.type === "guide" ? st.guide : st.type));
+    const right = (id: string) => steps(id).flatMap((st) => (st.type === "mcq" ? [en(st.options.find((o) => o.correct)!.text)] : []));
+    // the Lumen: Read 1 and Read 2 after "Your FASTQ files", the indexes just before "Collect your reads"
+    const lumen = shape("sequencing_lumen");
+    expect(lumen.slice(lumen.indexOf("Your FASTQ files"), lumen.indexOf("Collect your reads") + 1)).toEqual(["Your FASTQ files", "mcq", "mcq", "Collect your reads"]);
+    expect(right("sequencing_lumen")).toEqual(["Two FASTQ files, Read 1 and Read 2, with the pairs in the same order", "By the two indexes read from each fragment's adapters"]);
+    // nobody asks about or decodes a quality score before Phred: the Lumen, Dr. Vega's Launch Bay, the FASTQ scene
+    for (const id of ["sequencing_lumen", "launch_bay"]) expect(JSON.stringify(steps(id)), id).not.toMatch(/ASCII|Q\d+\b|10\^/);
+    expect(JSON.stringify(c.microscope.find((m) => m.id === "fastq"))).not.toMatch(/ASCII|Q\d+\b|10\^/);
+    // Phred opens the QC Observatory: the character → number page, the table, the two questions, then FastQC
+    expect(shape("qc_console").slice(0, 6)).toEqual(["A number in every character", "guide_phred", "mcq", "mcq", "I only ever pressed the button", "guide_fastqc"]);
+    expect(right("qc_console").slice(0, 2)).toEqual(["Q37, the ASCII code minus 33", "1 in 1,000"]);
+    const qual = FASTQ_HEADS[`${PRACTICE_LIBRARY}_1`]!.split("\n")[3]!;
+    const first = steps("qc_console")[2]!;
+    expect(first.type === "mcq" && en(first.prompt)).toContain(`Base 4 of that first read has the quality character '${qual[3]}', ASCII code ${qual.charCodeAt(3)}`);
+    expect(qual.charCodeAt(3) - 33).toBe(37);
+    // the slide: every character is in the first read, and every number is computed from it (F-FASTQ-005)
+    const slide = c.guides.find((g) => g.id === "guide_phred")!.pages[0]!;
+    if (slide.type !== "slide" || !slide.table) throw new Error("guide_phred opens with the table slide");
+    expect(en(slide.bullets[2]!)).toContain(`Base 1 is '${qual[0]}', code ${qual.charCodeAt(0)}: Q = ${qual.charCodeAt(0)} − 33 = ${qual.charCodeAt(0) - 33}.`);
+    const oneIn = (n: number) => (n < 10 ? Math.round(n) : Number(n.toPrecision(2)));
+    expect(slide.table.rows.length).toBeGreaterThanOrEqual(5);
+    for (const [ch, code, q, p, chance] of slide.table.rows as [string, string, string, string, string][]) {
+      const char = ch.replace(/'/g, "");
+      expect(qual, ch).toContain(char);
+      expect(Number(code), ch).toBe(char.charCodeAt(0));
+      expect(Number(q), ch).toBe(Number(code) - 33);
+      const P = 10 ** (-Number(q) / 10);
+      const exact = Number(q) % 10 === 0;
+      expect(p, ch).toBe(`10^(−${Number(q) / 10}) ${exact ? "=" : "≈"} ${Number(P.toPrecision(1)).toFixed(Math.max(0, -Math.floor(Math.log10(P))))}`);
+      expect(chance, ch).toBe(`${exact ? "" : "about "}1 in ${oneIn(1 / P).toLocaleString("en-US")}`);
+    }
+  });
+
   it("the sample table is one page that names the tubes of the game's split: no question, board or decision (ADR-0014)", () => {
     const seq = c.sequences.find((s) => s.id === "briefing_allocation")!;
     expect(seq.steps.map((st) => st.type)).toEqual(["info"]);
@@ -91,6 +132,26 @@ describe("game content", () => {
     expect(act1.flatMap((s) => s.steps).filter((st) => st.type === "decision")).toEqual([]);
     // nothing later in the game refers back to what was removed
     expect(JSON.stringify(c.sequences)).not.toMatch(/RIN question|kit box|you locked|split the tubes/);
+  });
+
+  it("the tubes wait until Dr. Vega's talk, with her question, is finished (instructor's request, 2026-11-27)", () => {
+    const seqs = new Map(c.sequences.map((s) => [s.id, s]));
+    const table = seqs.get("briefing_allocation")!;
+    const vega = seqs.get(c.stations.find((st) => st.id === "vega")!.sequence)!;
+    expect(table.after).toBe(vega.id);
+    // her talk gives no checkpoint: it counts as done once its last page is, and the question comes before that page
+    expect(vega.completes).toBeUndefined();
+    expect(vega.steps.findIndex((st) => st.type === "mcq")).toBeLessThan(vega.steps.length - 1);
+    expect(waitingFor(table, { checkpoints: [], parts: [] }, seqs)?.id).toBe(vega.id);
+    expect(waitingFor(table, { checkpoints: [], parts: [partKey(vega.id, "brief")] }, seqs)).toBeNull();
+    expect(waitingFor(table, { checkpoints: ["alloc"], parts: [] }, seqs)).toBeNull(); // a save from before the gate
+    expect(partsBefore(table, seqs)).toEqual([partKey(vega.id, "brief")]);
+    // only the tubes wait: no other station gains this gate by accident
+    expect(c.sequences.filter((s) => s.after).map((s) => s.id)).toEqual(["briefing_allocation"]);
+    // a dangling `after` is reported
+    expect(crossCheck({ ...c, sequences: [{ ...table, after: "nobody" }] }, { checkpoints: CHECKPOINT_IDS })).toContain(
+      "sequence briefing_allocation: after must name another sequence (nobody)",
+    );
   });
 
   it("the Trim Galore recording is the real run of the command the station teaches, with the adapter named", () => {
@@ -299,7 +360,6 @@ describe("manual tool stations (ADR-0007)", () => {
     const annotated = int(num(log, /Number of splices: Annotated \(sjdb\) \|\s+(\d+)/));
     for (const v of [fmt(input), unique, multi, tooShort, fmt(splices), `all but ${fmt(splices - annotated)} at annotated`])
       expect(guide("guide_star"), v).toContain(v);
-    expect(json(scene("star_translate"))).toContain(`${unique} of ${fmt(input)} read pairs in exactly one place and ${multi} in several, and counted ${fmt(splices)} splices`);
     const align = sequence("align_console");
     const junctions = /the real file has ([\d,]+) lines/.exec(R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.SJ.out.tab")!.note ?? "")?.[1];
     for (const v of [`Uniquely mapped reads % | ${unique}`, `multiple loci | ${multi}`, `that ${multi}?`, `("too many loci": ${tooMany})`, `(${tooShort} "too short`, `STAR counted ${fmt(splices)} such splits`, `SJ.out.tab lists the ${junctions} different junctions`])
@@ -606,6 +666,90 @@ describe("the shell's own texts (ui.yaml, content as data)", () => {
     expect(String(ui.shell_cut_samtools)).toContain("{typed} | head");
     expect(String(ui.shell_cut_samtools)).toContain("{typed} | tail");
     expect(runShell(vfs, "help", { text }).out.length).toBeGreaterThan(10);
+  });
+});
+
+describe("the FASTQ inspection computer: manuals and the pipe, no full commands (instructor, 2026-11-27)", () => {
+  const c = loadContent();
+  const ui = c.ui as Record<string, string>;
+  const shellText = Object.fromEntries(Object.keys(SHELL_TEXTS).map((id) => [id, ui[id]!]));
+  const plain = (x: string | { en: string }) => (typeof x === "string" ? x : x.en);
+  const launch = c.terminal.find((t) => t.id === "launch")!;
+  const tasks = launch.tasks.flatMap((x) => (typeof x === "object" && "match" in x ? [{ text: plain(x.text), re: new RegExp(x.match) }] : []));
+  // a command written inside a sentence: the task's pattern without its anchors
+  const inProse = (re: RegExp) => new RegExp(re.source.replace(/^\^/, "").replace(/\$$/, ""));
+  const FILE = "fastq/HM27_sensitive_rep1_1.fastq.gz";
+  const READ = "@A00001:1:H7SIMDSXX:1:1101:1212:1000 1:N:0:CCGCGGTT+CTAGCGCT\nTGGGCTCAAGCAATCCTCC\n+\nFFFFFFFFFFFFFFFFFF,\n";
+  const station = () =>
+    buildStation(
+      Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, READ.repeat(3)], [`${s.name}_2`, READ.repeat(3)]])),
+      [],
+      [],
+      Object.fromEntries(SAMPLES.map((s) => [s.name, { read_pairs: 1000, bytes: [1, 1] as const }])),
+    );
+  const run = (cmd: string) => runShell(station(), cmd, { text: shellText });
+
+  it("offers the manuals of ls, zcat, head and wc, and one of the pipe, each citing a fact and the GNU documentation", () => {
+    expect(launch.manuals).toEqual(["ls", "zcat", "head", "wc", "pipe"]);
+    for (const id of launch.manuals) {
+      const m = c.manuals.find((x) => x.id === id)!;
+      expect(m, id).toBeDefined();
+      expect(m.docs_url, id).toMatch(/^https:\/\/www\.gnu\.org\//);
+      expect(m.facts.length, id).toBeGreaterThan(0);
+    }
+    expect(c.manuals.find((m) => m.id === "head")!.options.map((o) => o.flag)).toContain("-n");
+    expect(c.manuals.find((m) => m.id === "wc")!.options.map((o) => o.flag)).toContain("-l");
+  });
+
+  it("explains the pipe on one short page (≤ 120 words), with an example that runs here and answers no task", () => {
+    const m = c.manuals.find((x) => x.id === "pipe")!;
+    const all = [plain(m.summary), ...m.synopsis, ...m.options.map((o) => `${o.flag} ${plain(o.what)}`), ...m.examples, ...m.notes.map(plain)].join(" ");
+    expect(words(all)).toBeLessThanOrEqual(120);
+    expect(m.synopsis).toContain("command1 | command2");
+    for (const ex of m.examples) {
+      expect(run(ex).err, ex).toEqual([]);
+      for (const t of tasks) expect(t.re.test(ex), `${ex} ticks "${t.text}"`).toBe(false);
+    }
+    expect(run("ls fastq | wc -l").out).toEqual([String(SAMPLES.length * 2)]);
+  });
+
+  it("writes no command the station accepts in its tasks, hints, README, help or messages", () => {
+    const readme = station().readFile("README.txt").content;
+    const texts = [...tasks.map((t) => t.text), ...launch.hints.map(plain), readme, ui.shell_help!, ui.shell_gzip_binary!.replace("{path}", FILE)];
+    for (const t of tasks) for (const s of texts) expect(inProse(t.re).test(s), `"${s}" gives the command for "${t.text}"`).toBe(false);
+    // what the station says points to the manuals instead
+    expect(launch.hints.map(plain).join(" ")).toContain("Pipe (|) manual");
+    expect(readme).toContain("man ls");
+    expect(run(`head ${FILE}`).out.join(" ")).toContain("man zcat");
+  });
+
+  it("ticks every correct way of typing the three commands, and the shell runs each of them", () => {
+    const [list, look, count] = tasks;
+    const accepted: [typeof list, string[]][] = [
+      [list, ["ls -l fastq", "ls fastq", "ls -lh fastq/", "ls -l ./fastq", "ls -l fastq -h", "ls -l /home/trainee/helix-station/fastq"]],
+      [look, [`zcat ${FILE} | head -n 4`, `zcat ${FILE}|head -n 4`, `zcat ${FILE} |head -n4`, `zcat ${FILE} | head -4`, `zcat ./${FILE} | head --lines=4`, `zcat ${FILE} | head`]],
+      [count, [`zcat ${FILE} | wc -l`, `zcat ${FILE}|wc -l`, `zcat ./${FILE} | wc --lines`]],
+    ];
+    for (const [task, cmds] of accepted)
+      for (const cmd of cmds) {
+        const typed = cmd.replace(/\s+/g, " ").trim(); // as TerminalStep's noteTask sees it
+        expect(task!.re.test(typed), `${cmd} should tick "${task!.text}"`).toBe(true);
+        expect(run(cmd).err, cmd).toEqual([]);
+      }
+    for (const cmd of [`zcat ${FILE} | head -n 4`, `zcat ${FILE}|head -4`]) expect(run(cmd).out, cmd).toEqual(READ.trimEnd().split("\n"));
+    for (const cmd of [`zcat ${FILE} | wc -l`, `zcat ${FILE}|wc --lines`]) expect(run(cmd).out, cmd).toEqual(["4000"]);
+    // not the task: another folder, the compressed bytes, a count of the first lines only
+    for (const cmd of ["ls -l raw_reads", "ls -l fastq/HM27_sensitive_rep1_1.fastq.gz", `head -n 4 ${FILE}`, `zcat ${FILE} | headx`]) expect(list!.re.test(cmd) || look!.re.test(cmd), cmd).toBe(false);
+    for (const cmd of [`wc -l ${FILE}`, `zcat ${FILE} | head -n 4 | wc -l`, `zcat ${FILE} | wc`]) expect(count!.re.test(cmd), cmd).toBe(false);
+  });
+
+  it("gives the instructor's cheatsheet an answer for each task, one the task accepts and the shell runs", () => {
+    for (const x of launch.tasks) {
+      if (typeof x !== "object" || !("match" in x)) continue;
+      expect(x.answer, plain(x.text)).toBeDefined();
+      expect(new RegExp(x.match).test(x.answer!), x.answer).toBe(true);
+      expect(run(x.answer!).err, x.answer).toEqual([]);
+    }
   });
 });
 

@@ -86,15 +86,10 @@
 
 - id: star_mmp
   title: How STAR finds a spliced read
-  facts: [F-ALIGN-001, F-IDX-003, F-TOOL-003]
+  facts: [F-ALIGN-001, F-IDX-003]
   lo: [LO10]
   steps:
     - caption: This 100-letter read comes from a spliced mRNA. In the genome an intron separates its two parts, so it cannot match in one piece.
-      params:
-        - flag: --readFilesIn
-          note: Sets the FASTQ files that hold the reads.
-        - flag: --readFilesCommand zcat
-          note: Sets the command that opens compressed (.gz) read files.
     - caption: "From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2."
       note: "STAR's index makes this search fast. Here the match covers genome positions 2,150 to 2,200."
     - caption: "Letter 52 does not match there: the genome continues into the intron, but the read continues in the next exon."
@@ -165,7 +160,7 @@
 
 - id: star_translate
   title: From genome positions to transcripts
-  facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001, F-TOOL-006, F-QC-003]
+  facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001]
   lo: [LO10, LO11]
   steps:
     - caption: "STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3."
@@ -178,7 +173,6 @@
         - flag: --quantMode TranscriptomeSAM
           note: Sets STAR to also write the alignments in transcript positions.
     - caption: "The main files STAR writes: alignments on the genome, alignments on transcripts for Salmon, a summary of the run, and the junctions it found."
-      note: In this game's practice run, STAR placed 82.55% of 1,994,621 read pairs in exactly one place and 8.29% in several, and counted 890,621 splices, nearly all annotated. Real human libraries also map about 70–90%.
       params:
         - flag: --outSAMtype BAM Unsorted
           note: Sets the output format to BAM, not sorted by position.

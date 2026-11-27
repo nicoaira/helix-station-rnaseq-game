@@ -3,6 +3,7 @@ export * from "./samples";
 export * from "./allocation";
 export * from "./checkpoints";
 export * from "./game";
+export * from "./avatar";
 export * from "./content-schema";
 export * from "./parts";
 export * from "./terminal/vfs";
