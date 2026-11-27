@@ -66,8 +66,12 @@ test("FASTQ Intake: Dr. Vega explains, then the inspection computer opens the te
   await api(page, "window.__TTT__.open('npc_vega_launch')");
   await next(page, 2);
   await watch(page); // inside a FASTQ file
+  // its last step: line 4 holds one quality character per base; decoding them is Phred's lesson (2026-11-27)
+  await expect(page.getByTestId("microscope-caption")).toContainText("Line 4 holds one quality character per base");
+  await page.waitForTimeout(600);
+  await shot(page, "30a-fastq-quality-line");
   await next(page); // the explanation is over: on to the workstation, which opens its terminal at once
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 4");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 3"); // terminal, reads question, practice slice: no Phred question here (2026-11-27)
   // the three tasks: list the fastq folder (not raw_reads: instructor's note, 2026-11-24), look at one read, count the lines
   const task = page.getByTestId("terminal-task");
   await expect(task).toContainText("List the files in the folder fastq");
@@ -107,9 +111,8 @@ test("FASTQ Intake: Dr. Vega explains, then the inspection computer opens the te
   await expect(page.locator(".feedback")).toContainText("number of lines");
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("four");
-  await next(page);
-  await page.getByTestId("option-0").click();
-  await next(page);
+  await next(page); // "A practice slice": the quality characters wait for Phred
+  await expect(page.locator(".bubble")).not.toContainText("ASCII");
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1000000000 .*drive=raw/);
@@ -782,8 +785,23 @@ test("Sequencing Core: only the animation at the sequencer; the reads are collec
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("FASTQ");
   await shot(page, "35b-demux");
-  await next(page, 2); // "Your FASTQ files", then the question on Q30
-  await page.getByTestId("option-0").click();
+  await next(page); // "Your FASTQ files": one quality character per base, which Phred explains later (2026-11-27)
+  await expect(page.getByTestId("sequence-panel")).toContainText("Phred, the keeper of the QC Observatory, will show you how to read them");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText("Q30");
+  await next(page); // Read 1 and Read 2: two files, the pairs in the same order
+  await expect(page.locator(".bubble")).toContainText("I read 100 bases from each end of every fragment");
+  await page.getByTestId("option-0").click(); // one file of joined reads
+  await expect(page.locator(".feedback")).toContainText("I read the two ends separately");
+  await page.getByTestId("option-1").click();
+  await expect(page.locator(".feedback")).toContainText("in the same order");
+  await shot(page, "35b1-lumen-read1-read2");
+  await next(page); // the indexes, just before the reads are collected: demultiplexing
+  await expect(page.locator(".bubble")).toContainText("How does my workstation know which reads are yours?");
+  await page.getByTestId("option-0").click(); // the loading order
+  await expect(page.locator(".feedback")).toContainText("no order to follow");
+  await page.getByTestId("option-2").click();
+  await expect(page.locator(".feedback")).toContainText("demultiplexing");
+  await shot(page, "35b2-lumen-indexes");
   await next(page); // "Collect your reads": the Lumen's last page
   await expect(page.getByTestId("sequence-panel")).toContainText("Tick those pairs");
   await page.getByTestId("seq-finish").click();
@@ -832,7 +850,12 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   const errors = await trackErrors(page);
   await jumpTo(page, "qc");
   await api(page, "window.__TTT__.open('phred')");
-  await next(page);
+  await next(page); // Phred's table (guide_phred)
+  await next(page); // 'F' → Q37
+  await page.getByTestId("option-1").click();
+  await next(page); // Q30 → 1 in 1,000
+  await page.getByTestId("option-2").click();
+  await next(page, 2); // "I only ever pressed the button", then the FastQC guide
   await readGuide(page);
   await next(page);
   await term(page, "mkdir qc");

@@ -1,6 +1,11 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.27** (2026-11-27: F-TOOL-012 (`ls`, `head`, `wc`), F-TOOL-013 (`zcat`) and F-TOOL-014 (the
+> Status: **v0.28** (2026-11-27: F-FASTQ-004 (a paired-end sample gives two FASTQ files, Read 1 and Read 2, with the
+> pairs in the same order) and F-FASTQ-005 (why the offset is 33, and Phred's table computed from the first read of
+> HM27_sensitive_rep1_1) added for the Lumen's new questions and Phred's lesson; checked against Cock_2009 (Europe PMC
+> full text), Illumina's FASTQ help page, the Trim Galore docs and the recorded reads. Author's reading, not yet
+> reviewed.)
+> v0.27 (2026-11-27: F-TOOL-012 (`ls`, `head`, `wc`), F-TOOL-013 (`zcat`) and F-TOOL-014 (the
 > pipe `|`) added for the manuals of the FASTQ inspection computer; checked against the GNU Coreutils, Gzip and
 > Bash manuals, the tools' `--help` on Ubuntu 24.04 and runs in bash 5.2.21. Author's reading, not yet reviewed.)
 > v0.26 (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
@@ -897,6 +902,70 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   1,000; the quality character's ASCII code minus 33 gives Q. *Avoid:* "Q30 =
   30% error." *Source:* Cock_2009. *Verified:* [lit]. (Instrument-specific
   quality binning values: [UNVERIFIED].)
+- **F-FASTQ-004 — A paired-end sample gives two FASTQ files.** Read 1 and Read
+  2 of a paired-end run are written to two files per sample (Illumina names
+  them `_R1_` and `_R2_`; the game's files end in `_1` and `_2`). The two files
+  hold the same fragments in the same order: record *n* of one file and record
+  *n* of the other are the two ends of one fragment, with the same read name
+  (the header's read-number field says 1 or 2). Tools that take pairs rely on
+  that order. In the game's data, the 40 recorded records of
+  HM27_sensitive_rep1 (Kit A) `_1` and `_2` have the same names in the same
+  order (the first: `@A00001:1:H7SIMDSXX:1:1101:1315:1000`, with `1:N:0:` and
+  `2:N:0:`). *Simplify:* "Two files per sample, Read 1 and Read 2, with the
+  pairs in the same order." *Avoid:* "Read 1 and Read 2 are joined into one
+  longer read"; "the two files hold the two strands of the genome" (each file
+  holds one end of every fragment, F-SEQ-004). *Source:* Cock_2009 (for
+  paired-end reads "two matched FASTQ files are often used"); Illumina
+  BaseSpace Sequence Hub help, "FASTQ files"
+  (https://help.basespace.illumina.com/files-used-by-basespace/fastq-files,
+  read 2026-11-27: "For a paired-end run, there is at least one file with R2 in
+  the file name for Read 2"; the header's `<read>` field); Trim Galore v2.6.0
+  documentation, "Paired-end data" (https://www.trimgalore.com/guide/paired-end/,
+  read 2026-11-27: "R1 and R2 are read, trimmed, and validated together. The
+  per-read order is preserved, which most aligners require");
+  `app/packages/content/data/fastq/HM27_sensitive_rep1.kitA_1.head.fastq` and
+  `…kitA_2.head.fastq`. *Verified:* [lit][vendor][doc][run] 2026-11-27 by the
+  author (pages and recorded reads read; not yet reviewed).
+- **F-FASTQ-005 — Why the offset is 33; Phred's table.** FASTQ (Sanger, and
+  Illumina 1.8 and later) writes Q0–Q93 as the ASCII codes 33–126: code 32 is
+  the space, so code 33, `!`, the first printable character that is not a
+  space, is Q0, and every score is one visible character. `@` and `+` can occur
+  inside quality strings too. From Q to the error probability: P = 10^(−Q/10)
+  (F-FASTQ-002): divide Q by 10, put a minus sign in front, raise 10 to that
+  power.
+  - The first record of HM27_sensitive_rep1 Kit A, read 1 (shown by the scene
+    "Inside a FASTQ file") has the quality line
+    `CCCFFFFFHHHH?<BGIIIG>@<BEEFFIJI@FJIGJIJHGIJIAGCFFFB?7-25&&0(;<=CDDBDB@CDDDDCDDDDDDDDDDDDDDDDDDDDD<@>`:
+    qualities from Q5 (`&`, bases 57–58) to Q41 (`J`, first at base 30).
+  - Phred's table, computed exactly (Python `decimal`, 30 digits):
+
+    | Char | Code | Q | P = 10^(−Q/10) | 1/P | Shown | Bases |
+    |---|---|---|---|---|---|---|
+    | `&` | 38 | 5 | 0.316228 | 3.16 | ≈ 0.3, about 1 in 3 | 57, 58 |
+    | `5` | 53 | 20 | 0.01 | 100 | 0.01, 1 in 100 | 56 |
+    | `?` | 63 | 30 | 0.001 | 1,000 | 0.001, 1 in 1,000 | 13, 52 |
+    | `C` | 67 | 34 | 0.000398107 | 2,511.9 | ≈ 0.0004, about 1 in 2,500 | 1–3, … |
+    | `F` | 70 | 37 | 0.000199526 | 5,011.9 | ≈ 0.0002, about 1 in 5,000 | 4–8, … |
+    | `I` | 73 | 40 | 0.0001 | 10,000 | 0.0001, 1 in 10,000 | 17–19, … |
+    | `J` | 74 | 41 | 0.0000794328 | 12,589 | ≈ 0.00008, about 1 in 13,000 | 30, … |
+
+    Rounding: decimals to one significant figure; "1 in N" to two significant
+    figures, and to a whole number below 10 (as "about 1 in 5,000" for Q37 in
+    F-FASTQ-002's texts). `F` is Phred's question, so the slide leaves it out.
+    Checks used in feedback: a 30% chance of error is about Q5
+    (−10·log10 0.3 = 5.2); 1 in 30 is about Q15 (10·log10 30 = 14.8).
+  - Across the 32 recorded FASTQ heads (40 records each) the qualities run
+    from `#` (Q2) to `J` (Q41).
+
+  *Simplify:* "Subtract 33 from the character's code to get Q; `!` is Q0."
+  *Avoid:* "Q is the ASCII code itself"; "Q is a percentage". *Source:*
+  Cock_2009 ("since ASCII 32 is the space character, Sanger FASTQ files use
+  ASCII 33–126 to encode PHRED qualities from 0 to 93 (i.e. PHRED scores with
+  an ASCII offset of 33)"; "The '@' and '+' characters have dual usage as line
+  markers or anywhere within the quality string"); the recorded reads in
+  `app/packages/content/data/fastq/`. *Verified:* [lit] 2026-11-27 (Europe PMC
+  full text, PMC2847217, read by the author); [run] 2026-11-27 (characters and
+  positions read from the head files). Not yet reviewed.
 
 - **F-FASTQ-003 — Size of the Launch Bay file.**
   - The simulated library HM27_sensitive_rep1 (tube 1, always Kit A,
