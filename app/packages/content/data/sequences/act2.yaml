@@ -110,9 +110,21 @@
         I'll show you the checklist for tube 1 and how to read its quality plot.
     - type: microscope
       scene: qc_report
-    - type: chart
-      advanced: true
-      chart: fastqc
+    - type: mcq
+      speaker: phred
+      prompt: >-
+        In a quality plot, most positions stay above Q30, with a small drop
+        towards the end of the read. What does that tell you?
+      facts: [F-FASTQ-002, F-QC-002]
+      options:
+        - text: Normal for Illumina reads — quality declines slightly along the read.
+          correct: true
+          feedback: Yes. A gentle 3' drop is expected; a collapse below Q20 would worry us.
+        - text: The run failed — quality should be flat along the read.
+          misconception: red-flag-bad
+          feedback: Sequencing chemistry loses a little accuracy every cycle, so a small drop is normal.
+        - text: The last bases must always be cut off before analysis.
+          feedback: Only poor-quality ends are trimmed; most of these bases are well above Q30.
     - type: info
       speaker: phred
       title: Reading a real report
@@ -179,66 +191,6 @@
         alignment can we see where the reads fall along each gene. So tube 6
         goes on with the others, flagged. We look at it again on the full
         run's report, in the MultiQC Room.
-    - type: mcq
-      advanced: true
-      speaker: phred
-      prompt: >-
-        Sequence Duplication Levels warns or fails in the healthy files too,
-        but your practice slice, 2,000,000 reads of tube 1, passes. What is the
-        most likely reason?
-      facts: [F-LIB-010, F-SIM-009]
-      options:
-        - text: A few genes make a large share of the mRNA, so their reads often repeat.
-          correct: true
-          feedback: >-
-            Yes. FastQC was designed for DNA, where each place in the genome is
-            read about equally often. In RNA-seq, highly expressed genes give
-            many identical reads, and the more reads a file holds, the more
-            often a sequence comes back. That is why your 2,000,000-read
-            practice slice passes and the 25-million-read files do not.
-        - text: Too many PCR cycles copied the same molecules. The library must be made again.
-          misconception: pcr-causes-duplicates
-          feedback: >-
-            PCR adds some duplicates, and one kit's libraries started from
-            fewer different molecules, but in RNA-seq most come from
-            expression itself. A warning is a prompt to look, not a verdict.
-        - text: The duplicated reads are errors. Remove them before counting.
-          misconception: always-dedup
-          feedback: >-
-            Most of them are real reads from highly expressed genes. Removing
-            them would lower the counts of exactly those genes.
-    - type: mcq
-      speaker: phred
-      prompt: >-
-        Most positions stay above Q30, with a small drop towards the end of the
-        read. What does that tell you?
-      facts: [F-FASTQ-002, F-QC-002]
-      options:
-        - text: Normal for Illumina reads — quality declines slightly along the read.
-          correct: true
-          feedback: Yes. A gentle 3' drop is expected; a collapse below Q20 would worry us.
-        - text: The run failed — quality should be flat along the read.
-          misconception: red-flag-bad
-          feedback: Sequencing chemistry loses a little accuracy every cycle, so a small drop is normal.
-        - text: The last bases must always be cut off before analysis.
-          feedback: Only poor-quality ends are trimmed; most of these bases are well above Q30.
-    - type: mcq
-      advanced: true
-      speaker: phred
-      prompt: >-
-        In every report, FastQC's "Per base sequence content" module flags
-        the first bases of the reads (a fail for read 1, a warning for
-        read 2), because their A/C/G/T are uneven. Is such data bad?
-      facts: [F-QC-001, F-SIM-009]
-      options:
-        - text: Not necessarily — this pattern is expected in RNA-seq.
-          correct: true
-          feedback: Right. Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. Your files show it too, in every report. Interpret QC flags in context.
-        - text: Yes — any red flag means the run failed.
-          misconception: red-flag-bad
-          feedback: FastQC was designed for genomic DNA. Random primers favour some sequences, so this "fail" is normal for RNA-seq.
-        - text: Yes — it means reads from another species got in.
-          feedback: "Contamination looks different: for example a second peak in the GC-content curve, or overrepresented sequences from another organism. This pattern comes from random priming."
 
 - id: trim_console
   title: Trim Galore, by hand

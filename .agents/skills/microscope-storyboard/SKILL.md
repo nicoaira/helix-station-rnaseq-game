@@ -10,8 +10,8 @@ metadata:
 
 Decision record: ADR-0001 (inline SVG + GSAP 3 timelines in the DOM overlay;
 Motion as MIT fallback). Scenes are schematic. Record simplifications in
-the content metadata and put any context learners need in the step captions
-or Advanced detail.
+the content metadata and put any context learners need in the step captions.
+There is one route for everyone (ADR-0018): no Advanced view, no `detail`.
 
 ## Storyboard (content: `packages/content/microscope/<scene-id>.yaml`)
 
@@ -53,8 +53,9 @@ kit is `microscope/kit.tsx`. Content: `microscope*.yaml` (`steps[].title`,
   in a station step, at the bench (full-window view) or in a guide page.
 - **A step has a title** of two to four words ("Pull the beads") and a caption
   of at most 25 words that says what changed and why it matters. One new term
-  per caption; names of mechanisms and enzymes that the class does not need go
-  to `detail` (the Advanced view).
+  per caption; names of mechanisms and enzymes that the class does not need
+  are left out. A `note` (≤ 45 words, shown to everyone under the caption) is
+  for the scenes of the "Going deeper" guides.
 - **A scene is followed to its end**: a station's Next waits for the last step
   (`onComplete`), unless the station's checkpoint is already reached.
 - **Names on the objects.** No colour key unless a name cannot be drawn on the
@@ -96,9 +97,10 @@ at each step and tile them (the contact sheets used in the 2026-11-22 review).
   is washed away; elution releases mRNA (F-LIB-001).
 - **First strand:** random hexamers prime along the fragment; reverse
   transcriptase builds cDNA complementary to RNA (F-LIB-003).
-- **Second strand:** the study's kit is unstranded (dTTP). Side panel only:
-  dUTP marks the second strand, which is then not amplified → stranded
-  (F-LIB-004, F-LIB-005).
+- **Second strand:** the game's libraries are stranded: dUTP replaces dTTP in
+  the second strand, which is then not amplified, so each read keeps its RNA's
+  strand (F-LIB-004). The `cdna` scene draws T and says so in `simplifies`.
+  (F-LIB-005 describes the retired airway study, which was unstranded.)
 - **A-tailing & ligation:** single 3′-A on inserts meets single 3′-T on forked
   adapters; adapters carry P5/P7 flow-cell sites, primer sites and an index;
   both ends get adapters; adapter–adapter dimers can form (F-LIB-006/007/009).
@@ -108,7 +110,7 @@ at each step and tile them (the contact sheets used in the 2026-11-22 review).
 - **Sequencing:** bridge amplification forms clusters (HiSeq 2000-era); each
   cycle adds one reversibly terminated, labelled base; image → base call →
   cleave; Read 1, index read(s), Read 2 from the other end (F-SEQ-001/002/004).
-  Two-colour chemistry belongs in the Advanced text (`detail`), not in the picture.
+  Two-colour chemistry is left out of the scene (one route, ADR-0018).
 
 Review: `science-reviewer` (checklist above) and `pedagogy-reviewer`
 (one concept per step, ≤ 25 words per caption) before `review: science-reviewed`.

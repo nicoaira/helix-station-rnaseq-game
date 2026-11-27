@@ -16,6 +16,9 @@
   instructor's decision): the DESeq2 design is no longer free. One run with
   `~ line + batch + condition` finishes the Oracle's station; the other designs are refused and
   shown only as a table of gene counts; there is no `de/runs/`.
+- Superseded in part by [ADR-0018](ADR-0018-one-route.md) (2026-11-27, instructor's decision):
+  there is one route for everyone and no Simple / Advanced switch (addendum D; the Advanced-only
+  manual options of addendum G). "Class route" below now means the route.
 - Amended by ADR-0009 (2026-11-13): the practice reads are now the first
   200,000 read pairs of the simulated library HM27_sensitive, in `raw_reads/`,
   with GENCODE release 50; on the class route Salmon counts with

@@ -260,14 +260,10 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await expect(page.getByTestId("guide-guide_star")).toBeVisible();
-  // Simple and Advanced views show the same STAR guide since the single-route decisions (item 6 of
-  // docs/pedagogy/single-route-review.md, 2026-11-25): both extra scenes are for everyone
-  const simple = await page.getByTestId("guide-count").innerText();
-  await page.getByTestId("level-advanced").click();
-  const advanced = await page.getByTestId("guide-count").innerText();
-  expect(Number(advanced.split("/")[1])).toBe(Number(simple.split("/")[1]));
-  await page.getByTestId("level-simple").click();
-  // the class route explains aligning; how the index is built is not in it
+  // one route for everyone (ADR-0018): the STAR guide has the same 7 pages for every player, with no level switch
+  await expect(page.getByTestId("guide-count")).toHaveText("1 / 7");
+  await expect(page.getByTestId("level-advanced")).toHaveCount(0);
+  // the guide explains aligning; how the index is built is a "going deeper" guide of the Library
   await expect(page.getByTestId("guide-slide")).toContainText("index/star");
   await page.getByTestId("guide-next").click();
   await expect(page.getByTestId("microscope-align")).toBeVisible();
@@ -446,11 +442,8 @@ test("Lab Notebook library: every guide and manual can be reopened after class, 
   await expect(page.getByTestId("microscope-why_index")).toBeVisible();
   await page.getByTestId("guide-close").click();
   await page.getByTestId("library-guide_deseq").click();
-  const simple = await page.getByTestId("guide-count").innerText();
-  await page.getByTestId("level-advanced").click();
-  const advanced = await page.getByTestId("guide-count").innerText();
-  expect(Number(advanced.split("/")[1])).toBeGreaterThan(Number(simple.split("/")[1]));
-  await page.getByTestId("level-simple").click();
+  // every page for everyone (ADR-0018), including the size factors and what DESeq() does, in order
+  await expect(page.getByTestId("guide-count")).toHaveText("1 / 6");
   await page.getByTestId("guide-close").click();
   await page.getByTestId("library-manual-deseq2").click();
   await expect(page.getByTestId("manual-page-deseq2")).toContainText("contrast =");
@@ -461,7 +454,7 @@ test("Lab Notebook library: every guide and manual can be reopened after class, 
   expect(errors).toEqual([]);
 });
 
-test("Manual pages and guides: man <tool>, the link to the official documentation, Simple and Advanced", async ({ page }) => {
+test("Manual pages and guides: man <tool>, the link to the official documentation, every option for everyone", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "align");
   await api(page, "window.__TTT__.open('npc_nav')");
@@ -475,13 +468,11 @@ test("Manual pages and guides: man <tool>, the link to the official documentatio
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
   await expect(link).toHaveAttribute("href", /^https:\/\/github\.com\/alexdobin\/STAR/);
-  // the alignment options are for everyone (single-route item 6); building the index stays in the Advanced view
+  // one route (ADR-0018): the aligning options and the index-building ones (for the optional index step) are shown to everyone
   await expect(page.getByTestId("manual-page-star")).toContainText("--twopassMode");
-  await expect(page.getByTestId("manual-page-star")).not.toContainText("--sjdbOverhang");
-  await page.getByTestId("level-advanced").click();
   await expect(page.getByTestId("manual-page-star")).toContainText("--sjdbOverhang");
+  await expect(page.getByTestId("level-advanced")).toHaveCount(0);
   await shot(page, "35-star-manual");
-  await page.getByTestId("level-simple").click();
   await page.getByTestId("terminal-show-task").click();
   // the guide can be reopened beside the terminal; scenes link each idea to its option
   await page.getByTestId("guide-open").click();
@@ -834,7 +825,11 @@ test("Real FastQC reports: the two made by hand, and the archive of all 16", asy
   await next(page, 2); // "How to read it", then his picture of a report
   await expect(page.getByTestId("microscope-qc_report")).toBeVisible();
   await watch(page);
-  await next(page, 2); // "Reading a real report", the reports (the quality chart is on the detailed route)
+  // the Q30 question follows his picture of a quality plot (the practice file's quality chart was removed, ADR-0018)
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("most positions stay above Q30");
+  await page.getByTestId("option-0").click();
+  await next(page, 2); // "Reading a real report", the reports
   await expect(page.getByTestId("fastqc-reports")).toBeVisible();
   // the status grid: 16 files; only tube 6 fails Adapter Content
   await expect(page.getByTestId("fastqc-grid").locator("tbody tr")).toHaveCount(16);

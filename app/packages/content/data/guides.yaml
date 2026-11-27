@@ -1,7 +1,7 @@
 # Illustrated guides: classroom-style slides mixed with Magic Microscope
-# animations (ADR-0007). "Simple" shows pages without `advanced: true`;
-# "Advanced" shows all pages. `params` names the real option that sets the idea.
-# Guides with `deeper: true` hold detail beyond the class route: they are
+# animations (ADR-0007). Everyone sees every page (one route, ADR-0018).
+# `params` names the real option that sets the idea.
+# Guides with `deeper: true` hold detail beyond the route: they are
 # offered beside the console as "after class" reading.
 - id: guide_refs
   deeper: true
@@ -381,14 +381,8 @@
       title: The same rule in the pipeline
       bullets:
         - "nf-core/differentialabundance runs it before DESeq2, in its step CUSTOM_MATRIXFILTER."
-        - "filtering_min_abundance is a and filtering_min_samples is s. The defaults are 1 and 1: keep a gene with at least one read in one sample."
+        - "filtering_min_abundance is a and filtering_min_samples is s. The defaults are 1 and 1: one read in one sample is enough. On the Command Deck you give the pipeline your 10 and 3."
         - "With gprofiler2_background_file set to auto, the genes kept become g:Profiler's background."
-    - type: slide
-      advanced: true
-      title: Why not ask for every sample?
-      bullets:
-        - "A gene switched on in one group only has reads in that group's samples. Asking for more samples than the smallest group has would drop it."
-        - "DESeq2 runs without this filter: when it adjusts the p-values it sets aside genes with low counts by itself. The filter makes the table smaller and says which genes count as measured."
 
 - id: guide_deseq
   title: "DESeq2: which genes changed?"
@@ -410,6 +404,14 @@
         - { flag: "design =", note: "the columns of the sample table that explain the counts" }
         - { flag: "contrast =", note: "the column, the group of interest, the reference group" }
         - { flag: "alpha =", note: "the false discovery rate you accept" }
+    - type: scene
+      scene: depth
+    - type: slide
+      title: What DESeq() does, in order
+      bullets:
+        - "Size factors: one number per sample that corrects for sequencing depth."
+        - "Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression."
+        - "A model of each gene's counts (the negative binomial model), then a test of whether the condition changes them (the Wald test)."
     - type: slide
       title: The design formula
       bullets:
@@ -428,18 +430,7 @@
         - "LFC > 0 (up): genes higher in the group of interest, at your alpha."
         - "LFC < 0 (down): genes lower in the group of interest."
         - "The same data give different numbers with different designs. Nothing in the counts changed: only what the model knows."
-        - "Words in the output: dispersion is how much a gene varies between replicates. outliers and low counts are genes DESeq2 does not test."
-    - type: scene
-      scene: depth
-      advanced: true
-    - type: slide
-      advanced: true
-      title: What DESeq() does, in order
-      bullets:
-        - "Size factors: one number per sample that corrects for sequencing depth."
-        - "Dispersion: how much each gene varies between replicates, estimated with help from genes of similar expression."
-        - "A negative binomial model per gene, then a Wald test of the condition's effect."
-        - "outliers and low counts in the summary: genes left without an adjusted p-value, because one sample is extreme or the counts are too low to test."
+        - "In the output, outliers and low counts are genes left without an adjusted p-value: one sample is extreme, or the gene's counts are too low to test."
 
 - id: guide_volcano
   title: "The volcano plot: effect and evidence"
@@ -467,17 +458,11 @@
       params:
         - { flag: "x =", note: "the column with the size of the change" }
         - { flag: "y = -log10( )", note: "the adjusted p-value, turned so that small p is high" }
-    - type: slide
-      advanced: true
-      title: Genes that are missing from the plot
-      bullets:
-        - "DESeq2 gives no adjusted p-value to genes with very low counts or with an extreme sample. They cannot be placed."
-        - "Pipelines usually plot shrunken fold changes: genes with few reads are pulled towards the middle."
 
 - id: guide_enrich
   title: "Enrichment: from a gene list to biology"
   lo: [LO17]
-  facts: [F-ENRICH-001, F-ENRICH-002]
+  facts: [F-ENRICH-001, F-ENRICH-002, F-ENRICH-004]
   pages:
     - type: slide
       title: The job
@@ -508,27 +493,27 @@
         - { flag: "universe =", note: "the background: the tested genes" }
         - { flag: "pAdjustMethod =", note: "how to adjust for many tests (BH)" }
     - type: slide
-      advanced: true
       title: Reading the result with care
       bullets:
-        - "Processes overlap: ten top terms can be the same thirty genes."
-        - "A term with three genes can have a large fold enrichment and mean little. The script lists terms with at least 10."
-        - "A term is named after where its genes were first studied (hair follicle, for example). Here it only says those genes changed."
-        - "Other methods rank all genes and need no cut-off (GSEA). All give hypotheses, not proof."
+        - "Processes overlap: ten top terms can share thirty genes."
+        - "Three genes can give a large fold enrichment by chance; the script lists terms with at least 10 of your genes."
+        - "A name such as hair follicle development mentions a tissue; its genes work elsewhere too. Here it only says they changed."
+        - "Methods that rank every gene (GSEA, gene set enrichment analysis) need no cut-off. All give hypotheses, not proof."
 
 - id: guide_autode
-  title: "The second pipeline: your three scripts, automated"
+  title: "The second pipeline: your four scripts, automated"
   lo: [LO15, LO18]
-  facts: [F-DA-001, F-DA-002, F-ENRICH-003, F-NF-003]
+  facts: [F-DA-001, F-DA-002, F-DA-003, F-ENRICH-003, F-NF-003]
   pages:
     - type: slide
       title: The same idea again
       bullets:
-        - "You ran three scripts by hand, for one comparison."
+        - "You ran four scripts by hand, for one comparison."
         - "nf-core/differentialabundance does this kind of analysis from two small files, and writes a report."
       table:
         head: [Your choice by hand, Pipeline process, Where the choice lives now]
         rows:
+          - ["00_filter.R: min_abundance <- 10, min_samples <- 3", "CUSTOM_MATRIXFILTER", "de_params.yaml: filtering_min_abundance 10, filtering_min_samples 3"]
           - ["design = ~ line + batch + condition", "DESEQ2_DIFFERENTIAL", "contrasts.csv: variable condition, blocking line;batch"]
           - ["contrast = c(\"condition\", \"resistant\", \"sensitive\")", "DESEQ2_DIFFERENTIAL", "contrasts.csv: reference sensitive, target resistant"]
           - ["padj_cut, lfc_cut (volcano)", "PLOT_DIFFERENTIAL", "defaults: q 0.05, fold change 2"]
@@ -545,7 +530,7 @@
         - { flag: "blocking", note: "the other columns of your design, joined with ;" }
     - type: slide
       title: "File 2: the params file, and the launch"
-      code: "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v50.annotation.gtf\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
+      code: "input: de/samples.csv\ncontrasts: contrasts.csv\nmatrix: results/star_salmon/salmon.merged.gene_counts.tsv\nfeature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv\ngtf: genome/gencode.v50.annotation.gtf\nfiltering_min_abundance: 10\nfiltering_min_samples: 3\ngprofiler2_organism: hsapiens\n\nnextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
       params:
         - { flag: "-r 2.0.0", note: "the pipeline release: pinned" }
         - { flag: "-profile", note: "the analysis (DESeq2 + enrichment), then docker" }

@@ -1,7 +1,7 @@
 # Acts III–IV. Act III: STAR and Salmon by hand, then the pipeline is automated (ADR-0007).
 # Act IV: the same pattern for the statistics: DESeq2, the volcano plot and the
 # enrichment by hand (an R script each), then nf-core/differentialabundance.
-# Steps marked `advanced: true` belong to the detailed route (skipped in class).
+# One route for everyone (ADR-0018): every step here is played.
 - id: align_console
   title: STAR, by hand
   completes: align
@@ -289,21 +289,19 @@
     - type: info
       speaker: oracle
       title: First, fair comparisons
-      advanced: true
       body: >-
-        Samples are sequenced to different depths. DESeq2 first computes a
-        size factor for each sample, so that a gene's counts can be compared
+        Samples are sequenced to different depths. DESeq2 gives each sample
+        one size factor, s, and divides its counts by it: normalised count =
+        count ÷ s. That step, normalisation, lets a gene's counts be compared
         fairly between samples.
     - type: microscope
       scene: depth
-      advanced: true
     - type: mcq
-      advanced: true
       speaker: oracle
       prompt: >-
         Sample B was sequenced twice as deeply as sample A. Gene X has 100
         reads in A and 200 in B. After normalisation, gene X is…
-      facts: [F-DE-002]
+      facts: [F-DE-001, F-DE-002]
       options:
         - text: about equally expressed in A and B
           correct: true
@@ -311,8 +309,12 @@
         - text: twice as expressed in B
           misconception: counts-are-expression
           feedback: Raw counts grow with sequencing depth. Normalisation removes that difference first.
-        - text: half as expressed in B
-          feedback: Normalisation divides by depth; it doesn't reverse the direction.
+        - text: "Cannot tell yet: the counts must first become TPM."
+          misconception: tpm-for-de
+          feedback: >-
+            TPM corrects for gene length, to compare genes within one sample.
+            Here one gene is compared between samples, so its length cancels
+            out. Only depth differs, and size factors correct it.
     - type: guide
       guide: guide_deseq
     - type: info
@@ -432,6 +434,8 @@
         gene. Dots on the right are higher in the resistant cells, dots on the
         left lower; dots near the top have stronger evidence. The script needs
         your two cut-offs and the two columns to plot.
+    - type: microscope
+      scene: volcano
     - type: guide
       guide: guide_volcano
     - type: terminal
@@ -452,9 +456,6 @@
           feedback: A log2 fold change of 0.2 is about 1.15-fold. The adjusted p-value tells you about the evidence for a change.
         - text: They change by the same amount because both are significant
           feedback: Both pass the threshold. Example 1 changes about 8-fold and Example 2 changes about 1.15-fold.
-    - type: microscope
-      scene: volcano
-      advanced: true
     - type: info
       speaker: vega
       title: From a plot to a list
@@ -511,7 +512,6 @@
             They can guide the next experiment, when the test is done
             correctly: right background, one direction, adjusted p-values.
     - type: mcq
-      advanced: true
       speaker: vega
       prompt: >-
         A colleague runs the same test with all human genes as background and
@@ -536,12 +536,12 @@
             never use. That is one of the most common reasons for false
             enrichment results.
     - type: mcq
-      advanced: true
       speaker: vega
       prompt: >-
-        Process A: 19 of your genes, 3.6 times more than expected, adjusted p
-        0.002. Process B: 3 of your genes, 12 times more than expected,
-        adjusted p 0.04. Which deserves more trust?
+        Your table lists Process A: 19 of your genes, 3.6 times more than
+        expected, adjusted p 0.002. A colleague's table also keeps terms with
+        fewer than 10 genes. It lists Process B: 3 genes, 12 times more than
+        expected, adjusted p 0.04. Which deserves more trust?
       facts: [F-ENRICH-001, F-ENRICH-002]
       options:
         - text: Process A — many genes, a clear excess and strong evidence.
@@ -554,8 +554,10 @@
           feedback: >-
             Twelve times sounds large, but it rests on three genes. One gene
             more or less would change it a lot.
-        - text: Neither — an enrichment only counts below p 0.001.
-          feedback: There is no such rule. Both pass the usual threshold; they differ in how much they rest on.
+        - text: "Both equally: both have an adjusted p below 0.05."
+          feedback: >-
+            Passing 0.05 is not the whole story. Process B rests on three
+            genes: one gene more or less would change its ratio a lot.
 
 # ---- Act IV, Command Deck (ADR-0019): both launches, the full results, then the ending.
 

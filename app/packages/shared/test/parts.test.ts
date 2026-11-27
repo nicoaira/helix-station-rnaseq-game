@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isLastPart, nextPart, partKey, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts, type Step } from "../src";
+import { isLastPart, nextPart, partKey, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts } from "../src";
 
-/** A station with work at a computer: two pages of talk, the terminal, a question, an advanced question. */
+/** A station with work at a computer: two pages of talk, the terminal, two questions. */
 const seq = Sequence.parse({
   id: "qc",
   title: "FastQC, by hand",
@@ -11,12 +11,11 @@ const seq = Sequence.parse({
     { type: "guide", guide: "guide_fastqc" },
     { type: "terminal", console: "fastqc" },
     { type: "mcq", prompt: "Which tube?", options: [{ text: "a", feedback: "", correct: true }, { text: "b", feedback: "" }] },
-    { type: "mcq", advanced: true, prompt: "Why?", options: [{ text: "a", feedback: "", correct: true }, { text: "b", feedback: "" }] },
+    { type: "mcq", prompt: "Why?", options: [{ text: "a", feedback: "", correct: true }, { text: "b", feedback: "" }] },
   ],
 });
 /** A station without a computer: one part. */
 const talkOnly = Sequence.parse({ id: "intro", title: "Welcome", steps: [{ type: "info", body: "Hello." }, { type: "info", body: "Go on." }] });
-const classRoute = (st: Step) => !("advanced" in st && st.advanced);
 const talk = { id: "phred", sequence: "qc", part: "talk" as const };
 const work = { id: "qc_console", sequence: "qc", part: "work" as const };
 const whole: { id: string; sequence: string; part?: "talk" | "work" } = { id: "vega", sequence: "intro" };
@@ -24,7 +23,6 @@ const whole: { id: string; sequence: string; part?: "talk" | "work" } = { id: "v
 describe("parts of a sequence (ADR-0013: a character explains, the computer opens its work)", () => {
   it("splits a sequence around its step of work at a computer", () => {
     expect(sequenceParts(seq)).toEqual({ brief: [0, 1], work: [2], debrief: [3, 4] });
-    expect(sequenceParts(seq, classRoute)).toEqual({ brief: [0, 1], work: [2], debrief: [3] });
     expect(sequenceParts(talkOnly)).toEqual({ brief: [0, 1], work: [], debrief: [] });
   });
 
@@ -62,7 +60,7 @@ describe("parts of a sequence (ADR-0013: a character explains, the computer open
     const done = { checkpoints: ["qc"], parts: [] };
     expect(stationUse(work, seq, done)).toEqual({ kind: "open", play: ["work"], part: null });
     expect(stationUse(talk, seq, done)).toEqual({ kind: "open", play: ["brief", "debrief"], part: null });
-    expect(stepsOfParts(seq, ["brief", "debrief"], classRoute)).toEqual([0, 1, 3]);
+    expect(stepsOfParts(seq, ["brief", "debrief"])).toEqual([0, 1, 3, 4]);
   });
 
   it("a station without a computer plays its whole sequence, once recorded", () => {

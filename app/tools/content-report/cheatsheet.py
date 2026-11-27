@@ -478,7 +478,7 @@ def r_terminal(step, seq_id: str) -> list[str]:
         out += ["", "    Worth doing, not needed to finish:"] + [f"    - {x}" for x in notes]
     optional = [s for s in steps if s.get("optional")]
     if optional:
-        out += ["", "    Optional commands (detailed route; the station is complete without them):"]
+        out += ["", "    Optional commands (for after class; the station is complete without them):"]
         for st in optional:
             out += [f"    - {text(st['goal'])}", *code(hint_commands(st), indent="      ")]
             check["optional"] += hint_commands(st)
@@ -542,7 +542,7 @@ for act, fname, act_intro in ACTS:
         room = rooms[st["room"]]
         title = text(seq["title"])
         assert seq["id"] in PART, f"no explanation for {seq['id']}"
-        types = [s["type"] for s in seq["steps"] if not s.get("advanced")]
+        types = [s["type"] for s in seq["steps"]]
         does = [f"{types.count('mcq')} question{'s' if types.count('mcq') != 1 else ''}"] if "mcq" in types else []
         does += [label for kind, label in HANDS if kind in types]
         overview.append(f"| {n_station} | {title} | {text(st['name'])} | {text(room['name'])} ({DECKS[room['deck']]}) | "
@@ -567,14 +567,13 @@ for act, fname, act_intro in ACTS:
                 pending.clear()
 
         for i_step, step in enumerate(seq["steps"]):
-            adv = step.get("advanced")
             if pc and i_step == w:
                 flush()
                 body += ["", f"    *Finish, then go to **{text(pc['name'])}** (the gold marker shows it). It was locked until now; it opens its screen at once.*", ""]
             if pc and w is not None and i_step == w + 1:
                 flush()
                 body += ["", f"    *Finish, then go back to **{text(st['name'])}** for the questions about what you found.*", ""]
-            if step["type"] == "info" and not adv:
+            if step["type"] == "info":
                 pending.append(text(step.get("title")))
                 continue
             flush()
@@ -583,8 +582,7 @@ for act, fname, act_intro in ACTS:
                 lines = [f"Read: \"{text(step.get('title'))}\"."]
             else:
                 lines = render(step, seq["id"], pca_value)
-            tag = "*(Advanced only: the class route skips this step.)* " if adv else ""
-            body.append(f"{k}. {tag}{lines[0]}")
+            body.append(f"{k}. {lines[0]}")
             body += lines[1:]
         flush()
         if seq["id"] == "briefing_allocation":  # nothing is chosen at the sample table: the fixed split, for the instructor
@@ -623,13 +621,12 @@ lines = [
     "- **Consoles**: Finish waits until every listed command has run.",
     "- At a console: ↑ brings back the last command, Tab completes a file name, `clear` empties the screen, and the hint button"
     " gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.",
-    "- Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.",
     "- To start in the middle: the title screen has \"Jump to a station\" (instructor preview), which starts solo with all"
     " earlier checkpoints done. Its design \"crossed\" is the tube split of every game.",
     "",
     "## The path at a glance",
     "",
-    "| # | Station | Talk to | Where | Checkpoint | What you do (class route) |",
+    "| # | Station | Talk to | Where | Checkpoint | What you do |",
     "|---|---|---|---|---|---|",
     *overview,
     "",

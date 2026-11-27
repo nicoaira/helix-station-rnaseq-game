@@ -1,8 +1,12 @@
 # Provenance — captured nf-core/differentialabundance 2.0.0 run
 
-- Captured: 2026-11-26 (launch 18:22:12, 2 min 45 s, 13 tasks, exit 0) on the
+- Captured: 2026-11-27 (launch 11:01:53, 2 min 55 s, 13 tasks, exit 0) on the
   instructor's workstation (Ubuntu, Docker 29.1.3) by a coding agent, with
   `app/tools/nfcore-capture/capture_de.sh <scratch_dir>` (ADR-0024, decision 5).
+  This replaces the first recording (2026-11-26), which used the pipeline's
+  default filter (1 read in 1 sample): since the single route (ADR-0018) the
+  params file gives the pipeline the Sieve's rule, `filtering_min_abundance: 10`
+  and `filtering_min_samples: 3` (`00_filter.R`, F-DA-003).
   Scratch path replaced by `/home/trainee/helix-station`, home directory by
   `/home/trainee`, user name by `trainee`.
 - Pipeline: nf-core/differentialabundance 2.0.0 (commit 30ed7741fc), Nextflow
@@ -44,7 +48,9 @@
   `de/deseq2_results.csv` in the header and columns of `heads/`, without
   `stat`), the filtered table, the size factors and the normalised counts (made
   by the scenario builder from the same by-hand fit), and the volcano plot. The
-  measured differences (2,201 against 2,436 genes at padj < 0.05) are in GitHub
-  issue #5.
+  measured differences are in GitHub issue #5: at padj < 0.05 this recording
+  finds 2,286 genes (13,851 tested) against 2,459 by hand (13,867 tested: the
+  Sieve's genes, since 2026-11-27; before, 2,436 of 14,171); the first
+  recording, with the pipeline's default filter, found 2,201.
   Regenerate both with `capture_de.sh`; do not hand-edit (this file is the only
   hand-written one, and the script keeps it).

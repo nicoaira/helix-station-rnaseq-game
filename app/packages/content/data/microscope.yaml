@@ -95,13 +95,11 @@
     caption: Random hexamers — six-base DNA primers — pair with the RNA at many places.
   - title: First DNA strand
     caption: 'Reverse transcriptase starts at each primer and builds a DNA copy of the RNA: the first cDNA strand.'
-    detail: The copy is complementary to the RNA, where the RNA has A the DNA has T, and it runs the other way (its 3′ end lies at the RNA's 5′ end).
   - title: Second DNA strand
     caption: 'The RNA is cut into pieces, and a second DNA strand takes its place: double-stranded cDNA.'
-    detail: The enzyme RNase H nicks the RNA. A leftover RNA piece primes DNA polymerase I, which builds the second strand and replaces the other RNA pieces as it goes. The piece it started from stays until the ends are made blunt.
   - title: Ready for adapters
     caption: The ends are made blunt, then a single A is added to each 3′ end, ready for the adapters.
-  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. The RNA piece that primes the second strand is not replaced by DNA, it is removed when the ends are made blunt, so the real cDNA is a few bases shorter than its RNA fragment. The drawing builds the second strand with T; our kits build it with U (dUTP) instead, and the detailed route explains why. Real kits combine some of these steps in one tube.
+  simplifies: One fragment and two primers are shown; real reactions copy millions of fragments. The RNA piece that primes the second strand is not replaced by DNA, it is removed when the ends are made blunt, so the real cDNA is a few bases shorter than its RNA fragment. The drawing builds the second strand with T; our kits build it with U (dUTP) instead, and that marked strand is not copied later, so each read keeps the strand its RNA came from. Real kits combine some of these steps in one tube.
   labels:
     rna_tag: RNA
     dna_tag: DNA
@@ -212,7 +210,6 @@
     caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos). The P7 end pairs with a matching oligo.
   - title: A bridge forms
     caption: A DNA polymerase copies the strand, then the original is washed away. The copy bends over to a P5 oligo (orange) and is copied too.
-    detail: The copy is built from the oligo, so it is fixed to the surface. The strand that landed was only paired with its oligo. Repeated copying across such bridges is called bridge amplification.
   - title: Clusters grow
     caption: 'The two strands separate. Each bends over to a free oligo and is copied. Round by round, the cluster grows with copies of both strands.'
   - title: Identical strands stay
@@ -223,7 +220,6 @@
     caption: 'The block and dye are removed and the next base is added: one base per cycle, each with a quality score.'
   - title: Many clusters at once
     caption: Zoom out. The flow cell holds a very large number of clusters, and each cycle reads one base from all of them at once.
-    detail: In a paired-end run, each cluster that passes filtering can give one read pair. The number shown is for your eight libraries.
   - title: The index read
     caption: 'Index read: a second primer binds the Read 2 / index site and reads the index (pink), which tells which sample the cluster came from.'
   - title: Read 2
@@ -460,7 +456,7 @@
   - title: Two numbers per gene
     caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
   - title: Three genes land
-    caption: 'Results of our simulated dataset fly in. EGFR goes up (right), PMEL goes down (left), SDHB stays at the bottom in the middle.'
+    caption: 'Three genes from the first day land: Gene A goes up (right), Gene C down (left), Gene B stays at the bottom, in the middle.'
   - title: The volcano
     caption: 'Thousands of genes form the volcano: big changes with strong evidence end up in the upper corners.'
   - title: Thresholds
@@ -472,6 +468,9 @@
     thr: padj < 0.05 and |log2FC| > 1
     thr_l: 'down: worth a look'
     thr_r: 'up: worth a look'
+    gene_a: Gene A
+    gene_b: Gene B
+    gene_c: Gene C
 - id: bypass
   title: 'The bypass: a side road around the blocked BRAF'
   facts:
@@ -489,7 +488,6 @@
     caption: HXS-6014 blocks BRAF V600E. The signal stops, and the sensitive cells stop growing.
   - title: A side road
     caption: 'In the resistant cells, much more EGFR: growth factors switch it on, EGFR switches on RAS, and RAS switches on CRAF.'
-    detail: Between EGFR and RAS sit adapter proteins, and RAF proteins work in pairs; the drawing leaves them out.
   - title: The roads meet
     caption: CRAF passes the signal to MEK, where the two roads meet. ERK is on again, and the cells grow with BRAF still blocked.
   - title: A second drug?
@@ -531,7 +529,6 @@
     caption: 'The first plot shows quality along the read. Across: the position in the read. Up: the Phred score. Green is very good, red is poor.'
   - title: One box per position
     caption: 'Each yellow box shows the middle half of the scores at one position. Scores stay high early, then widen towards the end.'
-    detail: 'The box spans the 25% to 75% points, the white line (black in FastQC''s own report) the 10% to 90% points. Low-quality tails near the 3′ end pull the blue mean below the red median.'
   - title: A poor run
     caption: 'In a poor run the boxes grow taller and sink into orange and red towards the end of the read. A small drop is normal.'
   - title: A verdict is not a decision

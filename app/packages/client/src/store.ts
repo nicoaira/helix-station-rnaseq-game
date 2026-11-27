@@ -5,7 +5,7 @@
 import { accountHasSave, accountRequired, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
 import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
-import { loadGuideLevel, loadTextSpeed, saveGuideLevel, saveTextSpeed, type GuideLevel, type TextSpeed } from "./ui/prefs";
+import { loadTextSpeed, saveTextSpeed, type TextSpeed } from "./ui/prefs";
 
 import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
 
@@ -24,7 +24,6 @@ export interface UiState {
   reducedMotion: boolean;
   textSpeed: TextSpeed;
   avatar: string;
-  guideLevel: GuideLevel;
   /** True once the server says the helper bot is switched on. */
   helperOn: boolean;
   /** What the helper bot may know about the console the player has open (ADR-0008). */
@@ -40,7 +39,6 @@ interface Store {
   toast: (text: string) => void;
   loadSaved: () => boolean;
   setTextSpeed: (v: TextSpeed) => void;
-  setGuideLevel: (v: GuideLevel) => void;
 }
 
 const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
@@ -70,7 +68,6 @@ export const useStore = create<Store>((set, get) => ({
     reducedMotion: prefersReducedMotion(),
     textSpeed: loadTextSpeed(prefersReducedMotion()),
     avatar: DEFAULT_CUSTOM,
-    guideLevel: loadGuideLevel(),
     helperOn: false,
     helper: null,
   },
@@ -104,10 +101,6 @@ export const useStore = create<Store>((set, get) => ({
     const id = ++toastId;
     set({ ui: { ...get().ui, toasts: [...get().ui.toasts, { id, text }] } });
     setTimeout(() => set({ ui: { ...get().ui, toasts: get().ui.toasts.filter((t) => t.id !== id) } }), 4500);
-  },
-  setGuideLevel: (v) => {
-    saveGuideLevel(v);
-    set({ ui: { ...get().ui, guideLevel: v } });
   },
   setTextSpeed: (v) => {
     saveTextSpeed(v);

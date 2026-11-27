@@ -2,10 +2,8 @@
 # Replace each ____ . Lines without ____ must stay as they are.
 library(DESeq2)
 
-# the count table: whole numbers, one row per gene, one column per sample.
-# (The pipeline's own salmon.merged.gene_counts.tsv also has a gene_name column
-#  and decimals: drop that column and round() the counts before using it here.)
-counts  <- as.matrix(read.delim("de/gene_counts.tsv", row.names = 1))
+# the Sieve's count table (00_filter.R wrote it): one row per gene kept, one column per sample.
+counts  <- as.matrix(read.delim("de/filtered_counts.tsv", row.names = 1))
 samples <- read.csv("de/samples.csv", row.names = 1, stringsAsFactors = TRUE)
 samples$condition <- relevel(samples$condition, ref = "sensitive")   # the sensitive cells are the baseline group
 

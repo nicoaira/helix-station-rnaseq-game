@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts/core";
-import { BoxplotChart, LineChart, ScatterChart } from "echarts/charts";
-import { GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
+import { LineChart, ScatterChart } from "echarts/charts";
+import { GridComponent, LegendComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { LabelLayout } from "echarts/features";
-import { FASTQ_QUALITY, LIBRARY_FILES, QC_METRICS } from "@ttt/content";
+import { LIBRARY_FILES, QC_METRICS } from "@ttt/content";
 import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND, SAMPLES } from "@ttt/shared";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 
-echarts.use([BoxplotChart, ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
+echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
 
 /** Chart colours for the parchment panels (ADR-0011): dark warm ink on a light plot area. */
 const INK = "#3b2620";
@@ -45,67 +45,12 @@ export function useEChart(option: echarts.EChartsCoreOption | null, onClick?: (p
   return ref;
 }
 
-export function ChartStep({ chart, labels }: { chart: "fastqc" | "pca" | "pca8" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
-  if (chart === "fastqc") return <FastqcChart />;
+export function ChartStep({ chart, labels }: { chart: "pca" | "pca8" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
   if (chart === "multiqc") return <MultiqcTable labels={labels} />;
   if (chart === "pca") return <PcaChart />;
   if (chart === "pca8") return <PcaChart eight />;
   if (chart === "enrichment") return <EnrichmentChart />;
   return <VolcanoChart />;
-}
-
-// ---------------------------------------------------------------- FastQC
-
-function FastqcChart() {
-  const keys = Object.keys(FASTQ_QUALITY.files).sort();
-  const [key, setKey] = useState(keys[0]!);
-  const f = FASTQ_QUALITY.files[key]!;
-  const option = useMemo(
-    () => ({
-      backgroundColor: "transparent",
-      tooltip: { ...TOOLTIP, trigger: "item" },
-      grid: { left: 50, right: 20, top: 30, bottom: 45 },
-      xAxis: { ...AXIS, type: "category", name: "Position in read (bp)", nameLocation: "middle", nameGap: 28, data: f.per_base_quality.map((_, i) => i + 1) },
-      yAxis: { ...AXIS, type: "value", name: "Phred quality (Q)", min: 0, max: 42 },
-      series: [
-        {
-          type: "boxplot",
-          data: f.per_base_quality.map((q) => [q.p10, q.q1, q.median, q.q3, q.p90]),
-          itemStyle: { color: "#f2c14e", borderColor: INK },
-          markArea: {
-            silent: true,
-            data: [
-              [{ yAxis: 28, itemStyle: { color: "rgba(63,154,79,0.14)" } }, { yAxis: 42 }],
-              [{ yAxis: 20, itemStyle: { color: "rgba(217,138,28,0.16)" } }, { yAxis: 28 }],
-              [{ yAxis: 0, itemStyle: { color: "rgba(212,72,60,0.14)" } }, { yAxis: 20 }],
-            ],
-          },
-        },
-      ],
-    }),
-    [f],
-  );
-  const ref = useEChart(option);
-  return (
-    <div data-testid="chart-fastqc">
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0 }}>Per base sequence quality</h3>
-        <span className="badge real">real reads</span>
-        <select value={key} onChange={(e) => setKey(e.target.value)} aria-label="FASTQ file">
-          {keys.map((k) => (
-            <option key={k} value={k}>
-              {k}.fastq.gz
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="chart" ref={ref} />
-      <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-        Boxes: 25–75% of reads at each position; whiskers: 10–90%. Computed from the first {f.reads_sampled.toLocaleString("en")} real reads of this file (ENA).
-        The first reads in a file can all come from one small area (tile) of the flow cell, so they may not represent the whole run. Mean GC: {f.mean_gc_percent}%.
-      </p>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------- MultiQC

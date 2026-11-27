@@ -53,7 +53,13 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   // the Oracle explains; after its last page the console opens its terminal (ADR-0013)
   await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
   await page.getByTestId("seq-next").click();
-  await page.getByTestId("option-0").click();
+  await page.getByTestId("option-0").click(); // counts, not TPM
+  await page.getByTestId("seq-next").click();
+  await page.getByTestId("seq-next").click(); // "First, fair comparisons", then the depth scene
+  const step = page.getByTestId("microscope-next");
+  for (let i = 0; i < 12 && (await step.isEnabled()); i++) await step.click();
+  await page.getByTestId("seq-next").click();
+  await page.getByTestId("option-0").click(); // about equal after normalisation
   await page.getByTestId("seq-next").click();
   for (let i = 0; i < 20; i++) {
     const nx = page.getByTestId("guide-next");

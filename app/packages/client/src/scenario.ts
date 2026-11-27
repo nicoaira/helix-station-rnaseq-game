@@ -70,16 +70,33 @@ export interface DesignResult {
   };
 }
 
+/** The Sieve (00_filter.R) run for real on this split's whole count table (tools/scenario-builder). First lines only. */
+export interface FilterRun {
+  lines: string[];
+  seconds: number;
+  /** Genes in de/gene_counts.tsv, and genes kept (DESeq2 fits these; they are the enrichment's background). */
+  n_table: number;
+  n_kept: number;
+  /** de/gene_counts.tsv, the script's input: the whole table of the pipeline's genes (rounded), first lines and real size. */
+  table_head: string[];
+  table_bytes: number;
+  filtered_head: string[];
+  filtered_bytes: number;
+  kept_head: string[];
+  kept_bytes: number;
+}
+
 export interface ScenarioManifest {
   generated: string;
+  /** Genes in genes.json: every gene the Sieve keeps in some tube split. */
   n_genes: number;
   /** Genes at padj < 0.05 in the reference analysis (the pipeline's counts without the kit effect, paired design). */
   truth_n_sig: number;
   versions: Record<string, string>;
   /** One real `Rscript` run of each script: what it prints before the script's own output, and a real error. */
   rscript?: {
-    preamble: Record<"deseq" | "volcano" | "enrich", string[]>;
-    seconds: Record<"deseq" | "volcano" | "enrich", number>;
+    preamble: Record<"deseq" | "volcano" | "enrich", string[]> & { filter?: string[] };
+    seconds: Record<"deseq" | "volcano" | "enrich", number> & { filter?: number };
     error: { lines: string[]; seconds?: number };
   };
 }
@@ -91,7 +108,7 @@ export interface AllocationPack {
   /** The PCA of all eight tubes, as the pipeline's DESeq2 QC step saw them, before the suspect tube is left out (ADR-0015). */
   pca8?: Pca & { samples: string[]; batch: Array<"A" | "B"> };
   designs: Record<DesignKey, DesignResult>;
-  counts_head: { ids: string[]; symbols: string[]; counts: number[][] };
+  filter: FilterRun;
 }
 
 import { DE_REQUIRED_DESIGN, designFormula, type DesignKey } from "@ttt/shared";

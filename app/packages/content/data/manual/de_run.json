@@ -1,14 +1,14 @@
 {
  "source": "app/tools/nfcore-capture/captured/differentialabundance-2.0.0_nextflow-26.04.6",
  "generator": "app/tools/nfcore-capture/build_de_run.py",
- "recorded": "2026-11-26",
+ "recorded": "2026-11-27",
  "study": "hxs6014_resistance",
  "contrast": "condition_resistant_vs_sensitive",
- "ts": "2026-11-26_18-22-12",
+ "ts": "2026-11-27_11-01-53",
  "params_offset_s": 5,
- "completed_offset_s": 167,
+ "completed_offset_s": 176,
  "closing": {
-  "Duration": "2m 45s",
+  "Duration": "2m 55s",
   "CPU hours": "0.1",
   "Succeeded": "13"
  },
@@ -35,7 +35,7 @@
   ],
   [
    "    - [gtf_annotation, {id: hxs6014_resistance, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/",
-   5791
+   5790
   ],
   [
    "",
@@ -46,40 +46,40 @@
    15
   ],
   [
-   "    - [variance_stabilised_matrix, {id: hxs6014_resistance, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/",
-   5798
+   "    - [normalised_matrix, {id: hxs6014_resistance, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salm",
+   5800
   ],
   [
-   "    - [normalised_matrix, {id: hxs6014_resistance, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salm",
-   5801
+   "    - [variance_stabilised_matrix, {id: hxs6014_resistance, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/",
+   5797
   ],
   [
    "    - [rdata, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resistance, in",
-   6000
+   5999
   ],
   [
    "    - [dispersion_plot, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resi",
-   6016
-  ],
-  [
-   "    - [size_factors, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resista",
-   6018
+   6015
   ],
   [
    "    - [session_info, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resista",
-   6013
+   6012
+  ],
+  [
+   "    - [size_factors, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resista",
+   6017
   ],
   [
    "    - [results, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resistance, ",
-   5987
+   5986
   ],
   [
    "    - [annotated, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resistance",
-   5991
+   5990
   ],
   [
    "    - [results_filtered, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_res",
-   6046
+   6045
   ],
   [
    "",
@@ -90,32 +90,32 @@
    13
   ],
   [
-   "    - [gprofiler2_rds, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resis",
-   6124
-  ],
-  [
    "    - [session_info, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resista",
-   6060
+   6059
   ],
   [
    "    - [gprofiler2_plot_png, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_",
-   6125
-  ],
-  [
-   "    - [gprofiler2_sub_plot, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_",
-   7849
+   6124
   ],
   [
    "    - [gprofiler2_sub_enrichment, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hx",
-   7865
+   7864
   ],
   [
-   "    - [gprofiler2_all_enrichment, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hx",
-   6145
+   "    - [gprofiler2_rds, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resis",
+   6123
   ],
   [
    "    - [gprofiler2_html, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_resi",
-   6122
+   6121
+  ],
+  [
+   "    - [gprofiler2_sub_plot, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs6014_",
+   7848
+  ],
+  [
+   "    - [gprofiler2_all_enrichment, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hx",
+   6144
   ],
   [
    "",
@@ -127,31 +127,31 @@
   ],
   [
    "    - [differential_volcanos, {id: condition_resistant_vs_sensitive_hxs6014_resistance, variable: condition, reference: sensitive, target: resistant, blocking: line;batch, formula: null, make_contrasts_str: null, params: {study_name: hxs601",
-   5997
+   5996
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5777
+   5776
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5777
+   5776
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5775
+   5774
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5785
+   5784
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5787
+   5786
   ],
   [
    "    - [exploratory, {id: condition, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feature_length_matrix: results/star_salmon/salmon.merge",
-   5775
+   5774
   ],
   [
    "",
@@ -162,12 +162,12 @@
    11
   ],
   [
-   "    - [shinyngs_data, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, fea",
-   5785
+   "    - [shinyngs_app, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feat",
+   5780
   ],
   [
-   "    - [shinyngs_app, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, feat",
-   5781
+   "    - [shinyngs_data, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, fea",
+   5784
   ],
   [
    "",
@@ -179,11 +179,11 @@
   ],
   [
    "    - [report_html, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, featu",
-   5850
+   5849
   ],
   [
    "    - [report_bundle, {id: hxs6014_resistance, paramset_name: rnaseq_deseq2_gprofiler2, params: {study_name: hxs6014_resistance, input: de/samples.csv, contrasts: contrasts.csv, matrix: results/star_salmon/salmon.merged.gene_counts.tsv, fea",
-   5822
+   5821
   ],
   [
    "",
@@ -194,18 +194,18 @@
    11
   ],
   [
-   "    - [collated_versions, {}, pipeline_info/collated_versions.yml]",
-   66
-  ],
-  [
    "    - [versions, {}, pipeline_info/nf_core_differentialabundance_software_versions.yml]",
    87
+  ],
+  [
+   "    - [collated_versions, {}, pipeline_info/collated_versions.yml]",
+   66
   ]
  ],
  "files": [
   {
    "path": "other/deseq2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.dds.rld.rds",
-   "size": 9547580
+   "size": 7404414
   },
   {
    "path": "other/deseq2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.sizefactors.tsv",
@@ -217,7 +217,7 @@
   },
   {
    "path": "other/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.gost_results.rds",
-   "size": 28636
+   "size": 8816
   },
   {
    "path": "other/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/R_sessionInfo.log",
@@ -229,11 +229,11 @@
   },
   {
    "path": "pipeline_info/execution_report_{ts}.html",
-   "size": 1713669
+   "size": 1714365
   },
   {
    "path": "pipeline_info/execution_timeline_{ts}.html",
-   "size": 256813
+   "size": 256810
   },
   {
    "path": "pipeline_info/nf_core_differentialabundance_software_versions.yml",
@@ -241,7 +241,7 @@
   },
   {
    "path": "pipeline_info/params_{ts_params}.json",
-   "size": 42297
+   "size": 42296
   },
   {
    "path": "pipeline_info/pipeline_dag_{ts}.html",
@@ -249,91 +249,91 @@
   },
   {
    "path": "plots/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/png/volcano.png",
-   "size": 88341
+   "size": 103725
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/boxplot.png",
-   "size": 34762
+   "size": 37160
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/density.png",
-   "size": 83699
+   "size": 78336
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/mad_correlation.png",
-   "size": 14198
+   "size": 15016
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/pca2d.png",
-   "size": 31662
+   "size": 31562
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/pca3d.png",
-   "size": 38587
+   "size": 39140
   },
   {
    "path": "plots/exploratory/rnaseq_deseq2_gprofiler2/condition/png/sample_dendrogram.png",
-   "size": 21696
+   "size": 21694
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:BP.sub_enriched_pathways.png",
-   "size": 605681
+   "size": 261212
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:CC.sub_enriched_pathways.png",
-   "size": 248343
+   "size": 116642
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:MF.sub_enriched_pathways.png",
-   "size": 110241
+   "size": 55534
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.gostplot.html",
-   "size": 3955326
+   "size": 3892685
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.gostplot.png",
-   "size": 512008
+   "size": 202332
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.HPA.sub_enriched_pathways.png",
-   "size": 1180475
+   "size": 87528
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.HP.sub_enriched_pathways.png",
-   "size": 411393
+   "size": 173543
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.KEGG.sub_enriched_pathways.png",
-   "size": 129871
+   "size": 68630
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.MIRNA.sub_enriched_pathways.png",
-   "size": 196298
+   "size": 56491
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.REAC.sub_enriched_pathways.png",
-   "size": 533940
+   "size": 373903
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.TF.sub_enriched_pathways.png",
-   "size": 3242013
+   "size": 166073
   },
   {
    "path": "plots/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.WP.sub_enriched_pathways.png",
-   "size": 197288
+   "size": 161631
   },
   {
    "path": "plots/qc/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.dispersion.png",
-   "size": 84913
+   "size": 88946
   },
   {
    "path": "report/rnaseq_deseq2_gprofiler2/hxs6014_resistance_differentialabundance_report.html",
-   "size": 10685508
+   "size": 10360635
   },
   {
    "path": "report/rnaseq_deseq2_gprofiler2/hxs6014_resistance.zip",
-   "size": 7618538
+   "size": 7039102
   },
   {
    "path": "shinyngs_app/rnaseq_deseq2_gprofiler2/hxs6014_resistance/app.R",
@@ -341,7 +341,7 @@
   },
   {
    "path": "shinyngs_app/rnaseq_deseq2_gprofiler2/hxs6014_resistance/data.rds",
-   "size": 6055956
+   "size": 5854585
   },
   {
    "path": "tables/annotation/rnaseq_deseq2_gprofiler2/hxs6014_resistance.anno.tsv",
@@ -349,67 +349,67 @@
   },
   {
    "path": "tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance_deseq2.annotated.tsv",
-   "size": 5715799
+   "size": 4283663
   },
   {
    "path": "tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results_filtered.tsv",
-   "size": 35305
+   "size": 35255
   },
   {
    "path": "tables/differential/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance.deseq2.results.tsv",
-   "size": 1936878
+   "size": 1484551
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.all_enriched_pathways.tsv",
-   "size": 105616
+   "size": 19010
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:BP.sub_enriched_pathways.tsv",
-   "size": 4736
+   "size": 1826
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:CC.sub_enriched_pathways.tsv",
-   "size": 1783
+   "size": 683
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.GO:MF.sub_enriched_pathways.tsv",
-   "size": 598
+   "size": 162
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.HPA.sub_enriched_pathways.tsv",
-   "size": 8784
+   "size": 362
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.HP.sub_enriched_pathways.tsv",
-   "size": 2919
+   "size": 1110
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.KEGG.sub_enriched_pathways.tsv",
-   "size": 778
+   "size": 227
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.MIRNA.sub_enriched_pathways.tsv",
-   "size": 1417
+   "size": 157
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.REAC.sub_enriched_pathways.tsv",
-   "size": 4011
+   "size": 2672
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.TF.sub_enriched_pathways.tsv",
-   "size": 24806
+   "size": 1102
   },
   {
    "path": "tables/gprofiler2/rnaseq_deseq2_gprofiler2/condition_resistant_vs_sensitive_hxs6014_resistance/condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2.WP.sub_enriched_pathways.tsv",
-   "size": 1280
+   "size": 1022
   },
   {
    "path": "tables/processed_abundance/rnaseq_deseq2_gprofiler2/all.normalised_counts.tsv",
-   "size": 2262141
+   "size": 1851585
   },
   {
    "path": "tables/processed_abundance/rnaseq_deseq2_gprofiler2/all.vst.tsv",
-   "size": 2497386
+   "size": 1859272
   }
  ]
 }

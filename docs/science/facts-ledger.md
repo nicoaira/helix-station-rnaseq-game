@@ -1,6 +1,15 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.26** (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
+> Status: **v0.28** (2026-11-27, ADR-0018's science review fixed: DESeq2 fits the Sieve's table and
+> the enrichment's background is the Sieve's list. F-SIM-004 re-read from the regenerated packs
+> (14,006 genes, 2,694 at padj < 0.05); F-SIM-006 names the intro's own filter; F-ENRICH-002 and
+> F-DA-003 updated earlier the same day. Author's reading, not yet re-reviewed.)
+> v0.27 (2026-11-27, ADR-0018 and its science review: F-DA-002 and F-DA-003 updated for
+> the run recorded again with the Sieve's filter, F-DA-003 with the decimal-versus-rounded difference
+> (13,851 against 13,867 genes); F-DE-011 gains the Wald default; F-DE-015 (shrunken fold changes) and
+> F-ENRICH-004 (GSEA, verification pending) added; Subramanian_2005 added to `references.bib`.
+> Author's reading, not yet re-reviewed.)
+> v0.26 (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
 > count reads that are not written without `--retain_unpaired`; checked against trimgalore.com and the
 > `trimgalore.run` recording. Author's reading, not yet reviewed.)
 > v0.25 (2026-11-26, ADR-0021: F-SIM-013 (the keepers' runs are the full run's outputs, edited to
@@ -280,33 +289,38 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-SIM-004 — What the reference analysis finds.** DESeq2 1.42.1 `~ line +
   condition` on the pipeline's gene counts of the seven tubes that passed QC,
   every tube with its Kit A library (no batch; counts rounded; sensitive as
-  reference): 14,171 of 78,733 genes pass the filter (≥ 10 counts in ≥ 3 of
-  the 7 samples with either kit); 2,693 have padj < 0.05 (1,354 up, 1,339
-  down), 547 of them also |log2FC| > 1 (267 up, 280 down). log2 fold change
-  (padj): EGFR +3.78 (5e-152), EREG +2.92 (2e-80), HBEGF +2.30 (3e-63), AXL
-  +1.83 (3e-60), SOX10 −4.02 (5e-209), MITF −2.68 (3e-98), PMEL −5.12 (padj
-  reported as 0: below the smallest number R stores; the game shows
-  "<1e-300"). The design `~ condition`, which ignores the pairing by line,
-  finds 1,201. All 53 signature genes are found. 57 of the 2,693 (2.1%) have
-  no imposed change (imposed log2FC 0; 56 of kind none, 1 protected); their
-  simulated cultures still differ by chance (culture noise), in the direction
-  DESeq2 reports. 44 more (1.6%) are genes the simulation gave no reads
-  (absent from `genes_truth.tsv`; 29 pseudogenes, 7 lncRNAs, 5
-  protein-coding, 3 other): their counts are reads simulated from other genes
-  that Salmon assigned to them, and some have extreme log2 fold changes
-  (FGF7P4 −22.5, TAF9P2 −10.8). Enrichment with the students' rules: in 30 or more of
+  reference): 14,006 of 78,733 genes pass the Sieve's rule in that table
+  (≥ 10 counts in ≥ 3 of the 7 samples, as students apply it); 2,694 have
+  padj < 0.05 (1,358 up, 1,336 down), 542 of them also |log2FC| > 1 (268
+  up, 274 down). log2 fold change (padj): EGFR +3.78 (1e-151), EREG +2.92
+  (9e-81), HBEGF +2.30 (4e-63), AXL +1.83 (7e-60), SOX10 −4.02 (4e-208),
+  MITF −2.68 (1e-97), PMEL −5.12 (padj reported as 0: below the smallest
+  number R stores; the game shows "<1e-300"). The design `~ condition`,
+  which ignores the pairing by line, finds 1,200. All 53 signature genes are
+  found, in their direction. 58 of the 2,694 (2.2%) have no imposed change
+  (imposed log2FC 0; 57 of kind none, 1 protected); their simulated cultures
+  still differ by chance (culture noise), in the direction DESeq2 reports. 40
+  more (1.5%) are genes the simulation gave no reads (absent from
+  `genes_truth.tsv`; 27 pseudogenes, 6 lncRNAs, 4 protein-coding, 3 other):
+  their counts are reads simulated from other genes that Salmon assigned to
+  them, and some have extreme log2 fold changes (TAF9P2 −10.8). Enrichment
+  with the students' rules (the Sieve's genes as background): in 30 or more of
   the 35 tube splits, with each design that fits, the top GO terms by fold are
   "epidermal growth factor receptor signaling pathway" (up) and
-  "developmental pigmentation" (down); in the splits where the kit almost
-  follows the condition (masks 108, 172, 204, 228, 232) `~ condition` and
-  `~ line + condition` show other terms in at least one list ("sterol
-  transport" up; "melanin biosynthetic process", "pigment cell
-  differentiation" or "insulin secretion" down) or none. Replaces F-DE-007.
-  *Source:* `app/tools/scenario-builder/build_scenarios.R` (`truth.json`,
-  `alloc_*.json`); the counts by kind from `genes_truth.tsv`; gene types from
-  the GENCODE v50 GTF. *Verified:* [run] 2026-11-26 (count tables of run_v4b;
-  the builder's truth fit reproduced, 2,693 genes, by the author and by the
-  science reviewer).
+  "developmental pigmentation" (down) (`~ condition` 31 of 35, `~ line +
+  condition` 30 of 35, `~ batch + condition` 34 of 34, `~ line + batch +
+  condition` 33 of 33); in the splits where the kit almost follows the
+  condition (masks 108, 172, 204, 228, 232) `~ condition` and `~ line +
+  condition` show other terms in at least one list ("sterol transport" or
+  "organic hydroxy compound transport" up; "melanin biosynthetic process"
+  down) or none. Until 2026-11-27 the reference kept the genes that passed
+  with either kit (14,171) and found 2,693; ADR-0018, "Science review".
+  Replaces F-DE-007. *Source:* `app/tools/scenario-builder/build_scenarios.R`
+  (`truth.json`, `alloc_*.json`); the counts by kind from `genes_truth.tsv`
+  (`dataset-sim/out_v4`); gene types from the GENCODE v50 GTF. *Verified:*
+  [run] 2026-11-27 (count tables of run_v4b; the builder's truth fit
+  reproduced, 2,694 genes, by the author; the same script with the old filter
+  gives back every number of the 2026-11-26 entry).
 - **F-SIM-005 — Introduction examples.** Means of DESeq2-normalised counts
   (the seven analysed tubes, Kit A libraries, `~ line + condition`),
   sensitive → resistant: EGFR 193 → 2,646 (log2FC +3.78), PMEL 4,833 → 114
@@ -316,7 +330,9 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `app/tools/scenario-builder/build_intro.R` (`dataset-intro.json`).
   *Verified:* [run] 2026-11-26 (count tables of run_v4b).
 - **F-SIM-006 — Sequencing depth of the simulated libraries.** Read pairs
-  counted on the 14,171 kept genes, Kit A libraries of the seven analysed
+  counted on the 14,171 genes the intro keeps (`build_intro.R`: ≥ 10 counts
+  in ≥ 3 samples with either kit; the reference fit now uses the Sieve's
+  rule, F-SIM-004), Kit A libraries of the seven analysed
   tubes: 20.8–25.1 million (HM27_resistant_rep2 20,788,211 to
   HM41_resistant_rep2 25,118,693); DESeq2 size factors 0.894–1.100. The depth
   example uses the two cultures of the same line and condition with the
@@ -1754,10 +1770,13 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   name of the numerator level for the fold change, and the name of the
   denominator level". `alpha` is "the significance cutoff used for optimizing
   the independent filtering (by default 0.1)" and should equal the FDR
-  cutoff used. *Simplify:* "Group of interest first, reference last."
+  cutoff used. `DESeq()` tests each gene with the Wald test by default
+  (`test = "Wald"`; the other choice is `"LRT"`, a likelihood ratio test).
+  *Simplify:* "Group of interest first, reference last."
   *Avoid:* reading a positive fold change without knowing which group was the
-  reference. *Source:* DESeq2 1.42.1 help page `?results`; Love_2014.
-  *Verified:* [help] 2026-11-12.
+  reference. *Source:* DESeq2 1.42.1 help pages `?results` and `?DESeq`
+  (`formals(DESeq)$test`); Love_2014. *Verified:* [help] 2026-11-12; the Wald
+  default [help] 2026-11-27.
 - **F-DE-012 — The by-hand scripts were run for real.** The three student
   scripts (`app/packages/content/data/de/*.R`) were executed with R 4.3.3,
   DESeq2 1.42.1, ggplot2 4.0.2 and clusterProfiler 4.10.1 for each of the 70
@@ -1780,6 +1799,20 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   flagged as outliers) cannot be placed on the plot. *Source:* F-DE-005;
   pipeline schema 2.0.0; DESeq2 `?results`. *Verified:* [pipeline-da][help]
   2026-11-12.
+- **F-DE-015 — Shrunken fold changes.** A gene with few reads, or with very
+  variable replicates, can get a large log2 fold change by chance.
+  `lfcShrink()` pulls such estimates towards zero and leaves well-measured
+  large changes almost unchanged, so fold changes can be ranked and compared.
+  In DESeq2 1.42.1 its default is `type = "apeglm"` (the other choices are
+  `"ashr"` and `"normal"`); nf-core/differentialabundance 2.0.0 uses `"ashr"`
+  (F-DA-004). Shrinkage changes the fold changes, not the p-values of
+  `results()`. The game's by-hand scripts do not shrink; the DESeq2 manual
+  names the function. *Simplify:* "Pulls the fold changes of genes with few
+  reads or very variable replicates towards zero, so they do not look like
+  large effects by accident." *Avoid:* "shrinkage makes genes significant" or
+  "shrinkage removes noisy genes". *Source:* Love_2014; Zhu_2018; DESeq2 1.42.1
+  help page `?lfcShrink` (`formals(lfcShrink)$type`). *Verified:* [help]
+  2026-11-27 (author; proposed by the science review of 2026-11-27).
 
 ## BATCH
 
@@ -1888,7 +1921,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   run stopped at QUARTONOTEBOOK (no Quarto on the capture machine), so any
   later process was not observed. The process tags of the stub
   (`contrast1_…`) come from a placeholder contrasts file the stub writes.
-  A real run with Docker on the class split (2026-11-26, Nextflow 26.04.6)
+  A real run with Docker on the class split (Nextflow 26.04.6; first recorded
+  2026-11-26, recorded again 2026-11-27 with the Sieve's filter, F-DA-003)
   ran 13 tasks and completed: the twelve above (DESEQ2_DIFFERENTIAL's module
   runs as DESEQ2_NORM and DESEQ2_DIFFERENTIAL) and MAKE_REPORT_BUNDLE. Its
   log lists 30 process lines; the 17 without a task show `[-        ]`. The
@@ -1897,7 +1931,7 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   run; its message for a design DESeq2 cannot fit is still reconstructed.
   *Source:* `app/tools/nfcore-capture/captured/differentialabundance-2.0.0_stub/`
   and `…/differentialabundance-2.0.0_nextflow-26.04.6/` (ADR-0024).
-  *Verified:* [run] (stub) 2026-11-12; [run] 2026-11-26.
+  *Verified:* [run] (stub) 2026-11-12; [run] 2026-11-26, 2026-11-27.
 - **F-DA-003 — The low-count filter (the Sieve, ADR-0019).** Before DESeq2,
   nf-core/differentialabundance 2.0.0 runs `CUSTOM_MATRIXFILTER`: a gene is
   kept when at least `filtering_min_samples` samples have a count of at least
@@ -1913,15 +1947,30 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   at least 10" in at least the smallest group size of samples
   (`rowSums(counts(dds) >= 10) >= smallestGroupSize`), and independent
   filtering in `results()` already handles low counts for `padj`. With the
-  pilot's seven tubes the smallest condition group has 3 samples. *Simplify:*
+  pilot's seven tubes the smallest condition group has 3 samples. The game's
+  Sieve (`00_filter.R`) keeps a gene with at least 10 reads in at least 3
+  samples, and the Command Deck gives the pipeline the same rule in
+  `de_params.yaml` (`filtering_min_abundance: 10`, `filtering_min_samples: 3`;
+  ADR-0018); the real run of 2026-11-27 prints both in its header. By hand, as
+  in the pipeline, DESeq2 fits the Sieve's table (`01_deseq2.R` reads
+  `de/filtered_counts.tsv`) and the enrichment's background is the Sieve's
+  list (`03_enrichment.R` reads `de/kept_genes.txt`; F-ENRICH-002). One
+  difference stays: the pipeline filters Salmon's decimal counts, the Sieve
+  the rounded counts of `de/gene_counts.tsv` (F-QUANT-004). On the class split
+  (mask 170, seven tubes) the pipeline keeps 13,851 genes and the Sieve 13,867;
+  the 16 others have counts between 9.5 and 10 that reach 10 only when rounded.
+  The game does not show this difference (issue #5). *Simplify:*
   "A gene seen in too few tubes, too few times, cannot be measured; the genes
   kept are the genes this experiment could detect." *Avoid:* "DESeq2 needs
   the filter to work" or "the filter removes genes that did not change".
   *Source:* `modules/nf-core/custom/matrixfilter/templates/matrixfilter.R`
   l.214–241, `conf/modules.config` l.82–88, `nextflow.config` and
   `nextflow_schema.json` at tag 2.0.0 (commit `30ed7741`); DESeq2 1.42.1
-  vignette, section "Pre-filtering". *Verified:* [pipeline-da][help]
-  2026-11-25 (author; science review pending).
+  vignette, section "Pre-filtering"; the recorded run
+  (`…/differentialabundance-2.0.0_nextflow-26.04.6/`); the 13,851 / 13,867
+  count, from run_v4b's `salmon.merged.gene_counts.tsv` of both kits.
+  *Verified:* [pipeline-da][help] 2026-11-25, [run] 2026-11-27 (the rule's
+  equivalence: science review 2026-11-27; the count: author, 2026-11-27).
 - **F-DA-004 — The pipeline's cut-offs and shrinkage.** In 2.0.0,
   `CUSTOM_FILTERDIFFERENTIALTABLE` keeps a DESeq2 row when `padj ≤
   differential_max_qval` (default 0.05) and `|log2FoldChange| ≥
@@ -1961,11 +2010,14 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (Gene Ontology dated 2023-07-27), biological process, Ensembl gene IDs.
   The gene lists are the genes at padj < 0.05 that at least double or halve
   (|log2 fold change| > 1), as in the volcano script; the background is the
-  genes with an adjusted p-value. The script lists terms with at least 10
+  genes the Sieve kept (`de/kept_genes.txt`), the genes DESeq2 tested, as the
+  pipeline's g:Profiler step uses the filtered matrix (F-DA-003, F-ENRICH-003).
+  The script lists terms with at least 10
   genes of the list, most enriched first, and saves the whole table. GO
   terms overlap, so several top terms can be one signal. *Source:*
   clusterProfiler help page `?enrichGO`; Wu_2021; Ashburner_2000; scenario
-  builder. *Verified:* [help][run] 2026-11-12.
+  builder. *Verified:* [help][run] 2026-11-12; the Sieve's background [run]
+  2026-11-27 (ADR-0018, "Science review").
 - **F-ENRICH-003 — The pipeline's background.** In
   nf-core/differentialabundance the g:Profiler step runs "with a background
   list of genes that passed the abundance filter (i.e. those genes that
@@ -1977,3 +2029,15 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   does not restrict the gene-set sources (`gprofiler2_sources` unset). Its
   results were not recorded. *Source:* `docs/usage.md`
   2.0.0; Kolberg_2023. *Verified:* [pipeline-da] 2026-11-12.
+- **F-ENRICH-004 — Ranking methods need no cut-off.** Over-representation
+  (F-ENRICH-002) tests a list cut from the results (padj and fold change).
+  Gene set enrichment analysis (GSEA) instead ranks every gene, for example
+  by fold change or test statistic, and asks whether a gene set's genes sit
+  near the top or the bottom of the ranking more than by chance, so it needs
+  no cut-off. Either way the result is a hypothesis about processes, not proof.
+  *Simplify:* "Other methods rank all genes and need no cut-off (GSEA)."
+  *Avoid:* "GSEA is always better" or "GSEA proves the pathway is active".
+  The game names the method only; no run uses it. *Source:* Subramanian_2005
+  (doi:10.1073/pnas.0506580102; metadata checked on Crossref 2026-11-27).
+  *Verified:* pending (author, 2026-11-27; proposed by the science review of
+  2026-11-27; the paper's text not re-read).

@@ -454,7 +454,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         }
         busy = false;
         for (const gone of res.remove) t.vfs.remove(gone);
-        for (const f of res.files) t.vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, note: f.note });
+        for (const f of res.files) t.vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, note: f.note, lines: f.lines });
         save();
         setFsTick((n) => n + 1);
         if (isKeeperStep(res.step) && stepText?.keeper) await keepersRepeat(res.step, stepText.keeper, argv.join(" "));
@@ -731,7 +731,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   useEffect(() => {
     if (!needsPack || !pack) return;
     const t = terminal();
-    prepareDeFiles(t.vfs, pack, manifest?.n_genes ?? 0, { console: consoleId as DeConsole, design });
+    prepareDeFiles(t.vfs, pack, { console: consoleId as DeConsole, design });
     save();
     if (opened.current === null) {
       const templates = MANUAL_RUNS?.scripts ?? {};

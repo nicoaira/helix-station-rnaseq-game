@@ -15,11 +15,11 @@
     - caption: The human genome is a text of about 3.1 billion letters. A read is a short piece of sequence from somewhere in it.
     - caption: Without an index, an aligner would slide the read along the genome one letter at a time, comparing at every position.
     - caption: "3.1 billion tries per read × 30 million reads ≈ 93 million billion comparisons: about 3 years at an assumed billion comparisons per second."
-      detail: The speed is an assumption to make the number tangible, not a measured benchmark. 30 million reads is a typical size for one sample. Checking both strands of the genome would double the work.
+      note: The speed is an assumption to make the number tangible, not a measured benchmark. 30 million reads is a typical size for one sample. Checking both strands of the genome would double the work.
     - caption: "The fix works like the index at the back of a book: read the whole text once and note where everything is."
     - caption: With the index, the aligner looks each read up and goes straight to the place where it fits. No sliding.
     - caption: "Both tools do this: STAR builds an index of the genome, Salmon builds an index of the transcripts."
-      detail: An index is built once for a genome and its annotation, then reused for every sample and every project with the same reference. In this game's real runs, building took 31 minutes for STAR and 61 seconds for Salmon.
+      note: An index is built once for a genome and its annotation, then reused for every sample and every project with the same reference. In this game's real runs, building took 33 minutes for STAR and 93 seconds for Salmon.
       params:
         - flag: STAR --runMode genomeGenerate
           note: Tells STAR to build its genome index instead of aligning reads.
@@ -76,14 +76,14 @@
         - flag: --kmerLen 31
           note: Sets the word length k to 31 letters.
     - caption: Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3.
-      detail: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 93 seconds. Letter numbers start at 0.
+      note: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 93 seconds. Letter numbers start at 0.
       params:
         - flag: --index
           note: The folder where Salmon writes the finished dictionary (the index).
     - caption: "To place a read, Salmon looks up the read's words. Here they point to T1, T2 and T3, at places that agree: its candidates."
     - caption: A word must match exactly, letter for letter. One different letter spoils the words that cover it; the other words still find the place.
     - caption: The words only say where to look. Salmon then aligns the whole read at each candidate and keeps the places that score well.
-      detail: When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as "decoys". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.
+      note: When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as "decoys". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.
   simplifies: Words are drawn with 5 letters instead of 31, and the read with 17. The real index stores stretches shared by several transcripts only once, and treats a word and its reverse complement as one word.
   labels:
     letters: "letters"

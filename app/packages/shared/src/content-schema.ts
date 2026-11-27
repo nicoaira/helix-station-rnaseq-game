@@ -52,31 +52,24 @@ export const Option = z.object({
 });
 export type Option = z.infer<typeof Option>;
 
-/**
- * `advanced: true` marks a step of the detailed route: it is skipped in the
- * class route (what is played in class) and shown when the player switches to
- * "Detailed", for example at home after class.
- */
-const adv = { advanced: z.boolean().default(false) };
-
+// One route for everyone (ADR-0018): every step of a sequence is played; there is no Simple / Advanced view.
 export const Step = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("info"), speaker: z.string().optional(), title: Text.optional(), body: Text, ...adv }),
-  z.object({ type: z.literal("mcq"), speaker: z.string().optional(), prompt: Text, options: z.array(Option).min(2), facts: Ids, ...adv }),
+  z.object({ type: z.literal("info"), speaker: z.string().optional(), title: Text.optional(), body: Text }),
+  z.object({ type: z.literal("mcq"), speaker: z.string().optional(), prompt: Text, options: z.array(Option).min(2), facts: Ids }),
   z.object({
     type: z.literal("decision"),
     speaker: z.string().optional(),
     key: z.string(),
     prompt: Text,
     options: z.array(z.object({ value: z.union([z.string(), z.number()]), text: Text, feedback: Text })).min(2),
-    ...adv,
   }),
-  z.object({ type: z.literal("microscope"), scene: SceneId, ...adv }),
+  z.object({ type: z.literal("microscope"), scene: SceneId }),
   // labels: short UI texts of the step (content as data), keyed by the component's own label ids
   // (ADR-0020: the practice MultiQC report, "multiqc_practice", is gone; the full run's report is the `multiqc` chart.)
   z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
-  z.object({ type: z.literal("guide"), guide: z.string(), ...adv }),
-  z.object({ type: z.literal("chart"), chart: z.enum(["fastqc", "pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional(), ...adv }),
+  z.object({ type: z.literal("guide"), guide: z.string() }),
+  z.object({ type: z.literal("chart"), chart: z.enum(["pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("controls") }),
   // The sequencer's workstation: pick the libraries that carry your samples’ indexes and copy their reads to the data drive.
   z.object({ type: z.literal("download"), labels: z.record(z.string(), Text) }),
@@ -153,9 +146,7 @@ export const MicroscopeScene = z.object({
         /** Two to four words naming the step ("Pull the beads"): shown before the caption and on the step dots. */
         title: Text.optional(),
         caption: Text,
-        /** Extra explanation shown in the Advanced view. */
-        detail: Text.optional(),
-        /** Extra explanation shown to everyone, under the caption (single-route material; docs/pedagogy/single-route-review.md). */
+        /** Extra explanation shown to everyone, under the caption (one route, ADR-0018). */
         note: Text.optional(),
         /** Options of the real tool that control what this step shows. */
         params: z.array(ParamLink).default([]),
@@ -179,7 +170,7 @@ export const ToolStepText = z.object({
   done: Text.optional(),
   /** Hint ladder for this command: where to look, then its shape with blanks, then the full command. */
   hints: z.array(Text).default([]),
-  /** Extra step for the detailed route (must match `optional` of the step in code): never needed to finish the station. */
+  /** Extra step offered beside the route, "for after class" (must match `optional` of the step in code): never needed to finish the station. */
   optional: z.boolean().default(false),
   /**
    * ADR-0020: per-sample steps (KEEPER_STEPS) only. Once the trainee's command works on tube 1, this keeper (a
@@ -225,7 +216,7 @@ export const Manual = z.object({
   docs_label: z.string(),
   summary: Text,
   synopsis: z.array(z.string()).min(1),
-  options: z.array(z.object({ flag: z.string(), arg: z.string().optional(), what: Text, advanced: z.boolean().default(false) })).min(1),
+  options: z.array(z.object({ flag: z.string(), arg: z.string().optional(), what: Text })).min(1),
   examples: z.array(z.string()).default([]),
   notes: z.array(Text).default([]),
   facts: Ids,
@@ -242,17 +233,15 @@ export const GuidePage = z.discriminatedUnion("type", [
     code: z.string().optional(),
     table: z.object({ head: z.array(z.string()), rows: z.array(z.array(z.string())) }).optional(),
     params: z.array(ParamLink).default([]),
-    /** Shown only in the Advanced view. */
-    advanced: z.boolean().default(false),
   }),
-  z.object({ type: z.literal("scene"), scene: SceneId, advanced: z.boolean().default(false) }),
+  z.object({ type: z.literal("scene"), scene: SceneId }),
 ]);
 export type GuidePage = z.infer<typeof GuidePage>;
 
 export const Guide = z.object({
   id: z.string(),
   title: Text,
-  /** A "going deeper" guide: detail beyond the class route (e.g. how an index is built). */
+  /** A "going deeper" guide: detail beyond the route (e.g. how an index is built), for after class. */
   deeper: z.boolean().default(false),
   lo: Ids,
   facts: Ids,

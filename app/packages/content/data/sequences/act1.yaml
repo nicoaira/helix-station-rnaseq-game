@@ -135,14 +135,6 @@
       scene: cdna
     - type: info
       speaker: liga
-      advanced: true
-      title: Which strand?
-      body: >-
-        Stranded kits build that second strand with dUTP, a marked DNA
-        building block, so the library remembers which strand the RNA came
-        from. Both our kits work this way.
-    - type: info
-      speaker: liga
       title: A meets T
       body: >-
         The fragment ends are repaired and given a single A overhang. Our

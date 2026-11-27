@@ -17,21 +17,6 @@ import { keepOptions } from "../keepOptions";
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
-/** Simple / Advanced switch shared by Microscope scenes and guides (remembered in this browser). */
-export function LevelToggle() {
-  const level = useStore((s) => s.ui.guideLevel);
-  const setLevel = useStore((s) => s.setGuideLevel);
-  return (
-    <div className="level-toggle" role="group" aria-label="Level of detail">
-      {(["simple", "advanced"] as const).map((v) => (
-        <button key={v} className={`btn ${level === v ? "primary" : ""}`} aria-pressed={level === v} onClick={() => setLevel(v)} data-testid={`level-${v}`}>
-          {v === "simple" ? "Simple" : "Advanced"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Options of the real tool that control what is being explained. */
 export function ParamChips({ params }: { params: ReadonlyArray<{ flag: string; note: unknown }> }) {
   if (!params.length) return null;
@@ -76,8 +61,6 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   /** The last step has been shown to its end (stepped to, or scrubbed to the end of the timeline). */
   const [seenEnd, setSeenEnd] = useState(false);
   const reduced = useStore((s) => s.ui.reducedMotion);
-  const level = useStore((s) => s.ui.guideLevel);
-  const hasDetail = meta.steps.some((x) => x.detail !== undefined);
   const hasNote = meta.steps.some((x) => x.note !== undefined);
   const L = useMemo(() => (key: string, fallback: string) => (meta.labels?.[key] !== undefined ? t(meta.labels[key]) : fallback), [meta]);
 
@@ -148,20 +131,11 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
   const atEnd = step === nSteps - 1 && !waiting && seenEnd;
   const lastUnplayed = step === nSteps - 1 && !waiting && !seenEnd; // scrubbed into the last step, not to its end
   const locked = step >= maxStep && !atEnd && !lastUnplayed; // at the bench: the next step waits for the next action
-  const advanced = level === "advanced";
   return (
-    <div className={`microscope${embedded ? " embedded" : ""}${(advanced && hasDetail) || hasNote ? " with-detail" : ""}`} data-testid={`microscope-${scene}`}>
+    <div className={`microscope${embedded ? " embedded" : ""}${hasNote ? " with-detail" : ""}`} data-testid={`microscope-${scene}`}>
       <div className="scope-head">
         <h3>Magic Microscope — {t(meta.title)}</h3>
-        {headExtra !== undefined ? (
-          <span className="scope-head-extra">{headExtra}</span>
-        ) : (
-          hasDetail && !embedded && (
-            <span className="scope-head-extra">
-              <LevelToggle />
-            </span>
-          )
-        )}
+        {headExtra !== undefined && <span className="scope-head-extra">{headExtra}</span>}
       </div>
       <div className="scope">
         <svg ref={svg} viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label={`${t(meta.title)}: step ${step + 1} of ${nSteps}`}>
@@ -195,11 +169,6 @@ export function MicroscopeStep({ scene, embedded = false, gate, play, idle, onCo
       {!waiting && cur.note !== undefined && (
         <div className="caption-detail" data-testid="microscope-note">
           {keepOptions(t(cur.note))}
-        </div>
-      )}
-      {!waiting && advanced && cur.detail !== undefined && (
-        <div className="caption-detail" data-testid="microscope-detail">
-          {keepOptions(t(cur.detail))}
         </div>
       )}
       {!waiting && <ParamChips params={cur.params} />}

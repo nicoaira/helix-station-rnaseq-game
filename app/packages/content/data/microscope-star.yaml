@@ -4,7 +4,7 @@
 # E1 1,001–1,400, E2 2,001–2,200, E3 3,001–3,500, E4 4,001–4,900 (T1 = all
 # four, 2,000 letters). Real-index and real-run numbers are those of
 # data/manual/manual_runs.json (star.index, star.align).
-# `detail` is shown only in the Advanced view, `note` to everyone; `params` link a step to the
+# `note` is shown to everyone under the caption; `params` link a step to the
 # real STAR option that sets it. Drawings: client/src/ui/steps/microscope/scenes-star.tsx.
 
 - id: star_sa
@@ -22,9 +22,9 @@
           note: Sets STAR to build an index instead of aligning reads.
     - caption: Then it sorts the rows alphabetically, like words in a dictionary. Rows that start with the same letters end up together.
     - caption: "STAR keeps only the column of positions, in this sorted order. The letters are not copied: they stay in the genome."
-      detail: This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.
+      note: This sorted list of positions is called a suffix array; STAR stores it in the file SA. Sorting compares only as many letters as it takes to tell two rows apart.
     - caption: "The index is saved as files: Genome holds the letters, SA the sorted positions. It is built once and reused for every sample."
-      detail: "This game's real human index (GRCh38 with GENCODE v50, STAR 2.7.11b): Genome 3.3 GB, SA 25.5 GB, SAindex 1.6 GB. nf-core/rnaseq built it in 33 minutes with 16 threads."
+      note: "This game's real human index (GRCh38 with GENCODE v50, STAR 2.7.11b): Genome 3.3 GB, SA 25.5 GB, SAindex 1.6 GB. nf-core/rnaseq built it in 33 minutes with 16 threads."
       params:
         - flag: --genomeDir
           note: Sets the folder where the index files are written.
@@ -57,9 +57,9 @@
     - caption: The middle of those 7 rows is TAGATTACAGATTC. GATT comes earlier, so it keeps only the 3 rows above.
     - caption: "The middle of those 3 rows is GATTC. It starts with GATT: the read is found, at position 10."
     - caption: "Rows that start with the same letters sit together. The row above also starts with GATT: the read fits 2 places, positions 3 and 10."
-      detail: A read that fits several places is a multi-mapper. STAR reports up to --outFilterMultimapNmax places (STAR's default is 10; nf-core sets 20). A read with more places is left unaligned.
+      note: A read that fits several places is a multi-mapper. STAR reports up to --outFilterMultimapNmax places (STAR's default is 10; nf-core sets 20). A read with more places is left unaligned.
     - caption: Each step halves the list. The 3.1 billion positions of the human genome need about 32 steps instead of 3.1 billion comparisons.
-      detail: "STAR skips most halvings with the file SAindex: a table of where every possible first 14 letters starts in SA (--genomeSAindexNbases 14). The halving then runs only inside that small block."
+      note: "STAR skips most halvings with the file SAindex: a table of where every possible first 14 letters starts in SA (--genomeSAindexNbases 14). The halving then runs only inside that small block."
   simplifies: A real read is much longer than 4 letters. STAR keeps matching letter by letter for as long as some row still agrees with the read.
   labels:
     read: a read starts with
@@ -139,7 +139,7 @@
           note: "Sets the letters taken on each side (default 100; ideal: read length − 1)."
     - caption: "Now the whole read matches the joined sequence in one piece. STAR places it back on the genome with the splice: 3M800N97M."
     - caption: STAR does this for every annotated junction. A junction that is not in the annotation needs at least 5 letters on each side.
-      detail: This game's real index was given 696,803 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.
+      note: This game's real index was given 696,803 annotated junctions by the GTF. An annotated junction needs 3 letters on its short side (--alignSJDBoverhangMin; nf-core sets 1), a new one 5 (--alignSJoverhangMin). nf-core's --twopassMode Basic re-inserts junctions found in a first pass.
   simplifies: Not drawn to scale, and only one junction of the toy gene is drawn. The joined sequences are sorted into the index together with the genome's own positions.
   labels:
     genome: genome

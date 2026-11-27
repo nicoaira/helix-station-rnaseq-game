@@ -8,6 +8,9 @@
 - Changes golden rule 2 ("never fabricate scientific results") and ADR-0003
   (scenario packs from real airway counts): results are now *real tool output
   on simulated reads*, with the simulation labelled wherever students meet it.
+- Superseded in part by [ADR-0018](ADR-0018-one-route.md) (2026-11-27): there is one route; the
+  strand scene is in the Salmon guide for everyone, shown and not assessed ("Salmon on the class
+  route" below). The strand-check command stays optional.
 - Tool: `app/tools/dataset-sim/` (its README holds the real / idealised table).
 
 ## Context

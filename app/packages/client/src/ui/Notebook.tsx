@@ -200,8 +200,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         </div>
         <h3>Library</h3>
         <p style={{ color: "var(--muted)", marginTop: 0 }}>
-          Every guide and manual of the station, to read again at your own pace. "Deeper" = more detail than the class needs. In a guide, switch to
-          Advanced to see every page.
+          Every guide and manual of the station, to read again at your own pace. "Deeper" = more detail than the class needs.
         </p>
         <div className="library" data-testid="library">
           {guides.map((g) => (

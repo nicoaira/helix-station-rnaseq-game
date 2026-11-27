@@ -11,6 +11,9 @@
 - Builds on ADR-0001 (stack), ADR-0006 decisions 3–6 (one open-plan lab, blast doors, the
   typed layout spec, the dialogue crawl), ADR-0007 (every tool by hand, then the pipeline) and
   ADR-0011 (pixel art). It replaces none of them.
+- Superseded in part by [ADR-0018](ADR-0018-one-route.md) (2026-11-27): the viewer has no
+  "Advanced detail". The detail lines listed below were removed or, in the "Going deeper" guides'
+  scenes, became notes shown to everyone.
 
 ## Context
 

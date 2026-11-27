@@ -13,7 +13,7 @@
  *
  * Pure: no DOM, no store.
  */
-import { isWorkStep, type Sequence, type Station, type Step } from "./content-schema";
+import { isWorkStep, type Sequence, type Station } from "./content-schema";
 
 export type PartId = "brief" | "work" | "debrief";
 export const PART_IDS: readonly PartId[] = ["brief", "work", "debrief"];
@@ -25,13 +25,10 @@ export interface SequenceParts {
   debrief: number[];
 }
 
-/** Which steps a player sees: the class route hides the steps marked `advanced`. */
-export type StepFilter = (step: Step) => boolean;
-const ALL: StepFilter = () => true;
-
-export function sequenceParts(seq: Sequence, shown: StepFilter = ALL): SequenceParts {
+/** The parts of a sequence. There is one route (ADR-0018): every step is played. */
+export function sequenceParts(seq: Sequence): SequenceParts {
   const w = seq.steps.findIndex(isWorkStep);
-  const keep = (from: number, to: number) => seq.steps.map((st, i) => (i >= from && i < to && shown(st) ? i : -1)).filter((i) => i >= 0);
+  const keep = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
   if (w < 0) return { brief: keep(0, seq.steps.length), work: [], debrief: [] };
   if (seq.debriefAtComputer) return { brief: keep(0, w), work: [w, ...keep(w + 1, seq.steps.length)], debrief: [] };
   return { brief: keep(0, w), work: [w], debrief: keep(w + 1, seq.steps.length) };
@@ -45,24 +42,24 @@ interface Progress {
 }
 
 /** True once the whole sequence is done: its checkpoint is reached, or (no checkpoint) its last part is finished. */
-export function sequenceDone(seq: Sequence, p: Progress, shown: StepFilter = ALL): boolean {
+export function sequenceDone(seq: Sequence, p: Progress): boolean {
   if (seq.completes) return p.checkpoints.includes(seq.completes);
-  const parts = sequenceParts(seq, shown);
+  const parts = sequenceParts(seq);
   const last = [...PART_IDS].reverse().find((id) => parts[id].length > 0);
   return !last || (p.parts ?? []).includes(partKey(seq.id, last));
 }
 
 /** The part a player does next in a sequence; null when the sequence is done. */
-export function nextPart(seq: Sequence, p: Progress, shown: StepFilter = ALL): PartId | null {
-  if (sequenceDone(seq, p, shown)) return null;
-  const parts = sequenceParts(seq, shown);
+export function nextPart(seq: Sequence, p: Progress): PartId | null {
+  if (sequenceDone(seq, p)) return null;
+  const parts = sequenceParts(seq);
   const done = p.parts ?? [];
   return PART_IDS.find((id) => parts[id].length > 0 && !done.includes(partKey(seq.id, id))) ?? null;
 }
 
 /** True when finishing `part` finishes the sequence (so its checkpoint is reached). */
-export function isLastPart(seq: Sequence, part: PartId, shown: StepFilter = ALL): boolean {
-  const parts = sequenceParts(seq, shown);
+export function isLastPart(seq: Sequence, part: PartId): boolean {
+  const parts = sequenceParts(seq);
   return PART_IDS.slice(PART_IDS.indexOf(part) + 1).every((id) => parts[id].length === 0);
 }
 
@@ -82,9 +79,9 @@ export type StationUse =
  *   sequence is done it replays everything it says.
  * - Any other station plays the whole sequence.
  */
-export function stationUse(station: Pick<Station, "part">, seq: Sequence, p: Progress, shown: StepFilter = ALL): StationUse {
-  const parts = sequenceParts(seq, shown);
-  const next = nextPart(seq, p, shown);
+export function stationUse(station: Pick<Station, "part">, seq: Sequence, p: Progress): StationUse {
+  const parts = sequenceParts(seq);
+  const next = nextPart(seq, p);
   if (!station.part) return { kind: "open", play: ["brief"], part: next ? "brief" : null };
   if (station.part === "work") {
     if (next === "brief") return { kind: "locked", reason: "brief" };
@@ -97,15 +94,15 @@ export function stationUse(station: Pick<Station, "part">, seq: Sequence, p: Pro
 }
 
 /** The steps (indexes into `seq.steps`) of the parts a station plays, in order. */
-export function stepsOfParts(seq: Sequence, play: readonly PartId[], shown: StepFilter = ALL): number[] {
-  const parts = sequenceParts(seq, shown);
+export function stepsOfParts(seq: Sequence, play: readonly PartId[]): number[] {
+  const parts = sequenceParts(seq);
   return play.flatMap((id) => parts[id]);
 }
 
 /** The station a player goes to for the next part of a sequence (the gold marker): the computer for the work, the character otherwise. */
-export function stationForNextPart<S extends Pick<Station, "id" | "sequence" | "part">>(stations: readonly S[], seq: Sequence, p: Progress, shown: StepFilter = ALL): S | null {
+export function stationForNextPart<S extends Pick<Station, "id" | "sequence" | "part">>(stations: readonly S[], seq: Sequence, p: Progress): S | null {
   const mine = stations.filter((st) => st.sequence === seq.id);
-  const next = nextPart(seq, p, shown);
+  const next = nextPart(seq, p);
   if (!next) return null;
   const want = next === "work" ? "work" : "talk";
   return mine.find((st) => st.part === want) ?? mine.find((st) => !st.part) ?? mine[0] ?? null;

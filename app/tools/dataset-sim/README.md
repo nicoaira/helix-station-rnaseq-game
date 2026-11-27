@@ -124,7 +124,8 @@ pipeline's gene count table, 78,733 genes × 8 samples, unchanged apart from
 the gzip), `software_versions.yml` (the pipeline and containers), and, beside
 them, `design.json` (the simulation's sample list and library sizes). Check of
 these runs: with `~ line + condition` on the seven tubes that pass QC (Kit A
-libraries), DESeq2 finds 2,693 genes at adjusted p < 0.05, all 53 signature
+libraries; the 14,006 genes the Sieve keeps, ≥ 10 counts in ≥ 3 samples),
+DESeq2 finds 2,694 genes at adjusted p < 0.05, all 53 signature
 genes among them (`build_scenarios.R`, `truth.json`); STAR mapped 81.8–82.0%
 of the read pairs uniquely in the healthy libraries and 80.5% / 80.6% in tube 6
 (facts ledger F-SIM-010); the library type was inferred as reverse-stranded

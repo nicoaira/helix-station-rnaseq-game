@@ -1,15 +1,28 @@
 /**
- * Recordings for the R-script stations (DESeq2, volcano, enrichment), taken
+ * Recordings for the R-script stations (the Sieve, DESeq2, volcano, enrichment), taken
  * from the scenario pack of this class's tube split. Every line was printed
  * by real R running the same script (tools/scenario-builder); the game only
  * chooses which recording to play.
  */
 import { MANUAL_RUNS } from "@ttt/content";
 import { ANALYSED_SAMPLES, BLOCK_COLUMNS, CONTRAST, DE_REQUIRED_DESIGN, DE_SCRIPTS, pipelineResultsTsv, type DeContext, type DesignKey, type ManualRun, type ManualRunFile, type ManualRuns, type Vfs } from "@ttt/shared";
-import { DEFAULT_DESIGN, type AllocationPack, type ScenarioManifest } from "./scenario";
+import { DEFAULT_DESIGN, type AllocationPack, type FilterRun, type ScenarioManifest } from "./scenario";
 
 const D = DE_SCRIPTS;
 const NOTE = "only the first rows of this file are loaded in the game";
+
+/** What the Sieve reads: the class's whole count table, one row per gene (first lines; real size and line count). */
+function countsFile(f: FilterRun): ManualRunFile {
+  return { path: D.counts, size: f.table_bytes, text: f.table_head.join("\n") + "\n", lines: f.n_table + 1, note: `${NOTE} (${f.n_table.toLocaleString("en")} genes)` };
+}
+
+/** What the Sieve writes: the kept genes as a count table and as a list of ids (first lines; real sizes and line counts). */
+function filterFiles(f: FilterRun): ManualRunFile[] {
+  return [
+    { path: D.filtered, size: f.filtered_bytes, text: f.filtered_head.join("\n") + "\n", lines: f.n_kept + 1, note: `${NOTE} (${f.n_kept.toLocaleString("en")} genes)` },
+    { path: D.kept, size: f.kept_bytes, text: f.kept_head.join("\n") + "\n", lines: f.n_kept, note: `${NOTE} (${f.n_kept.toLocaleString("en")} genes)` },
+  ];
+}
 
 function resultsFile(pack: AllocationPack, design: DesignKey): ManualRunFile | null {
   const c = pack.designs[design]?.console;
@@ -23,6 +36,8 @@ export function deFixture(pack: AllocationPack | null, manifest: ScenarioManifes
   if (!pack || !manifest?.rscript) return MANUAL_RUNS;
   const pre = manifest.rscript.preamble;
   const runs: Record<string, ManualRun> = { ...MANUAL_RUNS.runs };
+  // The Sieve: one run per tube split (its rule does not depend on the design)
+  runs["filter.keep"] = { command: `Rscript ${D.dir}/${D.filter}`, output: [...(pre.filter ?? []), ...pack.filter.lines], seconds: pack.filter.seconds, files: filterFiles(pack.filter) };
   // The Oracle's station runs one design (ADR-0024); the other three are only printed as a comparison.
   const r = pack.designs[DE_REQUIRED_DESIGN];
   const file = resultsFile(pack, DE_REQUIRED_DESIGN);
@@ -83,12 +98,6 @@ export function samplesCsv(pack: AllocationPack): string {
   return [`sample,${BLOCK_COLUMNS.line},${CONTRAST.variable},${BLOCK_COLUMNS.batch}`, ...ANALYSED_SAMPLES.map((s, i) => `${s.name},${s.line},${s.condition},${pack.batch[i]}`), ""].join("\n");
 }
 
-/** de/gene_counts.tsv: the class's count matrix (first rows; the real table has one row per gene). */
-export function countsTsv(pack: AllocationPack): string {
-  const h = pack.counts_head;
-  return [["gene_id", ...ANALYSED_SAMPLES.map((s) => s.name)].join("\t"), ...h.ids.map((id, k) => [id, ...h.counts[k]!].join("\t")), ""].join("\n");
-}
-
 /** The consoles of the R stations (the Sieve, the Oracle, the Volcano, the Pathway Gardens) and the second pipeline's. */
 export type DeConsole = "filter" | "deseq" | "volcano" | "enrich" | "autode";
 
@@ -97,14 +106,18 @@ export type DeConsole = "filter" | "deseq" | "volcano" | "enrich" | "autode";
  * blanks, the count table and the sample table; and, for a station entered
  * out of order (instructor preview), the results of the earlier scripts.
  */
-export function prepareDeFiles(vfs: Vfs, pack: AllocationPack, nGenes: number, opts: { console: DeConsole; design: DesignKey | undefined }): void {
+export function prepareDeFiles(vfs: Vfs, pack: AllocationPack, opts: { console: DeConsole; design: DesignKey | undefined }): void {
   const scripts = MANUAL_RUNS?.scripts ?? {};
   for (const name of [D.filter, D.deseq, D.volcano, D.enrich]) {
     const path = `${D.dir}/${name}`;
     if (!vfs.exists(path) && scripts[name]) vfs.write(path, scripts[name]!);
   }
-  if (!vfs.exists(D.counts)) vfs.write(D.counts, countsTsv(pack), { lines: nGenes + 1, note: `only the ${pack.counts_head.ids.length} most expressed genes are loaded in the game; the real table has ${nGenes.toLocaleString("en")} genes` });
+  const write = (f: ManualRunFile) => vfs.write(f.path, f.text ?? "", { size: f.size, lines: f.lines, note: f.note });
+  if (!vfs.exists(D.counts)) write(countsFile(pack.filter));
   vfs.write(D.samples, samplesCsv(pack));
+  if (opts.console !== "filter") {
+    for (const f of filterFiles(pack.filter)) if (!vfs.exists(f.path)) write(f);
+  }
   if (opts.console !== "filter" && opts.console !== "deseq" && !vfs.exists(D.results)) {
     const file = resultsFile(pack, opts.design ?? DEFAULT_DESIGN) ?? resultsFile(pack, "condition");
     if (file) vfs.write(file.path, file.text ?? "", { size: file.size, note: file.note });

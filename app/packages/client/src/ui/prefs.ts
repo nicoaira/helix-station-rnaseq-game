@@ -22,24 +22,3 @@ export function saveTextSpeed(v: TextSpeed): void {
     /* storage unavailable */
   }
 }
-
-/** Illustrated guides: "simple" shows the idea; "advanced" adds detail pages and extra explanation. */
-export type GuideLevel = "simple" | "advanced";
-export const GUIDE_LEVEL_KEY = "ttt.guideLevel";
-
-export function loadGuideLevel(): GuideLevel {
-  try {
-    if (localStorage.getItem(GUIDE_LEVEL_KEY) === "advanced") return "advanced";
-  } catch {
-    /* storage unavailable */
-  }
-  return "simple";
-}
-
-export function saveGuideLevel(v: GuideLevel): void {
-  try {
-    localStorage.setItem(GUIDE_LEVEL_KEY, v);
-  } catch {
-    /* storage unavailable */
-  }
-}

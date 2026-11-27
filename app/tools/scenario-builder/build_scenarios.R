@@ -11,11 +11,13 @@
 # REAL DESeq2 with four design formulas. Output (JSON, generated: never edit, regenerate):
 #   <out>/genes.json          gene index (Ensembl id, symbol, baseMean)
 #   <out>/truth.json          every tube with Kit A, ~ line + condition (reference analysis, no batch)
-#   <out>/alloc_<mask>.json   per allocation: PCA (seven tubes, and all eight: pca8), per-design summaries,
-#                             the genes to find, volcano points, counts head
+#   <out>/alloc_<mask>.json   per allocation: PCA (seven tubes, and all eight: pca8), the Sieve's run (with the
+#                             first lines of its input and outputs), per-design summaries, the genes to find, volcano points
 #   <out>/manifest.json       versions, seed, model, summary table
 # Each fit is made by running the students' own scripts (packages/content/data/de/*.R,
-# blanks filled in) and recording what R prints, so the game can replay it (ADR-0007 §7).
+# blanks filled in) and recording what R prints, so the game can replay it (ADR-0007 §7):
+# the Sieve (00_filter.R) on the whole count table, then DESeq2 on the genes it kept, the
+# volcano, and the enrichment against the Sieve's genes (ADR-0018, "Science review").
 # Tube i = sample i of SAMPLE_NAMES below (the order of packages/shared/src/samples.ts);
 # mask bit (i-1) set = tube i prepared with Kit B (same as app shared code).
 # Usage: Rscript build_scenarios.R <out_dir> [workers=8]
@@ -36,8 +38,10 @@ script_dir <- normalizePath(file.path(here, "..", "..", "packages", "content", "
 # TTT_PIPELINE_OUTPUT (dev only): another folder of the same layout, e.g. one depth of ADR-0020's feasibility test
 # (tools/dataset-sim/pilot_depths.sh). The game's packs use the full run's tables (ADR-0021).
 pipeline_dir <- normalizePath(Sys.getenv("TTT_PIPELINE_OUTPUT", file.path(here, "..", "dataset-sim", "pipeline-output")))
-SCRIPTS <- c(deseq = "01_deseq2.R", volcano = "02_volcano.R", enrich = "03_enrichment.R")
+SCRIPTS <- c(filter = "00_filter.R", deseq = "01_deseq2.R", volcano = "02_volcano.R", enrich = "03_enrichment.R")
 stopifnot(all(file.exists(file.path(script_dir, SCRIPTS))))
+# the Sieve's rule, as students fill it in (packages/shared/src/terminal/tools.ts, SIEVE; ADR-0018)
+SIEVE <- c(min_abundance = 10L, min_samples = 3L)
 SEED <- 20261108L
 MODEL_VERSION <- "reads-v3"
 
@@ -58,11 +62,15 @@ tab <- read_kit("A"); tab_b <- read_kit("B")
 stopifnot(identical(tab$gene_id, tab_b$gene_id))
 # Salmon's estimated counts have decimals: DESeq2 needs whole numbers (the students' script says so too)
 counts_of <- function(t) { m <- round(as.matrix(t[, ANALYSED])); rownames(m) <- t$gene_id; storage.mode(m) <- "integer"; m }
-cts_a <- counts_of(tab); cts_b <- counts_of(tab_b)
-cts_all <- cts_a
-# genes with >= 10 counts in >= 3 of the 7 samples with either kit: one gene list for every allocation
-keep <- rowSums(cts_a >= 10) >= 3 | rowSums(cts_b >= 10, na.rm = TRUE) >= 3
-cts_a <- cts_a[keep, ]; cts_b <- cts_b[keep, ]
+full_a <- counts_of(tab); full_b <- counts_of(tab_b)   # the whole table: one row per gene of the annotation
+stopifnot(!anyNA(full_a), !anyNA(full_b))
+cts_all <- full_a
+# The Sieve (00_filter.R): >= 10 counts in >= 3 of the 7 samples. Each tube split keeps its own genes, so the packs
+# index one list that holds every split's: the genes that pass with, for each tube, the larger count of its two
+# libraries. (A gene can pass in a split with some tubes from each kit and fail with either kit alone.)
+sieve <- function(cts) rowSums(cts >= SIEVE[["min_abundance"]]) >= SIEVE[["min_samples"]]
+keep <- sieve(pmax(full_a, full_b))
+cts_a <- full_a[keep, ]; cts_b <- full_b[keep, ]
 cts_raw <- cts_a   # the reference: every tube with Kit A
 cd0 <- data.frame(row.names = ANALYSED,
                   line = factor(vapply(design_json$samples, function(x) x$line, "")[TUBE[ANALYSED]]),
@@ -70,11 +78,11 @@ cd0 <- data.frame(row.names = ANALYSED,
 stopifnot(nlevels(cd0$line) == 2)
 
 kit_of <- function(mask) ifelse(bitwAnd(mask, bitwShiftL(1L, TUBE[ANALYSED] - 1L)) > 0, "B", "A")
-# the counts the class gets: for every analysed tube, the library of its kit
-assemble <- function(mask) {
+# the counts the class gets: for every analysed tube, the library of its kit (the indexed genes, or the whole table)
+assemble <- function(mask, a = cts_a, b = cts_b) {
   kit <- kit_of(mask)
-  cts <- cts_a
-  cts[, kit == "B"] <- cts_b[, kit == "B"]
+  cts <- a
+  cts[, kit == "B"] <- b[, kit == "B"]
   stopifnot(!anyNA(cts))
   cts
 }
@@ -95,6 +103,12 @@ fit <- function(cts, cd, design) {
   dds <- DESeqDataSetFromMatrix(cts, cd, design)
   dds <- DESeq(dds, quiet = TRUE)
   list(dds = dds, res = results(dds, contrast = CONTRAST, alpha = 0.05))
+}
+# A fit's results on the packs' gene index (genes.json): the genes the Sieve left out get NA, as untested genes.
+on_index <- function(res) {
+  r <- as.data.frame(res)
+  stopifnot(all(rownames(r) %in% ids))
+  r[match(ids, rownames(r)), , drop = FALSE]
 }
 
 pca_of <- function(dds) {
@@ -200,16 +214,16 @@ student_run <- function(dn) {
   out
 }
 
-# ---- truth -------------------------------------------------------------------
+# ---- truth: every tube with Kit A, the genes the Sieve keeps in that table -------
 message("truth fit ...")
-truth <- fit(cts_raw, cd0, ~ line + condition)
-tr <- truth$res
+truth <- fit(cts_raw[sieve(cts_raw), ], cd0, ~ line + condition)
+tr <- on_index(truth$res)
 truth_sig <- which(tr$padj < 0.05)
 null_set <- which(tr$padj > 0.5 | is.na(tr$padj))
 # gate: the reference analysis finds every gene students are asked to look for, in its direction
 stopifnot(all(ctrl_idx %in% truth_sig), identical(tr$log2FoldChange[ctrl_idx] > 0, control_up))
-write_json(list(ids = ids, symbols = symbols, baseMean = round(tr$baseMean, 1)),
-           file.path(out_dir, "genes.json"), auto_unbox = TRUE, digits = NA)
+write_json(list(ids = ids, symbols = symbols, baseMean = round(tr$baseMean, 1)),   # null: left out by the reference's Sieve
+           file.path(out_dir, "genes.json"), auto_unbox = TRUE, digits = NA, na = "null")
 
 volcano <- function(res) {
   # all genes with padj < 0.1 or |LFC| > 1, plus a fixed 2500-gene background sample
@@ -255,23 +269,32 @@ one <- function(mask) {
   cd <- cd0; cd$batch <- factor(batch, levels = c("A", "B"))
   out <- list(mask = mask, samples = ANALYSED, batch = batch, designs = list())
   wd <- file.path(tempdir(), sprintf("alloc_%d", mask)); dir.create(wd, showWarnings = FALSE); setwd(wd)
-  write_inputs(cts, cd)
+  write_inputs(assemble(mask, full_a, full_b), cd)   # de/gene_counts.tsv: the whole table, every gene of the annotation
+  # The Sieve, once per split (it does not depend on the design): DESeq2 fits the genes it kept, and they are the
+  # enrichment's background. Gate: the script keeps exactly the indexed genes the rule keeps, the genes to find among them.
+  rf <- run_script("filter", as.character(SIEVE), new.env())
+  stopifnot(is.null(rf$error), length(rf$warnings) == 0)
+  kept <- readLines("de/kept_genes.txt")
+  stopifnot(identical(kept, ids[sieve(cts)]), all(ids[ctrl_idx] %in% kept))
+  out$filter <- list(lines = I(rf$lines), seconds = rf$seconds, n_table = nrow(cts_all), n_kept = length(kept),
+                     table_head = I(readLines("de/gene_counts.tsv", n = 7)), table_bytes = file.size("de/gene_counts.tsv"),
+                     filtered_head = I(readLines("de/filtered_counts.tsv", n = 7)), filtered_bytes = file.size("de/filtered_counts.tsv"),
+                     kept_head = I(head(kept, 6)), kept_bytes = file.size("de/kept_genes.txt"))
   pca_done <- FALSE
   for (dn in names(designs)) {
     f <- student_run(dn)
     r <- if (!is.null(f$error)) {
       list(status = "error", formula = deparse(designs[[dn]]), message = conditionMessage(f$error))
     } else {
+      stopifnot(identical(rownames(f$res), kept))
       if (!pca_done) { out$pca <- pca_of(f$dds); pca_done <- TRUE }
-      list(status = "ok", formula = deparse(designs[[dn]]), summary = summarise(f$res), volcano = volcano(f$res),
+      list(status = "ok", formula = deparse(designs[[dn]]), summary = summarise(on_index(f$res)), volcano = volcano(on_index(f$res)),
            console = list(deseq = f$deseq, csv_head = f$csv_head, csv_bytes = f$csv_bytes, volcano = f$volcano_run, enrich = f$enrich),
            pipeline = f$pipeline)
     }
     out$designs[[dn]] <- r
   }
   out$pca8 <- pca8_of(mask)
-  hd <- head(order(-rowMeans(cts_raw)), 12)
-  out$counts_head <- list(ids = ids[hd], symbols = symbols[hd], counts = unname(lapply(hd, function(g) unname(cts[g, ]))))
   write_json(out, file.path(out_dir, sprintf("alloc_%d.json", mask)), auto_unbox = TRUE, digits = NA)
   data.frame(mask = mask, condition = out$designs$condition$summary$n_sig %||% NA,
              line_condition = out$designs$line_condition$summary$n_sig %||% NA,
@@ -294,11 +317,10 @@ table <- do.call(rbind, rows)
 # (package start-up messages; the error text and "Execution halted" of a design that cannot be fitted)
 message("reference Rscript runs ...")
 real_rscript <- function(mask, dn, which) {
-  cts <- assemble(mask)
   cd <- cd0; cd$batch <- factor(kit_of(mask), levels = c("A", "B"))
   wd <- file.path(tempdir(), sprintf("real_%d_%s", mask, dn)); dir.create(wd, showWarnings = FALSE); setwd(wd)
-  write_inputs(cts, cd)
-  fills <- list(deseq = c(DESIGN_TEXT[[dn]], CONTRAST[2:3]), volcano = c("0.05", "1", "log2FoldChange", "padj"), enrich = c("up", "tested", "BH"))
+  write_inputs(assemble(mask, full_a, full_b), cd)
+  fills <- list(filter = as.character(SIEVE), deseq =c(DESIGN_TEXT[[dn]], CONTRAST[2:3]), volcano = c("0.05", "1", "log2FoldChange", "padj"), enrich = c("up", "tested", "BH"))
   lapply(setNames(which, which), function(nm) {
     writeLines(fill_script(nm, fills[[nm]]), SCRIPTS[[nm]])
     t1 <- Sys.time()
@@ -309,13 +331,14 @@ real_rscript <- function(mask, dn, which) {
 ok_mask <- table$mask[!is.na(table$line_batch_condition)][1]
 bad_mask <- table$mask[is.na(table$line_batch_condition)][1]
 reference <- list(ok_mask = ok_mask, bad_mask = bad_mask,
-                  ok = real_rscript(ok_mask, "line_condition", c("deseq", "volcano", "enrich")),
-                  error = real_rscript(bad_mask, "line_batch_condition", "deseq"))
+                  ok = real_rscript(ok_mask, "line_condition", c("filter", "deseq", "volcano", "enrich")),
+                  error = real_rscript(bad_mask, "line_batch_condition", c("filter", "deseq")))
 # What Rscript prints before the script's own output (package start-up messages) = the reference
 # run minus the lines recorded in-process for the same allocation and design. Gate: the recorded
 # lines must be exactly the end of what the real Rscript printed.
-ref_pack <- jsonlite::read_json(file.path(out_dir, sprintf("alloc_%d.json", ok_mask)), simplifyVector = FALSE)$designs$line_condition$console
-recorded <- list(deseq = unlist(ref_pack$deseq$lines), volcano = unlist(ref_pack$volcano$lines), enrich = unlist(ref_pack$enrich$up$lines))
+ok_pack <- jsonlite::read_json(file.path(out_dir, sprintf("alloc_%d.json", ok_mask)), simplifyVector = FALSE)
+ref_pack <- ok_pack$designs$line_condition$console
+recorded <- list(filter = unlist(ok_pack$filter$lines), deseq =unlist(ref_pack$deseq$lines), volcano = unlist(ref_pack$volcano$lines), enrich = unlist(ref_pack$enrich$up$lines))
 preamble <- lapply(setNames(names(recorded), names(recorded)), function(nm) {
   real <- reference$ok[[nm]]$lines; rec <- recorded[[nm]]
   n <- length(real) - length(rec)
@@ -337,11 +360,13 @@ pipeline_version <- trimws(sub("^.*nf-core/rnaseq:", "", grep("nf-core/rnaseq:",
 stopifnot(nzchar(pipeline_version), !is.na(pipeline_version))
 input <- list(counts = "tools/dataset-sim/pipeline-output/kit{A,B}/salmon.merged.gene_counts.tsv.gz",
               note = paste("Simulated reads (ADR-0009, ADR-0010) quantified by the real pipeline, one run per kit; counts rounded;",
-                           "genes with >= 10 counts in >= 3 of the 7 analysed samples with either kit"),
+                           "the whole table goes to the Sieve (00_filter.R: >= 10 counts in >= 3 of the 7 analysed samples), and DESeq2",
+                           "fits the genes it keeps in each split; n_genes indexes the genes that pass with, per tube, the larger count of its two libraries"),
               pipeline = paste("nf-core/rnaseq", pipeline_version))
 write_json(list(generated = format(Sys.time(), "%Y-%m-%d %H:%M %Z"), seed = SEED,
                 data = c(input, list(samples = ANALYSED, failed_qc = FAILED,
-                                          contrast = CONTRAST, genes_in_table = nrow(cts_all))),
+                                          contrast = CONTRAST, genes_in_table = nrow(cts_all),
+                                          sieve = as.list(SIEVE))),
                 model_version = MODEL_VERSION,
                 model = paste("Every tube was made into a library with Kit A and with Kit B (rnaseq-readsim library biases: GC preference,",
                               "fragment length, complexity; Kit B also a gene-specific capture efficiency); each allocation takes, per tube,",
