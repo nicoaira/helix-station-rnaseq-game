@@ -220,8 +220,8 @@ shell_help: |-
     samtools view <file.bam> | head        a BAM file's first alignments, as text (Alignment Starfield)
     Rscript <script.R>                     run an R script (Observatory Deck)
     nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml [-resume]
-  Pipes work too:  zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 8
-shell_gzip_binary: "(binary gzip data — try: zcat {path} | head)"
+  Pipes work too:  command1 | command2 sends the output of command1 into command2 (Pipe manual)
+shell_gzip_binary: "(binary gzip data: {path} is compressed. zcat prints its text: man zcat)"
 shell_head_partial: "only the first {shown} of {total} lines are loaded in the game"
 shell_tail_partial: "tail: only the first {shown} lines of this file are loaded in the simulation (the real file has {total} lines)"
 shell_grep_partial: "grep searched only the {shown} lines loaded in the game, not all {total}"

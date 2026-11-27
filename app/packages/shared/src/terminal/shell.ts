@@ -165,9 +165,10 @@ function lineOpt(args: string[], fallback: number): { n: number; rest: string[] 
   const rest: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
-    if (a === "-n" && args[i + 1] !== undefined) {
+    if ((a === "-n" || a === "--lines") && args[i + 1] !== undefined) {
       n = Number.parseInt(args[++i]!, 10);
-    } else if (/^-n\d+$/.test(a)) n = Number.parseInt(a.slice(2), 10);
+    } else if (/^--lines=\d+$/.test(a)) n = Number.parseInt(a.slice("--lines=".length), 10);
+    else if (/^-n\d+$/.test(a)) n = Number.parseInt(a.slice(2), 10);
     else if (/^-\d+$/.test(a)) n = Number.parseInt(a.slice(1), 10);
     else rest.push(a);
   }

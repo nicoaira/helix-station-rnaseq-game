@@ -197,8 +197,10 @@ export const TerminalConsole = z.object({
    * suggestion. With `match` (a regular expression) it is a task the station
    * ticks off when a command that matches it runs without error (looking into
    * a file, counting lines); the station is complete only when all are ticked.
+   * `answer`: for a task whose text gives no command (the FASTQ inspection computer: manuals instead, instructor
+   * 2026-11-27), the command the instructor's cheatsheet shows. It is never shown to students.
    */
-  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string() })])).default([]),
+  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string(), answer: z.string().optional() })])).default([]),
   hints: z.array(Text).default([]),
   /** Tool consoles: the commands to run, in order. */
   steps: z.array(ToolStepText).default([]),

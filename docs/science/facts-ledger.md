@@ -1,6 +1,9 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.26** (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
+> Status: **v0.27** (2026-11-27: F-TOOL-012 (`ls`, `head`, `wc`), F-TOOL-013 (`zcat`) and F-TOOL-014 (the
+> pipe `|`) added for the manuals of the FASTQ inspection computer; checked against the GNU Coreutils, Gzip and
+> Bash manuals, the tools' `--help` on Ubuntu 24.04 and runs in bash 5.2.21. Author's reading, not yet reviewed.)
+> v0.26 (2026-11-26: F-TRIM-013 extended with Trim Galore's "Unpaired R1/R2 kept" lines, which
 > count reads that are not written without `--retain_unpaired`; checked against trimgalore.com and the
 > `trimgalore.run` recording. Author's reading, not yet reviewed.)
 > v0.25 (2026-11-26, ADR-0021: F-SIM-013 (the keepers' runs are the full run's outputs, edited to
@@ -1680,6 +1683,58 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   STAR manual 2.7.11b §5.3 (unsorted BAM);
   `manual_runs.json` (`samtools`); recording of 2026-11-26. *Verified:*
   [run] 2026-11-26.
+- **F-TOOL-012 — `ls`, `head` and `wc` (GNU coreutils).** `ls [OPTION]...
+  [FILE]...` lists a folder's contents ("If no non-option argument is
+  specified, ls operates on the current directory"); `-l` "use a long listing
+  format": file type, mode bits, links, owner, group, size and timestamp
+  ("normally the modification timestamp") before each name. Into a pipe, ls
+  lists "one file name per line, with no other information. This is the
+  default for ls when standard output is not a terminal." `head` prints "the
+  first part (10 lines by default)"; `-n NUM`/`--lines=NUM` "print the first
+  NUM lines instead of the first 10". `wc` prints newline, word and byte
+  counts by default; `-l`/`--lines` "print the newline counts" only; "if the
+  file was given as an argument, it prints the file name following the
+  counts" (read from a pipe: the count alone). head and wc read standard input
+  "With no FILE, or when FILE is -". The game's `ls -l` writes sizes as
+  `ls -lh` does (1.3G); real `ls -l` writes bytes. *Simplify:* "ls lists a
+  folder; head prints the first lines (10, or -n N); wc -l counts lines;
+  without a file name, head and wc read what a pipe sends them." *Avoid:*
+  "wc -l counts reads" (a FASTQ record is four lines, F-FASTQ-001). *Source:*
+  `ls --help`, `head --help`, `wc --help` (GNU coreutils 9.4, Ubuntu 24.04);
+  GNU Coreutils manual 9.12,
+  https://www.gnu.org/software/coreutils/manual/html_node/ls-invocation.html,
+  …/What-information-is-listed.html, …/General-output-formatting.html,
+  …/head-invocation.html, …/wc-invocation.html; runs in bash 5.2.21
+  (`ls d | wc -l`, `wc -l d/a.fastq` → `8 d/a.fastq`, `zcat d/a.fastq.gz | wc -l`
+  → `8`). *Verified:* [help][web][run] 2026-11-27.
+- **F-TOOL-013 — `zcat`.** "zcat is identical to 'gunzip -c'. zcat
+  uncompresses either a list of files on the command line or its standard
+  input and writes the uncompressed data on standard output"; `-c`: "Write
+  output on standard output; keep original files unchanged." `cat`, `head` and
+  `wc` given a `.gz` file read its compressed bytes, not the text. *Simplify:*
+  "zcat prints the text of a .gz file; the file stays compressed." *Avoid:*
+  "zcat unpacks the file on disk" (that is `gunzip`, F-REF-003). *Source:* GNU
+  Gzip manual (version 1.15, 3 January 2026) §1 Overview and §3 Invoking gzip,
+  https://www.gnu.org/software/gzip/manual/gzip.html; `zcat --help` (gzip 1.12);
+  run: after `zcat d/a.fastq.gz | head -n 4` the file `d/a.fastq.gz` is still
+  there. *Verified:* [help][web][run] 2026-11-27.
+- **F-TOOL-014 — The pipe `|`.** "A pipeline is a sequence of one or more
+  commands separated by one of the control operators '|' or '|&'. … The output
+  of each command in the pipeline is connected via a pipe to the input of the
+  next command. That is, each command reads the previous command's output."
+  Only the last command's standard output reaches the terminal; error
+  messages (standard error) of every command still do (with `|`, not `|&`).
+  Spaces around `|` are optional (`zcat d/a.fastq.gz|head -n 4` runs). The
+  game's shell splits a line into commands at every unquoted `|`, with or
+  without spaces, and passes each command's output to the next
+  (`tokenize`, `runShell` in `app/packages/shared/src/terminal/shell.ts`); it
+  has no `|&`. *Simplify:* "command1 | command2: the output of command1
+  becomes the input of command2." *Avoid:* "The pipe saves the output in a
+  file", "the command after | needs a file name". *Source:* GNU Bash Reference
+  Manual §3.2.3 Pipelines,
+  https://www.gnu.org/software/bash/manual/html_node/Pipelines.html; runs in
+  GNU bash 5.2.21 (`ls d | wc -l` prints the number of names in `d`).
+  *Verified:* [web][run] 2026-11-27.
 ## DE — statistics
 
 - **F-DE-001 — Counts, not TPM.** DESeq2 takes un-normalised counts and
