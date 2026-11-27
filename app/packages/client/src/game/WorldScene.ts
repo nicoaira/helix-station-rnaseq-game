@@ -52,6 +52,7 @@ import {
 } from "./map";
 import { CART_H, CART_WHEEL_Y, cartCradleRise, TABLE_PAD, TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
+import { LOOP_FPS } from "./loop";
 import { CARTRIDGE_TRIP_MS, type MetroLine, nextPanelStep, PANEL_PX, PANEL_STEP_MS, panelGoesBack, panelState, type PanelState, pipePorts } from "./panels";
 import { buildWorldTextures, CONSOLE_RISE_W, COUNT_CARTRIDGE_KEY, decalTexture, decorKey, doorKey, kmerTexture, metroTexture, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, tagScale, tagTexture, traineeCharacter, themeAt, wallCapsKey } from "./textures";
 
@@ -1678,6 +1679,11 @@ export class WorldScene extends Phaser.Scene {
     return { x: Math.round((wx - cam.worldView.x) * cam.zoom), y: Math.round((wy - cam.worldView.y) * cam.zoom) };
   }
 
+  /** Test helper: where the avatar's feet are, in world units (walking-speed checks). */
+  feetAt(): { x: number; y: number } | null {
+    return this.feet ? { x: this.feet.x, y: this.feet.y } : null;
+  }
+
   /** Test/GM helpers */
   teleportTo(roomId: string): void {
     bus.emit("teleport", { roomId });
@@ -1713,6 +1719,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     // pixel art (ADR-0011): nearest-neighbour sampling, no smoothing
     pixelArt: true,
     scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
+    // real-time clock from the first frame (no slow walk after start, load or a tab switch): see loop.ts
+    fps: LOOP_FPS,
     physics: { default: "arcade", arcade: { debug: false } },
     scene: [WorldScene],
   });

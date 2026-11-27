@@ -67,6 +67,15 @@ export function installTestApi(): void {
     zoom: (perArtPixel: number | null) => scene()?.setQaZoom(perArtPixel),
     /** Frames per second measured by the game loop (performance check). */
     fps: () => Math.round(game?.loop.actualFps ?? 0),
+    /**
+     * Walking-speed check: the avatar's feet (world units) and the game loop's clock for the last frame —
+     * `now` (frame timestamp), `delta` (ms the game advanced) and `raw` (ms that really passed).
+     */
+    motion: () => {
+      const feet = scene()?.feetAt();
+      const loop = game?.loop;
+      return feet && loop ? { ...feet, frame: loop.frame, now: loop.now, delta: loop.delta, raw: loop.rawDelta } : null;
+    },
   };
   (window as unknown as { __TTT__: typeof api }).__TTT__ = api;
 }
