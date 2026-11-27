@@ -624,6 +624,16 @@ body:has(.standalone-manual) { overflow: auto; }
 .helper-input textarea { flex: 1; resize: none; background: var(--paper-hi); color: var(--text); border: 0; padding: 6px 8px; font: inherit; font-size: 15px; margin: var(--px);
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line); }
 .helper-note { padding: 2px 6px 4px; font-size: 13px; color: var(--muted); }
+.helper-bar { display: flex; gap: 6px; padding: 6px 4px; border-bottom: var(--px) solid var(--line); }
+.helper-bar .btn { flex: 1; padding: 2px 8px; font-size: 14px; }
+.helper-chats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.helper-chats li { display: flex; gap: 6px; align-items: stretch; }
+.helper-chats li .btn { padding: 0 8px; }
+.helper-chat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; border: 0; margin: var(--px); padding: 6px 10px;
+  font-size: 15px; color: var(--text); background: var(--paper-2); box-shadow: 0 0 0 var(--px) var(--line); }
+.helper-chat:hover { background: #fff0cf; }
+.helper-chats li.open .helper-chat { background: #d6efe9; box-shadow: 0 0 0 var(--px) var(--accent); }
+.helper-chat .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .caption-idle { color: var(--muted); }
 
@@ -765,7 +775,7 @@ table.data, .status-grid, .enrich-table, .manual-opts, .slide-table, .card dl, .
 .badge, .tag, .kbd, .term-side, .req-steps, .file-note, .file-msg, .file-steps, .fineprint, .report-note, .report-modules, .report-select,
 .fp-task, .fp-item, .fp-rack-hint, .fp-switch, .fp-switch-what, .fp-micro-done, .bench-task, .bench-item, .bench-tubes-key, .fp svg text, .bench svg text,
 .doc-body, .manual-summary, .manual-notes, .slide-bullets, .caption, .caption-detail, .scope-legend, .scope svg, .scope svg text, .param-chips,
-.panel .body h3, .panel .body h4, .panel footer .left, .stat .l, .stat .n, .tube, .kitbar, .helper-msg, .helper-empty, .helper-note,
+.panel .body h3, .panel .body h4, .panel footer .left, .stat .l, .stat .n, .tube, .kitbar, .helper-msg, .helper-empty, .helper-note, .helper-chat,
 .toast, .char-label, .hud .deck, .chart-head, .library .lib-kind, .enrich-head, .errorbox,
 .panel select, .mode select, .mode input, table.data .mono {
   font-family: var(--font-read);

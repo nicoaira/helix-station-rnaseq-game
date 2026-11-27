@@ -9,12 +9,7 @@ import { t } from "@ttt/shared";
 import { bus } from "../bus";
 import { ROOMS, uiText } from "../content";
 import { useStore } from "../store";
-
-interface Msg {
-  role: "user" | "assistant";
-  text: string;
-  error?: boolean;
-}
+import { activeChat, addQuestion, addReply, deleteChat, emptyChats, historyOf, MAX_CHATS, openChat, startNew, type Chats } from "./helperChats";
 
 function clientId(): string {
   try {
@@ -43,13 +38,20 @@ function Rich({ text }: { text: string }) {
 export function HelperBot() {
   const [status, setStatus] = useState<{ enabled: boolean; name: string } | null>(null);
   const [open, setOpen] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  // the conversations live in this panel's memory only: nothing is stored (ADR-0008)
+  const [chats, setChats] = useState<Chats>(emptyChats);
+  /** The conversation waiting for an answer: one question at a time. */
+  const [pending, setPending] = useState<string | null>(null);
+  const [showList, setShowList] = useState(false);
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
   const ctx = useStore((s) => s.ui.helper);
   const room = useStore((s) => s.ui.room);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const listToggle = useRef<HTMLButtonElement>(null);
+  const chat = activeChat(chats);
+  const busy = pending !== null;
+  const thinking = busy && pending === chats.active;
 
   useEffect(() => {
     let alive = true;
@@ -69,20 +71,23 @@ export function HelperBot() {
   useEffect(() => bus.on("openHelper", () => setOpen(true)), []);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [msgs, busy]);
+  }, [chat, thinking, showList]);
   useEffect(() => {
     if (open) setTimeout(() => input.current?.focus(), 30);
   }, [open]);
 
   if (!status?.enabled) return null;
 
+  const focusInput = () => setTimeout(() => input.current?.focus(), 30);
+
   const ask = async () => {
     const question = draft.trim();
     if (!question || busy) return;
-    const history = msgs.filter((m) => !m.error).map(({ role, text }) => ({ role, text }));
-    setMsgs((m) => [...m, { role: "user", text: question }]);
+    const history = historyOf(chat);
+    const { chats: next, id } = addQuestion(chats, question);
+    setChats(next);
     setDraft("");
-    setBusy(true);
+    setPending(id);
     try {
       const res = await fetch("api/helper/ask", {
         method: "POST",
@@ -90,71 +95,122 @@ export function HelperBot() {
         body: JSON.stringify({ console: ctx?.console, place: t(ROOMS.get(room)?.name), question, history, attempt: ctx?.attempt, done: ctx?.done }),
       });
       const data = (await res.json()) as { answer?: string; error?: string };
-      setMsgs((m) => [...m, data.answer ? { role: "assistant", text: data.answer } : { role: "assistant", text: data.error ?? "No answer.", error: true }]);
+      setChats((s) => addReply(s, id, data.answer ? { role: "assistant", text: data.answer } : { role: "assistant", text: data.error ?? uiText("helper_no_answer"), error: true }));
     } catch {
-      setMsgs((m) => [...m, { role: "assistant", text: "K-mer cannot be reached right now. The manual and the hints still work.", error: true }]);
+      setChats((s) => addReply(s, id, { role: "assistant", text: uiText("helper_unreachable"), error: true }));
     } finally {
-      setBusy(false);
-      setTimeout(() => input.current?.focus(), 30);
+      setPending(null);
+      focusInput();
     }
+  };
+
+  const newChat = () => {
+    setChats(startNew);
+    setShowList(false);
+    focusInput();
+  };
+  const pick = (id: string) => {
+    setChats((s) => openChat(s, id));
+    setShowList(false);
+    focusInput();
+  };
+  const remove = (id: string) => {
+    setChats((s) => deleteChat(s, id));
+    listToggle.current?.focus();
   };
 
   return (
     <div className="helper" data-testid="helper">
       {open && (
-        <div className="helper-panel" role="dialog" aria-label={`${status.name}, the helper bot`} data-testid="helper-panel">
+        <div className="helper-panel" role="dialog" aria-label={uiText("helper_dialog_label", { name: status.name })} data-testid="helper-panel">
           <header>
             <strong>{status.name}</strong>
-            <span className="badge">AI helper</span>
-            <button className="btn" onClick={() => setOpen(false)} aria-label="Close the helper" data-testid="helper-close">
+            <span className="badge">{uiText("helper_badge")}</span>
+            <button className="btn" onClick={() => setOpen(false)} aria-label={uiText("helper_close")} data-testid="helper-close">
               <span className="icon-x" aria-hidden />
             </button>
           </header>
-          <div className="helper-list" ref={list} aria-live="polite">
-            {msgs.length === 0 && (
-              <div className="helper-empty">
-                Ask about a tool, an option, an error message or an idea. I see which station you are at and what your last command did not
-                meet. I give hints first, not answers.
-                <p>{uiText("helper_privacy")}</p>
-              </div>
-            )}
-            {msgs.map((m, i) => (
-              <div key={i} className={`helper-msg ${m.role} ${m.error ? "error" : ""}`} data-testid={`helper-msg-${m.role}`}>
-                <Rich text={m.text} />
-              </div>
-            ))}
-            {busy && <div className="helper-msg assistant thinking">thinking…</div>}
-          </div>
-          <div className="helper-input">
-            <textarea
-              ref={input}
-              value={draft}
-              maxLength={600}
-              rows={2}
-              placeholder="Your question…"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                e.stopPropagation(); // typing must not move the trainee or turn pages
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void ask();
-                }
-                if (e.key === "Escape") setOpen(false);
-              }}
-              data-testid="helper-input"
-            />
-            <button className="btn primary" onClick={() => void ask()} disabled={busy || !draft.trim()} data-testid="helper-send">
-              Ask
+          <div className="helper-bar">
+            <button
+              ref={listToggle}
+              className="btn"
+              onClick={() => setShowList(!showList)}
+              aria-expanded={showList}
+              aria-controls="helper-chats"
+              data-testid="helper-chats-toggle"
+            >
+              {uiText("helper_conversations", { n: chats.list.length })}
+            </button>
+            <button className="btn" onClick={newChat} disabled={!showList && chats.active === null} data-testid="helper-new">
+              {uiText("helper_new")}
             </button>
           </div>
-          <div className="helper-note">
-            Your question is sent to an AI service (Anthropic) through this station's server. Do not write names or personal information.
-            The AI can be wrong: the manual and the tool's own messages have the last word.
-          </div>
+          {showList ? (
+            <div className="helper-list helper-chats" id="helper-chats" data-testid="helper-chat-list">
+              {chats.list.length === 0 ? (
+                <div className="helper-empty">{uiText("helper_chats_empty")}</div>
+              ) : (
+                <ul>
+                  {chats.list.map((c) => (
+                    <li key={c.id} className={c.id === chats.active ? "open" : undefined}>
+                      <button className="helper-chat" onClick={() => pick(c.id)} aria-current={c.id === chats.active || undefined} data-testid="helper-chat">
+                        <span className="title">{c.title}</span>
+                        {c.id === chats.active && <span className="badge">{uiText("helper_chat_open")}</span>}
+                      </button>
+                      <button className="btn" onClick={() => remove(c.id)} aria-label={uiText("helper_delete", { title: c.title })} data-testid="helper-chat-delete">
+                        <span className="icon-x" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="helper-empty">{uiText("helper_chats_note", { max: MAX_CHATS })}</div>
+            </div>
+          ) : (
+            <div className="helper-list" ref={list} aria-live="polite">
+              {!chat && (
+                <div className="helper-empty">
+                  {uiText("helper_intro")}
+                  <p>{uiText("helper_privacy")}</p>
+                </div>
+              )}
+              {chat?.msgs.map((m, i) => (
+                <div key={i} className={`helper-msg ${m.role} ${m.error ? "error" : ""}`} data-testid={`helper-msg-${m.role}`}>
+                  <Rich text={m.text} />
+                </div>
+              ))}
+              {thinking && <div className="helper-msg assistant thinking">{uiText("helper_thinking")}</div>}
+            </div>
+          )}
+          {!showList && (
+            <div className="helper-input">
+              <textarea
+                ref={input}
+                value={draft}
+                maxLength={600}
+                rows={2}
+                placeholder={uiText("helper_placeholder")}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation(); // typing must not move the trainee or turn pages
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void ask();
+                  }
+                  if (e.key === "Escape") setOpen(false);
+                }}
+                data-testid="helper-input"
+              />
+              <button className="btn primary" onClick={() => void ask()} disabled={busy || !draft.trim()} data-testid="helper-send">
+                {uiText("helper_ask")}
+              </button>
+            </div>
+          )}
+          <div className="helper-note">{uiText("helper_note")}</div>
         </div>
       )}
       <button className="helper-fab" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="helper-toggle">
-        {open ? "Hide" : "Ask"} {status.name}
+        {uiText(open ? "helper_hide" : "helper_show", { name: status.name })}
       </button>
     </div>
   );

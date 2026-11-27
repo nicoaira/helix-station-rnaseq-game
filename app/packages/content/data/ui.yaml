@@ -203,6 +203,26 @@ landing_terminal_alt: The in-game terminal showing FastQC output beside a checkl
 
 helper_privacy: K-mer sends your question and recent chat to Anthropic. Please leave out personal information.
 
+# --- K-mer, the optional helper bot (ADR-0008; HelperBot.tsx). {name} = the bot's name from the server.
+helper_dialog_label: "{name}, the helper bot"
+helper_badge: AI helper
+helper_close: Close the helper
+helper_show: "Ask {name}"
+helper_hide: "Hide {name}"
+helper_intro: Ask about a tool, an option, an error message or an idea. I see which station you are at and what your last command did not meet. I give hints first, not answers.
+helper_placeholder: Your question…
+helper_ask: Ask
+helper_thinking: thinking…
+helper_no_answer: No answer.
+helper_unreachable: K-mer cannot be reached right now. The manual and the hints still work.
+helper_note: "Your question is sent to an AI service (Anthropic) through this station's server. Do not write names or personal information. The AI can be wrong: the manual and the tool's own messages have the last word."
+helper_conversations: "Conversations ({n})"
+helper_new: New conversation
+helper_chats_empty: No conversations yet. Your first question starts one.
+helper_chat_open: open
+helper_delete: "Delete the conversation: {title}"
+helper_chats_note: This tab keeps your last {max} conversations until you reload the page or leave the game.
+
 # --- the workstation's shell (shared/src/terminal/shell.ts: SHELL_TEXTS lists the ids and the {placeholders} each may use).
 # Messages of real programs (bash, ls, head, samtools …) stay in the code, word for word as the programs print them.
 shell_help: |-
