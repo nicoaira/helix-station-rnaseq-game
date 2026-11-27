@@ -58,6 +58,30 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await page.getByTestId("btn-solo").click();
   await page.getByTestId("char-done").click();
   await api(page, "window.__TTT__.ready()");
+  // the tubes wait until Dr. Vega's talk and question are finished (instructor's request, 2026-11-27): a click on the
+  // sample table walks there and says where to go instead of opening it
+  expect(await api(page, "window.__TTT__.text()")).toContain("objective=vega");
+  const board = (await api(page, "window.__TTT__.screenOf('board')")) as { x: number; y: number };
+  await page.mouse.click(board.x, board.y);
+  await expect(page.locator(".toast").first()).toHaveText(
+    "Not yet. Finish your talk with Dr. Vega (Station Director) and answer the question: the gold marker shows where.",
+    { timeout: 10000 },
+  );
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toMatch(/near=board objective=vega /);
+  await expect(page.getByTestId("interact-prompt")).toHaveText("Sample table — not yet. First talk to Dr. Vega (Station Director).");
+  await expect(page.getByTestId("interact-prompt")).toHaveClass(/locked/);
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  await shot(page, "10a-tubes-wait-for-vega");
+  // starting her talk is not enough: it must be finished
+  await api(page, "window.__TTT__.open('vega')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Welcome aboard");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  await api(page, "window.__TTT__.open('board')");
+  await expect(page.getByTestId("sequence-panel")).toHaveCount(0);
+  const waiting = (await api(page, "window.__TTT__.text()")) as string;
+  for (const s of ["tubes=none", "checkpoints=none next=alloc", "panel=none"]) expect(waiting).toContain(s);
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual([]);
   await api(page, "window.__TTT__.open('vega')");
   await expect(page.getByTestId("sequence-panel")).toBeVisible();
   await shot(page, "10-vega");
@@ -136,6 +160,8 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await page.getByTestId("seq-finish").click();
 
   expect(await api(page, "window.__TTT__.text()")).toContain("tubes=none");
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual(["docking_vega:brief"]);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("objective=board"); // now the tubes
   await api(page, "window.__TTT__.goto('briefing')");
   await api(page, "window.__TTT__.open('board')");
   // the tube split is fixed (instructor's decision, 2026-11-24, ADR-0014): one page, with no question about the
@@ -153,6 +179,18 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   expect(text).toContain("objective=liga"); // the open-plan lab points to the next station
   await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("tubes=8");
   await shot(page, "11b-eight-tube-rack");
+  expect(errors).toEqual([]);
+});
+
+test("a jump to the sample table starts after Dr. Vega's talk: the tubes open at once", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "alloc");
+  expect(await api(page, "window.__TTT__.state().players.you.parts")).toEqual(["docking_vega:brief"]);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("objective=board");
+  await api(page, "window.__TTT__.open('board')");
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
+  await page.getByTestId("seq-finish").click();
+  expect(await api(page, "window.__TTT__.text()")).toContain("checkpoints=alloc");
   expect(errors).toEqual([]);
 });
 

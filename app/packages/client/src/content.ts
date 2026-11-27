@@ -1,5 +1,5 @@
 import { loadContent } from "@ttt/content";
-import { t, type Guide, type Manual, type MicroscopeScene, type Room, type Sequence, type Speaker, type Station, type TerminalConsole } from "@ttt/shared";
+import { partsBefore, t, type Guide, type Manual, type MicroscopeScene, type Room, type Sequence, type Speaker, type Station, type TerminalConsole } from "@ttt/shared";
 
 export const CONTENT = loadContent();
 
@@ -29,4 +29,10 @@ export function uiText(id: string, vars: Record<string, string | number> = {}): 
 export function stationsOf(sequenceId: string): { talk?: Station; work?: Station; all: Station[] } {
   const all = CONTENT.stations.filter((st) => st.sequence === sequenceId);
   return { talk: all.find((st) => st.part === "talk"), work: all.find((st) => st.part === "work"), all };
+}
+
+/** The parts a jump to a checkpoint's station records as done: the talk that must come first (`after`; Dr. Vega's, before the tubes). */
+export function partsBeforeCheckpoint(checkpoint: string): string[] {
+  const seq = CONTENT.sequences.find((s) => s.completes === checkpoint);
+  return seq ? partsBefore(seq, SEQUENCES) : [];
 }

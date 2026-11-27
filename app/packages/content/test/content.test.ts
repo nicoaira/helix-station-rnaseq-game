@@ -25,6 +25,8 @@ import {
   KEEPER_OUT_DIR,
   KEEPER_STEPS,
   keeperCommand,
+  partKey,
+  partsBefore,
   pipelineResultsTsv,
   PRACTICE,
   readyIndexFiles,
@@ -33,6 +35,7 @@ import {
   SHELL_TEXTS,
   tokenize,
   TOOL_STEPS,
+  waitingFor,
   type ToolConsoleId,
 } from "@ttt/shared";
 import { DATASET_INTRO, DE_RUN, FASTQ_HEADS, FASTQ_QUALITY, loadContent, MANUAL_RUNS } from "../src";
@@ -90,6 +93,26 @@ describe("game content", () => {
     expect(act1.flatMap((s) => s.steps).filter((st) => st.type === "decision")).toEqual([]);
     // nothing later in the game refers back to what was removed
     expect(JSON.stringify(c.sequences)).not.toMatch(/RIN question|kit box|you locked|split the tubes/);
+  });
+
+  it("the tubes wait until Dr. Vega's talk, with her question, is finished (instructor's request, 2026-11-27)", () => {
+    const seqs = new Map(c.sequences.map((s) => [s.id, s]));
+    const table = seqs.get("briefing_allocation")!;
+    const vega = seqs.get(c.stations.find((st) => st.id === "vega")!.sequence)!;
+    expect(table.after).toBe(vega.id);
+    // her talk gives no checkpoint: it counts as done once its last page is, and the question comes before that page
+    expect(vega.completes).toBeUndefined();
+    expect(vega.steps.findIndex((st) => st.type === "mcq")).toBeLessThan(vega.steps.length - 1);
+    expect(waitingFor(table, { checkpoints: [], parts: [] }, seqs)?.id).toBe(vega.id);
+    expect(waitingFor(table, { checkpoints: [], parts: [partKey(vega.id, "brief")] }, seqs)).toBeNull();
+    expect(waitingFor(table, { checkpoints: ["alloc"], parts: [] }, seqs)).toBeNull(); // a save from before the gate
+    expect(partsBefore(table, seqs)).toEqual([partKey(vega.id, "brief")]);
+    // only the tubes wait: no other station gains this gate by accident
+    expect(c.sequences.filter((s) => s.after).map((s) => s.id)).toEqual(["briefing_allocation"]);
+    // a dangling `after` is reported
+    expect(crossCheck({ ...c, sequences: [{ ...table, after: "nobody" }] }, { checkpoints: CHECKPOINT_IDS })).toContain(
+      "sequence briefing_allocation: after must name another sequence (nobody)",
+    );
   });
 
   it("the Trim Galore recording is the real run of the command the station teaches, with the adapter named", () => {

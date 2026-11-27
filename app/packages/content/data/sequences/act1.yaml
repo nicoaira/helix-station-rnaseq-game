@@ -85,6 +85,8 @@
 - id: briefing_allocation
   title: The sample tubes
   completes: alloc
+  # The tubes wait until Dr. Vega's talk, with its question, is finished (instructor's request, 2026-11-27).
+  after: docking_vega
   # The tube split is fixed and the batch effect is left for later in the game (instructor's decision, 2026-11-24,
   # ADR-0014): no question, no board and no decision here, so no learning outcome is practised at this stop.
   lo: []
