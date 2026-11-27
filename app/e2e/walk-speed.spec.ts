@@ -119,9 +119,10 @@ test("the trainee walks at full speed from the first frames: New Game, a window 
   await page.evaluate(() => (window as any).__TTT__.ready());
   const afterContinue = await walkSpeed(page);
 
-  // with the bug, ≤ 0.5 × at 30 fps; Phaser's 10-frame delta smoothing still lags a little when the frame rate changes
+  // with the bug, ≤ 0.5 × at 30 fps; Phaser's 10-frame delta smoothing still lags a little when the frame rate changes,
+  // and a loaded machine measured 0.79 × once (load average ≈ 16), so the floor sits between the two: 0.65 ×
   for (const [when, { speed, detail }] of Object.entries({ afterNewGame, afterSwitch, afterContinue })) {
-    expect(speed, `${when}: ${detail}`).toBeGreaterThan(SPEED * 0.8);
+    expect(speed, `${when}: ${detail}`).toBeGreaterThan(SPEED * 0.65);
     expect(speed, `${when}: ${detail}`).toBeLessThan(SPEED * 1.2);
   }
   expect(errors).toEqual([]);
