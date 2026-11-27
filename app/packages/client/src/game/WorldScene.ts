@@ -378,7 +378,7 @@ export class WorldScene extends Phaser.Scene {
         this.jumpToTile(roomCenter(roomId));
       }),
       useAccount.subscribe((now, previous) => {
-        if (now.session?.maxAct !== previous.session?.maxAct) this.syncDoors();
+        if (now.session?.maxAct !== previous.session?.maxAct || now.session?.rooms !== previous.session?.rooms) this.syncDoors();
       }),
       useStore.subscribe(() => {
         this.checkCelebrate();
@@ -667,9 +667,12 @@ export class WorldScene extends Phaser.Scene {
     if (!g || !this.collisionLayers.size) return;
     const R = getRes();
     const allowed = useAccount.getState().session?.maxAct ?? 4;
+    const rooms = useAccount.getState().session?.rooms ?? [];
     for (const { door, img, theme } of this.doorImgs) {
       const nextAct = door.cp === "fastq" ? 2 : door.cp === "trim" ? 3 : door === OBSERVATORY_WAY_DOWN ? 4 : 1;
-      const open = nextAct <= allowed && (door.cp === null || doorOpen(g, g.humanId, door.cp));
+      // an act door also opens when the room of the station behind it is unlocked for this student (ADR-0025)
+      const behind = nextAct > 1 && door.cp ? CHECKPOINTS[CHECKPOINTS.findIndex((c) => c.id === door.cp) + 1] : undefined;
+      const open = (nextAct <= allowed || (!!behind && rooms.includes(behind.room))) && (door.cp === null || doorOpen(g, g.humanId, door.cp));
       const key = doorId(door);
       if (this.doorState.get(key) === open) continue;
       this.doorState.set(key, open);

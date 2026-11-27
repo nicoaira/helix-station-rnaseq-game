@@ -1,6 +1,7 @@
 import { base64url, createRemoteJWKSet, jwtVerify } from "jose";
-import { CHECKPOINTS } from "../../shared/src/checkpoints.ts";
+import { CHECKPOINTS, GRANTABLE_ROOMS, checkpointAllowed, type Access } from "../../shared/src/checkpoints.ts";
 import { isCustomAvatar } from "../../shared/src/avatar.ts";
+import { SAVE_LIMITS } from "../../shared/src/game.ts";
 
 export interface AccountEnv {
   TTT_GOOGLE_CLIENT_ID?: string;
@@ -84,7 +85,26 @@ export async function readJson(req: Request, limit = maxBody): Promise<unknown> 
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
-export function validSave(value: unknown, maxAct: number): boolean {
+const answerKey = /^[a-z0-9_]{1,60}#\d{1,3}$/;
+const consoleId = /^[a-z]{1,16}$/;
+
+/** Multiple-choice answers (ADR-0025): options picked in order, per question. */
+export function validAnswers(value: unknown): boolean {
+  if (!record(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= SAVE_LIMITS.questions && entries.every(([key, picks]) => answerKey.test(key)
+    && Array.isArray(picks) && picks.length >= 1 && picks.length <= SAVE_LIMITS.picks
+    && picks.every((n) => Number.isInteger(n) && n >= 0 && n <= SAVE_LIMITS.option));
+}
+
+/** The terminal commands with the console each was typed in (ADR-0025). */
+export function validLog(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= SAVE_LIMITS.log && value.every((entry) => record(entry)
+    && typeof entry.s === "string" && consoleId.test(entry.s)
+    && typeof entry.c === "string" && entry.c.length <= SAVE_LIMITS.command);
+}
+
+export function validSave(value: unknown, maxAct: number, rooms: readonly string[] = []): boolean {
   if (!record(value) || !record(value.game) || !record(value.terminal)) return false;
   const game = value.game;
   if (game.mode !== "solo" || game.humanId !== "you" || !Number.isSafeInteger(game.seed)
@@ -93,8 +113,71 @@ export function validSave(value: unknown, maxAct: number): boolean {
   if (Object.keys(game.players).length !== 1 || !record(p) || p.id !== "you" || typeof p.room !== "string"
     || !record(p.choices) || !Array.isArray(p.parts) || !p.parts.every((part) => typeof part === "string")
     || !Array.isArray(p.checkpoints)) return false;
-  return p.checkpoints.every((id, i) => id === CHECKPOINTS[i]?.id && CHECKPOINTS[i]!.act <= maxAct);
+  if (p.answers !== undefined && !validAnswers(p.answers)) return false;
+  if (value.terminal.log !== undefined && !validLog(value.terminal.log)) return false;
+  const access: Access = { maxAct, rooms };
+  return p.checkpoints.every((id, i) => id === CHECKPOINTS[i]?.id && checkpointAllowed(CHECKPOINTS[i]!, access));
 }
+
+/**
+ * Students keep playing with their act grant if migration 0003 is not applied
+ * yet on a database (ADR-0025): the reads and writes it adds fall back.
+ */
+async function optional<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await read(); }
+  catch { return fallback; }
+}
+
+const inRouteOrder = (rooms: Iterable<string>) => {
+  const set = new Set(rooms);
+  return GRANTABLE_ROOMS.filter((room) => set.has(room));
+};
+
+async function classAccess(db: AccountStore): Promise<Access> {
+  const row = await db.first<{ maxAct: number }>("SELECT maxAct FROM class_access WHERE id = 1");
+  const rooms = await db.all<{ room: string }>("SELECT room FROM room_grants WHERE account = '*'");
+  return { maxAct: row?.maxAct ?? 1, rooms: inRouteOrder(rooms.map((r) => r.room)) };
+}
+
+/** A student's own grants plus the class's (ADR-0025). */
+async function studentAccess(db: AccountStore, account: Account): Promise<Access> {
+  const row = await optional(() => db.first<{ maxAct: number }>("SELECT maxAct FROM class_access WHERE id = 1"), undefined);
+  const rooms = await optional(() => db.all<{ room: string }>("SELECT room FROM room_grants WHERE account IN (?, '*')", account.id), []);
+  return { maxAct: Math.max(account.maxAct, row?.maxAct ?? 1), rooms: inRouteOrder(rooms.map((r) => r.room)) };
+}
+
+const parse = (text: unknown): unknown => {
+  if (typeof text !== "string") return undefined;
+  try { return JSON.parse(text); }
+  catch { return undefined; }
+};
+
+/** The parts of a saved player the instructor's panel shows: never the position, files or avatar. */
+function progressOf(text: unknown) {
+  const p = parse(text);
+  if (!record(p)) return null;
+  return {
+    room: typeof p.room === "string" ? p.room : null,
+    checkpoints: Array.isArray(p.checkpoints) ? p.checkpoints.filter((id): id is string => typeof id === "string") : [],
+    choices: record(p.choices) ? p.choices : {},
+    answers: validAnswers(p.answers) ? p.answers : {},
+  };
+}
+
+function terminalOf(logText: unknown, historyText: unknown) {
+  const log = parse(logText);
+  const history = parse(historyText);
+  return {
+    log: validLog(log) ? log as unknown[] : [],
+    history: Array.isArray(history)
+      ? history.filter((c): c is string => typeof c === "string").slice(-100).map((c) => c.slice(0, SAVE_LIMITS.command))
+      : [],
+  };
+}
+
+const studentColumns = `accounts.id, accounts.email, accounts.maxAct, save_times.saved AS savedAt,
+  json_extract(accounts.save, '$.game.players.you') AS player`;
+type StudentRow = { id: string; email: string; maxAct: number; savedAt: number | null; player: string | null };
 
 /** Return the account for an unexpired session, without reading its saved game. */
 export async function sessionAccountId(req: Request, db: AccountStore, now: number): Promise<string | undefined> {
@@ -169,19 +252,19 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
     const account = await db.first<Account>("SELECT accounts.* FROM accounts JOIN sessions ON sessions.account = accounts.id WHERE token = ? AND expires > ?", session, now);
     if (!account) return json(401, { error: "Sign in to continue." });
     const admin = asAdmin(account);
-    const maxAct = admin ? 4 : account.maxAct;
     if (req.method !== "GET" && req.headers.get("origin") !== origin) return json(403, { error: "Request rejected." });
+    const { maxAct, rooms } = admin ? { maxAct: 4, rooms: [] } : await studentAccess(db, account);
     if (route === "session" && req.method === "GET") {
-      return json(200, { admin, maxAct, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
+      return json(200, { admin, maxAct, rooms, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
     }
-    if (route === "access" && req.method === "GET") return json(200, { admin, maxAct });
+    if (route === "access" && req.method === "GET") return json(200, { admin, maxAct, rooms });
     if (route === "logout" && req.method === "POST") {
       await db.run("DELETE FROM sessions WHERE token = ?", session);
       return json(200, {}, [makeCookie("ttt_session", "", 0)]);
     }
     if (route === "save" && req.method === "PUT") {
       const input = await readJson(req);
-      if (!record(input) || !validSave(input.save, maxAct)) return json(400, { error: "Invalid save or stage is locked." });
+      if (!record(input) || !validSave(input.save, maxAct, rooms)) return json(400, { error: "Invalid save or stage is locked." });
       const version = account.save ? await hash(account.save) : null;
       if (input.version !== version) return json(409, { error: "The save changed in another tab or device." });
       const serialized = JSON.stringify(input.save);
@@ -191,21 +274,73 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
         AND EXISTS (SELECT 1 FROM sessions WHERE token = ? AND account = accounts.id AND expires > ?)
       `, serialized, account.id, account.save, session, now);
       if (!changed) return json(409, { error: "The save changed in another tab or device." });
+      await optional(() => db.run(
+        "INSERT INTO save_times (account, saved) VALUES (?, ?) ON CONFLICT(account) DO UPDATE SET saved = excluded.saved", account.id, now,
+      ), 0);
       return json(200, { version: await hash(serialized) });
     }
-    if (route === "students") {
+    // Instructor routes (ADR-0023, ADR-0025). Account ids travel in request bodies, never in URLs.
+    if (route === "students" || route === "rooms" || route === "class" || route === "profile") {
       if (!admin) return json(403, { error: "Admin access required." });
-      if (req.method === "GET") {
-        const students = await db.all("SELECT id, email, maxAct FROM accounts WHERE lower(email) != ? ORDER BY email", adminEmail);
-        return json(200, { students });
+      const isStudent = async (id: unknown) => typeof id === "string"
+        && !!await db.first("SELECT 1 FROM accounts WHERE id = ? AND lower(email) != ?", id, adminEmail);
+      if (route === "students" && req.method === "GET") {
+        // Without migration 0003 (a D1 database not migrated yet) the roster and act grants still work.
+        const rows = await optional(() => db.all<StudentRow>(`SELECT ${studentColumns} FROM accounts
+          LEFT JOIN save_times ON save_times.account = accounts.id WHERE lower(accounts.email) != ? ORDER BY accounts.email`, adminEmail), null)
+          ?? await db.all<StudentRow>(`SELECT ${studentColumns.replace("save_times.saved", "NULL")} FROM accounts
+            WHERE lower(accounts.email) != ? ORDER BY accounts.email`, adminEmail);
+        const grants = await optional(() => db.all<{ account: string; room: string }>("SELECT account, room FROM room_grants WHERE account != '*'"), []);
+        const students = rows.map((row) => ({
+          id: row.id, email: row.email, maxAct: row.maxAct, savedAt: row.savedAt ?? null,
+          rooms: inRouteOrder(grants.filter((g) => g.account === row.id).map((g) => g.room)),
+          progress: progressOf(row.player),
+        }));
+        return json(200, { access: await optional(() => classAccess(db), { maxAct: 1, rooms: [] }), students });
       }
-      if (req.method === "PUT") {
-        const input = await readJson(req);
+      if (route === "students" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
         if (!record(input) || typeof input.id !== "string" || typeof input.maxAct !== "number" || ![1, 2, 3, 4].includes(input.maxAct)) {
           return json(400, { error: "Invalid student or act." });
         }
         const changed = await db.run("UPDATE accounts SET maxAct = max(maxAct, ?) WHERE id = ? AND lower(email) != ?", input.maxAct, input.id, adminEmail);
         return changed ? json(200, {}) : json(404, { error: "Student not found." });
+      }
+      if (route === "rooms" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
+        if (!record(input) || typeof input.id !== "string" || typeof input.room !== "string" || !GRANTABLE_ROOMS.includes(input.room)) {
+          return json(400, { error: "Invalid student or room." });
+        }
+        if (!await isStudent(input.id)) return json(404, { error: "Student not found." });
+        await db.run("INSERT INTO room_grants (account, room) VALUES (?, ?) ON CONFLICT DO NOTHING", input.id, input.room);
+        return json(200, {});
+      }
+      if (route === "class" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
+        if (record(input) && typeof input.maxAct === "number" && [1, 2, 3, 4].includes(input.maxAct) && input.room === undefined) {
+          await db.run(`INSERT INTO class_access (id, maxAct) VALUES (1, ?)
+            ON CONFLICT(id) DO UPDATE SET maxAct = max(maxAct, excluded.maxAct)`, input.maxAct);
+        } else if (record(input) && typeof input.room === "string" && GRANTABLE_ROOMS.includes(input.room) && input.maxAct === undefined) {
+          await db.run("INSERT INTO room_grants (account, room) VALUES ('*', ?) ON CONFLICT DO NOTHING", input.room);
+        } else return json(400, { error: "Invalid act or room." });
+        return json(200, { access: await classAccess(db) });
+      }
+      if (route === "profile" && req.method === "POST") {
+        const input = await readJson(req, 4096);
+        if (!record(input) || typeof input.id !== "string") return json(400, { error: "Invalid student." });
+        const row = await db.first<StudentRow & { log: string | null; history: string | null }>(`SELECT ${studentColumns},
+          json_extract(accounts.save, '$.terminal.log') AS log, json_extract(accounts.save, '$.terminal.history') AS history
+          FROM accounts LEFT JOIN save_times ON save_times.account = accounts.id WHERE accounts.id = ? AND lower(accounts.email) != ?`,
+        input.id, adminEmail);
+        if (!row) return json(404, { error: "Student not found." });
+        const grants = await db.all<{ room: string }>("SELECT room FROM room_grants WHERE account = ?", row.id);
+        return json(200, {
+          access: await classAccess(db),
+          student: {
+            id: row.id, email: row.email, maxAct: row.maxAct, savedAt: row.savedAt ?? null,
+            rooms: inRouteOrder(grants.map((g) => g.room)), progress: progressOf(row.player), terminal: terminalOf(row.log, row.history),
+          },
+        });
       }
     }
     return json(404, { error: "Not found" });
