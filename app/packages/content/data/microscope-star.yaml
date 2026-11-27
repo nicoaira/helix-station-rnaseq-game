@@ -86,15 +86,10 @@
 
 - id: star_mmp
   title: How STAR finds a spliced read
-  facts: [F-ALIGN-001, F-IDX-003, F-TOOL-003]
+  facts: [F-ALIGN-001, F-IDX-003]
   lo: [LO10]
   steps:
     - caption: This 100-letter read comes from a spliced mRNA. In the genome an intron separates its two parts, so it cannot match in one piece.
-      params:
-        - flag: --readFilesIn
-          note: Sets the FASTQ files that hold the reads.
-        - flag: --readFilesCommand zcat
-          note: Sets the command that opens compressed (.gz) read files.
     - caption: "From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2."
       note: "STAR's index makes this search fast. Here the match covers genome positions 2,150 to 2,200."
     - caption: "Letter 52 does not match there: the genome continues into the intron, but the read continues in the next exon."
