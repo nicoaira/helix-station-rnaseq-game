@@ -50,7 +50,7 @@ import {
   WALL_DECOR,
   type Tile,
 } from "./map";
-import { TABLE_RISE } from "./gfx/conduit";
+import { CART_H, CART_WHEEL_Y, cartCradleRise, TABLE_PAD, TABLE_RISE } from "./gfx/conduit";
 import { PROP_ANIM } from "./gfx/props";
 import { CARTRIDGE_TRIP_MS, type MetroLine, nextPanelStep, PANEL_PX, PANEL_STEP_MS, panelGoesBack, panelState, type PanelState, pipePorts } from "./panels";
 import { buildWorldTextures, CONSOLE_RISE_W, COUNT_CARTRIDGE_KEY, decalTexture, decorKey, doorKey, kmerTexture, metroTexture, propTexture, rackTexture, SEQ_RISE_W, setTextRes, stationTexture, tableTexture, tagScale, tagTexture, traineeCharacter, themeAt, wallCapsKey } from "./textures";
@@ -305,7 +305,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildRoute();
     this.drive = this.add.image(px, py, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
     this.rack = this.add.image(px, py, rackTexture(this, SAMPLE_RACK_MASK)).setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
-    this.cart = this.add.sprite(0, 0, "cart", 0).setOrigin(0.5, 0.9).setScale(1 / R).setVisible(false);
+    this.cart = this.add.sprite(0, 0, "cart-side", 0).setOrigin(0.5, CART_WHEEL_Y / CART_H).setScale(1 / R).setVisible(false);
     this.cartDrive = this.add.image(0, 0, "drive-raw").setOrigin(0.5, 1).setScale(1 / R).setVisible(false);
 
     // objective marker + ring (no pulsing when the player prefers reduced motion)
@@ -499,8 +499,8 @@ export class WorldScene extends Phaser.Scene {
         if (spot.look === "screen_wall") this.screenWalls.push({ img, key: stationTexture(st.id) });
         topY = (spot.ty - 2) * T + 6;
       } else if (spot.look === "tube_table") {
-        // drawn by buildTables; only the label and use zone are set here
-        topY = spot.ty * T - 26;
+        // Leave room for the full rack drawn by buildSampleTable.
+        topY = spot.ty * T - (TABLE_RISE + 1) * PX;
       } else if (spot.look === "sequencer" || spot.look === "console") {
         const rise = spot.look === "sequencer" ? SEQ_RISE_W : CONSOLE_RISE_W;
         const obj = this.reduced
@@ -538,9 +538,10 @@ export class WorldScene extends Phaser.Scene {
         : new Phaser.Geom.Rectangle((spot.tx - 1) * T - slack, (spot.ty - 1) * T - slack, (spot.w + 2) * T + 2 * slack, (spot.d + 2) * T + 2 * slack);
       // a click or tap anywhere on the station (the wall screen, the machine, the person) walks there and uses it
       const above = spot.tx * T === 0 ? 0 : Math.max(0, spot.ty * T - topY);
+      const sideSlack = spot.look === "tube_table" ? TABLE_PAD * PX : 2;
       const click = spot.wall
         ? new Phaser.Geom.Rectangle(spot.wall.tx * T, (spot.ty - 2) * T, spot.wall.w * T, 2 * T)
-        : new Phaser.Geom.Rectangle(spot.tx * T - 2, spot.ty * T - above, Math.max(spot.w, 1) * T + 4, Math.max(spot.d, 1) * T + above);
+        : new Phaser.Geom.Rectangle(spot.tx * T - sideSlack, spot.ty * T - above, Math.max(spot.w, 1) * T + 2 * sideSlack, Math.max(spot.d, 1) * T + above);
       // the objective marker floats just above the name tag
       this.stations.push({ id: st.id, on: true, zone, use: { x: spot.use.tx * T + T / 2, y: spot.use.ty * T + T / 2 }, top: { x: cx, y: topY - tag.h - 16 }, click });
       if (spot.roams && person) this.roamers.push({ id: st.id, who: spot.roams, sprite: person, tag: tagImg, tx: spot.tx, ty: spot.ty, zone: roomAt(spot.tx, spot.ty) });
@@ -568,7 +569,7 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(rug.tx * T, rug.ty * T, decalTexture(this, "rug_lab", rug.w, rug.d)).setOrigin(0).setScale(1 / R).setDepth(-90);
     const table = STATION_SPOTS.board!;
     this.sampleTable = this.add
-      .image(table.tx * T, table.ty * T - TABLE_RISE * PX, tableTexture(this, true))
+      .image(table.tx * T - TABLE_PAD * PX, table.ty * T - TABLE_RISE * PX, tableTexture(this, true, SAMPLE_RACK_MASK))
       .setOrigin(0)
       .setScale(1 / R)
       .setDepth((table.ty + 1) * T);
@@ -726,18 +727,21 @@ export class WorldScene extends Phaser.Scene {
     this.obsRoute = routeOf(OBSERVATORY_NODES);
   }
 
-  /** Position on the courier route at distance `d` from its start. */
-  private routeAt(d: number): { x: number; y: number } {
+  /** Position and heading on the courier route at distance `d` from its start. */
+  private routeAt(d: number): { x: number; y: number; heading: Dir } {
     const { pts, cum } = this.route;
     for (let i = 1; i < pts.length; i++) {
       if (d <= cum[i]!) {
         const span = cum[i]! - cum[i - 1]! || 1;
         const k = (d - cum[i - 1]!) / span;
-        return { x: pts[i - 1]![0] + (pts[i]![0] - pts[i - 1]![0]) * k, y: pts[i - 1]![1] + (pts[i]![1] - pts[i - 1]![1]) * k };
+        const [x, y] = pts[i - 1]!;
+        const dx = pts[i]![0] - x;
+        const dy = pts[i]![1] - y;
+        return { x: x + dx * k, y: y + dy * k, heading: dirFrom(dx, dy, "right") };
       }
     }
     const end = pts[pts.length - 1] ?? [0, 0];
-    return { x: end[0], y: end[1] };
+    return { x: end[0], y: end[1], heading: "right" };
   }
 
   /**
@@ -777,7 +781,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const collectedTubes = reached.includes("alloc");
-    const table = tableTexture(this, !collectedTubes);
+    const table = tableTexture(this, !collectedTubes, SAMPLE_RACK_MASK);
     if (table !== this.sampleTable.texture.key) this.sampleTable.setTexture(table);
     // The trainee carries the rack until the libraries go into the sequencer.
     const loaded = reached.includes("fastq") || !!p?.parts?.includes(partKey(STATIONS.get("lumen")?.sequence ?? "", "brief"));
@@ -797,7 +801,8 @@ export class WorldScene extends Phaser.Scene {
       this.cartStop = 0;
       this.cart.setVisible(on);
       this.cartDrive.setVisible(on);
-      if (on && !this.reduced) this.cart.play("cart-roll");
+      if (!on) this.cart.stop();
+      else if (!this.reduced) this.cart.play("cart-side-roll");
     }
   }
 
@@ -1158,12 +1163,20 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const pos = this.routeAt(this.cartDist);
-    const load = CART_LOAD[Math.max(0, Math.min(CART_LOAD.length - 1, this.cartStop - 1))] ?? "raw";
+    const loadIndex = this.reduced ? CART_LOAD.length - 1 : Math.max(0, Math.min(CART_LOAD.length - 1, this.cartStop - 1));
+    const load = CART_LOAD[loadIndex] ?? "raw";
     if (this.cartDrive.texture.key !== `drive-${load}`) this.cartDrive.setTexture(`drive-${load}`).setScale(1 / getRes());
+    const view = pos.heading === "up" || pos.heading === "down" ? "front" : "side";
+    const cartKey = `cart-${view}`;
+    if (this.cart.texture.key !== cartKey) {
+      if (this.reduced) this.cart.setTexture(cartKey, 0);
+      else this.cart.play(`${cartKey}-roll`);
+    }
+    this.cart.setFlipX(pos.heading === "left");
     if (this.cartPause > 0 || this.reduced) this.cart.anims.pause();
     else this.cart.anims.resume();
     this.cart.setPosition(pos.x, pos.y + 6).setDepth(pos.y + 6);
-    this.cartDrive.setPosition(pos.x, pos.y - 12).setDepth(pos.y + 6.5);
+    this.cartDrive.setPosition(pos.x, pos.y + 6 - cartCradleRise(view) * PX).setDepth(pos.y + 6.5);
   }
 
   /** K-mer hovers beside the trainee while the optional helper is enabled. */
@@ -1178,7 +1191,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.robot) {
       const key = kmerTexture(this, "#5ab8b0");
       const sprite = this.add.sprite(gx, gy, key, 0).setOrigin(0.5, 0.92).setScale(1 / getRes());
-      sprite.play(key + "-idle");
+      if (!this.reduced) sprite.play(`${key}-idle`);
       sprite.setInteractive({ useHandCursor: true });
       sprite.on("pointerdown", () => bus.emit("openHelper", {}));
       this.robot = { sprite, x: gx, y: gy };
