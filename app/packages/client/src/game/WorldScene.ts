@@ -5,7 +5,7 @@
  * benches. Text-heavy UI lives in the React overlay (ADR-0001).
  */
 import * as Phaser from "phaser";
-import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, partKey, SAMPLES, sequenceDone, stationForNextPart, t, type DriveContent, type Step } from "@ttt/shared";
+import { carriedDrive, CHECKPOINTS, CONTRAST, doorOpen, driveInHands, partKey, SAMPLES, sequenceDone, stationForNextPart, t, type DriveContent } from "@ttt/shared";
 import { useAccount } from "../account";
 import { bus } from "../bus";
 import { CONTENT, SEQUENCES, STATIONS, uiText } from "../content";
@@ -121,17 +121,11 @@ const SAMPLE_RACK_MASK = SAMPLES.reduce((mask, sample, i) => mask | (sample.cond
 
 const BLOCKING: readonly CellType[] = [Cell.VOID, Cell.WALL, Cell.PROP, Cell.WATER];
 
-/** The steps a player sees: the class route hides the ones marked `advanced`. */
-function stepFilter(): (st: Step) => boolean {
-  const level = useStore.getState().ui.guideLevel;
-  return (st) => level === "advanced" || !("advanced" in st && st.advanced);
-}
-
 /** Where to go for a checkpoint: the character who explains, then the computer, then the character again (parts.ts). */
 function stationForCheckpoint(cp: string, p: { checkpoints: readonly string[]; parts?: readonly string[] }): string | null {
   const seq = [...SEQUENCES.values()].find((s) => s.completes === cp);
   if (!seq) return null;
-  return stationForNextPart([...STATIONS.values()], seq, p, stepFilter())?.id ?? null;
+  return stationForNextPart([...STATIONS.values()], seq, p)?.id ?? null;
 }
 
 function dirFrom(dx: number, dy: number, current: Dir): Dir {
@@ -1253,7 +1247,7 @@ export class WorldScene extends Phaser.Scene {
     let target: string | null = null;
     if (p) {
       const intro = SEQUENCES.get(STATIONS.get("vega")?.sequence ?? "");
-      if (intro && p.checkpoints.length === 0 && !sequenceDone(intro, p, stepFilter())) target = "vega";
+      if (intro && p.checkpoints.length === 0 && !sequenceDone(intro, p)) target = "vega";
       else {
         const next = CHECKPOINTS.find((c) => !p.checkpoints.includes(c.id));
         target = next ? stationForCheckpoint(next.id, p) : null;

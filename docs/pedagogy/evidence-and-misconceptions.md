@@ -74,7 +74,7 @@ canonical wording rules are in
 | No need to correct 20,000 tests | ~1,000 false hits at p < 0.05 (Noble_2009; Bennett_2009) | FDR Gate |
 | Duplicates = too many PCR cycles; always remove them | Input/depth drive duplication (Fu_2018); removal can hurt (Parekh_2016) | Cold Room; QC Observatory (duplication warning); Control Room |
 | Any red FastQC flag = bad data | Random-hexamer bias makes per-base content "fail" for RNA-seq (Hansen_2010) | QC Observatory |
-| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Detailed route only (strandedness is not taught in class, ADR-0009): Salmon Run strand check; the samplesheet's `auto` |
+| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Shown, not assessed (ADR-0009, ADR-0018): the strand scene in the Salmon guide; the optional strand-check command at Salmon Run; the samplesheet's `auto` |
 | Alignment is a "search" that should map 100% | Placement on a reference incl. splicing; ~70–90% typical (Conesa_2016) | Alignment Starfield |
 | Reads that span an intron fail to align and are lost; multi-mapping reads are thrown away | A splice-aware aligner places the read's parts on two exons and writes the intron as `N` in the CIGAR; a read that fits several places gets one line per place (Dobin_2012; F-ALIGN-001, F-ALIGN-002, F-ALIGN-003, F-TOOL-006; wording in `simplification-rules.md`) | Alignment Starfield: Nav's questions on line 7 and lines 1–4 of the trainee's own BAM (ADR-0021) |
 | Batch correction can rescue any design | Confounding is fatal (Leek_2010); corrections can inflate confidence (Nygaard_2015) | Council Chamber |

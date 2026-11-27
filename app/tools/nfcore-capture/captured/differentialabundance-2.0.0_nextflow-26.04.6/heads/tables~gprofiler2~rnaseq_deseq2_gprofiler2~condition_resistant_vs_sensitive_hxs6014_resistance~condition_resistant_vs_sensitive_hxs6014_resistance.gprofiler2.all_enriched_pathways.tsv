@@ -1,6 +1,6 @@
 query	significant	p_value	term_size	query_size	intersection_size	precision	recall	term_id	source	term_name	effective_domain_size	source_order	original_query_size
-condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	2.55964704408858e-15	13245	319	293	0.918495297805643	0.0221215553038883	GO:0008150	GO:BP	biological_process	18585	2984	0
-condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	1.12870878258337e-13	12960	319	287	0.899686520376176	0.0221450617283951	GO:0009987	GO:BP	cellular process	18585	3649	0
-condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	1.52880598083104e-07	24	319	10	0.0313479623824451	0.416666666666667	GO:0042438	GO:BP	melanin biosynthetic process	18585	9526	0
-condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	2.50952001832856e-07	25	319	10	0.0313479623824451	0.4	GO:0006582	GO:BP	melanin metabolic process	18585	2185	0
-condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	2.50952001832856e-07	25	319	10	0.0313479623824451	0.4	GO:0044550	GO:BP	secondary metabolite biosynthetic process	18585	10328	0
+condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	8.95332851816128e-07	22	318	10	0.0314465408805031	0.454545454545455	GO:0042438	GO:BP	melanin biosynthetic process	13851	9526	0
+condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	1.55204739934786e-06	23	318	10	0.0314465408805031	0.434782608695652	GO:0044550	GO:BP	secondary metabolite biosynthetic process	13851	10328	0
+condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	1.55204739934786e-06	23	318	10	0.0314465408805031	0.434782608695652	GO:0006582	GO:BP	melanin metabolic process	13851	2185	0
+condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	5.2046401626343e-06	42	318	12	0.0377358490566038	0.285714285714286	GO:0048066	GO:BP	developmental pigmentation	13851	11651	0
+condition_resistant_vs_sensitive_hxs6014_resistance.gprofiler2	TRUE	4.84654921715801e-05	50	318	12	0.0377358490566038	0.24	GO:0046148	GO:BP	pigment biosynthetic process	13851	11133	0

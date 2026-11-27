@@ -55,6 +55,13 @@ export const DE_SCRIPTS = {
   enrichment: "de/enrichment.csv",
 } as const;
 
+/**
+ * The Sieve's rule (F-DA-003): keep a gene with at least 10 reads in at least 3 samples (the DESeq2 vignette's
+ * number, and the smallest condition group of the seven tubes). The Command Deck gives the pipeline the same two
+ * numbers (de_params.yaml: filtering_min_abundance, filtering_min_samples; ADR-0018).
+ */
+export const SIEVE = { minAbundance: 10, minSamples: 3 } as const;
+
 /** Canonical paths of the practice run (the first 2,000,000 read pairs of HM27_sensitive_rep1; tools/manual-capture). */
 export const PRACTICE = {
   sample: "HM27_sensitive_rep1",
@@ -89,6 +96,8 @@ export interface ManualRunFile {
   /** Shown by `cat`/`head` when `text` is only the start of the file. */
   note?: string;
   gz?: boolean;
+  /** Real line count when `text` is only the start of the file (`wc -l`). */
+  lines?: number;
 }
 
 export interface ManualRun {
@@ -505,14 +514,15 @@ function blanksOf(a: ParsedTool, vfs: Vfs, fx: ManualRuns | null, name: string):
   if (!path || !template || !vfs.exists(path) || vfs.isDir(path)) return null;
   return scriptBlanks(template, vfs.readFile(path).content);
 }
-function scriptPre(name: string, needsFile?: string): NonNullable<ToolStep["pre"]> {
+function scriptPre(name: string, ...needsFiles: string[]): NonNullable<ToolStep["pre"]> {
   return (a, vfs, fx) => {
     const path = a.positional[0] ?? "";
     if (!vfs.exists(path) || vfs.isDir(path)) return { kind: "script", file: path, reason: "missing" };
     if (!fx?.scripts?.[name]) return { kind: "not-captured", step: name };
     const b = scriptBlanks(fx.scripts[name]!, vfs.readFile(path).content);
     if (!b.ok) return b.reason === "changed" ? { kind: "script", file: name, reason: "changed", line: b.line } : { kind: "script", file: name, reason: "blanks", left: b.left };
-    if (needsFile && !vfs.exists(needsFile)) return { kind: "needs", file: needsFile };
+    const missing = needsFiles.find((f) => !vfs.exists(f));
+    if (missing) return { kind: "needs", file: missing };
     return undefined;
   };
 }
@@ -675,7 +685,8 @@ export const TOOL_STEPS: readonly ToolStep[] = [
   // ---- differential abundance by hand (ADR-0007 §7, ADR-0019): four R scripts with blanks, in the order of
   // nf-core/differentialabundance. The Sieve first: the pipeline's CUSTOM_MATRIXFILTER rule (F-DA-003), with the
   // DESeq2 vignette's numbers: at least 10 reads in at least as many samples as the smallest group (3 in the count table of seven tubes).
-  // No run is recorded until the scenario builder runs this script on the count table (the station then says so).
+  // The scenario builder runs this script on the class's whole count table; DESeq2 then fits the genes it kept, and
+  // they are the enrichment's background (ADR-0018, "Science review").
   {
     id: "filter.keep",
     console: "filter",
@@ -683,8 +694,8 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     match: (a) => scriptOf(a) === D.filter,
     pre: scriptPre(D.filter, D.counts),
     checks: {
-      "filt.abund": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 0)) === 10,
-      "filt.samples": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 1)) === 3,
+      "filt.abund": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 0)) === SIEVE.minAbundance,
+      "filt.samples": (a, vfs, fx) => Number(blank(a, vfs, fx, D.filter, 1)) === SIEVE.minSamples,
     },
     needs: () => [],
     doneFile: D.filtered,
@@ -698,7 +709,7 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     console: "deseq",
     tool: "Rscript",
     match: (a) => scriptOf(a) === D.deseq,
-    pre: scriptPre(D.deseq, D.counts),
+    pre: scriptPre(D.deseq, D.filtered),
     checks: {
       "fit.design": (a, vfs, fx) => designOf(blank(a, vfs, fx, D.deseq, 0)).key === DE_REQUIRED_DESIGN,
       "fit.contrast": contrastOk,
@@ -728,7 +739,7 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     console: "enrich",
     tool: "Rscript",
     match: (a) => scriptOf(a) === D.enrich,
-    pre: scriptPre(D.enrich, D.results),
+    pre: scriptPre(D.enrich, D.results, D.kept),
     checks: {
       "enr.gene": (a, vfs, fx) => ["up", "down"].includes(blank(a, vfs, fx, D.enrich, 0)),
       "enr.universe": (a, vfs, fx) => blank(a, vfs, fx, D.enrich, 1) === "tested",
@@ -905,7 +916,7 @@ export function replayUpTo(vfs: Vfs, fx: ManualRuns | null, consoles: readonly T
         if (step.tool === "wget") continue; // the unpacked files (the gunzip step) are what later stations need
         // gunzip: the shared recording lists all three reference files; this station unpacks its own
         const files = step.unpacks ? run.files.filter((f) => step.unpacks!.some((u) => vfs.normalize(u) === vfs.normalize(f.path))) : run.files;
-        for (const f of files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note });
+        for (const f of files) vfs.write(f.path, f.text ?? "", { size: f.size, gz: f.gz, note: f.note, lines: f.lines });
       }
       // the keepers' runs on the full files of all eight tubes (ADR-0021), also when the trainee's own run is already there
       if (libraryOf && isKeeperStep(step.id)) for (const k of keeperRuns(fx, step.id, libraryOf)) if (k.run && !vfs.exists(k.run.files[0]?.path ?? "")) writeKeeperRun(vfs, fx, step.id, k);

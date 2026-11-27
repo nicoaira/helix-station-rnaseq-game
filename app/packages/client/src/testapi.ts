@@ -3,7 +3,7 @@
  * Playwright can drive the canvas game. Installed on window.__TTT__.
  */
 import type * as Phaser from "phaser";
-import { allocationFromMask, CHECKPOINTS, stationForNextPart, type Step } from "@ttt/shared";
+import { allocationFromMask, CHECKPOINTS, stationForNextPart } from "@ttt/shared";
 import { bus } from "./bus";
 import { CONTENT, SEQUENCES, STATIONS } from "./content";
 import { me, useStore } from "./store";
@@ -58,8 +58,7 @@ export function installTestApi(): void {
       const p = me(s.game);
       const seq = SEQUENCES.get(sequenceId);
       if (!p || !seq) return null;
-      const level = s.ui.guideLevel;
-      return stationForNextPart(CONTENT.stations, seq, p, (st: Step) => level === "advanced" || !("advanced" in st && st.advanced))?.id ?? null;
+      return stationForNextPart(CONTENT.stations, seq, p)?.id ?? null;
     },
     /** Where a station (by id) or a tile is on screen, in CSS pixels of the canvas: for click and tap tests. */
     screenOf: (target: string | { tx: number; ty: number }) => scene()?.screenOf(target) ?? null,

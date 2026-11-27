@@ -1,7 +1,7 @@
 # Brief manuals of the real tools: only how to run them and what their
 # essential options do (option names and defaults from each tool's own --help,
-# in the versions nf-core/rnaseq 3.27.0 uses). `advanced: true` options are the
-# ones the pipeline sets for you; they appear in the Advanced view.
+# in the versions nf-core/rnaseq 3.27.0 uses). Everyone sees every option (one
+# route, ADR-0018), so each list holds only what the game's tasks use.
 - id: fastqc
   name: FastQC
   version: "0.12.1"
@@ -17,10 +17,6 @@
     - flag: "--outdir"
       arg: FOLDER
       what: "Write the reports into FOLDER. The folder must already exist: FastQC does not create it. Short form: -o"
-    - flag: "--threads"
-      arg: N
-      what: "How many files to process at the same time (each takes 512 MB of memory by default). Short form: -t"
-      advanced: true
   examples:
     - "mkdir reports\nfastqc --outdir reports sampleA_1.fastq.gz sampleA_2.fastq.gz"
   notes:
@@ -82,23 +78,20 @@
     align each sample's reads against it. Options are case-sensitive.
   synopsis:
     - "STAR --genomeDir INDEX --readFilesIn READ1 READ2 --outFileNamePrefix PREFIX [options]"
-    - "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N   (builds an index: Advanced)"
+    - "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N   (builds an index: optional here)"
   options:
     - flag: "--runMode"
       arg: MODE
       what: "What to do: genomeGenerate builds an index. Left out, STAR aligns reads (alignReads)."
-      advanced: true
     - flag: "--genomeDir"
       arg: FOLDER
       what: Folder where the index is written (when building) or read from (when aligning).
     - flag: "--genomeFastaFiles"
       arg: FILE
       what: "The genome sequence to index. Plain text FASTA: it cannot be compressed."
-      advanced: true
     - flag: "--sjdbGTFfile"
       arg: FILE
       what: "The annotation (GTF). STAR builds its known splice junctions into the index."
-      advanced: true
     - flag: "--runThreadN"
       arg: N
       what: Number of threads.
@@ -120,7 +113,6 @@
     - flag: "--sjdbOverhang"
       arg: N
       what: "Index building: letters taken on each side of an annotated junction. Default 100; ideally read length − 1. nf-core/rnaseq keeps the default."
-      advanced: true
     - flag: "--twopassMode"
       arg: Basic
       what: "Align twice: junctions discovered in the first pass are added to the index for the second. nf-core/rnaseq sets Basic."
@@ -184,19 +176,17 @@
   synopsis:
     - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER"
     - "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output FOLDER"
-    - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: Advanced)"
+    - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: optional here)"
   options:
     - flag: "--transcripts"
       arg: FILE
       what: "salmon index: the transcript sequences (FASTA) to index. Short form: -t"
-      advanced: true
     - flag: "--index"
       arg: FOLDER
       what: "The index folder: written by salmon index, read by salmon quant. Short form: -i"
     - flag: "--kmerLen"
       arg: K
       what: "salmon index: length of the words in the index. Default: 31. Short form: -k"
-      advanced: true
     - flag: "--threads"
       arg: N
       what: "Number of threads. Short form: -p"
@@ -405,7 +395,7 @@
   version: "1.42.1"
   docs_url: https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html
   docs_label: "DESeq2 vignette: Analyzing RNA-seq data with DESeq2 (Bioconductor)"
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-008, F-DE-011, F-DE-015]
   summary: >-
     DESeq2 is an R package. It takes the table of counts and the table of
     samples, and tests each gene: do its counts differ between two groups by
@@ -428,8 +418,7 @@
     - flag: "summary(res)"
       what: "Prints how many genes go up and down at that alpha."
     - flag: "lfcShrink()"
-      what: "Pulls the fold changes of genes with few reads towards zero, so they do not look like large effects by accident."
-      advanced: true
+      what: "Pulls the fold changes of genes with few reads or very variable replicates towards zero, so they do not look like large effects by accident."
   examples:
     - "dds <- DESeqDataSetFromMatrix(countData = counts, colData = samples, design = ~ batch + condition)\ndds <- DESeq(dds)\nres <- results(dds, contrast = c(\"condition\", \"treated\", \"control\"), alpha = 0.05)\nsummary(res)"
   notes:
@@ -494,7 +483,6 @@
     - flag: "minGSSize / maxGSSize"
       arg: N
       what: "Skip terms with fewer than 10 or more than 500 genes (defaults): too small to trust, or too broad to mean much."
-      advanced: true
   examples:
     - "ego <- enrichGO(gene = up, universe = tested, OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\", pAdjustMethod = \"BH\")\nhead(as.data.frame(ego))"
   notes:
@@ -537,17 +525,11 @@
       arg: FILE
       what: "de_params.yaml — the annotation the counts were made with (it gives the gene names)."
     - flag: "filtering_min_abundance: / filtering_min_samples:"
-      arg: "1 / 1"
-      what: "de_params.yaml — the Sieve's rule (step CUSTOM_MATRIXFILTER): keep a gene when at least this many samples have at least this many reads (defaults)."
-      advanced: true
-    - flag: "deseq2_shrink_lfc:"
-      arg: "true"
-      what: "de_params.yaml — shrink the fold changes of genes with few reads (default: true)."
-      advanced: true
+      arg: "READS / SAMPLES"
+      what: "de_params.yaml — the Sieve's rule (step CUSTOM_MATRIXFILTER): keep a gene when at least SAMPLES samples have at least READS reads. Defaults: 1 and 1."
     - flag: "differential_min_fold_change: / differential_max_qval:"
       arg: "2 / 0.05"
       what: "de_params.yaml — the thresholds the report uses to count changed genes (defaults)."
-      advanced: true
   examples:
     - "id,variable,reference,target,blocking\ntreated_vs_control,condition,control,treated,batch"
   notes:

@@ -16,12 +16,11 @@ Stations are listed in the order of the path. Each one starts with a short expla
 - **Guides**: turn every page. **Magic Microscope**: press Step until the last step. Next waits for both.
 - **Consoles**: Finish waits until every listed command has run.
 - At a console: ↑ brings back the last command, Tab completes a file name, `clear` empties the screen, and the hint button gives one more hint each time (the last one is the full answer). `edit FILE` opens a file in the built-in editor.
-- Steps marked *Advanced only* appear when the Simple / Advanced switch is on Advanced; the class route skips them.
 - To start in the middle: the title screen has "Jump to a station" (instructor preview), which starts solo with all earlier checkpoints done. Its design "crossed" is the tube split of every game.
 
 ## The path at a glance
 
-| # | Station | Talk to | Where | Checkpoint | What you do (class route) |
+| # | Station | Talk to | Where | Checkpoint | What you do |
 |---|---|---|---|---|---|
 | 1 | Welcome aboard | Dr. Vega (Station Director) | Docking Bay (Bench Deck) | — | 1 question |
 | 2 | The sample tubes | Sample table | Briefing Corner (Bench Deck) | `alloc` | reading only |
@@ -34,9 +33,9 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
 | 11 | The Sieve, by hand | Tally | The Sieve (Observatory Deck) | `filter` | 2 questions, console commands |
-| 12 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 2 questions, console commands |
+| 12 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 3 questions, console commands |
 | 13 | The cut-offs and the volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 3 questions, console commands |
-| 14 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 1 question, console commands |
+| 14 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 3 questions, console commands |
 | 15 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
 | 16 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
 | 17 | Teach the Flow Engine, again | Dr. Vega | Launch Bay (Command Deck) | `autode` | 1 question, console commands |
@@ -78,8 +77,8 @@ Where: **Sample table**, Briefing Corner. Gives checkpoint `alloc`.
 
     | Split | Kit A | Kit B | PC1 of the PCA separates | `~ condition` | `~ line + condition` | `~ batch + condition` | `~ line + batch + condition` |
     |---|---|---|---|---|---|---|---|
-    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 374 | 681 | 926 | 2,436 |
-    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 641 | 2,591 | 2,591 | DESeq2 stops: the model matrix is not full rank |
+    | crossed (the game's split) | 1, 3, 5, 7 | 2, 4, 6, 8 | the kit | 369 | 677 | 925 | 2,459 |
+    | blocked (preview only) | 1, 2, 3, 4 | 5, 6, 7, 8 | the kit and the cell line (the same thing in this split) | 639 | 2,587 | 2,587 | DESeq2 stops: the model matrix is not full rank |
 
     Students run only `~ line + batch + condition` (ADR-0024); the Oracle's console then shows the first row of this table.
 
@@ -93,10 +92,9 @@ Where: **Liga**, Library Bench. Opens after checkpoint `alloc`. Gives checkpoint
 2. **Magic Microscope: Catching messenger RNA** (5 steps). Press Step until the last one: Next waits for it.
 3. Read: "Fragment and copy".
 4. **Magic Microscope: From RNA to double-stranded cDNA** (5 steps). Press Step until the last one: Next waits for it.
-5. *(Advanced only: the class route skips this step.)* Read: "Which strand?".
-6. Read: "A meets T".
-7. **Magic Microscope: Adapters meet the fragment** (5 steps). Press Step until the last one: Next waits for it.
-8. **Question** (Liga): What do the adapters carry?
+5. Read: "A meets T".
+6. **Magic Microscope: Adapters meet the fragment** (5 steps). Press Step until the last one: Next waits for it.
+7. **Question** (Liga): What do the adapters carry?
     - **Answer: Flow-cell binding sites, primer sites and the sample's indexes.** (first of 3 options)
     - Why: The indexes, one in each adapter, are how reads from different tubes can be pooled and sorted back out after sequencing.
 
@@ -221,22 +219,15 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
 
 8. Read: "Once on a slice, then on all", "How to read it".
 9. **Magic Microscope: How to read a FastQC report** (5 steps). Press Step until the last one: Next waits for it.
-10. *(Advanced only: the class route skips this step.)* Chart: the per-base quality of the practice file. Nothing to answer.
+10. **Question** (Phred): In a quality plot, most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
+    - **Answer: Normal for Illumina reads — quality declines slightly along the read.** (first of 3 options)
+    - Why: A gentle 3' drop is expected; a collapse below Q20 would worry us.
 11. Read: "Reading a real report".
 12. **The grid of the 16 real FastQC reports.** Click a row to open its report. Nothing to answer here, but look for the tube with a flag that no other tube has: the next question asks for it (tube 6).
 13. **Question** (Phred): Before the reads go on: which tube's reports stand apart from all the others?
     - **Answer: Tube 6 (HM41_sensitive_rep2).** (third of 4 options)
     - Why: Only tube 6 fails Adapter Content, about three in four of its reads are duplicates (about half elsewhere), and it holds about 14 million read pairs, against 23 to 28 million. That makes it a suspect. These reports cannot say what went wrong in the tube.
 14. Read: "A suspect, not a verdict".
-15. *(Advanced only: the class route skips this step.)* **Question** (Phred): Sequence Duplication Levels warns or fails in the healthy files too, but your practice slice, 2,000,000 reads of tube 1, passes. What is the most likely reason?
-    - **Answer: A few genes make a large share of the mRNA, so their reads often repeat.** (first of 3 options)
-    - Why: FastQC was designed for DNA, where each place in the genome is read about equally often. In RNA-seq, highly expressed genes give many identical reads, and the more reads a file holds, the more often a sequence comes back. That is why your 2,000,000-read practice slice passes and the 25-million-read files do not.
-16. **Question** (Phred): Most positions stay above Q30, with a small drop towards the end of the read. What does that tell you?
-    - **Answer: Normal for Illumina reads — quality declines slightly along the read.** (first of 3 options)
-    - Why: A gentle 3' drop is expected; a collapse below Q20 would worry us.
-17. *(Advanced only: the class route skips this step.)* **Question** (Phred): In every report, FastQC's "Per base sequence content" module flags the first bases of the reads (a fail for read 1, a warning for read 2), because their A/C/G/T are uneven. Is such data bad?
-    - **Answer: Not necessarily — this pattern is expected in RNA-seq.** (first of 3 options)
-    - Why: Random primers favour some sequences, so the first ~12 bases of RNA-seq reads are uneven. Your files show it too, in every report. Interpret QC flags in context.
 
 ### 8. Trim Galore, by hand
 
@@ -352,7 +343,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
     samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head
     ```
 
-    Optional commands (detailed route; the station is complete without them):
+    Optional commands (for after class; the station is complete without them):
     - Build a STAR index yourself.
       ```bash
       STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12
@@ -418,7 +409,7 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
     head -n 3 genome/gencode.v50.transcripts.fa
     ```
 
-    Optional commands (detailed route; the station is complete without them):
+    Optional commands (for after class; the station is complete without them):
     - Find out the library type yourself: which strand do the reads come from?
       ```bash
       salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
@@ -481,9 +472,9 @@ Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the
 2. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
     - **Answer: salmon.merged.gene_counts.tsv (estimated counts)** (first of 3 options)
     - Why: DESeq2 needs counts because it estimates its own size factors.
-3. *(Advanced only: the class route skips this step.)* Read: "First, fair comparisons".
-4. *(Advanced only: the class route skips this step.)* **Magic Microscope: Sequencing depth** (3 steps). Press Step until the last one: Next waits for it.
-5. *(Advanced only: the class route skips this step.)* **Question** (The Oracle of Dispersion): Sample B was sequenced twice as deeply as sample A. Gene X has 100 reads in A and 200 in B. After normalisation, gene X is…
+3. Read: "First, fair comparisons".
+4. **Magic Microscope: Sequencing depth** (3 steps). Press Step until the last one: Next waits for it.
+5. **Question** (The Oracle of Dispersion): Sample B was sequenced twice as deeply as sample A. Gene X has 100 reads in A and 200 in B. After normalisation, gene X is…
     - **Answer: about equally expressed in A and B** (first of 3 options)
     - Why: Twice the depth gives twice the reads. Size factors remove that difference.
 6. **Guide: DESeq2: which genes changed?** Turn every page (Next page): Next waits for the last page.
@@ -530,11 +521,12 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
     - **Answer: About 10 of them or fewer are expected to be false; I cannot tell which.** (first of 3 options)
     - Why: 5% of 200 is 10. padj controls the share of false discoveries in the whole list, on average. It does not point at them.
 5. Read: "Two cut-offs", "Effect size meets evidence".
-6. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
+6. **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
+7. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Volcano console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-7. **Console: Volcano console (R).**
+8. **Console: Volcano console (R).**
 
     **Fill in the script, then draw the volcano plot.**
     Open the script (`edit scripts/02_volcano.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
@@ -554,10 +546,9 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
 
-8. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
+9. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
     - **Answer: Example 1 changes about 8-fold (2³)** (first of 3 options)
     - Why: The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
-9. *(Advanced only: the class route skips this step.)* **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
 10. Read: "From a plot to a list".
 
 ### 14. Enrichment, by hand
@@ -583,7 +574,7 @@ Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer
     ```
     What the blanks have to say:
     - Test one direction at a time: the genes that go up, or the genes that go down (the script names both lists).
-    - Compare with the right background: the genes of this experiment that got an adjusted p-value, not every human gene.
+    - Compare with the right background: the genes the Sieve kept (de/kept_genes.txt), the ones DESeq2 tested, not every human gene.
     - Thousands of processes are tested: adjust the p-values with the Benjamini-Hochberg method.
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
@@ -592,10 +583,10 @@ Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer
 5. **Question** (Dr. Vega): Your table lists "epidermal growth factor receptor signaling pathway" among the processes of the genes that go up. What can you write in your report?
     - **Answer: Genes of this process are over-represented among the genes that go up — a hypothesis to test in the lab.** (second of 3 options)
     - Why: The test says the overlap is larger than chance. It does not say what the cells do. An experiment has to show that.
-6. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): A colleague runs the same test with all human genes as background and finds many more enriched processes. Which result do you trust?
+6. **Question** (Dr. Vega): A colleague runs the same test with all human genes as background and finds many more enriched processes. Which result do you trust?
     - **Answer: The one with the genes this experiment could detect as background.** (first of 3 options)
     - Why: Genes that are silent in these melanoma cells could never be in your list. Counting them in the background makes everything these cells express look enriched.
-7. *(Advanced only: the class route skips this step.)* **Question** (Dr. Vega): Process A: 19 of your genes, 3.6 times more than expected, adjusted p 0.002. Process B: 3 of your genes, 12 times more than expected, adjusted p 0.04. Which deserves more trust?
+7. **Question** (Dr. Vega): Your table lists Process A: 19 of your genes, 3.6 times more than expected, adjusted p 0.002. A colleague's table also keeps terms with fewer than 10 genes. It lists Process B: 3 genes, 12 times more than expected, adjusted p …
     - **Answer: Process A — many genes, a clear excess and strong evidence.** (first of 3 options)
     - Why: Look at the size of the enrichment, the number of genes behind it and the adjusted p together. Three genes can give a large ratio by chance.
 
@@ -682,7 +673,7 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)**
 > The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.
 
 1. Read: "Four scripts, one comparison".
-2. **Guide: The second pipeline: your three scripts, automated.** Turn every page (Next page): Next waits for the last page.
+2. **Guide: The second pipeline: your four scripts, automated.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Flow Engine console (second pipeline)** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
@@ -701,6 +692,8 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)**
     contrasts: contrasts.csv
     matrix: results/star_salmon/salmon.merged.gene_counts.tsv
     gtf: genome/gencode.v50.annotation.gtf
+    filtering_min_abundance: 10
+    filtering_min_samples: 3
     ```
     - Why: the contrasts file you just wrote, the gene count table that nf-core/rnaseq made, and the annotation those counts were made with. The other lines stay as they are.
 

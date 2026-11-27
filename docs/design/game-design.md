@@ -37,7 +37,7 @@
 | Type | Used for | Notes |
 |---|---|---|
 | ~~Bench procedure~~ | — | Removed on 2026-11-23 (ADR-0013): Act I shows the theory of library prep and sequencing in dialogue pages and Microscope scenes. |
-| **Magic Microscope** | Molecular mechanisms | Scrubbable, labelled animations with step captions and Advanced detail. The reduced-motion view shows stepped stills. |
+| **Magic Microscope** | Molecular mechanisms | Scrubbable, labelled animations with step captions, the same for everyone (ADR-0018); the scenes of the "Going deeper" guides add notes. The reduced-motion view shows stepped stills. |
 | **Terminal task** | Acts II–IV | Simulated shell for pipeline commands, params files and guided R scripts. The nf-core/rnaseq launch is checked against the pinned schema, and the R tasks show results from the scenario packs. |
 | **Report viewer** | QC & results | MultiQC-style panels, PCA, volcano/MA, heatmap; hover shows gene names. |
 | **Check / decision** | Everywhere | MCQ, ordering, image hotspot (click the adapter-dimer peak), numeric (decode a Phred character), matching. Feedback explains *why*, not just right/wrong. |

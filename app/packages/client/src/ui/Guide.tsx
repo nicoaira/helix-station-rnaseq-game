@@ -1,22 +1,20 @@
 /**
  * Illustrated guide (content: guides*.yaml): classroom-style slides mixed
- * with Magic Microscope animations. "Simple" shows the idea; "Advanced" adds
- * the pages and explanations marked advanced. Every page can name the real
- * command-line options that control what it explains.
+ * with Magic Microscope animations. Everyone sees every page (one route,
+ * ADR-0018). Every page can name the real command-line options that control
+ * what it explains.
  */
 import { useEffect, useState } from "react";
 import { t, type GuidePage } from "@ttt/shared";
 import { GUIDES } from "../content";
-import { useStore } from "../store";
-import { LevelToggle, MicroscopeStep, ParamChips } from "./steps/Microscope";
+import { MicroscopeStep, ParamChips } from "./steps/Microscope";
 
 export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () => void; onDone?: () => void }) {
   const guide = GUIDES.get(id);
-  const level = useStore((s) => s.ui.guideLevel);
   const [i, setI] = useState(0);
   /** Scene pages whose animation has been stepped to the end (by page index). */
   const [sceneSeen, setSceneSeen] = useState<Record<number, boolean>>({});
-  const pages = (guide?.pages ?? []).filter((p) => level === "advanced" || !p.advanced);
+  const pages = guide?.pages ?? [];
   const idx = Math.min(i, Math.max(0, pages.length - 1));
   const last = idx === pages.length - 1;
   useEffect(() => {
@@ -24,26 +22,15 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
   }, [last, onDone]);
   if (!guide || pages.length === 0) return null;
   const page = pages[idx]!;
-  const nAdvanced = guide.pages.length - guide.pages.filter((p) => !p.advanced).length;
   const count = (
     <span className="count" data-testid="guide-count">
       {idx + 1} / {pages.length}
     </span>
   );
-  const more = level === "simple" && nAdvanced > 0 && (
-    <span className="count" data-testid="guide-more">
-      · Advanced adds {nAdvanced} more page{nAdvanced > 1 ? "s" : ""}
-    </span>
-  );
-  const tools = (
-    <>
-      <LevelToggle />
-      {onClose && (
-        <button className="btn" onClick={onClose} data-testid="guide-close">
-          Close
-        </button>
-      )}
-    </>
+  const tools = onClose && (
+    <button className="btn" onClick={onClose} data-testid="guide-close">
+      Close
+    </button>
   );
   const isScene = page.type === "scene";
   const prev = (
@@ -67,10 +54,10 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
           <MicroscopeStep
             scene={page.scene}
             embedded
-            key={`${id}-${idx}-${level}`}
+            key={`${id}-${idx}`}
             headExtra={
               <>
-                <span className="guide-page-of" title={`${t(guide.title)}${level === "simple" && nAdvanced > 0 ? `. Advanced adds ${nAdvanced} more page${nAdvanced > 1 ? "s" : ""}.` : ""}`}>
+                <span className="guide-page-of" title={t(guide.title)}>
                   page {count}
                 </span>
                 {tools}
@@ -90,7 +77,7 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
         {tools}
       </header>
       <div className="doc-body guide-body">
-        <PageView page={page} key={`${id}-${idx}-${level}`} />
+        <PageView page={page} key={`${id}-${idx}`} />
       </div>
       <footer className="guide-nav">
         {prev}
@@ -99,7 +86,6 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
             <button key={k} className={`dot ${k === idx ? "on" : ""}`} onClick={() => setI(k)} aria-label={`Go to page ${k + 1}`} />
           ))}
           {count}
-          {more}
         </span>
         {next}
       </footer>

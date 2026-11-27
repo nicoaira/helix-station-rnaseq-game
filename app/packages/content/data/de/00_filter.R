@@ -2,6 +2,9 @@
 # Replace each ____ . Lines without ____ must stay as they are.
 # The same rule as nf-core/differentialabundance's step CUSTOM_MATRIXFILTER.
 
+# the count table: whole numbers, one row per gene, one column per sample.
+# (The pipeline's own salmon.merged.gene_counts.tsv also has a gene_name column
+#  and decimals: drop that column and round() the counts before using it here.)
 counts  <- as.matrix(read.delim("de/gene_counts.tsv", row.names = 1))
 samples <- read.csv("de/samples.csv", row.names = 1)
 table(samples$condition)   # how many samples in each group

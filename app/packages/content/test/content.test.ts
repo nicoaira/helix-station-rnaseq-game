@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   allocationFromMask,
@@ -18,6 +18,7 @@ import {
   DE_TEXTS,
   DE_USAGE,
   deParamsComplete,
+  deParamsTemplate,
   executeNextflowDe,
   executeTool,
   runName,
@@ -199,10 +200,22 @@ describe("game content", () => {
         }
   });
 
-  it("keeps the extra text of Microscope steps (detail, note) short (≤ 45 words) and parameter notes shorter (≤ 14)", () => {
+  it("has one route (ADR-0018): no step, page, scene line or manual option is marked for an Advanced view", () => {
+    // the schema would drop these keys without a word, so the YAML itself is read
+    const dir = new URL("../data/", import.meta.url);
+    const found: string[] = [];
+    for (const f of readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith(".yaml")))
+      readFileSync(new URL(f, dir), "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          if (/^\s*(- )?(advanced|detail):/.test(line)) found.push(`${f}:${i + 1}: ${line.trim()}`);
+        });
+    expect(found).toEqual([]);
+  });
+
+  it("keeps the extra text of Microscope steps (notes) short (≤ 45 words) and parameter notes shorter (≤ 14)", () => {
     for (const m of c.microscope)
       m.steps.forEach((st, i) => {
-        if (st.detail !== undefined) expect(words(typeof st.detail === "string" ? st.detail : st.detail.en), `${m.id} step ${i + 1} detail`).toBeLessThanOrEqual(45);
         if (st.note !== undefined) expect(words(typeof st.note === "string" ? st.note : st.note.en), `${m.id} step ${i + 1} note`).toBeLessThanOrEqual(45);
         for (const p of st.params) expect(words(typeof p.note === "string" ? p.note : p.note.en), `${m.id} step ${i + 1} ${p.flag}`).toBeLessThanOrEqual(14);
       });
@@ -221,9 +234,6 @@ describe("game content", () => {
         expect(text, `${s.sample}: ${n}`).toContain(n);
       }
     }
-    const kept = Number(/\((\d+) genes\)/.exec(DATASET_INTRO.method)![1]);
-    const samples = c.microscope.find((m) => m.id === "samples")!;
-    expect(samples.steps.map((st) => (st.detail === undefined ? "" : en(st.detail))).join(" ")).toContain(`${fmt(kept)} genes`);
   });
 
   it("keeps guide slides short (≤ 70 words of bullets per slide)", () => {
@@ -479,6 +489,13 @@ describe("manual tool stations (ADR-0007)", () => {
       // one run finishes the DESeq2 station (ADR-0024)
       if (s.id === "deseq.fit") expect(consoleDone(vfs, "deseq")).toBe(true);
     }
+    // DESeq2 fits the Sieve's table and the enrichment compares with the Sieve's list (ADR-0018, "Science review")
+    const fresh = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
+    fresh.write(DE_SCRIPTS.counts, "x");
+    for (const id of ["deseq.fit", "enrich.go"] as const) fresh.write(`${DE_SCRIPTS.dir}/${scriptOf[id]}`, fill(scripts[scriptOf[id]!]!, answers[id]!));
+    expect(executeTool(fresh, ["Rscript", `${DE_SCRIPTS.dir}/${DE_SCRIPTS.deseq}`], fx, "deseq").problem).toEqual({ kind: "needs", file: DE_SCRIPTS.filtered });
+    fresh.write(DE_SCRIPTS.results, "x");
+    expect(executeTool(fresh, ["Rscript", `${DE_SCRIPTS.dir}/${DE_SCRIPTS.enrich}`], fx, "enrich").problem).toEqual({ kind: "needs", file: DE_SCRIPTS.kept });
     // a wrong answer is named by its requirement: any design but the one of the experiment (ADR-0024)
     const deseq = `${DE_SCRIPTS.dir}/${DE_SCRIPTS.deseq}`;
     const unmet = (values: string[]) => {
@@ -747,7 +764,7 @@ describe("the Command Deck replays the recorded nf-core/differentialabundance ru
     for (const f of [D.samples, D.matrix, D.lengths, D.gtf]) vfs.write(f, "x");
     vfs.write(D.contrasts, contrastsComplete(DE_REQUIRED_DESIGN));
     vfs.write(D.params, deParamsComplete());
-    return executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, cols: 120, now: new Date(2026, 10, 26, 18, 22, 12) });
+    return executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, cols: 120 }); // launched at the recording's own time
   }
   it("was launched with the files the game expects at the end of the station", () => {
     expect(DE_RUN, "run tools/nfcore-capture/build_de_run.py").not.toBeNull();
@@ -859,5 +876,29 @@ describe("the Command Deck replays the recorded nf-core/differentialabundance ru
     const res = executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, byHand });
     expect(res.files.find((f) => f.path === `results_de/${table}`)!.content).toBe(tsv);
     expect(res.files.filter((f) => f.content !== "(not loaded in the game)\n").length).toBe(Object.keys(DE_BY_HAND_FILES).length);
+  });
+  it("filters with the Sieve's two numbers (one route, ADR-0018): a blank, a missing line or any other rule is refused", () => {
+    const rule = String((loadContent().ui as Record<string, unknown>).de_filter_rule);
+    const vfs = buildStation({});
+    for (const f of [D.samples, D.matrix, D.lengths, D.gtf]) vfs.write(f, "x");
+    vfs.write(D.contrasts, contrastsComplete(DE_REQUIRED_DESIGN));
+    const launchWith = (params: string) => {
+      vfs.write(D.params, params);
+      const res = executeNextflowDe(vfs, tokenize(DE_USAGE)[0]!.slice(1), { failing: {}, seed: 11, run: DE_RUN, text: { de_filter_rule: rule } });
+      return { ok: res.ok, text: res.lines.map(plain).join("\n") };
+    };
+    expect(deParamsTemplate()).toMatch(/^filtering_min_abundance: ____ /m);
+    expect(deParamsTemplate()).toMatch(/^filtering_min_samples: ____ /m);
+    const done = deParamsComplete();
+    expect(done).toContain("filtering_min_abundance: 10\nfiltering_min_samples: 3\n");
+    expect(launchWith(done.replace("abundance: 10", "abundance: ____")).text).toContain("still has blanks (____) for: filtering_min_abundance.");
+    expect(launchWith(done.replace(/^filtering_min_samples.*\n/m, "")).text).toContain("has no line for: filtering_min_samples.");
+    const sieve = "filtering_min_abundance is your min_abundance, 10 reads; filtering_min_samples is your min_samples, 3 samples.";
+    for (const [a, n] of [["1", "1"], ["3", "10"], ["10", "1"], ["5", "3"]] as const) {
+      const res = launchWith(done.replace("abundance: 10", `abundance: ${a}`).replace("samples: 3", `samples: ${n}`));
+      expect(res.ok, `${a} reads in ${n} samples`).toBe(false);
+      expect(res.text).toContain(sieve);
+    }
+    expect(launchWith(done).ok).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
-import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence, type Step } from "@ttt/shared";
+import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence } from "@ttt/shared";
 import { accountRequired, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
 import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
@@ -17,6 +17,7 @@ import { setGameInstance } from "./testapi";
 
 export function App() {
   const screen = useStore((s) => s.ui.screen);
+  const panelOpen = useStore((s) => !!s.ui.panel);
   const status = useAccount((s) => s.status);
   const saveFailed = useAccount((s) => s.saveFailed);
   const saveConflict = useAccount((s) => s.saveConflict);
@@ -33,7 +34,7 @@ export function App() {
     };
   }, []);
   if (accountRequired && status !== "signed-in") return <LandingPage />;
-  const warning = (saveFailed || saveConflict) && <div className="toast-stack" role="alert"><div className="toast">{uiText(saveConflict ? "account_save_conflict" : "account_save_failed")}</div></div>;
+  const warning = (saveFailed || saveConflict) && <div className={panelOpen ? "toast-stack over-panel" : "toast-stack"} role="alert"><div className="toast">{uiText(saveConflict ? "account_save_conflict" : "account_save_failed")}</div></div>;
   return <>{screen === "title" ? <Title /> : <GameScreen />}{warning}</>;
 }
 
@@ -102,10 +103,9 @@ function GameScreen() {
   const lockedBy = nearSeq?.requires && meNow && !meNow.checkpoints.includes(nearSeq.requires) ? CHECKPOINTS.find((c) => c.id === nearSeq.requires) : undefined;
   const lockStation = lockedBy ? [...STATIONS.values()].find((st) => SEQUENCES.get(st.sequence)?.completes === lockedBy.id) : undefined;
   // a computer stays locked until the character beside it has explained the task
-  const shown = (st: Step) => ui.guideLevel === "advanced" || !("advanced" in st && st.advanced);
   // a station that waits for another talk first (the tubes wait for Dr. Vega's talk and question)
-  const waiting = nearSeq && meNow && !lockedBy ? waitingFor(nearSeq, meNow, SEQUENCES, shown) : null;
-  const nearUse = near && nearSeq && meNow && !lockedBy && !waiting ? stationUse(near, nearSeq, meNow, shown) : null;
+  const waiting = nearSeq && meNow && !lockedBy ? waitingFor(nearSeq, meNow, SEQUENCES) : null;
+  const nearUse = near && nearSeq && meNow && !lockedBy && !waiting ? stationUse(near, nearSeq, meNow) : null;
   const nearTalker = nearSeq ? stationsOf(nearSeq.id).talk : undefined;
   const room = ROOMS.get(ui.room);
 
@@ -159,8 +159,10 @@ function GameScreen() {
       )}
       {ui.panel?.kind === "instructor-stations" && <InstructorStations />}
       <HelperBot />
-      <div className="toast-stack" aria-live="polite">
-        {ui.toasts.map((tt) => (
+      {/* Toasts are raised in the world and outlive it by up to 4.5 s: over a panel only the newest shows, in the strip
+          above it (two stacked toasts reached its title and the terminal's first line: playtest 2026-11-27). */}
+      <div className={ui.panel ? "toast-stack over-panel" : "toast-stack"} aria-live="polite">
+        {(ui.panel ? ui.toasts.slice(-1) : ui.toasts).map((tt) => (
           <div className="toast" key={tt.id}>
             {tt.text}
           </div>
@@ -186,15 +188,13 @@ function GameScreen() {
       return;
     }
     // a character explains; the computer opens its work directly, once the task has been explained (ADR-0013)
-    const level = s.ui.guideLevel;
-    const shown = (step: Step) => level === "advanced" || !("advanced" in step && step.advanced);
-    const first = waitingFor(seq, p ?? { checkpoints: [], parts: [] }, SEQUENCES, shown);
+    const first = waitingFor(seq, p ?? { checkpoints: [], parts: [] }, SEQUENCES);
     if (first) return toast(uiText("toast_locked_after", { talker: talkerOf(first) }));
-    const use = stationUse(st, seq, p ?? { checkpoints: [], parts: [] }, shown);
+    const use = stationUse(st, seq, p ?? { checkpoints: [], parts: [] });
     const { talk, work } = stationsOf(seq.id);
     if (use.kind === "locked") return toast(uiText("toast_locked_brief", { talker: talk ? t(talk.name) : "" }));
     if (use.kind === "wait") return toast(uiText("toast_wait_work", { talker: t(st.name), computer: work ? t(work.name) : "" }));
-    if (!stepsOfParts(seq, use.play, shown).length) return;
+    if (!stepsOfParts(seq, use.play).length) return;
     setUi({ panel: { kind: "sequence", sequenceId: seq.id, stationId, play: use.play, part: use.part } });
   }
 }

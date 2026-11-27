@@ -15,7 +15,7 @@
   [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md) ("How", items 1 and 2:
   the practice report opens the Observatory and Dr. Vega hands over the pilot count table;
   "Amendment (2026-11-26)", item 3).
-- Number: ADR-0018 is reserved for the single route (worksheet `docs/pedagogy/single-route-review.md`).
+- Number: ADR-0018 was reserved for the single route; it is now [ADR-0018](ADR-0018-one-route.md).
 
 ## Context
 
@@ -66,7 +66,7 @@ the second half: once the command works on tube 1, the keeper runs it on the oth
 1. **What the keepers repeat:** the per-sample steps only: `fastqc.run`, `trimgalore.run`,
    `star.align` and `salmon.quant`. They do not repeat the downloads, the unpacking, the index
    builds (made once for everyone, world bible §9) or the strand check (an optional step of the
-   detailed route).
+   detailed route; since ADR-0018, an optional step beside the one route).
 2. **Which libraries:** for each tube, the library of the team's tube split (Kit A or Kit B,
    ADR-0014). The class split needs seven keeper libraries. The instructor's preview of other
    splits needs both kits of tubes 2–8, and recording them at pilot depth takes minutes, so all

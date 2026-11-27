@@ -362,7 +362,8 @@ Decisions: ADR-0007 (every tool by hand first, then the pipeline) and ADR-0008
   nf-core/rnaseq 3.27.0 (stated in the console).
 - **Help at every console:** a brief manual per tool with a link to the
   official documentation (new browser tab), an illustrated guide (slides plus
-  animations, Simple/Advanced, each idea tied to its option), `man <tool>`,
+  animations, each idea tied to its option; one route for everyone since
+  ADR-0018), `man <tool>`,
   and hints that end in the full command.
 - **New animations (11):** why an index; STAR's sorted index, lookup by
   halving, spliced search, known junctions, translation to transcripts;
@@ -426,7 +427,8 @@ Asked for by the instructor; decisions in the ADR-0007 addendum; session plan
 in `docs/pedagogy/course-map.md` §4.
 
 - *(Superseded 2026-11-25 by ADR-0017: no session plan; the Director sets live
-  how far teams may go.)* **Three sessions of 90 minutes.** The Director opens sessions (1 → 3), not
+  how far teams may go. The two routes: superseded 2026-11-27 by ADR-0018, one route for
+  everyone, no Simple/Advanced switch.)* **Three sessions of 90 minutes.** The Director opens sessions (1 → 3), not
   acts. A **class route** ("Simple") and a **detailed route** ("Advanced"):
   sequence steps, guide pages and manual options marked `advanced` are
   skipped in class and shown with the Simple/Advanced switch, which is now
@@ -475,7 +477,7 @@ What is real and what is not, in this round:
 | Counts behind it | published airway counts + simulated Kit B effect (as before) |
 | Volcano picture | drawn by the game from the real numbers |
 | nf-core/differentialabundance parameters, contrasts format, process list | real (docs, schema, stub run of 2.0.0) |
-| nf-core/differentialabundance log, outputs and result file names | real (one run with Docker on the class split, 2026-11-26; ADR-0024, "Recording"); run name, hashes and timing simulated; the pipeline's own numbers not shown: its DESeq2 table, filtered table, size factors, normalised counts and volcano plot show the trainee's by-hand results, the other files (enrichment included) their name and size only (instructor: presented as the by-hand results) |
+| nf-core/differentialabundance log, outputs and result file names | real (one run with Docker on the class split, 2026-11-26, recorded again 2026-11-27 with the Sieve's filter, ADR-0018; ADR-0024, "Recording"); run name, hashes and timing simulated; the pipeline's own numbers not shown: its DESeq2 table, filtered table, size factors, normalised counts and volcano plot show the trainee's by-hand results, the other files (enrichment included) their name and size only (instructor: presented as the by-hand results) |
 
 Added after the checkpoint, on branch `dev` (instructor request, 2026-11-12):
 at the Library Bench the mRNA-capture view now starts with **cells that burst**
@@ -504,7 +506,10 @@ done with them:
   scene and decision, the STAR seed-search scene, the Salmon sharing scene,
   the duplicates question, the size-factor page and question. The Archivist
   now has two pages, not three. The DESeq2 station requires two runs (LO15).
-  Scripts got comments on every blank; alpha is prefilled.
+  Scripts got comments on every blank; alpha is prefilled. *(2026-11-27,
+  ADR-0018: there is no detailed route any more. Each of these was brought
+  back into the route or removed, as the instructor ticked in
+  `docs/pedagogy/single-route-review.md`.)*
 - **Not done yet from the reviews:** the reviewer's time estimates are not
   rehearsed with students; LO14 (dispersion) has one sentence on the class
   route; the Master Launch Key is an information page, not a task; the STAR
@@ -757,9 +762,10 @@ tables and the first-person bench). New since 2026-11-09:
 - Content: requirement ids in step with the code; a recorded run for every
   command, free of local paths; the recorded commands meet the game's own
   requirements; every command's last hint is the full command and no earlier
-  hint is; guide slides and Advanced texts within their word limits.
+  hint is; guide slides and Microscope notes within their word limits; no
+  `advanced:` or `detail:` key left in the YAML (one route, ADR-0018).
 - Browser: each tool station by hand (including real error texts), manuals
-  and guides (Simple/Advanced, `man`, the documentation link), the Flow Engine
+  and guides (`man`, the documentation link, every option for everyone), the Flow Engine
   with files loaded from the computer and the courier cart, the bench steps,
   the team picker and partner, one Conduit lane per team in class rehearsal,
   and the helper panel with a mocked answer.

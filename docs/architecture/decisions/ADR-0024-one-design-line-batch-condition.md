@@ -42,8 +42,10 @@ describes how the experiment was done is `~ line + batch + condition`.
 2. **The other designs are shown as a table.** After the run, the console lists the genes at
    padj < 0.05 that each of the four designs gives with the same counts, from real DESeq2 runs on the
    game's tube split. The student's design is marked "← yours". On the class split (mask 170):
-   `~ condition` 374, `~ line + condition` 681, `~ batch + condition` 926,
-   `~ line + batch + condition` 2,436.
+   `~ condition` 369, `~ line + condition` 677, `~ batch + condition` 925,
+   `~ line + batch + condition` 2,459, of the 13,867 genes the Sieve keeps. (Before 2026-11-27,
+   when DESeq2 still fitted the builder's own 14,171 genes instead of the Sieve's: 374, 681, 926 and
+   2,436; ADR-0018, "Science review".)
 3. **The Oracle's question asks which design a scientist should choose.** The distractor that picks
    the design by the number of genes stays. Its feedback adds that even when the right design also
    finds the most genes, that is not why it is chosen.
@@ -115,8 +117,18 @@ describes how the experiment was done is `~ line + batch + condition`.
   - The other 47 files keep their name and real size only. The enrichment tables stay that way: the
     by-hand enrichment (GO biological process, up- and down-regulated genes apart) is not the
     pipeline's (g:Profiler, one list), and merging the two would be a result nobody computed. On the
-    class split the by-hand filtered table has 524 genes (the 253 up and 271 down of the by-hand
-    enrichment) against the recording's 319, because the pipeline shrinks the fold changes (issue #5).
+    class split the by-hand filtered table has 525 genes (the 257 up and 268 down of the by-hand
+    enrichment; 524 before the fix of 2026-11-27) against the recording's 318, because the pipeline
+    shrinks the fold changes (issue #5).
+- **Recorded again on 2026-11-27 (ADR-0018, worksheet item 14).** `de_params.yaml` now gives the
+  pipeline the Sieve's rule, `filtering_min_abundance: 10` and `filtering_min_samples: 3`, instead of
+  its defaults (1 and 1), and the launch refuses any other pair. Same command and inputs otherwise:
+  13 tasks, 2 min 55 s. The pipeline now finds 2,286 genes at padj < 0.05 (13,851 tested) and its
+  filtered table has 318 genes. The numbers above (2,201 and 319) are those of the first recording.
+  The game still shows the by-hand results in the five files listed above.
+- **By hand, the same day (ADR-0018, "Science review").** DESeq2 now fits the Sieve's table, so the
+  by-hand run tests 13,867 genes and finds 2,459 (before: 2,436 of 14,171). The 16 genes between
+  13,851 and 13,867 are the pipeline's decimal counts against the Sieve's rounded ones (F-DA-003).
 
 ## Consequences
 

@@ -340,12 +340,14 @@ shell_cut_file: "  To see part of a file use head -n 20 <file> or tail -n 20 <fi
 
 # --- the terminal's station messages (TerminalStep.tsx)
 term_loading_pack: "The station is still loading your class's count table. Try again in a moment."
-term_de_launched: "◆ {n} tasks ran on their own: DESeq2 with your contrast, the plots, the enrichment, and the report. One command now does the work of your three scripts."
+term_de_launched: "◆ {n} tasks ran on their own: your filter, DESeq2 with your contrast, the plots, the enrichment, and the report. One command now does the work of your four scripts."
 term_de_stops: "The results are in the outdir folder of de_params.yaml: the tables, plots and report of the analysis you did by hand. Look inside with ls."
 term_de_pipeline_elsewhere: "{pipeline} is launched from the Flow Engine console (second pipeline) in the Launch Bay, after you have done its steps by hand."
 # the Flow Engine's launch accepts one design (instructor's decision B8, 2026-11-26; shared/src/terminal/de-pipeline.ts:
-# DE_TEXTS). {formula} is the design the student's contrasts file describes.
+# DE_TEXTS). {formula} is the design the student's contrasts file describes. de_filter_rule: the launch filters with
+# the Sieve's two numbers (one route, ADR-0018); {abundance} and {samples} are SIEVE in shared/src/terminal/tools.ts.
 de_design_required: "This contrasts file describes {formula}. Write the design you ran at the Oracle, the one that says how the experiment was done: each tube came from one cell line (the column line), and its library was made with one of two kits (the column batch). Name both in blocking, joined with a semicolon."
+de_filter_rule: "Give the pipeline the rule you ran at the Sieve (00_filter.R); with another rule it would test other genes. filtering_min_abundance is your min_abundance, {abundance} reads; filtering_min_samples is your min_samples, {samples} samples."
 term_wrong_station_script: "{script} belongs to another station of the Observatory Deck. This one runs: {files}."
 term_not_installed: "{tool} is not installed at this console."
 term_not_installed_home: "{tool} is not installed at this console — it lives in the {room}."

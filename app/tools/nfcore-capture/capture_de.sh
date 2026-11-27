@@ -79,6 +79,8 @@ contrasts: contrasts.csv
 matrix: results/star_salmon/salmon.merged.gene_counts.tsv
 feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv
 gtf: genome/gencode.v50.annotation.gtf
+filtering_min_abundance: 10
+filtering_min_samples: 3
 outdir: results_de
 gprofiler2_organism: hsapiens
 YAML

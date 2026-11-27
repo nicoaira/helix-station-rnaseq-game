@@ -13,7 +13,7 @@
 - Amends [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md): decision 11
   and "How" item 2 (the pilot count table), item 3 ("recorded on the pilot table"), item 5.4 (the
   trainee's "pilot lists") and item 13 ("pilot and full numbers differ only because of the data").
-- Number: ADR-0018 is reserved for the single route (worksheet `docs/pedagogy/single-route-review.md`).
+- Number: ADR-0018 was reserved for the single route; it is now [ADR-0018](ADR-0018-one-route.md).
 
 ## Context
 

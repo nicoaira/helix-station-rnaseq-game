@@ -22,7 +22,8 @@
   (LO5 left open), [ADR-0015](ADR-0015-tube-6-flag-early-confirm-later.md) (where tube 6 is left
   out) and [ADR-0016](ADR-0016-command-deck-and-multiqc.md) (the MultiQC Room's second screen; what
   opens the Launch Bay hatch).
-- Number: ADR-0018 is reserved for the single route (worksheet `docs/pedagogy/single-route-review.md`).
+- Number: ADR-0018 was reserved for the single route; it is now [ADR-0018](ADR-0018-one-route.md)
+  (2026-11-27), which also decides worksheet items 10–15.
 
 ## Context
 
@@ -275,7 +276,8 @@ report waits for you in the MultiQC Room").
   - the Oracle's feedback sentence "The Council comes back to this.";
   - the lore-check skill's Haste Lab rules.
 - Single-route worksheet items 10–13 (Act IV) are replaced by this record. Item 14 (the final scene)
-  and ADR-0018 stay open.
+  and ADR-0018 stay open. *(Later: the worksheet renumbered Act IV as items 10–15, and ADR-0018
+  decided them on 2026-11-27.)*
 - Outward calls, at build time only. g:Profiler is a web service: the hand script's recording and
   the real pipeline run both send the simulated dataset's Ensembl gene IDs to `biit.cs.ut.ee`, and
   the pipeline also downloads a GMT file from there. No player data is involved, and the game itself

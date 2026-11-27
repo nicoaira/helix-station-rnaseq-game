@@ -7,7 +7,7 @@ import { CrawlContext, CrawlText } from "./crawl";
 import { Portrait } from "./Portrait";
 import type { Mood } from "../game/gfx/portraits";
 import { zone } from "../game/map";
-import { LevelToggle, MicroscopeStep } from "./steps/Microscope";
+import { MicroscopeStep } from "./steps/Microscope";
 import { TerminalStep } from "./steps/TerminalStep";
 import { ChartStep } from "./steps/Charts";
 import { ControlsStep } from "./steps/Controls";
@@ -39,18 +39,11 @@ const StageContext = createContext<{ onTalking: (talking: boolean) => void; onMo
  */
 export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: string; play: PartId[]; part: PartId | null; onClose: () => void }) {
   const seq = SEQUENCES.get(sequenceId)!;
-  // Class route ("Simple") skips the steps marked advanced; "Advanced" shows every step (for after class).
-  const level = useStore((s) => s.ui.guideLevel);
-  const isShown = useCallback((st: Step) => level === "advanced" || !("advanced" in st && st.advanced), [level]);
-  const scope = useMemo(() => stepsOfParts(seq, play), [seq, play]);
-  const shown = useMemo(() => scope.filter((k) => isShown(seq.steps[k]!)), [seq, scope, isShown]);
-  const nHidden = scope.length - shown.length;
-  const nAdvanced = scope.filter((k) => "advanced" in seq.steps[k]! && (seq.steps[k] as { advanced?: boolean }).advanced).length;
+  // one route (ADR-0018): every step of the parts played is shown
+  const shown = useMemo(() => stepsOfParts(seq, play), [seq, play]);
   const { talk, work } = stationsOf(seq.id);
-  /** Index into seq.steps (all steps), so progress survives a change of route. */
-  const [iRaw, setI] = useState(() => shown[0] ?? 0);
-  // if the current step is hidden by a change of route, stand on the next shown one (or the last)
-  const i = shown.includes(iRaw) ? iRaw : (shown.find((k) => k > iRaw) ?? shown[shown.length - 1] ?? 0);
+  /** Index into seq.steps (all steps). */
+  const [i, setI] = useState(() => shown[0] ?? 0);
   const pos = shown.indexOf(i);
   const [done, setDone] = useState<Record<number, boolean>>({});
   const step = seq.steps[i]!;
@@ -79,7 +72,7 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
     const g = s.game;
     if (g && part) {
       s.dispatch({ type: "finishPart", playerId: g.humanId, part: partKey(seq.id, part) });
-      const lastPart = isLastPart(seq, part, isShown);
+      const lastPart = isLastPart(seq, part);
       if (lastPart && seq.completes && !g.players[g.humanId]?.checkpoints.includes(seq.completes)) {
         s.dispatch({ type: "reach", playerId: g.humanId, checkpoint: seq.completes });
         const idx = CHECKPOINTS.findIndex((c) => c.id === seq.completes);
@@ -183,7 +176,6 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
         <span className="badge" data-testid="seq-count">
           {pos + 1} / {shown.length}
         </span>
-        {nAdvanced > 0 && <LevelToggle />}
         <button className="btn" onClick={onClose} aria-label="Close" data-testid="seq-close">
           <span className="icon-x" aria-hidden />
         </button>
@@ -200,7 +192,7 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
             ? "Click the text or press Space to show it all."
             : already
               ? "Checkpoint already reached — feel free to revisit."
-              : part === "work" && canNext && talk && !isLastPart(seq, "work", isShown)
+              : part === "work" && canNext && talk && !isLastPart(seq, "work")
                 ? uiText("footer_work_done", { talker: t(talk.name) })
                 : step.type === "microscope" && !canNext
                 ? "Step through the scene to its last step to continue."
@@ -208,8 +200,6 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
                 ? "Turn the guide's pages (Next page) to continue."
                 : GATED.has(step.type) && !canNext
                   ? "Complete this step to continue."
-                : nHidden > 0
-                  ? `Advanced adds ${nHidden} more step${nHidden > 1 ? "s" : ""} here, for after class.`
                 : ""}
         </span>
         <button className="btn" disabled={pos <= 0} onClick={() => setI(shown[pos - 1]!)}>

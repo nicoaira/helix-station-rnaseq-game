@@ -1,6 +1,6 @@
 Pathway_name	Pathway_code	DE_genes	Pathway_size	Fraction_DE	Padj	DE_genes_names
-REACTOME root term	REAC:0000000	205	8546	0.0239878305640066	1.33382696896358e-08	205
-MITF-M-regulated melanocyte development	REAC:R-HSA-9730414	15	113	0.132743362831858	4.69058006745851e-07	15
-Regulation of MITF-M-dependent genes involved in pigmentation	REAC:R-HSA-9824585	10	40	0.25	5.12883743761077e-07	10
-Melanin biosynthesis	REAC:R-HSA-5662702	5	5	1	7.15062831088214e-07	5
-MITF-M-dependent gene expression	REAC:R-HSA-9856651	12	86	0.13953488372093	1.2939367333031e-05	12
+Melanin biosynthesis	REAC:R-HSA-5662702	5	5	1	2.81124645536725e-06	5
+Regulation of MITF-M-dependent genes involved in pigmentation	REAC:R-HSA-9824585	10	40	0.25	7.39185710403669e-06	10
+MITF-M-regulated melanocyte development	REAC:R-HSA-9730414	15	110	0.136363636363636	1.3955083572989e-05	15
+Inhibition of Signaling by Overexpressed EGFR	REAC:R-HSA-5638303	5	8	0.625	0.000148703461168192	5
+Signaling by Overexpressed Wild-Type EGFR in Cancer	REAC:R-HSA-5638302	5	8	0.625	0.000148703461168192	5

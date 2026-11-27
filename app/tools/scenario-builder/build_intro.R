@@ -1,11 +1,15 @@
 # Numbers for the "theory" Microscope scenes (expression intro, sequencing depth).
 #
-# Same data, filtering and design as build_scenarios.R's reference fit: the gene
-# count tables the real nf-core/rnaseq made from the game's simulated reads
+# Same data and design as build_scenarios.R's reference fit: the gene count
+# tables the real nf-core/rnaseq made from the game's simulated reads
 # (ADR-0009, ADR-0010; tools/dataset-sim/pipeline-output/kit<A|B>/), the seven
-# analysed tubes with their Kit A libraries (no batch), counts rounded, genes
-# with >= 10 counts in >= 3 of the 7 samples with either kit, DESeq2
-# `~ line + condition`, sensitive cells as reference.
+# analysed tubes with their Kit A libraries (no batch), counts rounded, DESeq2
+# `~ line + condition`, sensitive cells as reference. The gene filter differs:
+# here >= 10 counts in >= 3 of the 7 samples with either kit (14,171 genes);
+# since 2026-11-27 the reference fit keeps the genes that pass the Sieve in the
+# Kit A table (14,006; ADR-0018, "Science review"). Switching this script to the
+# Sieve's rule changes the depth scene's captions in the last digits: an open
+# question for the instructor.
 #
 # Usage (from app/):
 #   Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/dataset-intro.json

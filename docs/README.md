@@ -8,7 +8,7 @@ files for the instructor to review and install).
 | Folder | What lives here | Start with |
 |---|---|---|
 | `research/` | Investigations that informed decisions, with sources | `engine-evaluation.md`, `agentic-environment.md`, `batch-effect-spike.md`, `nfcore-resume-experiment.md` |
-| `pedagogy/` | Learning outcomes, session plans, evidence base, misconceptions; generated from the content: what Advanced adds (`advanced-route.md`) and the instructor's answer key (`cheatsheet.md`) | `course-map.md`, `evidence-and-misconceptions.md` |
+| `pedagogy/` | Learning outcomes, session plans, evidence base, misconceptions; generated from the content: the instructor's answer key (`cheatsheet.md`) | `course-map.md`, `evidence-and-misconceptions.md` |
 | `design/` | Game design: loops, interactions, rooms, classroom model | `game-design.md`, `classroom-model.md` |
 | `lore/` | World bible: setting, characters, Checkpoint Protocol, metaphor↔reality ledger | `world-bible.md` |
 | `science/` | **Ground truth for content**: facts ledger, pinned nf-core/rnaseq reference, verified references | `facts-ledger.md`, `nfcore-rnaseq-reference.md`, `references.bib` |

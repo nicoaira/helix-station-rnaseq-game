@@ -69,12 +69,10 @@
   steps:
   - title: Two dishes
     caption: 'Melanoma cells of one line, in two dishes with HXS-6014. In one they stopped growing; in the other they grew again after weeks.'
-    detail: The experiment is invented (a simulated dataset) — two melanoma cell lines, each grown as two dishes of sensitive and two of resistant cells. The drawing shows one dish of each.
   - title: The same genes
     caption: Zoom into one cell of each dish. Both cells carry the same genes in the DNA of their nucleus.
   - title: Different amounts of mRNA
     caption: 'Compared with sensitive samples, resistant samples have more messenger RNA (mRNA) from Gene A, about the same from Gene B, and less from Gene C.'
-    detail: 'The copy counts in the drawing illustrate the pattern in the simulated dataset. You will learn the names of Genes A, B and C at the Volcano.'
   - title: Very many cells
     caption: Zoom back out. A dish holds a very large number of cells. We cannot look inside each one.
   - title: One dish, one tube
@@ -83,7 +81,6 @@
     caption: 'One tube is one sample. Two lines, two dishes each of sensitive and resistant cells, give eight tubes: these are our samples.'
   - title: The question
     caption: We cannot see RNA amounts by eye. Which of the thousands of genes went up, went down or stayed the same, and by how much?
-    detail: 'In this dataset, 14,171 genes have enough reads to be compared between the two conditions. The Microscope drew three of them.'
   simplifies: 'The drawing uses illustrative RNA copy counts to show relative differences for three genes. The gene names are revealed in Act IV.'
   labels:
     untreated: sensitive
@@ -135,15 +132,12 @@
   steps:
   - title: One library per sample
     caption: 'Each sample became one library. Every molecule of a library carries the same two 8-letter indexes, one in each adapter: the sample''s own pair.'
-    detail: 'Unique dual indexes: for HM27_sensitive_rep1, index 1 is CCGCGGTT and index 2 AGCGCTAG (UDI0001). The read names show index 2 as CTAGCGCT, its reverse complement: this type of sequencer reads it from the opposite strand. The drawing shows index 1 only.'
   - title: One run for all
     caption: All libraries are pooled in one tube and loaded on one flow cell. Clusters from different samples sit mixed together.
   - title: Reads and indexes
     caption: For every cluster the sequencer reads the insert (Read 1), then the indexes in short separate reads, then the insert's other end (Read 2).
-    detail: On most instruments, index 1 is read with its own primer on the same strand as Read 1, and index 2 from the other adapter. Then Read 2 is read on the rebuilt complementary strand, starting from the other end of the insert.
   - title: Sorting by index
     caption: 'The reads come off the machine mixed. Software reads each index and sorts the read pair to its sample: demultiplexing.'
-    detail: On newer, patterned flow cells, 0.1–2% of reads can carry the index of another sample (index hopping). With two indexes per library, each unique to one sample, software can discard those reads. Our libraries carry two.
   - title: Two files per sample
     caption: 'Result: one pair of FASTQ files per sample, Read 1 and Read 2. The index is not part of the biological read.'
   simplifies: 'Only two samples and a few clusters are drawn; a real run reads millions of clusters. The sample colours are for you; the sequencer sees only letters. Only index 1 is drawn. The Read 1 and Read 2 letters are the first read pair of the HM27_sensitive_rep1 files (simulated reads).'

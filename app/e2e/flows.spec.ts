@@ -31,6 +31,19 @@ async function readGuide(page: Page) {
   }
 }
 const screenText = (page: Page) => page.locator(".xterm-rows");
+/** The Oracle's explanation, one route for everyone (ADR-0018): 7 pages, then the DESeq2 terminal. */
+async function oracleBrief(page: Page) {
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 7");
+  await next(page);
+  await page.getByTestId("option-0").click(); // counts, not TPM, go into DESeq2
+  await next(page, 2); // "First, fair comparisons", then the depth scene
+  await watch(page);
+  await next(page);
+  await page.getByTestId("option-0").click(); // 100 vs 200 reads at twice the depth: about equal after normalisation
+  await next(page);
+  await readGuide(page);
+  await next(page, 2);
+}
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
 const api = (page: Page, expr: string) => page.evaluate(expr);
@@ -40,6 +53,27 @@ async function trackErrors(page: Page): Promise<string[]> {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   return errors;
+}
+
+/**
+ * While a panel is open, only the newest toast shows; it covers none of the panel's controls, its page count, its title
+ * or its terminal, and takes no click: at 1280×720 a wide panel fills the window, and the toast used to sit over its ✕
+ * for 4.5 s (playtest 2026-11-27).
+ */
+async function expectToastClearOfPanel(page: Page, name: string) {
+  const toast = page.locator(".toast").last();
+  await expect(toast).toBeVisible();
+  await expect(page.locator(".toast-stack.over-panel .toast")).toHaveCount(1); // over a panel, only the newest
+  const t = (await page.locator(".toast-stack.over-panel").boundingBox())!;
+  await shot(page, name); // first, while the toast is still up (it lasts 4.5 s)
+  const panel = page.getByTestId("sequence-panel");
+  for (const el of await panel.locator("button, a[href], input, select, [data-testid=seq-count], #seq-title, [data-testid=terminal]").all()) {
+    const r = await el.boundingBox();
+    if (!r || !(await el.isVisible())) continue;
+    const overlap = t.x < r.x + r.width && r.x < t.x + t.width && t.y < r.y + r.height && r.y < t.y + t.height;
+    expect(overlap, `the toast covers ${(await el.getAttribute("data-testid")) ?? (await el.innerText())}`).toBe(false);
+  }
+  await page.getByTestId("seq-close").click({ trial: true }); // nothing on top of it takes the click
 }
 
 /** Start a station preview with the fixed tube split. */
@@ -92,8 +126,6 @@ test("Act I: Dr. Vega, then the sample table hands out the tubes and unlocks the
   await expect(page.getByTestId("seq-next")).toBeDisabled();
   await expect(page.getByTestId("microscope-caption")).toContainText("A growth signal");
   await expect(brafScene.locator("svg")).toContainText("Cell-division genes");
-  await expect(brafScene.getByTestId("level-advanced")).toHaveCount(0);
-  await expect(brafScene.getByTestId("microscope-detail")).toHaveCount(0);
   await expect(brafScene.getByTestId("microscope-next")).toBeInViewport({ ratio: 1 });
   const outline = brafScene.locator(".bf-braf-shape");
   const normalOutline = (await outline.getAttribute("d"))!;
@@ -245,7 +277,7 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await next(page, 2); // "Fragment and copy", then its scene
   await expect(page.getByTestId("microscope-cdna")).toBeVisible();
   await watch(page);
-  await next(page, 2); // "A meets T" ("Which strand?" is on the detailed route), then the ligation scene
+  await next(page, 2); // "A meets T" ("Which strand?" was removed, ADR-0018), then the ligation scene
   await expect(page.getByTestId("microscope-ligation")).toBeVisible();
   await watch(page);
   await expect(page.getByTestId("microscope-caption")).toContainText("5/5.");
@@ -279,7 +311,6 @@ test("Act I: library prep and PCR are shown in dialogue and Microscope scenes; t
   await expect(pcr.locator(".pcr-ratio-value")).toHaveText(["8 ÷ 2 = 4×", "32 ÷ 8 = 4×"]);
   await expect(pcr.locator(".pcr-gene-count")).toHaveText(["2 copies", "8 copies", "8 copies", "32 copies"]);
   await expect(pcr.getByTestId("microscope-caption")).toContainText("Real fragments can amplify at different rates.");
-  await expect(pcr.getByTestId("level-advanced")).toHaveCount(0);
   await next(page);
   // the question after the scene: does the ratio between the two samples change during PCR?
   await page.getByTestId("option-0").click(); // "far more than 3 times": the difference grows, the ratio does not
@@ -344,6 +375,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await api(page, "window.__TTT__.open('qc_console')");
   await expect(page.getByTestId("seq-count")).toHaveText("1 / 1");
   await expect(page.getByTestId("terminal")).toBeVisible();
+  await expectToastClearOfPanel(page, "14a-toast-over-console"); // "Now use …" is still up over the wide panel
   await expect(page.getByTestId("provenance-note")).toHaveCount(0); // one disclaimer, on the title screen
   await page.waitForTimeout(300);
   const term = (cmd: string) => page.evaluate((c) => (window as any).__TTT_TERM__(c), cmd);
@@ -386,6 +418,7 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   await api(page, "window.__TTT__.open('phred')");
   // first why the command was repeated on the full files of all tubes (ADR-0020, ADR-0021)
   await expect(page.getByTestId("sequence-panel")).toContainText("Once on a slice, then on all");
+  await expectToastClearOfPanel(page, "15a-toast-over-dialogue"); // "Tell Phred …" over the narrower dialogue panel
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("How to read it");
   await next(page);
@@ -402,17 +435,54 @@ test("Act II: FastQC run by hand lights the Conduit and opens the Trimming Mill 
   expect(errors).toEqual([]);
 });
 
+test("Act IV: the Sieve by hand (real R output) writes the table DESeq2 fits and the list the enrichment compares with", async ({ page }) => {
+  const errors = await trackErrors(page);
+  await jumpTo(page, "filter");
+  await api(page, "window.__TTT__.open('npc_tally')");
+  await next(page);
+  await page.getByTestId("option-0").click(); // a few reads in seven tubes carry almost no information
+  await next(page, 2); // "The rule", then the Sieve's console
+  const script = "scripts/00_filter.R";
+  await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("00_filter.R");
+  // the pipeline's defaults (1 and 1) are not the Sieve's rule: nothing runs
+  await editFile(page, script, fillScript("00_filter.R", ["1", "1"]));
+  await term(page, `Rscript ${script}`);
+  await expect(page.getByTestId("req-filt.abund")).toHaveClass(/bad/);
+  await expect(page.getByTestId("req-filt.samples")).toHaveClass(/bad/);
+  // the rule: the real run on the class's whole count table (ADR-0018, "Science review")
+  await term(page, "clear");
+  await editFile(page, script, fillScript("00_filter.R", ["10", "3"]));
+  await term(page, `Rscript ${script}`);
+  await expect(screenText(page)).toContainText(new RegExp(`Genes in the table:\\s+${PACK.filter.n_table}`));
+  await expect(screenText(page)).toContainText(new RegExp(`Genes kept:\\s+${PACK.filter.n_kept}`));
+  await expect(page.getByTestId("req-step-filter.keep")).toHaveClass(/done/);
+  // DESeq2 fits exactly these genes, and they are the enrichment's background
+  expect(NONZERO("line_batch_condition")).toContain(`out of ${PACK.filter.n_kept} `);
+  expect(PACK.designs.line_batch_condition.console.enrich.up.n_tested).toBe(PACK.filter.n_kept);
+  await term(page, "clear");
+  await term(page, "wc -l de/kept_genes.txt");
+  await expect(screenText(page)).toContainText(`${PACK.filter.n_kept} de/kept_genes.txt`);
+  // the files' real first rows, in the table's order: a gene the Sieve dropped is in its input, not in its output
+  const ids = (head: string[]) => head.slice(1).map((l) => l.split("\t")[0]!);
+  const dropped = ids(PACK.filter.table_head).find((id) => !ids(PACK.filter.filtered_head).includes(id));
+  expect(dropped).toBeTruthy();
+  await term(page, "head -7 de/gene_counts.tsv");
+  await expect(screenText(page)).toContainText(dropped!);
+  await term(page, "clear");
+  await term(page, "head -7 de/filtered_counts.tsv");
+  await expect(screenText(page)).toContainText(ids(PACK.filter.filtered_head)[0]!);
+  await expect(screenText(page)).not.toContainText(dropped!);
+  await shot(page, "16-sieve-by-hand");
+  expect(errors).toEqual([]);
+});
+
 test("A blocked tube split fixture reproduces DESeq2's rank deficiency error", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "design");
   await api(page, "window.__TTT__.loadTubeSplit(240)");
   expect(await api(page, "window.__TTT__.state().allocation.lockedMask")).toBe(240);
   await api(page, "window.__TTT__.open('npc_oracle')");
-  await next(page);
-  await page.getByTestId("option-0").click();
-  await next(page);
-  await readGuide(page);
-  await next(page, 2);
+  await oracleBrief(page);
   const script = "scripts/01_deseq2.R";
   await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("01_deseq2.R");
   // cell line and kit: in this tube split one can be worked out from the other: DESeq2's real error
@@ -431,16 +501,7 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await jumpTo(page, "design");
   expect(await api(page, "window.__TTT__.state().allocation.lockedMask")).toBe(170); // the game's tube split (ADR-0014)
   await api(page, "window.__TTT__.open('npc_oracle')");
-  // the Oracle's explanation, class route: 4 pages; the detailed route adds the size-factor page, scene and question
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 4");
-  await page.getByTestId("level-advanced").click();
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 7");
-  await page.getByTestId("level-simple").click();
-  await next(page);
-  await page.getByTestId("option-0").click(); // counts, not TPM, go into DESeq2
-  await next(page);
-  await readGuide(page);
-  await next(page, 2);
+  await oracleBrief(page);
   const script = "scripts/01_deseq2.R";
   await expect(page.getByTestId("file-box")).toContainText("01_deseq2.R");
   await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("01_deseq2.R");
@@ -511,7 +572,14 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await page.getByTestId("option-0").click(); // about 10 of 200 may be false; padj does not say which
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("differential_max_qval");
-  await next(page, 2); // "Effect size meets evidence", then the guide
+  await next(page, 2); // "Effect size meets evidence", then the volcano scene
+  // the volcano scene: every player watches it (one route, ADR-0018), before drawing their own plot; the three
+  // genes keep their letters until the Command Deck names them
+  await expect(page.getByTestId("microscope-volcano")).toBeVisible();
+  await watch(page);
+  await expect(page.getByTestId("microscope-volcano")).toContainText("Gene A");
+  await expect(page.getByTestId("microscope-volcano")).not.toContainText("EGFR");
+  await next(page); // the guide
   await readGuide(page);
   await next(page);
   const vscript = "scripts/02_volcano.R";
@@ -571,6 +639,10 @@ test("Act IV: enrichment by hand opens the Launch Bay hatch", async ({ page }) =
   await shot(page, "53-enrichment-chart");
   await next(page);
   await page.getByTestId("option-1").click(); // a hypothesis to test, not proof
+  await next(page);
+  await page.getByTestId("option-0").click(); // the genes this experiment could detect as background
+  await next(page);
+  await page.getByTestId("option-0").click(); // Process A: many genes, a clear excess and strong evidence
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
   // every step has been run by hand: the next stop is the Launch Bay (ADR-0019)
@@ -587,14 +659,25 @@ test("Command Deck: nf-core/differentialabundance from a contrasts file and a pa
   await readGuide(page);
   await next(page);
   const LAUNCH = "nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml";
-  // the class's count table loads in the background; until it has, the console asks to try again
+  // the class's count table loads in the background; until it has, the console asks to try again.
+  // termText, not the visible rows: this line is wider than the terminal and wraps
   await expect
     .poll(async () => {
       await term(page, LAUNCH);
-      return screenText(page).innerText();
+      return termText(page);
     }, { timeout: 15000 })
-    .toContain("still has blanks (____) for: contrasts, matrix, gtf");
-  await editFile(page, "de_params.yaml", ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v50.annotation.gtf", "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n"));
+    .toContain("still has blanks (____) for: contrasts, matrix, gtf, filtering_min_abundance, filtering_min_samples");
+  const params = (abundance: number, samples: number) =>
+    ["study_name: hxs6014_resistance", "input: de/samples.csv", "contrasts: contrasts.csv", "matrix: results/star_salmon/salmon.merged.gene_counts.tsv", "feature_length_matrix: results/star_salmon/salmon.merged.gene_lengths.tsv", "gtf: genome/gencode.v50.annotation.gtf", `filtering_min_abundance: ${abundance}`, `filtering_min_samples: ${samples}`, "outdir: results_de", "gprofiler2_organism: hsapiens"].join("\n");
+  // the pipeline filters with the rule of the Sieve (00_filter.R: 10 reads in at least 3 samples; ADR-0018), not its own defaults (1 and 1)
+  await editFile(page, "de_params.yaml", params(1, 1));
+  await term(page, "clear");
+  await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch\n");
+  await term(page, "clear");
+  await term(page, LAUNCH);
+  await expect.poll(() => termText(page)).toContain("Give the pipeline the rule you ran at the Sieve");
+  expect(await termText(page)).not.toContain("Pipeline completed");
+  await editFile(page, "de_params.yaml", params(10, 3));
   await term(page, "clear");
   await editFile(page, "contrasts.csv", "id,variable,reference,target,blocking\ncondition_resistant_vs_sensitive,condition,resistant,sensitive,line;batch\n");
   await expect(screenText(page)).toContainText("reference and target are swapped");

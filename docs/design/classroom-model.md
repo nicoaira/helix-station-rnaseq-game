@@ -87,8 +87,8 @@ precomputable and the science honest (we never fake a DE result).
 ## 7. Pacing & differentiation
 
 - Within an act, students move freely; acts are gated.
-- Fast finishers: Advanced Microscope captions, guides and optional
-  commands.
+- Fast finishers: the "Going deeper" guides and the optional commands
+  (everyone follows one route, ADR-0018).
 - Struggling students: NPC hints escalate (nudge → worked example → answer);
   the GM sees who is stuck.
 - Scaffolding fades across sessions, from worked commands to scripts with

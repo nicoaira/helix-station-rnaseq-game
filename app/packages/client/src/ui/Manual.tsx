@@ -5,15 +5,10 @@
  */
 import { t } from "@ttt/shared";
 import { MANUALS, uiText } from "../content";
-import { useStore } from "../store";
-import { LevelToggle } from "./steps/Microscope";
 
 export function ManualView({ id, onClose, mode }: { id: string; onClose?: () => void; mode?: "dock" | "page" }) {
   const m = MANUALS.get(id);
-  const level = useStore((s) => s.ui.guideLevel);
   if (!m) return null;
-  const options = m.options.filter((o) => level === "advanced" || !o.advanced);
-  const hidden = m.options.length - options.length;
   const Heading = mode === "page" ? "h1" : "h3";
   const Subheading = mode === "page" ? "h2" : "h4";
   return (
@@ -22,7 +17,6 @@ export function ManualView({ id, onClose, mode }: { id: string; onClose?: () => 
         <Heading>
           {uiText("manual_title", { name: m.name })} <span className="badge">{m.version}</span>
         </Heading>
-        {m.options.some((o) => o.advanced) && <LevelToggle />}
         {onClose && (
           <button className="btn" onClick={onClose} data-testid="manual-close" autoFocus>
             Close
@@ -37,8 +31,8 @@ export function ManualView({ id, onClose, mode }: { id: string; onClose?: () => 
         <Subheading>Options you need here</Subheading>
         <table className="manual-opts">
           <tbody>
-            {options.map((o) => (
-              <tr key={o.flag} className={o.advanced ? "adv" : ""}>
+            {m.options.map((o) => (
+              <tr key={o.flag}>
                 <th scope="row">
                   <code>{o.flag}</code>
                   {o.arg && <span className="arg"> {o.arg}</span>}
@@ -48,7 +42,6 @@ export function ManualView({ id, onClose, mode }: { id: string; onClose?: () => 
             ))}
           </tbody>
         </table>
-        {hidden > 0 && <p className="file-note">Advanced shows {hidden} more option{hidden > 1 ? "s" : ""} that nf-core/rnaseq sets for you.</p>}
         {m.examples.length > 0 && (
           <>
             <Subheading>Example{m.examples.length > 1 ? "s" : ""} (other files, same pattern)</Subheading>

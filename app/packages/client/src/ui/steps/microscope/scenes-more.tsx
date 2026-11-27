@@ -372,6 +372,8 @@ const vy = (nlp: number) => VY0 - Math.sqrt(Math.min(nlp, NLP_MAX) / NLP_MAX) * 
 export const volcano: SceneDef = {
   render: (L) => {
     const genes = DATASET_INTRO.genes;
+    // up, unchanged, down: the three genes of the sample scene, named only on the Command Deck (act34 `results_screen`)
+    const names = [L("gene_a", "Gene A"), L("gene_b", "Gene B"), L("gene_c", "Gene C")];
     const r = rng(23);
     const bg = Array.from({ length: 260 }, () => {
       const lfc = (r() + r() + r() - 1.5) * 2.6;
@@ -388,7 +390,7 @@ export const volcano: SceneDef = {
           </text>
           {genes.map((g, i) => (
             <text key={g.symbol} className={`row row${i}`} x={28} y={120 + i * 30} fill={GENE_ROLE[i]} fontSize={14.5} fontWeight={700} fontFamily={MONO} style={{ whiteSpace: "pre" }}>
-              {`${g.symbol.padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${formatPadj(g.padj)}`}
+              {`${String(names[i]).padEnd(8)} ${g.log2fc.toFixed(2).padStart(6)}   ${formatPadj(g.padj)}`}
             </text>
           ))}
         </g>
@@ -414,7 +416,7 @@ export const volcano: SceneDef = {
               <circle cx={vx(g.log2fc)} cy={vy(nlp)} r={8} fill={GENE_ROLE[i]} stroke={INK} strokeWidth={1.5} />
               {/* a gene at the bottom of the plot: its name sits above the padj threshold line, not across it */}
               <Label x={vx(g.log2fc) + (g.log2fc < 0 ? -10 : 10)} y={vy(nlp) - (nlp < 3 ? 27 : 10)} anchor={g.log2fc < 0 ? "end" : "start"} size={12} color={GENE_ROLE[i]}>
-                {g.symbol}
+                {names[i]}
               </Label>
             </g>
           );

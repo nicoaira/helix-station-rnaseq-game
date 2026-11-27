@@ -5,7 +5,8 @@
  *
  * What is real: parameter names, the contrasts-file columns and the analysis
  * profiles (docs/usage.md and nextflow_schema.json of release 2.0.0); and, from
- * one real run with containers of the class's launch (2026-11-26,
+ * one real run with containers of the class's launch (first recorded 2026-11-26; recorded again 2026-11-27
+ * with the Sieve's filter, filtering_min_abundance 10 and filtering_min_samples 3, ADR-0018;
  * app/tools/nfcore-capture/capture_de.sh; captured/differentialabundance-2.0.0_nextflow-26.04.6):
  * the header and its colours, every process line in display order with the
  * tags of the 13 tasks that run, the closing lines, the "Outputs:" block (each
@@ -33,7 +34,7 @@
  * (decision B8, ADR-0024).
  */
 import { BLOCK_COLUMNS, CONTRAST } from "../samples";
-import { DE_REQUIRED_DESIGN, designFormula, designKey, PRACTICE, type DesignKey } from "./tools";
+import { DE_REQUIRED_DESIGN, designFormula, designKey, PRACTICE, SIEVE, type DesignKey } from "./tools";
 import { parseCsv, parseParamsYaml, type Params } from "./params";
 import { runName, taskHash } from "./pipeline";
 import type { Vfs } from "./vfs";
@@ -63,7 +64,7 @@ const F = "ABUNDANCE_DIFFERENTIAL_FILTER:";
 const E = "DIFFERENTIAL_FUNCTIONAL_ENRICHMENT:";
 /**
  * Every process line of a 2.0.0 run with `-profile rnaseq_deseq2_gprofiler2`, in display order (the real run of
- * 2026-11-26). Processes with a tag run one task each (13); the others are created but get no task ("[-        ]").
+ * 2026-11-27). Processes with a tag run one task each (13); the others are created but get no task ("[-        ]").
  */
 export const DE_PROCESSES: ReadonlyArray<{ name: string; tag?: DeTag }> = [
   { name: "UNTAR" },
@@ -117,10 +118,10 @@ export interface DeRunCapture {
 }
 
 const two = (n: number) => String(n).padStart(2, "0");
-/** Nextflow's launch timestamp (trace_report_suffix and the pipeline_info file names): 2026-11-26_18-22-12. */
+/** Nextflow's launch timestamp (trace_report_suffix and the pipeline_info file names): 2026-11-27_11-01-53. */
 const nfStamp = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "Completed at: 26-Nov-2026 18:24:59" */
+/** "Completed at: 27-Nov-2026 11:04:49" */
 const nfDate = (d: Date) => `${two(d.getDate())}-${MONTHS[d.getMonth()]}-${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 const fromStamp = (s: string) => {
   const [y, mo, d, h, mi, se] = s.split(/[-_]/).map(Number);
@@ -144,6 +145,8 @@ export function deParamsTemplate(): string {
     "matrix: ____                          # the gene COUNTS table made by nf-core/rnaseq (ls results/star_salmon)",
     `feature_length_matrix: ${DP.lengths}`,
     "gtf: ____                             # the annotation those counts were made with",
+    "filtering_min_abundance: ____         # the Sieve: the fewest reads that count as seen in one sample",
+    "filtering_min_samples: ____           # the Sieve: in at least how many samples",
     "outdir: results_de",
     "gprofiler2_organism: hsapiens         # the enrichment step needs the species",
     "",
@@ -166,6 +169,8 @@ export function deParamsComplete(): string {
     `matrix: ${DP.matrix}`,
     `feature_length_matrix: ${DP.lengths}`,
     `gtf: ${DP.gtf}`,
+    `filtering_min_abundance: ${SIEVE.minAbundance}`,
+    `filtering_min_samples: ${SIEVE.minSamples}`,
     "outdir: results_de",
     "gprofiler2_organism: hsapiens",
     "",
@@ -210,7 +215,7 @@ export function checkContrasts(text: string): ContrastCheck {
 }
 
 /** The launch's own texts, from ui.yaml (content as data): the client passes them in. */
-export const DE_TEXTS = { de_design_required: ["formula"] } as const satisfies Record<string, readonly string[]>;
+export const DE_TEXTS = { de_design_required: ["formula"], de_filter_rule: ["abundance", "samples"] } as const satisfies Record<string, readonly string[]>;
 export type DeTextId = keyof typeof DE_TEXTS;
 
 /**
@@ -291,7 +296,7 @@ const BANNER = [
 const HOME = "/home/trainee";
 const PROJECT_DIR = `${HOME}/.nextflow/assets/${DP.name}`;
 
-/** Header as nf-core/differentialabundance 2.0.0 prints it, with its colours (the real run of 2026-11-26). */
+/** Header as nf-core/differentialabundance 2.0.0 prints it, with its colours (the real run of 2026-11-27). */
 function renderHeader(p: Params, name: string, profile: string, ts: string): string[] {
   const row = (k: string, v: unknown) => `  \u001b[0;34m${k.padEnd(28)}: \u001b[0;32m${String(v)}\u001b[0m`;
   const group = (title: string, rows: string[]) => [`\u001b[1m${title}\u001b[0m`, ...rows, ""];
@@ -311,7 +316,7 @@ function renderHeader(p: Params, name: string, profile: string, ts: string): str
     ...group("[base] Observations (e.g. samples) options", [row("observations_name_col", "sample")]),
     ...group("[base] Paramsheet options", [row("paramset_name", DP.profile)]),
     ...group("[preprocessing] GTF parsing options", [row("gtf", p.gtf)]),
-    ...group("[preprocessing] Filtering", [row("filtering_min_abundance", 1), row("filtering_min_samples", "1.0")]),
+    ...group("[preprocessing] Filtering", [row("filtering_min_abundance", p.filtering_min_abundance), row("filtering_min_samples", p.filtering_min_samples)]),
     ...group("[differential] Differential analysis", [row("differential_file_suffix", ".deseq2.results.tsv"), row("differential_min_fold_change", "2.0"), row("differential_max_pval", "1.0")]),
     ...group("[differential] Limma specific options", [row("limma_p_value", "1.0")]),
     ...group("[functional] Functional analysis options", [row("functional_method", "gprofiler2")]),
@@ -399,7 +404,7 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
   const p = parsed.params;
   const blanks = Object.entries(p).filter(([, v]) => typeof v === "string" && /^_+$/.test(v)).map(([k]) => k);
   if (blanks.length) return say(`${a.paramsFile} still has blanks (____) for: ${blanks.join(", ")}.`);
-  const missing = ["input", "contrasts", "matrix", "gtf", "outdir"].filter((k) => p[k] === undefined);
+  const missing = ["input", "contrasts", "matrix", "gtf", "filtering_min_abundance", "filtering_min_samples", "outdir"].filter((k) => p[k] === undefined);
   if (missing.length) return say(`${a.paramsFile} has no line for: ${missing.join(", ")}.`);
 
   const name = runName(ctx.seed + 3);
@@ -424,6 +429,11 @@ export function executeNextflowDe(vfs: Vfs, argv: string[], ctx: DeContext): DeR
   if (p.feature_length_matrix === undefined) return say(`Keep the line feature_length_matrix: ${DP.lengths}. With Salmon's counts the pipeline also needs the gene lengths.`);
   if (!same(p.gtf, DP.gtf)) return say(`gtf must be the annotation the counts were made with: ${DP.gtf}.`);
   if (p.gprofiler2_organism !== "hsapiens") return say("gprofiler2_organism must be hsapiens (human): the enrichment step needs the species.");
+  // the Sieve's rule, as the trainee ran it in 00_filter.R (ADR-0018): the pipeline filters with the same two numbers
+  if (Number(p.filtering_min_abundance) !== SIEVE.minAbundance || Number(p.filtering_min_samples) !== SIEVE.minSamples) {
+    const text = ctx.text?.de_filter_rule ?? "[de_filter_rule]";
+    return say(text.replace(/\{abundance\}/g, String(SIEVE.minAbundance)).replace(/\{samples\}/g, String(SIEVE.minSamples)));
+  }
 
   const c = checkContrasts(vfs.readFile(String(p.contrasts)).content);
   if (c.problems.length) {

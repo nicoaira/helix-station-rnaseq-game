@@ -326,7 +326,7 @@
     "goal": "Fill in the script, then test which biological processes are over-represented.",
     "requirements": {
      "enr.gene": "Test one direction at a time: the genes that go up, or the genes that go down (the script names both lists).",
-     "enr.universe": "Compare with the right background: the genes of this experiment that got an adjusted p-value, not every human gene.",
+     "enr.universe": "Compare with the right background: the genes the Sieve kept (de/kept_genes.txt), the ones DESeq2 tested, not every human gene.",
      "enr.method": "Thousands of processes are tested: adjust the p-values with the Benjamini-Hochberg method."
     },
     "command": ""
@@ -344,7 +344,7 @@
   "title": "Flow Engine console (second pipeline)",
   "tasks": [
    "contrasts.csv: one row says which groups to compare. Replace each ____ with the same choices you made in 01_deseq2.R (the design and the contrast). Load the file back.",
-   "de_params.yaml: replace each ____ with the right file: your contrasts file, the count table the first pipeline made, and the annotation. Load the file back.",
+   "de_params.yaml: replace each ____: your contrasts file, the count table the first pipeline made, the annotation, and the two numbers of your Sieve rule (00_filter.R). Load the file back.",
    "Launch: nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml"
   ],
   "steps": [],
@@ -352,8 +352,8 @@
    "contrasts.csv: variable is the column of de/samples.csv that holds the condition; reference and target are two of its values; blocking lists the other columns of your design.",
    "Careful: here the reference group comes first and the target second. Several blocking columns are joined with a semicolon, for example line;batch. With no blocking column, leave the last field empty.",
    "The complete row, for the design ~ line + batch + condition: condition_resistant_vs_sensitive,condition,sensitive,resistant,line;batch",
-   "de_params.yaml: contrasts is the file you just filled in; matrix is the gene counts table in results/star_salmon/ (ls results/star_salmon); gtf is the annotation in genome/.",
-   "Complete de_params.yaml: contrasts: contrasts.csv · matrix: results/star_salmon/salmon.merged.gene_counts.tsv · gtf: genome/gencode.v50.annotation.gtf (the other lines stay as they are)."
+   "de_params.yaml: contrasts is the file you just filled in; matrix is the gene counts table in results/star_salmon/ (ls results/star_salmon); gtf is the annotation in genome/; filtering_min_abundance and filtering_min_samples are the two numbers you gave 00_filter.R (min_abundance, then min_samples).",
+   "Complete de_params.yaml: contrasts: contrasts.csv · matrix: results/star_salmon/salmon.merged.gene_counts.tsv · gtf: genome/gencode.v50.annotation.gtf · filtering_min_abundance: 10 · filtering_min_samples: 3 (the other lines stay as they are)."
   ],
   "manuals": [
    "differentialabundance"
