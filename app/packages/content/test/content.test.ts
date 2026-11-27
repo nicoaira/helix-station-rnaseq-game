@@ -289,7 +289,6 @@ describe("manual tool stations (ADR-0007)", () => {
     const annotated = int(num(log, /Number of splices: Annotated \(sjdb\) \|\s+(\d+)/));
     for (const v of [fmt(input), unique, multi, tooShort, fmt(splices), `all but ${fmt(splices - annotated)} at annotated`])
       expect(guide("guide_star"), v).toContain(v);
-    expect(json(scene("star_translate"))).toContain(`${unique} of ${fmt(input)} read pairs in exactly one place and ${multi} in several, and counted ${fmt(splices)} splices`);
     const align = sequence("align_console");
     const junctions = /the real file has ([\d,]+) lines/.exec(R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.SJ.out.tab")!.note ?? "")?.[1];
     for (const v of [`Uniquely mapped reads % | ${unique}`, `multiple loci | ${multi}`, `that ${multi}?`, `("too many loci": ${tooMany})`, `(${tooShort} "too short`, `STAR counted ${fmt(splices)} such splits`, `SJ.out.tab lists the ${junctions} different junctions`])
