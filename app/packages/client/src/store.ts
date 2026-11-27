@@ -5,9 +5,10 @@
 import { accountHasSave, accountRequired, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
 import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
-import { loadGuideLevel, loadTextSpeed, saveGuideLevel, saveTextSpeed, type GuideLevel, type TextSpeed } from "./ui/prefs";
+import { loadGuideLevel, loadTextSpeed, saveGuideLevel, type GuideLevel, type TextSpeed } from "./ui/prefs";
 
 import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
+import { resetTerminal } from "./terminalState";
 
 export interface Toast {
   id: number;
@@ -35,11 +36,10 @@ interface Store {
   game: GameState | null;
   ui: UiState;
   dispatch: (a: Action) => void;
-  start: (avatar: string) => void;
+  start: (avatar: string, options?: { replaceSave?: boolean }) => boolean;
   setUi: (patch: Partial<UiState>) => void;
   toast: (text: string) => void;
   loadSaved: () => boolean;
-  setTextSpeed: (v: TextSpeed) => void;
   setGuideLevel: (v: GuideLevel) => void;
 }
 
@@ -91,13 +91,19 @@ export const useStore = create<Store>((set, get) => ({
       persist(next);
     }
   },
-  start: (avatar) => {
-    if (!isCustomAvatar(avatar)) return;
-    if (accountRequired && (!useAccount.getState().session || (!isPreview() && accountHasSave()))) return;
+  start: (avatar, { replaceSave = false } = {}) => {
+    if (!isCustomAvatar(avatar)) return false;
+    if (accountRequired && !useAccount.getState().session) return false;
+    if (!isPreview() && !replaceSave && (accountRequired ? accountHasSave() : hasSave())) return false;
     const seed = Math.floor(Date.now() % 100000);
     const game = createGame({ seed, humanId: "you", humanName: "You" });
-    set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking" } });
-    persist(game);
+    soloSave = currentSoloSave;
+    // Prepare a fresh workstation before writing the replacement game. Account
+    // mode coalesces these writes into a single, versioned save request.
+    resetTerminal(game.allocation.locked ?? allocationFromMask(CLASS_SPLIT_MASK));
+    set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking", nearStation: null, toasts: [], helper: null } });
+    persist(game, true);
+    return true;
   },
   setUi: (patch) => set({ ui: { ...get().ui, ...patch } }),
   toast: (text) => {
@@ -108,10 +114,6 @@ export const useStore = create<Store>((set, get) => ({
   setGuideLevel: (v) => {
     saveGuideLevel(v);
     set({ ui: { ...get().ui, guideLevel: v } });
-  },
-  setTextSpeed: (v) => {
-    saveTextSpeed(v);
-    set({ ui: { ...get().ui, textSpeed: v } });
   },
   loadSaved: () => {
     try {
@@ -160,7 +162,7 @@ export const useStore = create<Store>((set, get) => ({
 }));
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
-function persist(g: GameState): void {
+function persist(g: GameState, immediate = false): void {
   if (saveTimer) clearTimeout(saveTimer);
   const key = soloSave.game;
   const avatar = useStore.getState().ui.avatar;
@@ -168,13 +170,15 @@ function persist(g: GameState): void {
     setAccountData("game", { ...g, avatar });
     return;
   }
-  saveTimer = setTimeout(() => {
+  const write = () => {
     try {
       localStorage.setItem(key, JSON.stringify({ ...g, avatar }));
     } catch {
       /* storage unavailable (private mode) — play continues without saving */
     }
-  }, 300);
+  };
+  if (immediate) write();
+  else saveTimer = setTimeout(write, 300);
 }
 
 export function hasSave(): boolean {
@@ -182,17 +186,6 @@ export function hasSave(): boolean {
     return (localStorage.getItem(currentSoloSave.game) ?? localStorage.getItem(previousSoloSave.game)) !== null;
   } catch {
     return false;
-  }
-}
-
-export function clearSave(): void {
-  if (saveTimer) clearTimeout(saveTimer);
-  soloSave = currentSoloSave;
-  try {
-    localStorage.removeItem(soloSave.game);
-    localStorage.removeItem(soloSave.terminal);
-  } catch {
-    /* ignore */
   }
 }
 

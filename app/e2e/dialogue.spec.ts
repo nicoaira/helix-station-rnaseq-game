@@ -7,7 +7,7 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
-  await expect(page.getByTestId("text-speed")).toHaveValue("normal");
+  await expect(page.getByRole("combobox", { name: "Text speed" })).toHaveCount(0);
   await page.getByTestId("btn-solo").click();
   await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());
@@ -42,11 +42,10 @@ test("dialogue text crawls letter by letter; Next first completes it, then advan
   expect(errors).toEqual([]);
 });
 
-test("the text speed setting persists and 'instant' shows text at once", async ({ page }) => {
+test("a previously saved instant text preference shows dialogue at once", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("text-speed").selectOption("instant");
+  await page.evaluate(() => localStorage.setItem("ttt.textSpeed", "instant"));
   await page.reload();
-  await expect(page.getByTestId("text-speed")).toHaveValue("instant");
   await page.getByTestId("btn-solo").click();
   await page.getByTestId("char-done").click();
   await page.evaluate(() => (window as any).__TTT__.ready());

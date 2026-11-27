@@ -16,7 +16,8 @@ async function mockAccount(page: Page, role: "guest" | "student" | "admin", init
     if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
     if (endpoint === "access") return route.fulfill({ json: access });
     if (endpoint === "save" && route.request().method() === "PUT") {
-      const next = route.request().postDataJSON().save;
+      const { save: next, version: baseVersion } = route.request().postDataJSON();
+      if (baseVersion !== version) return route.fulfill({ status: 409, json: {} });
       if (!validSave(next, access.maxAct)) return route.fulfill({ status: 400, json: {} });
       save = next;
       version = "saved";
@@ -51,7 +52,7 @@ test("requires login before showing the expedition", async ({ page }) => {
   await expect(page.getByTestId("btn-solo")).toHaveCount(0);
 });
 
-test("a student creates one character, then can only continue their expedition", async ({ page }) => {
+test("a student creates a character and can return to their expedition", async ({ page }) => {
   await mockAccount(page, "student");
   await page.goto(accountUrl!);
   await expect(page.getByTestId("btn-jump")).toHaveCount(0);
@@ -64,10 +65,57 @@ test("a student creates one character, then can only continue their expedition",
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByTestId("btn-instructor-stations")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("btn-continue")).toBeVisible();
-  await expect(page.getByTestId("btn-solo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New Game", exact: true })).toBeVisible();
   await page.getByTestId("btn-continue").click();
   await expect(page.locator("canvas")).toBeVisible();
+});
+
+test("New Game replaces an account save only after a new trainee is ready", async ({ page }) => {
+  const original = {
+    game: {
+      mode: "solo",
+      seed: 10,
+      avatar: "custom-20000000001",
+      humanId: "you",
+      players: { you: { id: "you", name: "You", room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"], parts: [], choices: {} } },
+    },
+    terminal: { history: ["ls -l raw_reads"] },
+  };
+  const saved = await mockAccount(page, "student", original);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/account/save")) writes.push(request.method());
+  });
+  await page.goto(accountUrl!);
+  const newGame = page.getByRole("button", { name: "New Game", exact: true });
+  const warning = page.getByRole("alertdialog", { name: "Start a new game?" });
+  const confirm = warning.getByRole("button", { name: "Create new trainee" });
+  await newGame.click();
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await newGame.click();
+  await confirm.click();
+  await expect(page.getByTestId("char-editor")).toBeVisible();
+  expect(saved()).toEqual(original);
+  expect(writes).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("QC Observatory");
+  await page.reload();
+
+  await newGame.click();
+  await confirm.click();
+  const put = page.waitForResponse((r) => r.url().endsWith("/api/account/save") && r.ok());
+  await page.getByTestId("char-done").click();
+  await put;
+  expect(writes).toEqual(["PUT"]);
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
+  expect(saved()).toMatchObject({
+    game: { players: { you: { room: "docking", checkpoints: [], parts: [], choices: {} } } },
+    terminal: { history: [], cache: {}, runIndex: 0, lastParams: null },
+  });
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await expect(page.getByTestId("hud-room")).toHaveText("Docking Bay");
 });
 
 test("the admin can preview a station and grant students access", async ({ page }) => {

@@ -3,6 +3,12 @@
 
 game_title: "Helix Station: The RNA Trail"
 game_subtitle: An RNA-seq expedition aboard Helix Station
+title_continue: Continue saved game
+title_new_expedition: New expedition
+title_new_game: New Game
+title_restart_heading: Start a new game?
+title_restart_warning: Your saved progress will be lost when you start the new expedition. You can cancel now or while creating your new trainee.
+title_restart_confirm: Create new trainee
 character_title: Create your trainee
 character_cancel: Cancel
 character_start: Start expedition

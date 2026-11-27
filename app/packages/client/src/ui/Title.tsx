@@ -1,11 +1,10 @@
 import { useState, useRef } from "react";
 import { CHECKPOINTS } from "@ttt/shared";
-import { clearSave, hasSave, useStore } from "../store";
-import { type TextSpeed } from "./prefs";
+import { hasSave, useStore } from "../store";
 import { TitleBackdrop } from "./TitleBackdrop";
 import { DEFAULT_CUSTOM } from "../game/gfx/characters";
 import { CharacterEditor } from "./CharacterEditor";
-import { forgetTerminal, prepareUpTo, resetTerminal } from "../terminalState";
+import { forgetTerminal, prepareUpTo } from "../terminalState";
 import { accountHasSave, accountRequired, setPreview, useAccount } from "../account";
 import { AdminPanel, SignOut } from "./AccountControls";
 import { uiText } from "../content";
@@ -18,19 +17,21 @@ export function Title() {
   const start = useStore((s) => s.start);
   const loadSaved = useStore((s) => s.loadSaved);
   const dispatch = useStore((s) => s.dispatch);
-  const textSpeed = useStore((s) => s.ui.textSpeed);
-  const setTextSpeed = useStore((s) => s.setTextSpeed);
   const [jump, setJump] = useState("alloc");
   const [custom, setCustom] = useState(DEFAULT_CUSTOM);
-  const [editing, setEditing] = useState<"new" | "jump" | null>(null);
+  const [editing, setEditing] = useState<"new" | "restart" | "jump" | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const restartDialog = useRef<HTMLDialogElement>(null);
+  const restartCancel = useRef<HTMLButtonElement>(null);
 
-  const solo = (avatar: string) => {
-    if (accountRequired && accountHasSave()) return;
-    if (!accountRequired) clearSave();
+  const closeRestart = (confirmed: boolean) => {
+    restartDialog.current?.close();
+    if (confirmed) setEditing("restart");
+    else trigger.current?.focus();
+  };
+  const solo = (avatar: string, replaceSave: boolean) => {
     setPreview(false);
-    start(avatar);
-    resetTerminal();
+    start(avatar, { replaceSave });
   };
   const resumeSolo = () => {
     setPreview(false);
@@ -39,13 +40,11 @@ export function Title() {
   };
   const jumpTo = (avatar: string) => {
     if (!canPreview) return;
-    if (!accountRequired) clearSave();
     setPreview(accountRequired);
-    start(avatar);
+    if (!start(avatar, { replaceSave: !accountRequired })) return;
     const idx = CHECKPOINTS.findIndex((c) => c.id === jump);
     const granted = CHECKPOINTS.slice(0, idx).map((c) => c.id);
     if (idx > 0) dispatch({ type: "grantThrough", checkpoint: CHECKPOINTS[idx - 1]!.id });
-    resetTerminal();
     prepareUpTo(granted);
     const room = CHECKPOINTS[idx]!.room;
     const g = useStore.getState().game!;
@@ -57,22 +56,7 @@ export function Title() {
     <div className="title-screen" data-testid="title">
       <TitleBackdrop />
       <div className="title-card" inert={editing !== null}>
-        <div className="title-head">
-          <h1>
-            {uiText("game_title")}
-          </h1>
-          <div className="settings-row">
-            <label>
-              Text speed{" "}
-              <select value={textSpeed} onChange={(e) => setTextSpeed(e.target.value as TextSpeed)} data-testid="text-speed">
-                <option value="slow">Slow</option>
-                <option value="normal">Normal</option>
-                <option value="fast">Fast</option>
-                <option value="instant">Instant (no letter-by-letter)</option>
-              </select>
-            </label>
-          </div>
-        </div>
+        <h1>{uiText("game_title")}</h1>
         <div className="sub">{uiText("game_subtitle")}</div>
         <div className="modes">
           <div className="mode solo">
@@ -82,14 +66,20 @@ export function Title() {
               nf-core/rnaseq pipeline in a simulated terminal, and real DESeq2 results.
             </p>
             <div className="solo-go">
-              {(!accountRequired || !saved) && <button className="btn primary" onClick={(e) => { trigger.current = e.currentTarget; setEditing("new"); }} data-testid="btn-solo">
-                New expedition
-              </button>}
               {saved && (
-                <button className="btn" onClick={resumeSolo} data-testid="btn-continue">
-                  Continue saved game
+                <button className="btn primary" onClick={resumeSolo} data-testid="btn-continue">
+                  {uiText("title_continue")}
                 </button>
               )}
+              <button className={saved ? "btn" : "btn primary"} aria-haspopup="dialog" onClick={(e) => {
+                trigger.current = e.currentTarget;
+                if (saved) {
+                  restartDialog.current?.showModal();
+                  restartCancel.current?.focus();
+                } else setEditing("new");
+              }} data-testid="btn-solo">
+                {uiText(saved ? "title_new_game" : "title_new_expedition")}
+              </button>
               {accountRequired && <SignOut />}
               {session?.admin && <button className="btn" aria-expanded={adminOpen} data-testid="btn-admin" onClick={() => setAdminOpen(!adminOpen)}>{uiText("account_admin")}</button>}
             </div>
@@ -115,13 +105,36 @@ export function Title() {
           <strong>{uiText("about_title")}</strong> {uiText("about_body")}
         </div>
       </div>
+      {saved && (
+        <dialog
+          ref={restartDialog}
+          className="panel restart-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="restart-title"
+          aria-describedby="restart-warning"
+          onCancel={(event) => { event.preventDefault(); closeRestart(false); }}
+          data-testid="restart-dialog"
+        >
+          <header><h2 id="restart-title">{uiText("title_restart_heading")}</h2></header>
+          <div className="body" id="restart-warning">{uiText("title_restart_warning")}</div>
+          <footer>
+            <button ref={restartCancel} className="btn" onClick={() => closeRestart(false)} data-testid="restart-cancel">
+              {uiText("character_cancel")}
+            </button>
+            <button className="btn primary" onClick={() => closeRestart(true)} data-testid="restart-confirm">
+              {uiText("title_restart_confirm")}
+            </button>
+          </footer>
+        </dialog>
+      )}
       {editing && (
         <CharacterEditor
           code={custom}
           onChange={setCustom}
           onConfirm={() => {
             if (editing === "jump") jumpTo(custom);
-            else solo(custom);
+            else solo(custom, editing === "restart");
           }}
           onClose={() => {
             setEditing(null);

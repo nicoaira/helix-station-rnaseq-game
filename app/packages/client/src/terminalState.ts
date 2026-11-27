@@ -4,7 +4,7 @@
  * Persisted alongside the solo save.
  */
 import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
-import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLES, SAMPLESHEET_COMPLETE, Vfs, type Params, type ToolConsoleId } from "@ttt/shared";
+import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, SAMPLES, SAMPLESHEET_COMPLETE, Vfs, type Allocation, type Params, type ToolConsoleId } from "@ttt/shared";
 import { currentAllocation, libraryKey } from "./libraries";
 import { accountRequired, getAccountData, setAccountData } from "./account";
 import { soloTerminalKey } from "./store";
@@ -28,14 +28,13 @@ export function forgetTerminal(): void {
   ctx = null;
 }
 
-export function resetTerminal(): void {
-  ctx = fresh();
+export function resetTerminal(alloc?: Allocation): void {
+  ctx = fresh(alloc);
   save();
 }
 
 /** The read previews and file sizes of this class's libraries, under the sample names the workstation shows. */
-function classLibraries(): { heads: Record<string, string>; libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> } {
-  const alloc = currentAllocation();
+function classLibraries(alloc = currentAllocation()): { heads: Record<string, string>; libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> } {
   const heads: Record<string, string> = {};
   const libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> = {};
   for (const s of SAMPLES) {
@@ -50,8 +49,8 @@ function classLibraries(): { heads: Record<string, string>; libraries: Record<st
   return { heads, libraries };
 }
 
-function fresh(): TerminalContext {
-  const { heads, libraries } = classLibraries();
+function fresh(alloc?: Allocation): TerminalContext {
+  const { heads, libraries } = classLibraries(alloc);
   return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), libraries), lastParams: null, cache: {}, runIndex: 0, history: [] };
 }
 

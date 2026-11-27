@@ -471,16 +471,11 @@ table.data .mono { font-size: 14px; }
 .mode.solo p { flex: none; }
 .mode .solo-go { display: flex; gap: 8px; flex-wrap: wrap; }
 .mode label { font-size: 16px; }
-.mode select, .mode input, .settings-row select {
+.mode select, .mode input {
   background: var(--paper-hi); color: var(--text); border: 0; padding: 3px 6px; margin: var(--px); border-radius: 0; max-width: 100%;
   box-shadow: 0 0 0 var(--px) var(--wood-d), inset 0 var(--px) 0 0 var(--line);
 }
 .fineprint { margin-top: 12px; color: var(--muted); font-size: 14px; }
-.title-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
-.title-head h1 { min-width: 0; }
-.title-head .settings-row { margin: 0 0 2px; gap: 12px; font-size: 15px; flex-wrap: nowrap; white-space: nowrap; }
-.title-head .settings-row select { max-width: 150px; }
-@media (max-width: 900px) { .title-head { flex-wrap: wrap; } }
 /* a laptop window (about 720 px high): the card uses the width, so that everything down to the note is on screen */
 @media (max-height: 800px) and (min-width: 1100px) {
   .title-screen { padding: 4px 20px; }
@@ -489,11 +484,14 @@ table.data .mono { font-size: 14px; }
   .title-card .mode { gap: 5px; }
   .title-card > .fineprint { margin-top: 8px; }
 }
-.title-card > .fineprint, .title-head .settings-row {
+.title-card > .fineprint {
   padding: calc(var(--px) * 2) calc(var(--px) * 6); color: var(--text);
   border: calc(var(--px) * 3) solid var(--ink); border-image: var(--frame-card) 3 fill / calc(var(--px) * 3) / 0 stretch;
 }
-.settings-row { margin-top: 14px; display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 16px; }
+.restart-dialog { width: min(460px, calc(100% - 32px)); margin: auto; }
+.restart-dialog:not([open]) { display: none; }
+.restart-dialog::backdrop { background: rgba(36, 22, 30, .58); }
+.restart-dialog footer { flex-wrap: wrap; }
 
 /* ---------- character editor ---------- */
 .char-editor { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 20px; width: min(1000px, 100%); max-height: 100%; overflow: auto; padding: 10px; text-align: left; }
@@ -768,7 +766,7 @@ table.data, .status-grid, .enrich-table, .manual-opts, .slide-table, .card dl, .
 .fp-task, .fp-item, .fp-rack-hint, .fp-switch, .fp-switch-what, .fp-micro-done, .bench-task, .bench-item, .bench-tubes-key, .fp svg text, .bench svg text,
 .doc-body, .manual-summary, .manual-notes, .slide-bullets, .caption, .caption-detail, .scope-legend, .scope svg, .scope svg text, .param-chips,
 .panel .body h3, .panel .body h4, .panel footer .left, .stat .l, .stat .n, .tube, .kitbar, .helper-msg, .helper-empty, .helper-note,
-.toast, .char-label, .hud .deck, .settings-row, .chart-head, .library .lib-kind, .enrich-head, .errorbox,
+.toast, .char-label, .hud .deck, .chart-head, .library .lib-kind, .enrich-head, .errorbox,
 .panel select, .mode select, .mode input, table.data .mono {
   font-family: var(--font-read);
   font-variant-numeric: tabular-nums;
