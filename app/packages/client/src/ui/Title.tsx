@@ -7,7 +7,7 @@ import { CharacterEditor } from "./CharacterEditor";
 import { forgetTerminal, prepareUpTo } from "../terminalState";
 import { accountHasSave, accountRequired, setPreview, useAccount } from "../account";
 import { AdminPanel, SignOut } from "./AccountControls";
-import { uiText } from "../content";
+import { partsBeforeCheckpoint, uiText } from "../content";
 
 export function Title() {
   const session = useAccount((s) => s.session);
@@ -48,6 +48,7 @@ export function Title() {
     prepareUpTo(granted);
     const room = CHECKPOINTS[idx]!.room;
     const g = useStore.getState().game!;
+    for (const part of partsBeforeCheckpoint(CHECKPOINTS[idx]!.id)) dispatch({ type: "finishPart", playerId: g.humanId, part });
     dispatch({ type: "enterRoom", playerId: g.humanId, room });
     useStore.getState().setUi({ room });
   };
