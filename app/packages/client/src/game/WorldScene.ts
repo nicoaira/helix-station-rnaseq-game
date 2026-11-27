@@ -1186,7 +1186,9 @@ export class WorldScene extends Phaser.Scene {
       this.robot = null;
       return;
     }
-    const gx = this.player.x + 17;
+    // The trainee reaches 12 art pixels out from its centre (raised arms, wide hair) and K-mer is 16 wide,
+    // so 21 art pixels to the side leaves one pixel of floor between them instead of K-mer tucked behind.
+    const gx = this.player.x + 21 * PX;
     const gy = this.player.y - 5;
     if (!this.robot) {
       const key = kmerTexture(this, "#5ab8b0");
