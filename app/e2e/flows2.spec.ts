@@ -69,11 +69,29 @@ test("FASTQ Intake: Dr. Vega explains, then the inspection computer opens the te
   await next(page); // the explanation is over: on to the workstation, which opens its terminal at once
   await expect(page.getByTestId("seq-count")).toHaveText("1 / 4");
   // the three tasks: list the fastq folder (not raw_reads: instructor's note, 2026-11-24), look at one read, count the lines
-  await expect(page.getByTestId("terminal-task")).toContainText("ls -l fastq");
-  await expect(page.getByTestId("terminal-task")).not.toContainText("raw_reads");
+  const task = page.getByTestId("terminal-task");
+  await expect(task).toContainText("List the files in the folder fastq");
+  await expect(task).not.toContainText("raw_reads");
+  // goals, not commands: the manuals beside the terminal say how (instructor's request, 2026-11-27)
+  for (const cmd of ["ls -l fastq", "| head -n", "| wc -l"]) await expect(task).not.toContainText(cmd);
+  for (const m of ["ls", "zcat", "head", "wc"]) await expect(page.getByTestId(`manual-${m}`)).toHaveText(`${m} manual`);
+  await expect(page.getByTestId("manual-pipe")).toHaveText("Pipe (|) manual");
+  // the hints point to a manual and an option, then give the shapes with blanks, never the whole command
+  for (let i = 0; i < 3; i++) await page.getByTestId("terminal-hint").click();
+  await expect(page.getByTestId("terminal-hints")).toContainText("zcat __ | head __ __");
+  await expect(page.getByTestId("terminal-hints")).toContainText("Pipe (|) manual");
+  const dock = page.getByTestId("manual-viewer");
+  await page.getByTestId("manual-head").click();
+  await expect(dock.getByTestId("manual-page-head")).toContainText("--lines=N");
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 10_000 }); // the toast "Now use …" fades: a clear screenshot
+  await shot(page, "30a-launch-manual-head");
+  await term(page, "man pipe");
+  await expect(dock.getByTestId("manual-page-pipe")).toContainText("command1 | command2");
+  await shot(page, "30b-launch-manual-pipe");
+  await page.getByTestId("terminal-show-task").click();
   await term(page, "ls -l fastq");
   await expect(page.locator(".xterm-rows")).toContainText("HM41_resistant_rep2_2.fastq.gz");
-  await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4");
+  await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz|head -n4"); // no spaces around | and -n4: also ticks
   await expect(page.getByTestId("terminal-task")).not.toContainText("Done");
   await term(page, "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
   await expect(page.locator(".xterm-rows")).toContainText("111041048");

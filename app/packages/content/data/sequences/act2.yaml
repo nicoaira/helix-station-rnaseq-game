@@ -4,7 +4,7 @@
   completes: reads
   debriefAtComputer: true
   lo: [LO6]
-  facts: [F-FASTQ-001, F-FASTQ-002, F-FASTQ-003, F-LIB-013, F-NF-006]
+  facts: [F-FASTQ-001, F-FASTQ-002, F-FASTQ-003, F-LIB-013, F-NF-006, F-TOOL-012, F-TOOL-013, F-TOOL-014]
   steps:
     - type: info
       speaker: vega

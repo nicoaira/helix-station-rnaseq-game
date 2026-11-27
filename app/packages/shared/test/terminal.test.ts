@@ -75,6 +75,17 @@ describe("shell", () => {
     const r = runShell(station(), "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | wc -l");
     expect(r.out[0]).toBe(String(25253437 * 4));
   });
+  it("takes head's number of lines in each form GNU head accepts, and pipes with or without spaces", () => {
+    const four = runShell(station(), "zcat fastq/HM27_sensitive_rep1_1.fastq.gz | head -n 4").out;
+    expect(four).toHaveLength(4);
+    for (const cmd of ["head -n4", "head -4", "head --lines=4", "head --lines 4"]) {
+      const r = runShell(station(), `zcat fastq/HM27_sensitive_rep1_1.fastq.gz | ${cmd}`);
+      expect(r.err, cmd).toEqual([]);
+      expect(r.out, cmd).toEqual(four);
+    }
+    expect(runShell(station(), "zcat fastq/HM27_sensitive_rep1_1.fastq.gz|head -n 4").out).toEqual(four);
+    expect(runShell(station(), "zcat fastq/HM27_sensitive_rep1_1.fastq.gz|wc --lines").out).toEqual([String(25253437 * 4)]);
+  });
   it("cat prints params.yaml, even with invisible characters typed or pasted into the line", () => {
     const vfs = station();
     vfs.write("params.yaml", "input: samplesheet.csv\noutdir: results\n");
