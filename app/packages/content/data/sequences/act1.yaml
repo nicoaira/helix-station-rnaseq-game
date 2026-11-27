@@ -226,7 +226,7 @@
   completes: fastq
   requires: pcr
   lo: [LO4, LO6]
-  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-SEQ-007, F-SEQ-008, F-LIB-015, F-LIB-020, F-SIM-001, F-SIM-007, F-SIM-011]
+  facts: [F-SEQ-001, F-SEQ-002, F-SEQ-004, F-SEQ-005, F-FASTQ-001, F-FASTQ-002, F-FASTQ-004, F-SEQ-007, F-SEQ-008, F-LIB-015, F-LIB-020, F-SIM-001, F-SIM-007, F-SIM-011]
   steps:
     - type: info
       speaker: lumen
@@ -258,21 +258,60 @@
       body: >-
         I read 100 bases from each end of a fragment (Read 1 and Read 2), with
         two short index reads in between. Each FASTQ file stores one quality
-        character per base in its read. A Phred score of Q20 means a one-in-100
-        chance of error, and every extra ten points makes that chance ten times smaller.
+        character per base in its read: it tells how sure I was of that base.
+        Phred, the keeper of the QC Observatory, will show you how to read them.
     - type: mcq
       speaker: lumen
-      prompt: A base has quality Q30. What is the chance that this base call is wrong?
-      facts: [F-FASTQ-002]
+      prompt: I read 100 bases from each end of every fragment. What do you get for each sample?
+      facts: [F-SEQ-004, F-SEQ-008, F-FASTQ-004]
       options:
-        - text: 1 in 1,000
+        - text: One FASTQ file of 200-base reads, both ends joined
+          misconception: paired-reads-joined
+          feedback: >-
+            I read the two ends separately, from opposite ends of the fragment:
+            Read 1 first, then the index reads, then Read 2. Each stays a
+            100-base read, so a sample gives two files, not one file of joined
+            reads.
+        - text: Two FASTQ files, Read 1 and Read 2, with the pairs in the same order
           correct: true
-          feedback: Q = −10·log10(P). Q20 is 1 in 100, Q30 is 1 in 1,000, Q40 is 1 in 10,000.
-        - text: 30%
-          misconception: q30-percent
-          feedback: Phred scores are logarithmic, not percentages. Q30 means P(error) = 10^(−3).
-        - text: 1 in 30
-          feedback: The scale is logarithmic. Q30 means 1 in 1,000, not 1 in 30.
+          feedback: >-
+            Yes. One file holds one end of every fragment and the other file the
+            other end, in the same order: the first read of one file pairs with
+            the first read of the other, and so on. Most aligners need that
+            order to keep each pair together.
+        - text: Two FASTQ files, one for each strand of the genome
+          misconception: read-files-are-genome-strands
+          feedback: >-
+            Two files, yes, but they are not split by genome strand. Read 1 holds
+            one end of every fragment and Read 2 the other end of the same
+            fragments, so the two files go together, pair by pair.
+    - type: mcq
+      speaker: lumen
+      prompt: >-
+        Your libraries shared this run with other libraries in the pool. How
+        does my workstation know which reads are yours?
+      facts: [F-SEQ-005, F-SEQ-008, F-LIB-020, F-SIM-007, F-SIM-001]
+      options:
+        - text: By the order in which the libraries were loaded onto the flow cell
+          misconception: loading-order-identifies-sample
+          feedback: >-
+            The libraries were mixed in one pool before loading, so their
+            clusters sit mixed together on the flow cell. There is no order to
+            follow. Only the indexes tell the samples apart.
+        - text: By comparing each read with the genes of your cells
+          misconception: insert-identifies-sample
+          feedback: >-
+            Your eight tubes all hold human melanoma cells, so their reads come
+            from the same genes. A read's insert cannot say which tube it came
+            from; the indexes in its adapters can. Comparing reads with genes
+            comes later: that is alignment.
+        - text: By the two indexes read from each fragment's adapters
+          correct: true
+          feedback: >-
+            Yes. Each adapter carries an index, and I read both indexes of every
+            fragment in two short index reads. Each sample has its own pair, and
+            my workstation sorts the reads by it: demultiplexing. Your tube
+            labels show your pairs.
     - type: info
       speaker: lumen
       title: Collect your reads

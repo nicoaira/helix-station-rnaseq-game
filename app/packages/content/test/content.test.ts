@@ -27,6 +27,7 @@ import {
   keeperCommand,
   pipelineResultsTsv,
   PRACTICE,
+  PRACTICE_LIBRARY,
   readyIndexFiles,
   runShell,
   SAMPLES,
@@ -72,6 +73,43 @@ describe("game content", () => {
     expect(FASTQ_HEADS["HM27_sensitive_rep1.kitA_1"]!.startsWith("@A00001:1:H7SIMDSXX:")).toBe(true); // the simulated libraries (ADR-0009)
     expect(FASTQ_HEADS["HM41_resistant_rep2.kitB_2"]).toBeDefined();
     expect(Object.keys(FASTQ_QUALITY.files)).toHaveLength(32);
+  });
+
+  it("Phred teaches the quality line: the Lumen asks no Phred question, Phred's table is computed from the first read (2026-11-27)", () => {
+    const en = (t: string | { en: string }) => (typeof t === "string" ? t : t.en);
+    const steps = (id: string) => c.sequences.find((s) => s.id === id)!.steps;
+    const shape = (id: string) => steps(id).map((st) => (st.type === "info" ? en(st.title ?? "") : st.type === "guide" ? st.guide : st.type));
+    const right = (id: string) => steps(id).flatMap((st) => (st.type === "mcq" ? [en(st.options.find((o) => o.correct)!.text)] : []));
+    // the Lumen: Read 1 and Read 2 after "Your FASTQ files", the indexes just before "Collect your reads"
+    const lumen = shape("sequencing_lumen");
+    expect(lumen.slice(lumen.indexOf("Your FASTQ files"), lumen.indexOf("Collect your reads") + 1)).toEqual(["Your FASTQ files", "mcq", "mcq", "Collect your reads"]);
+    expect(right("sequencing_lumen")).toEqual(["Two FASTQ files, Read 1 and Read 2, with the pairs in the same order", "By the two indexes read from each fragment's adapters"]);
+    // nobody asks about or decodes a quality score before Phred: the Lumen, Dr. Vega's Launch Bay, the FASTQ scene
+    for (const id of ["sequencing_lumen", "launch_bay"]) expect(JSON.stringify(steps(id)), id).not.toMatch(/ASCII|Q\d+\b|10\^/);
+    expect(JSON.stringify(c.microscope.find((m) => m.id === "fastq"))).not.toMatch(/ASCII|Q\d+\b|10\^/);
+    // Phred opens the QC Observatory: the character → number page, the table, the two questions, then FastQC
+    expect(shape("qc_console").slice(0, 6)).toEqual(["A number in every character", "guide_phred", "mcq", "mcq", "I only ever pressed the button", "guide_fastqc"]);
+    expect(right("qc_console").slice(0, 2)).toEqual(["Q37, the ASCII code minus 33", "1 in 1,000"]);
+    const qual = FASTQ_HEADS[`${PRACTICE_LIBRARY}_1`]!.split("\n")[3]!;
+    const first = steps("qc_console")[2]!;
+    expect(first.type === "mcq" && en(first.prompt)).toContain(`Base 4 of that first read has the quality character '${qual[3]}', ASCII code ${qual.charCodeAt(3)}`);
+    expect(qual.charCodeAt(3) - 33).toBe(37);
+    // the slide: every character is in the first read, and every number is computed from it (F-FASTQ-005)
+    const slide = c.guides.find((g) => g.id === "guide_phred")!.pages[0]!;
+    if (slide.type !== "slide" || !slide.table) throw new Error("guide_phred opens with the table slide");
+    expect(en(slide.bullets[2]!)).toContain(`Base 1 is '${qual[0]}', code ${qual.charCodeAt(0)}: Q = ${qual.charCodeAt(0)} − 33 = ${qual.charCodeAt(0) - 33}.`);
+    const oneIn = (n: number) => (n < 10 ? Math.round(n) : Number(n.toPrecision(2)));
+    expect(slide.table.rows.length).toBeGreaterThanOrEqual(5);
+    for (const [ch, code, q, p, chance] of slide.table.rows as [string, string, string, string, string][]) {
+      const char = ch.replace(/'/g, "");
+      expect(qual, ch).toContain(char);
+      expect(Number(code), ch).toBe(char.charCodeAt(0));
+      expect(Number(q), ch).toBe(Number(code) - 33);
+      const P = 10 ** (-Number(q) / 10);
+      const exact = Number(q) % 10 === 0;
+      expect(p, ch).toBe(`10^(−${Number(q) / 10}) ${exact ? "=" : "≈"} ${Number(P.toPrecision(1)).toFixed(Math.max(0, -Math.floor(Math.log10(P))))}`);
+      expect(chance, ch).toBe(`${exact ? "" : "about "}1 in ${oneIn(1 / P).toLocaleString("en-US")}`);
+    }
   });
 
   it("the sample table is one page that names the tubes of the game's split: no question, board or decision (ADR-0014)", () => {

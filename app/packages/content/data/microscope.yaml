@@ -375,10 +375,8 @@
   - title: The bases
     caption: Line 2 holds the bases, 100 per read here.
   - title: The quality line
-    caption: Line 4 has one quality character per base. Its computer code (ASCII) minus 33 is the Phred quality score, Q.
-  - title: Reading a quality
-    caption: "'F' is Q37: about 1 wrong base in 5,000. The comma (,) is Q11: about 1 in 13, so the machine was less sure there."
-  simplifies: Only one record is shown; the file holds millions of them, plus a matching Read 2 file.
+    caption: Line 4 holds one quality character per base. Each one tells how sure the machine was of the base right above it.
+  simplifies: 'Only one record is shown; the file holds millions of them, plus a matching Read 2 file. The colours of line 4 are for you (green: high quality, yellow: middle, red: low); the file holds only the characters. The two boxed bases are the surest and the least sure of this read.'
   labels:
     l1: 'line 1: name'
     l2: 'line 2: bases'
@@ -387,6 +385,8 @@
     n2: ② sequence
     n3: ③ +
     n4: ④ quality
+    sure: 'base {n}, {b}: sure'
+    unsure: 'base {n}, {b}: unsure'
 - id: align
   title: Reads find their place
   facts:
