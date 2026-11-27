@@ -128,7 +128,7 @@
       title: I only ever pressed the button
       body: >-
         FastQC reads these quality characters in every read of a file and
-        sums them up, position by position, in a report. The Flow Engine used to run FastQC for me.
+        summarises them, position by position, in a report. The Flow Engine used to run FastQC for me.
         Now I must type the command, and I never learned it. I know what the
         run must do; you find the options. The manual is beside the terminal.
     - type: guide

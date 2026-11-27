@@ -297,8 +297,8 @@
           feedback: >-
             Your eight tubes all hold human melanoma cells, so their reads come
             from the same genes. A read's insert cannot say which tube it came
-            from; the indexes in its adapters can. Comparing reads with genes
-            comes later: that is alignment.
+            from; the indexes in its adapters can. Placing each read on the
+            genome comes later: that is alignment.
         - text: By the two indexes read from each fragment's adapters
           correct: true
           feedback: >-
