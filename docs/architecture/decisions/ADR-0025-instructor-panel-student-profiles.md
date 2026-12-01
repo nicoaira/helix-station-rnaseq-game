@@ -67,11 +67,15 @@ email and act.
    URLs, and the server does not log them. *(2026-12-01: the panel can set a
    student's count of questions to K-mer back to 0. That count is quota
    bookkeeping, not student data; see
-   [ADR-0027](ADR-0027-kmer-limits-from-the-instructor-panel.md).)*
+   [ADR-0027](ADR-0027-kmer-limits-from-the-instructor-panel.md). Also
+   2026-12-01: the panel can send one student to a station. The student's own
+   game marks their unfinished earlier checkpoints complete and keeps their
+   answers; see
+   [ADR-0029](ADR-0029-targeted-checkpoint-jumps.md).)*
 
 **Who can see it.** Only the instructor account (`TTT_ADMIN_EMAIL`), through
 admin routes that check the session on the server (`students`, `class`,
-`rooms`, `profile`). Students still see only their own save.
+`rooms`, `profile`, and `jump` from ADR-0029). Students still see only their own save.
 
 **Retention.** It follows ADR-0023. The answers and the command log are part
 of the account save, so they go when the save goes: "New Game" replaces them,

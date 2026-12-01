@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CHECKPOINTS, t } from "@ttt/shared";
 import { isPreview, syncSave, useAccount } from "../account";
-import { bus } from "../bus";
-import { partsBeforeCheckpoint, ROOMS, uiText } from "../content";
+import { ROOMS, uiText } from "../content";
+import { prepareStation } from "../stationJump";
 import { me, useStore } from "../store";
-import { prepareUpTo } from "../terminalState";
 
 export function InstructorStations() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,18 +30,8 @@ export function InstructorStations() {
   function apply(jump: boolean) {
     const store = useStore.getState();
     if (!useAccount.getState().session?.admin || isPreview() || !store.game) return;
-    const index = CHECKPOINTS.findIndex((c) => c.id === station);
-    const target = CHECKPOINTS[index];
-    if (!target) return;
-    const previous = CHECKPOINTS[index - 1];
-    if (previous) store.dispatch({ type: "grantThrough", checkpoint: previous.id });
-    for (const part of partsBeforeCheckpoint(target.id)) store.dispatch({ type: "finishPart", playerId: store.game.humanId, part });
-    prepareUpTo(me(useStore.getState().game)?.checkpoints ?? []);
-    if (jump) {
-      store.dispatch({ type: "enterRoom", playerId: store.game.humanId, room: target.room });
-      store.setUi({ room: target.room, nearStation: null });
-      bus.emit("teleport", { roomId: target.room });
-    }
+    const target = CHECKPOINTS.find((c) => c.id === station);
+    if (!target || !prepareStation(target.id, jump)) return;
     store.toast(uiText(jump ? "account_stations_jumped" : "account_stations_unlocked", {
       station: t(ROOMS.get(target.room)?.name ?? target.label),
     }));

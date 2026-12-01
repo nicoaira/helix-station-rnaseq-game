@@ -258,10 +258,17 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
     const admin = asAdmin(account);
     if (req.method !== "GET" && req.headers.get("origin") !== origin) return json(403, { error: "Request rejected." });
     const { maxAct, rooms } = admin ? { maxAct: 4, rooms: [] } : await studentAccess(db, account);
-    if (route === "session" && req.method === "GET") {
-      return json(200, { admin, maxAct, rooms, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
+    if ((route === "session" || route === "access") && req.method === "GET") {
+      // Read the command before reporting it, but only after its room grants are visible.
+      const jump = admin ? undefined : await optional(() => db.first<{ id: string; checkpoint: string }>(
+        "SELECT id, checkpoint FROM checkpoint_jumps WHERE account = ?", account.id,
+      ), undefined);
+      const target = jump && CHECKPOINTS.find((c) => c.id === jump.checkpoint);
+      const ready = target && CHECKPOINTS.slice(0, CHECKPOINTS.indexOf(target) + 1).every((c) => checkpointAllowed(c, { maxAct, rooms }));
+      const access = { admin, maxAct, rooms, ...(ready ? { jump } : {}) };
+      if (route === "access") return json(200, access);
+      return json(200, { ...access, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
     }
-    if (route === "access" && req.method === "GET") return json(200, { admin, maxAct, rooms });
     if (route === "logout" && req.method === "POST") {
       await db.run("DELETE FROM sessions WHERE token = ?", session);
       return json(200, {}, [makeCookie("ttt_session", "", 0)]);
@@ -278,13 +285,17 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
         AND EXISTS (SELECT 1 FROM sessions WHERE token = ? AND account = accounts.id AND expires > ?)
       `, serialized, account.id, account.save, session, now);
       if (!changed) return json(409, { error: "The save changed in another tab or device." });
+      // Acknowledge only this student's exact instruction, and only after their save succeeds.
+      if (!admin && typeof input.jumpId === "string" && input.jumpId.length <= 64) {
+        await optional(() => db.run("DELETE FROM checkpoint_jumps WHERE account = ? AND id = ?", account.id, input.jumpId as string), 0);
+      }
       await optional(() => db.run(
         "INSERT INTO save_times (account, saved) VALUES (?, ?) ON CONFLICT(account) DO UPDATE SET saved = excluded.saved", account.id, now,
       ), 0);
       return json(200, { version: await hash(serialized) });
     }
     // Instructor routes (ADR-0023, ADR-0025, ADR-0027). Account ids travel in request bodies, never in URLs.
-    if (route === "students" || route === "rooms" || route === "class" || route === "profile" || route === "helper" || route === "helper-reset") {
+    if (route === "students" || route === "rooms" || route === "class" || route === "profile" || route === "helper" || route === "helper-reset" || route === "jump") {
       if (!admin) return json(403, { error: "Admin access required." });
       const isStudent = async (id: unknown) => typeof id === "string"
         && !!await db.first("SELECT 1 FROM accounts WHERE id = ? AND lower(email) != ?", id, adminEmail);
@@ -328,6 +339,23 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
         }
         const changed = await db.run("UPDATE accounts SET maxAct = max(maxAct, ?) WHERE id = ? AND lower(email) != ?", input.maxAct, input.id, adminEmail);
         return changed ? json(200, {}) : json(404, { error: "Student not found." });
+      }
+      if (route === "jump" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
+        if (!record(input) || typeof input.id !== "string") return json(400, { error: "Invalid student." });
+        const index = CHECKPOINTS.findIndex((c) => c.id === input.checkpoint);
+        if (index < 0) return json(400, { error: "Invalid checkpoint." });
+        if (!await isStudent(input.id)) return json(404, { error: "Student not found." });
+        // Check the migration before granting anything. Open only rooms on the route through the destination.
+        await db.first("SELECT 1 FROM checkpoint_jumps LIMIT 1");
+        const path = inRouteOrder(CHECKPOINTS.slice(0, index + 1).map((c) => c.room));
+        if (path.length) await db.run(
+          "INSERT INTO room_grants (account, room) SELECT ?, value FROM json_each(?) WHERE true ON CONFLICT DO NOTHING",
+          input.id, JSON.stringify(path),
+        );
+        await db.run(`INSERT INTO checkpoint_jumps (account, id, checkpoint) VALUES (?, ?, ?)
+          ON CONFLICT(account) DO UPDATE SET id = excluded.id, checkpoint = excluded.checkpoint`, input.id, random(), CHECKPOINTS[index]!.id);
+        return json(200, {});
       }
       if (route === "rooms" && req.method === "PUT") {
         const input = await readJson(req, 4096);

@@ -99,7 +99,40 @@ function addStudent(id: string) {
 }
 
 const through = (id: string) => CHECKPOINTS.slice(0, CHECKPOINTS.findIndex((c) => c.id === id) + 1).map((c) => c.id);
-const access = async (session: string) => (await request("access", session)).json() as Promise<{ maxAct: number; rooms: string[] }>;
+const access = async (session: string) => (await request("access", session)).json() as Promise<{
+  maxAct: number; rooms: string[]; jump?: { id: string; checkpoint: string };
+}>;
+
+it("queues a checkpoint jump only for the selected student and grants only the rooms they need", async () => {
+  addStudent("jump-target");
+  addStudent("jump-peer");
+  const body = { id: "jump-target", checkpoint: "qc" };
+  expect((await request("jump", "jump-peer", body)).status).toBe(403);
+  expect((await request("jump", "teacher", body, "https://example.test")).status).toBe(403);
+  expect((await request("jump", "teacher", { ...body, checkpoint: "unknown" })).status).toBe(400);
+  expect((await request("jump", "teacher", { ...body, id: "teacher" })).status).toBe(404);
+  expect((await access("jump-target")).jump).toBeUndefined();
+  expect((await request("jump", "teacher", body)).status).toBe(200);
+  const { jump } = await access("jump-target");
+  expect(jump?.checkpoint).toBe("qc");
+  expect(await access("jump-target")).toMatchObject({ maxAct: 1, rooms: ["launch", "qc"] });
+  expect(await access("jump-peer")).toEqual({ admin: false, maxAct: 1, rooms: [] });
+  expect(await (await request("session", "jump-target")).json()).toMatchObject({ save: null, jump });
+
+  // A later order replaces the pending one. Neither a stale save nor acknowledgment of the old order clears it.
+  expect((await request("jump", "teacher", { ...body, checkpoint: "trim" })).status).toBe(200);
+  const newer = (await access("jump-target")).jump;
+  const save = snapshot(through("qc"));
+  const first = await request("save", "jump-target", { save, version: null, jumpId: jump!.id });
+  expect(first.status).toBe(200);
+  expect((await access("jump-target")).jump).toEqual(newer);
+  expect((await request("save", "jump-target", { save, version: null, jumpId: newer!.id })).status).toBe(409);
+  expect((await access("jump-target")).jump).toEqual(newer);
+  const { version } = await first.json();
+  expect((await request("save", "jump-target", { save, version, jumpId: newer!.id })).status).toBe(200);
+  expect((await access("jump-target")).jump).toBeUndefined();
+  expect((await access("jump-target")).rooms).toEqual(["launch", "qc", "trim"]);
+});
 
 /** Save in turn as one account, keeping the version the server returns. */
 function saver(session: string) {
@@ -316,5 +349,30 @@ it("students keep their act grant and can save, and the roster still grants acts
   });
   expect((await call("students", { id: "old", maxAct: 3 }, "teacher")).status).toBe(200);
   expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 3, rooms: [] });
+  db.close();
+});
+
+it("a jump fails before granting anything on a database without migration 0005, and saves still work", async () => {
+  const db = new DatabaseSync(":memory:");
+  for (const file of ["0001_accounts.sql", "0002_helper_quota.sql", "0003_instructor_panel.sql", "0004_helper_limits.sql"]) {
+    db.exec(readFileSync(new URL("../migrations/" + file, import.meta.url), "utf8"));
+  }
+  db.prepare("INSERT INTO accounts (id, email) VALUES ('old', 'old@example.test')").run();
+  db.prepare("INSERT INTO accounts (id, email) VALUES ('teacher', 'teacher@example.test')").run();
+  for (const id of ["old", "teacher"]) db.prepare("INSERT INTO sessions VALUES (?, ?, ?)").run(hash(id), id, Math.floor(Date.now() / 1000) + 120);
+  const store: AccountStore = {
+    async first<T>(sql: string, ...params: AccountParam[]) { return db.prepare(sql).get(...params) as T | undefined; },
+    async all<T>(sql: string, ...params: AccountParam[]) { return db.prepare(sql).all(...params) as T[]; },
+    async run(sql, ...params) { return Number(db.prepare(sql).run(...params).changes); },
+  };
+  const call = (path: string, input?: unknown, session = "old") => accountRequest(new Request("http://localhost/api/account/" + path, {
+    method: input ? "PUT" : "GET",
+    headers: { Cookie: "ttt_session=" + session, Origin: config.TTT_PUBLIC_URL, "Content-Type": "application/json" },
+    ...(input ? { body: JSON.stringify(input) } : {}),
+  }), config, () => store);
+  expect((await call("jump", { id: "old", checkpoint: "qc" }, "teacher")).status).toBe(500);
+  expect(db.prepare("SELECT count(*) AS n FROM room_grants").get()).toEqual({ n: 0 });
+  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 1, rooms: [] });
+  expect((await call("save", { save: snapshot(), version: null, jumpId: "stale" })).status).toBe(200);
   db.close();
 });

@@ -158,6 +158,9 @@ Apply `0003_instructor_panel.sql` (new tables only, ADR-0025) on the staging
 and production databases before deploying the instructor panel. Until then,
 students keep playing with their act grants and the roster still raises acts,
 but profiles, room unlocks and class-wide grants return errors.
+Apply `0005_checkpoint_jumps.sql` (one new table, ADR-0029) before deploying
+the profile's "Jump to a station". Until then, everything else works, and
+sending a student to a station returns an error without changing their access.
 
 ### Hosted K-mer
 

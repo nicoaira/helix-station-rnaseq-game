@@ -3,7 +3,8 @@ import { checkpointAllowed, type Checkpoint } from "@ttt/shared";
 
 type Snapshot = { game: unknown; terminal: unknown };
 /** `rooms`: rooms unlocked beyond the act grant, for this student or the class (ADR-0025). */
-type Session = { admin: boolean; maxAct: number; rooms: readonly string[] };
+type Jump = { id: string; checkpoint: string };
+type Session = { admin: boolean; maxAct: number; rooms: readonly string[]; jump?: Jump };
 export const accountRequired = import.meta.env.MODE !== "e2e";
 export const useAccount = create<{
   status: "loading" | "signed-in" | "signed-out" | "unavailable";
@@ -17,6 +18,9 @@ let dirty = false;
 let version: string | null = null;
 let saving: Promise<boolean> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let checkingAccess = false;
+let lastJump: string | undefined;
+let jumpReceipt: string | undefined;
 
 export async function accountRequest(route: string, init?: RequestInit) {
   return fetch("/api/account/" + route, { ...init, cache: "no-store", credentials: "same-origin" });
@@ -29,16 +33,18 @@ export async function loadSession() {
       useAccount.setState({ status: response.status === 401 ? "signed-out" : "unavailable", session: null });
       return;
     }
-    const { admin, maxAct, rooms, save, version: remoteVersion } = (await response.json()) as Session & { save: Snapshot | null; version: string | null };
+    const { admin, maxAct, rooms, jump, save, version: remoteVersion } = (await response.json()) as Session & { save: Snapshot | null; version: string | null };
     version = remoteVersion;
     snapshot = save ?? { game: null, terminal: null };
-    useAccount.setState({ status: "signed-in", session: { admin, maxAct, rooms: rooms ?? [] } });
+    useAccount.setState({ status: "signed-in", session: { admin, maxAct, rooms: rooms ?? [], jump } });
   } catch {
     useAccount.setState({ status: "unavailable", session: null });
   }
 }
 
 export async function refreshAccess() {
+  if (checkingAccess) return;
+  checkingAccess = true;
   try {
     const response = await accountRequest("access");
     if (response.status === 401) {
@@ -48,14 +54,27 @@ export async function refreshAccess() {
       const session = { ...result, rooms: result.rooms ?? [] };
       const previous = useAccount.getState().session;
       if (previous && (previous.admin !== session.admin || previous.maxAct !== session.maxAct
-        || previous.rooms.join() !== session.rooms.join())) {
+        || previous.rooms.join() !== session.rooms.join() || previous.jump?.id !== session.jump?.id)) {
         useAccount.setState({ session });
       }
       if (dirty) void syncSave();
     }
   } catch {
     // Keep playing within the last granted act and retry when the connection returns.
+  } finally {
+    checkingAccess = false;
   }
+}
+
+/** Deliver only to a running expedition. Acknowledge it with the same save as the move. */
+export function applyDirectorJump(apply: (checkpoint: string) => boolean): string | undefined {
+  const { session, saveConflict } = useAccount.getState();
+  const jump = session?.jump;
+  if (!jump || session.admin || saveConflict || jump.id === lastJump || !apply(jump.checkpoint)) return;
+  lastJump = jumpReceipt = jump.id;
+  dirty = true;
+  void syncSave();
+  return jump.checkpoint;
 }
 
 /** Whether this account may earn the checkpoint now (act grant or unlocked room); without accounts (e2e mode) all are open. */
@@ -95,8 +114,9 @@ export async function syncSave(): Promise<boolean> {
     while (dirty && snapshot.game !== null && snapshot.terminal !== null) {
       dirty = false;
       try {
+        const jumpId = jumpReceipt;
         const response = await accountRequest("save", {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save: snapshot, version }),
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save: snapshot, version, jumpId }),
         });
         if (response.status === 409) {
           useAccount.setState({ saveConflict: true });
@@ -104,6 +124,7 @@ export async function syncSave(): Promise<boolean> {
         }
         if (!response.ok) throw new Error();
         version = (await response.json() as { version: string }).version;
+        if (jumpReceipt === jumpId) jumpReceipt = undefined;
         useAccount.setState({ saveFailed: false });
       } catch {
         dirty = true;

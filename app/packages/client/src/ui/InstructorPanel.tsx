@@ -75,8 +75,11 @@ export function InstructorPanel({ onClose }: { onClose: () => void }) {
       const response = await accountRequest(route, json("PUT", body));
       if (!response.ok) throw new Error();
       await load();
-    } catch { setError(true); }
-    finally { setBusy(false); }
+      return true;
+    } catch {
+      setError(true);
+      return false;
+    } finally { setBusy(false); }
   }
 
   const students = roster?.students ?? [];
@@ -142,7 +145,11 @@ export function InstructorPanel({ onClose }: { onClose: () => void }) {
         {!roster && !error && <p role="status">{uiText("account_loading")}</p>}
         {roster && tab === "students" && (profileId
           ? profile
-            ? <ProfileView student={profile} {...view} onBack={closeProfile} onAct={(maxAct) => void change("students", { id: profile.id, maxAct })} onUnlock={(room) => void change("rooms", { id: profile.id, room })} onReset={() => void change("helper-reset", { id: profile.id })} />
+            ? <ProfileView key={profile.id} student={profile} {...view} onBack={closeProfile}
+                onAct={(maxAct) => void change("students", { id: profile.id, maxAct })}
+                onUnlock={(room) => void change("rooms", { id: profile.id, room })}
+                onReset={() => void change("helper-reset", { id: profile.id })}
+                onJump={(checkpoint) => change("jump", { id: profile.id, checkpoint })} />
             : !error && <p role="status">{uiText("account_loading")}</p>
           : <StudentsTable students={students} {...view} onAct={(s, maxAct) => void change("students", { id: s.id, maxAct })} onOpen={(s) => void openProfile(s)} />)}
         {roster && tab === "class" && (
@@ -233,8 +240,53 @@ function StudentsTable({ students, name, savedText, busy, cls, onAct, onOpen }: 
   );
 }
 
-function ProfileView({ student, name, savedText, busy, cls, helper, onBack, onAct, onUnlock, onReset }: View & {
-  student: StudentProfile; onBack: () => void; onAct: (maxAct: number) => void; onUnlock: (room: string) => void; onReset: () => void;
+function StudentJump({ studentName, busy, onJump }: { studentName: string; busy: boolean; onJump: (checkpoint: string) => Promise<boolean> }) {
+  const [checkpoint, setCheckpoint] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [sent, setSent] = useState(false);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const review = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirm) cancel.current?.focus(); }, [confirm]);
+  const target = CHECKPOINTS.find((c) => c.id === checkpoint);
+  return (
+    <section aria-labelledby="student-jump-title">
+      <h4 id="student-jump-title">{uiText("instructor_jump_title")}</h4>
+      <p className="instructor-help" id="student-jump-help">{uiText("instructor_jump_help")}</p>
+      <label>
+        {uiText("instructor_jump_destination")}{" "}
+        <select value={checkpoint} disabled={busy} aria-describedby="student-jump-help" data-testid="profile-jump-select"
+          onChange={(e) => { setCheckpoint(e.target.value); setConfirm(false); setSent(false); }}>
+          <option value="">{uiText("instructor_jump_pick")}</option>
+          {CHECKPOINTS.map((c) => <option key={c.id} value={c.id}>{checkpointName(c)}</option>)}
+        </select>
+      </label>{" "}
+      <button ref={review} className="btn" disabled={!target || busy || confirm} onClick={() => { setConfirm(true); setSent(false); }} data-testid="profile-jump-review">
+        {uiText("instructor_jump_review")}
+      </button>
+      {confirm && target && (
+        <div className="instructor-confirm" role="group" aria-labelledby="student-jump-confirmation">
+          <p id="student-jump-confirmation">{uiText("instructor_jump_confirm", { student: studentName, station: checkpointName(target) })}</p>
+          <button ref={cancel} className="btn" disabled={busy} onClick={() => {
+            setConfirm(false);
+            requestAnimationFrame(() => review.current?.focus());
+          }} data-testid="profile-jump-cancel">{uiText("instructor_cancel")}</button>
+          <button className="btn primary" disabled={busy} onClick={async () => {
+            if (await onJump(target.id)) {
+              setConfirm(false);
+              setSent(true);
+              requestAnimationFrame(() => review.current?.focus());
+            }
+          }} data-testid="profile-jump-confirm">{uiText("instructor_confirm")}</button>
+        </div>
+      )}
+      {sent && target && <p className="feedback" role="status" data-testid="profile-jump-sent">{uiText("instructor_jump_sent", { station: checkpointName(target) })}</p>}
+    </section>
+  );
+}
+
+function ProfileView({ student, name, savedText, busy, cls, helper, onBack, onAct, onUnlock, onReset, onJump }: View & {
+  student: StudentProfile; onBack: () => void; onAct: (maxAct: number) => void; onUnlock: (room: string) => void;
+  onReset: () => void; onJump: (checkpoint: string) => Promise<boolean>;
 }) {
   const progress = student.progress;
   const answers = progress ? studentAnswers(progress) : [];
@@ -249,6 +301,7 @@ function ProfileView({ student, name, savedText, busy, cls, helper, onBack, onAc
         <button className="btn" onClick={onBack} data-testid="profile-back">{uiText("instructor_back")}</button>
         <h3>{uiText("instructor_profile_title", { student: name(student) })}</h3>
       </div>
+      <StudentJump studentName={name(student)} busy={busy} onJump={onJump} />
       <div className="profile-grid">
         <section>
           <dl className="profile-facts">

@@ -8,7 +8,7 @@ import { accountRequest, type AccountEnv, type AccountParam, type AccountStore }
 
 // Each file only creates missing tables, so they run at every start. K-mer's tables (0002, 0004) let the
 // instructor panel show and set its limits here too; this server itself does not run K-mer.
-const schema = ["0001_accounts.sql", "0002_helper_quota.sql", "0003_instructor_panel.sql", "0004_helper_limits.sql"]
+const schema = ["0001_accounts.sql", "0002_helper_quota.sql", "0003_instructor_panel.sql", "0004_helper_limits.sql", "0005_checkpoint_jumps.sql"]
   .map((file) => new URL("../migrations/" + file, import.meta.url));
 
 export function accountHandler(env: AccountEnv, dbFile: string) {

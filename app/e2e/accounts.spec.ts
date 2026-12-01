@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { validSave } from "../packages/accounts/src/core";
+import { dir, HOME, Vfs } from "../packages/shared/src/terminal/vfs";
 import { expect, test } from "./fixtures";
 
 const accountUrl = process.env.ACCOUNT_URL;
@@ -186,6 +187,102 @@ test("the instructor panel shows a student's profile and unlocks rooms (ADR-0025
     { route: "profile", body: { id: "example" } },
   ]);
   expect(urls.every((u) => !u.includes("example"))).toBe(true);
+});
+
+test("a confirmed jump moves one student after they close their activity, and saves the result", async ({ page, browser }) => {
+  const cls = { maxAct: 1, rooms: [] };
+  let pending: { id: string; checkpoint: string } | undefined;
+  let rooms: string[] = [];
+  let acknowledged = 0;
+  let version = "initial";
+  const trainee = {
+    id: "you", name: "You", room: "docking", choices: {}, parts: [] as string[], checkpoints: [] as string[],
+    answers: { "pcr_polly#0": [1, 0] },
+  };
+  const fs = new Vfs(dir());
+  fs.mkdirp(HOME);
+  let save = {
+    game: { mode: "solo", seed: 10, humanId: "you", avatar: "custom-20000000001", players: { you: trainee } },
+    terminal: { fs: fs.snapshot(), history: ["ls -l raw_reads"], log: [{ s: "launch", c: "ls -l raw_reads" }] },
+  };
+  const initialHistory = [...save.terminal.history];
+  const student = () => ({ id: "example", email: "student@example.test", maxAct: 1, rooms, progress: save.game.players.you });
+  const pupilContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  try {
+    const pupil = await pupilContext.newPage();
+    const errors: string[] = [];
+    for (const p of [page, pupil]) p.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/api/account/**", async (route) => {
+      const request = route.request();
+      const endpoint = new URL(request.url()).pathname.split("/").at(-1);
+      if (endpoint === "session" || endpoint === "access") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [], save: null, version: null } });
+      if (endpoint === "students") return route.fulfill({ json: { access: cls, students: [student()] } });
+      if (endpoint === "profile") return route.fulfill({ json: { access: cls, student: { ...student(), terminal: save.terminal } } });
+      if (endpoint === "jump") {
+        expect(request.postDataJSON()).toEqual({ id: "example", checkpoint: "qc" });
+        rooms = ["launch", "qc"];
+        pending = { id: "order-1", checkpoint: "qc" };
+        return route.fulfill({ json: {} });
+      }
+      return route.fulfill({ status: 404 });
+    });
+    await pupil.route("**/api/account/**", async (route) => {
+      const endpoint = new URL(route.request().url()).pathname.split("/").at(-1);
+      const access = { admin: false, maxAct: 1, rooms, jump: pending };
+      if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
+      if (endpoint === "access") return route.fulfill({ json: access });
+      if (endpoint === "save") {
+        const body = route.request().postDataJSON();
+        expect(body.version).toBe(version);
+        expect(validSave(body.save, 1, rooms)).toBe(true);
+        save = body.save;
+        version += "-next";
+        if (body.jumpId && body.jumpId === pending?.id) { pending = undefined; acknowledged++; }
+        return route.fulfill({ json: { version } });
+      }
+      return route.fulfill({ status: 404 });
+    });
+
+    await pupil.goto(accountUrl!);
+    await pupil.getByTestId("btn-continue").click();
+    await expect(pupil.locator("canvas")).toBeVisible();
+    await pupil.keyboard.press("n");
+    await expect(pupil.getByTestId("notebook")).toBeVisible();
+    await page.goto(accountUrl!);
+    await page.getByTestId("btn-admin").click();
+    await page.getByTestId("open-profile").click();
+    await page.getByTestId("profile-jump-select").selectOption("qc");
+    await page.getByTestId("profile-jump-review").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("profile-jump-cancel")).toBeFocused();
+    expect(pending).toBeUndefined();
+    await page.screenshot({ path: "e2e/artifacts/instructor-jump-confirm.png" });
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("profile-jump-confirm")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("profile-jump-sent")).toContainText("Waiting for the student to move to QC Observatory");
+
+    const accessRefresh = pupil.waitForResponse((response) => response.url().endsWith("/api/account/access") && response.ok());
+    await pupil.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await accessRefresh;
+    await expect(pupil.getByTestId("notebook")).toBeVisible();
+    expect(acknowledged).toBe(0);
+    await pupil.keyboard.press("Escape");
+    await expect(pupil.getByTestId("room-banner")).toContainText("QC Observatory");
+    await expect(pupil.getByText("Your instructor moved you here.")).toBeVisible();
+    await pupil.screenshot({ path: "e2e/artifacts/student-jump-arrival.png" });
+    await expect.poll(() => acknowledged).toBe(1);
+    expect(save.game.players.you).toMatchObject({ room: "qc", checkpoints: ["alloc", "ligation", "pcr", "fastq", "reads"], answers: trainee.answers });
+    expect(save.terminal.history).toEqual(initialHistory);
+
+    await pupil.reload();
+    await pupil.getByTestId("btn-continue").click();
+    await expect(pupil.getByTestId("room-banner")).toContainText("QC Observatory");
+    expect(errors).toEqual([]);
+    expect(acknowledged).toBe(1);
+  } finally {
+    await pupilContext.close();
+  }
 });
 
 test("the instructor panel raises K-mer's limits and resets question counts (notes part 4, ADR-0027)", async ({ page }) => {

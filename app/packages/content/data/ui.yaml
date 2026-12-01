@@ -217,6 +217,14 @@ instructor_saved_days: "{n} days ago"
 instructor_back: All students
 instructor_profile_title: "Profile of {student}"
 instructor_profile_room: Current room
+instructor_jump_title: Jump to a station
+instructor_jump_help: Choose a station for this student. Their unfinished earlier checkpoints are marked complete, with no answers or commands. These then count as done in this panel. Their own answers and progress are kept. They move when no activity is open, or at their next sign-in.
+instructor_jump_destination: Station
+instructor_jump_pick: Choose a station
+instructor_jump_review: Send to station
+instructor_jump_confirm: "Send {student} to {station}? Unfinished earlier checkpoints will be marked complete with no answers or commands. This cannot be undone from the panel."
+instructor_jump_sent: "Waiting for the student to move to {station}. A new jump replaces this one until they move. Use Refresh to see their current room."
+account_director_jump: Your instructor moved you here. Unfinished earlier checkpoints were skipped. Your answers are kept.
 instructor_rooms_title: Rooms beyond the act
 instructor_rooms_help: Unlocking a room lets this student work there before its act opens. They still need the stations before it. A room cannot be locked again from here.
 instructor_room_act: "Act {act}"

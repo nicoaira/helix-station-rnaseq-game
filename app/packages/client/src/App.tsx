@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
 import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence } from "@ttt/shared";
-import { accountRequired, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
+import { accountRequired, applyDirectorJump, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
+import { prepareStation } from "./stationJump";
 import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
 import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
@@ -71,6 +72,14 @@ function GameScreen() {
   useEffect(() => {
     bus.emit("inputEnabled", { enabled: ui.panel === null });
   }, [ui.panel]);
+
+  const assignedJump = useAccount((s) => s.session?.jump?.id);
+  useEffect(() => {
+    // Let the trainee finish any open activity before moving them.
+    if (!assignedJump || ui.panel) return;
+    // The room banner names the room; this notice stays longer so it can be read beside it.
+    if (applyDirectorJump((id) => prepareStation(id, true))) toast(uiText("account_director_jump"), 8000);
+  }, [assignedJump, ui.panel, toast]);
 
   // entering an area shows its name and what happens there for a few seconds (the HUD keeps the name)
   const [banner, setBanner] = useState<string | null>(null);

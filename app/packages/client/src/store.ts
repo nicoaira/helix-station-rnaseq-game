@@ -41,7 +41,8 @@ interface Store {
   dispatch: (a: Action) => void;
   start: (avatar: string, options?: { replaceSave?: boolean }) => boolean;
   setUi: (patch: Partial<UiState>) => void;
-  toast: (text: string) => void;
+  /** `ms`: how long the toast stays (default 4.5 s). */
+  toast: (text: string, ms?: number) => void;
   loadSaved: () => boolean;
 }
 
@@ -111,10 +112,10 @@ export const useStore = create<Store>((set, get) => ({
     return true;
   },
   setUi: (patch) => set({ ui: { ...get().ui, ...patch } }),
-  toast: (text) => {
+  toast: (text, ms = 4500) => {
     const id = ++toastId;
     set({ ui: { ...get().ui, toasts: [...get().ui.toasts, { id, text }] } });
-    setTimeout(() => set({ ui: { ...get().ui, toasts: get().ui.toasts.filter((t) => t.id !== id) } }), 4500);
+    setTimeout(() => set({ ui: { ...get().ui, toasts: get().ui.toasts.filter((t) => t.id !== id) } }), ms);
   },
   loadSaved: () => {
     try {
