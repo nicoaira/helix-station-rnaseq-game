@@ -304,7 +304,8 @@ test("a save from the previous route resumes and saves on the revised route", as
   await page.getByTestId("instructor-stations-jump").click();
   await expect.poll(() => saved()?.game.players.you).toMatchObject({
     room: "oracle",
-    checkpoints: [...manual, "filter"],
+    // ADR-0028: the first launch and its report come before the Sieve
+    checkpoints: [...manual, "auto", "pca", "filter"],
     parts: ["align_console:work"],
   });
   await page.reload();

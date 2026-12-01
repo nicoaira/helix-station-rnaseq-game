@@ -64,6 +64,34 @@ test("a v3 solo save resumes its checkpoints and terminal history", async ({ pag
   await expect(terminal.locator(".xterm-rows")).toContainText("ls -l raw_reads");
 });
 
+test("a save from before ADR-0028 goes back to the launch and plays the Sieve again from its start", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("jump-select").selectOption("auto"); // every checkpoint through Salmon Run
+  await page.getByTestId("btn-jump").click();
+  await page.getByTestId("char-done").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("ttt.solo.v4"))).not.toBeNull();
+  await page.evaluate(() => {
+    // ADR-0019's order: the Sieve and the Oracle by hand before the launch
+    const game = JSON.parse(localStorage.getItem("ttt.solo.v4")!);
+    const player = game.players[game.humanId];
+    player.checkpoints = [...player.checkpoints, "filter", "design"];
+    player.parts = [...player.parts, "sieve:brief", "sieve:work", "sieve:debrief", "oracle:brief"];
+    player.room = "oracle";
+    localStorage.setItem("ttt.solo.v4", JSON.stringify(game));
+  });
+
+  await page.reload();
+  await page.getByTestId("btn-continue").click();
+  await page.evaluate(() => (window as any).__TTT__.ready());
+  const player = await page.evaluate(() => {
+    const s = (window as any).__TTT__.state();
+    return s.players[s.humanId];
+  });
+  expect(player.checkpoints.at(-1)).toBe("quant");
+  expect(player.room).toBe("launch_bay");
+  expect(player.parts.filter((p: string) => /^(sieve|oracle):/.test(p))).toEqual([]);
+});
+
 test("new expeditions require a created character and keep its outfit colour", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));

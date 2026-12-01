@@ -664,7 +664,9 @@ export class WorldScene extends Phaser.Scene {
     const allowed = useAccount.getState().session?.maxAct ?? 4;
     const rooms = useAccount.getState().session?.rooms ?? [];
     for (const { door, img, theme } of this.doorImgs) {
-      const nextAct = door.cp === "fastq" ? 2 : door.cp === "trim" ? 3 : door === OBSERVATORY_WAY_DOWN ? 4 : 1;
+      // Act IV starts behind the Launch Bay hatch, after Salmon Run (ADR-0028); the way down follows it
+      const actFour = door === OBSERVATORY_WAY_DOWN || HATCHES.some((h) => h === door && h.id === "launch_hatch");
+      const nextAct = door.cp === "fastq" ? 2 : door.cp === "trim" ? 3 : actFour ? 4 : 1;
       // an act door also opens when the room of the station behind it is unlocked for this student (ADR-0025)
       const behind = nextAct > 1 && door.cp ? CHECKPOINTS[CHECKPOINTS.findIndex((c) => c.id === door.cp) + 1] : undefined;
       const open = (nextAct <= allowed || (!!behind && rooms.includes(behind.room))) && (door.cp === null || doorOpen(g, g.humanId, door.cp));
@@ -1617,8 +1619,10 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const hatch = hatchToward(Math.floor(this.feet.y / T), Math.floor(station.use.y / T));
-    const leavingMultiqc = this.room === "control" && hatch?.id === "launch_hatch";
-    const returningToMultiqc = this.room === "launch" && station.id === "wall";
+    // from Salmon Run or the MultiQC Room, the way to the hatch is the passage up to FASTQ Intake (ADR-0028)
+    const leavingMultiqc = (this.room === "control" || this.room === "salmon") && hatch?.id === "launch_hatch";
+    // and from FASTQ Intake, back down to the MultiQC Room and the Observatory Deck below it
+    const returningToMultiqc = !hatch && this.room === "launch" && station.use.y >= (MULTIQC_PASSAGE.y + 3) * T;
     let st: Pick<StationRuntime, "id" | "use" | "top"> = station;
     if ((leavingMultiqc || returningToMultiqc) && this.doorState.get(doorId(MULTIQC_PASSAGE))) {
       const x = (MULTIQC_PASSAGE.x + 1) * T;

@@ -17,6 +17,11 @@
 - **Amended 2026-11-26** by [ADR-0024](ADR-0024-one-design-line-batch-condition.md) (instructor's
   decision): the Oracle and the nf-core/differentialabundance launch accept one design,
   `~ line + batch + condition` (appendix §4 Act IV, the Oracle's line; the course-map row).
+- **Amended 2026-12-01** by [ADR-0028](ADR-0028-launch-nf-core-rnaseq-right-after-salmon.md)
+  (instructor's decision): nf-core/rnaseq is launched right after Salmon Run, and its report is read
+  in the MultiQC Room before the Observatory Deck (decision 1; "How", items 1, 4 and 5; the order
+  in "Amendment (2026-11-26)", item 1). The Launch Bay hatch opens with `quant`; the way down opens
+  with `pca`. nf-core/differentialabundance is still launched after the Pathway Gardens.
 - Supersedes in part: [ADR-0007](ADR-0007-manual-first-pipeline.md) (addendum A: clusterProfiler,
   the Council console, the design list), [ADR-0014](ADR-0014-fixed-tube-split-no-batch-at-the-start.md)
   (LO5 left open), [ADR-0015](ADR-0015-tube-6-flag-early-confirm-later.md) (where tube 6 is left

@@ -1,6 +1,6 @@
-# Acts III–IV. Act III: STAR and Salmon by hand, then the pipeline is automated (ADR-0007).
-# Act IV: the same pattern for the statistics: DESeq2, the volcano plot and the
-# enrichment by hand (an R script each), then nf-core/differentialabundance.
+# Acts III–IV. Act III: STAR and Salmon by hand. Act IV opens with the pipeline automated right after Salmon and
+# its report read in the MultiQC Room (ADR-0007, ADR-0028). Then the same pattern for the statistics: the low-count
+# filter, DESeq2, the volcano plot and the enrichment by hand (an R script each), then nf-core/differentialabundance.
 # One route for everyone (ADR-0018): every step here is played.
 - id: align_console
   title: STAR, by hand
@@ -140,38 +140,269 @@
             to one.
     # The strand scene stays; its question was removed (instructor, 2026-11-25): no learning outcome covers
     # strandedness, and the question tested the slide's 20% rule rather than reasoning.
-    # ADR-0020, ADR-0021: Salma hands over the count table here, made from the keepers' runs on the full files (the
-    # full run's per-sample outputs, F-SIM-013). Split in two after the pedagogy review of 2026-11-26 (one concept per page).
+    # ADR-0028: Salma no longer hands over a count table. The pipeline, launched next, joins the samples (tximport) and
+    # makes the table the Observatory Deck uses; the keepers' runs (full/) are the full run's per-sample outputs
+    # (F-SIM-013). Two pages, one concept each (pedagogy review of 2026-11-26).
     - type: info
       speaker: salma
-      title: Seven tubes, one table
+      title: From transcripts to genes
       # facts: F-NF-006, F-QUANT-003, F-QUANT-006, F-QUANT-007, F-SIM-013 (listed on the sequence; info steps carry no facts field)
       body: >-
         Phred, Cutter, Nav and I ran your commands on the full files of all
-        eight tubes; our results are in full/. I joined seven of the eight
-        quant.sf files with tximport, the R package the pipeline uses after
-        Salmon: it adds up each gene's transcripts. The result is one table of
-        counts per gene, the counts DESeq2 needs, from the full files of
-        those seven tubes, not a slice.
+        eight tubes; our results are in full/. Each quant.sf holds one
+        sample's estimated reads per transcript. DESeq2 needs something else:
+        one table, with a count for each gene in every sample. nf-core/rnaseq,
+        the pipeline you launch next, makes it. After Salmon it runs tximport,
+        an R package, once over all the samples: it adds up each gene's
+        transcripts and puts the samples side by side.
     - type: info
       speaker: salma
-      title: Tube 6 waits
+      title: Up to the Launch Bay
       # facts: F-SIM-010, F-QC-001 (ADR-0015: flagged early, confirmed later)
       body: >-
-        Tube 6 is not in the table. You flagged it at the QC Observatory, and in our runs it had
-        about half the reads of the other tubes. A test should not rest on a
-        suspect. It is not thrown out: it goes through the pipeline with the
-        others, where its evidence is checked. The table is on your drive now.
-        Take it down through the door in the MultiQC Room's floor: it leads to
-        the Observatory Deck.
+        You have now run FastQC, Trim Galore, STAR and Salmon by hand, so the
+        Launch Bay hatch is open. Carry your drive up there: go through the
+        MultiQC Room into FASTQ Intake, then follow the gold marker to the
+        hatch. Tube 6 goes into the run too. You flagged it
+        at the QC Observatory, and in our runs it had about half the reads of
+        the other tubes. The pipeline checks it in more ways than we did.
+
+# ---- Act IV opens on the Command Deck, right after Salmon Run (ADR-0028): the first launch.
+
+- id: flow_engine
+  title: Teach the Flow Engine
+  completes: auto
+  requires: quant
+  lo: [LO7, LO18]
+  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006, F-QUANT-007]
+  steps:
+    - type: info
+      speaker: vega
+      title: Every tool by hand. Eight samples to run.
+      # Recap of the hand runs left to guide_nextflow's first slide and Salma's page (pedagogy review, 2026-12-01).
+      body: >-
+        Now set up one run that repeats every tool, FastQC to Salmon, for all
+        eight samples, flagged tube 6 included. The Flow Engine runs Nextflow
+        with nf-core/rnaseq. From your drive it takes only the raw reads and
+        the reference. It does not use your counts: it makes its own for
+        every sample. It also adds checks you did not run, and some of them
+        test tube 6. Watch the left panel on the wall during the run; its
+        report waits in the MultiQC Room.
+    - type: guide
+      guide: guide_nextflow
+    - type: terminal
+      console: auto
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        By hand, Trim Galore used its default quality cutoff of 20. You want
+        30 for all eight samples in the automated run. What do you change?
+      facts: [F-NF-006, F-TRIM-001]
+      options:
+        - text: "One line in params.yaml: extra_trimgalore_args: \"--quality 30\""
+          correct: true
+          feedback: >-
+            Yes. The pipeline passes that text to Trim Galore for every sample,
+            and the params file keeps a record of it.
+        - text: Run trim_galore again by hand on each of the 16 files.
+          feedback: >-
+            That is what the keepers did, one tube at a time. It works, but it
+            is slow, easy to get wrong, and leaves no record of the setting.
+            The pipeline exists to avoid exactly this.
+        - text: Nothing — a pipeline cannot change a tool's options.
+          misconception: pipeline-black-box
+          feedback: >-
+            It can. Each tool's options are reachable through pipeline
+            parameters; you saw the same options by hand.
+
+# In the MultiQC Room, right after the first launch and before the Observatory Deck (instructor decisions,
+# 2026-11-26 and 2026-12-01; ADR-0028): tube 6 is left out here, and the count table goes down with the trainee.
+- id: control_room
+  title: The whole experiment at once
+  completes: pca
+  requires: auto
+  lo: [LO8, LO13]
+  facts: [F-QC-002, F-QC-006, F-QC-007, F-QC-010, F-NF-005, F-SIM-010, F-SIM-012, F-BATCH-001, F-LIB-010, F-QUANT-004, F-QUANT-007, F-SIM-014]
+  steps:
+    - type: info
+      speaker: vega
+      title: The MultiQC wall
+      body: >-
+        The automated run processed all eight samples. MultiQC summarised
+        quality checks from several tools. Phred flagged tube 6 at the QC
+        Observatory. Now the reads are aligned, so there is more to see.
+        Scan the table like a scientist: which row stands apart, and in which
+        columns?
+    - type: chart
+      chart: multiqc
+      labels:
+        sample: Sample
+        kit: Kit
+        pairs: Read pairs
+        gc: "% GC"
+        dup: "% duplicate pairs (Picard)"
+        mapped: "% uniquely mapped (STAR)"
+        bias: "5'-3' bias"
+        note: >-
+          Real nf-core/rnaseq 3.27.0 output on the game's simulated libraries,
+          for the kit each tube went to. Picard counts read pairs that start and
+          end at the same places; FastQC compares the sequences of single reads,
+          so its duplicate numbers are higher. 5'-3' bias: the coverage near the
+          5' end of transcripts divided by the coverage near their 3' end, so 1
+          means even coverage.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other
+        tubes are near 1. What does that tell you?
+      facts: [F-QC-007, F-QC-006, F-SIM-010]
+      options:
+        - text: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.
+          correct: true
+          feedback: >-
+            Yes. The poly(A) beads keep only pieces still joined to the tail,
+            so broken RNA leaves mostly the 3' ends. More than half of its
+            read pairs are marked as duplicates too, consistent with capturing
+            fewer different molecules.
+        - text: Its adapters were not trimmed well.
+          feedback: >-
+            Trim Galore cut the adapter off these reads before they were
+            aligned. The bias is about where the reads fall along a gene, and
+            trimming does not change that.
+        - text: It was sequenced less deeply than the others.
+          feedback: >-
+            It did get fewer reads. But fewer reads do not move coverage from
+            one end of a gene to the other.
+    - type: info
+      speaker: vega
+      # Split in two pages, one idea each (playtest, 2026-11-25): the single page held five ideas and
+      # ran past its speech bubble at 1280×720. Wording unchanged from the science review.
+      title: What a PCA map is
+      body: >-
+        Each sample has counts for thousands of genes: too many to draw. A
+        principal component analysis (PCA) turns them into a map where each
+        point is one sample. PC1, the left–right axis, shows the biggest
+        differences between the samples; PC2, up–down, the next biggest. The
+        axis label gives a percentage of variance: how much of the
+        differences between the samples that axis shows.
+    - type: info
+      speaker: vega
+      title: How to read a PCA map
+      body: >-
+        Samples close together have similar expression; samples far apart
+        differ. Only distances count: the axes have no units, and left or
+        right means nothing by itself. The map shows that samples differ,
+        not why: the biggest split is not always the one you are studying.
+    - type: info
+      speaker: vega
+      title: A map of the eight samples
+      body: >-
+        The pipeline's DESeq2 QC step drew this PCA from the run's count
+        table, all eight tubes. Each point carries its tube number. Where does tube 6
+        sit, compared with tube 5, the other culture of the same cells?
+    - type: chart
+      chart: pca8
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        The table and the map say the same about tube 6. What do you do with
+        it in the analysis?
+      facts: [F-QC-006, F-SIM-010]
+      options:
+        - text: Leave it out and compare the other seven samples.
+          correct: true
+          feedback: >-
+            Yes. The damage changed its counts, and by a different amount for
+            each gene: no setting repairs that. Leaving a sample out is a
+            decision. Take it now, before you see the full results, and write
+            down why.
+        - text: Keep it. Eight samples give more power than seven.
+          misconception: more-samples-always-better
+          feedback: >-
+            More samples help only when they measure the same thing. Tube 6's
+            counts reflect broken RNA as much as its cells, so it would blur
+            every comparison it enters.
+        - text: Keep it, but trim its reads harder.
+          feedback: >-
+            Trimming removes adapter and poor bases from reads. It cannot
+            bring back the parts of the transcripts that were lost before the
+            library was made.
+    - type: mcq
+      speaker: vega
+      prompt: >-
+        Back to the table, without tube 6: Kit B libraries have about 13–14%
+        duplicate read pairs and Kit A libraries about 8%, at similar depth.
+        A colleague blames too many PCR cycles in Kit B. What mainly drives
+        duplication in RNA-seq?
+      facts: [F-LIB-010, F-SIM-012]
+      options:
+        - text: How many different molecules went in, and how deeply we sequenced.
+          correct: true
+          feedback: >-
+            Right. Kit B's libraries started from fewer different molecules,
+            so at the same depth more read pairs repeat. Highly expressed
+            genes also give many identical reads, so RNA-seq duplicates are
+            usually kept.
+        - text: The number of PCR cycles, mostly.
+          misconception: pcr-causes-duplicates
+          feedback: >-
+            Cycle number has a small effect. PCR copies the molecules a
+            library already has; it cannot add new ones. Few different
+            molecules and deep sequencing drive duplication.
+        - text: "Artefacts with no biological meaning: remove them all before counting."
+          misconception: always-dedup
+          feedback: >-
+            Most RNA-seq duplicates are real: a highly expressed gene gives
+            many reads that start at the same place. Removing them would
+            lower the counts of exactly those genes.
+    - type: info
+      speaker: vega
+      title: A map of the seven samples
+      body: >-
+        Tube 6 is out: from here on the analysis uses seven samples. This is
+        the same map, computed again without it. Remember the two kits, Kit
+        A and Kit B. Your Lab Notebook (key N) shows which tubes were
+        prepared with which kit.
+    - type: chart
+      chart: pca
+    # ADR-0028: this map comes before the Oracle again, so the feedback looks ahead to the design written there by hand
+    # (one design, ADR-0024). With the game's split, PC1 separates the kits (cheatsheet, the sample table): the
+    # decision stays unmarked, but the other two answers suggest colouring by kit (pedagogy review, 2026-12-01).
+    - type: decision
+      speaker: vega
+      key: pca_guess
+      prompt: Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
+      options:
+        - value: treatment
+          text: Condition — sensitive vs resistant cells
+          feedback: Recorded. Now colour by kit and compare. At the Oracle you write the design from how the experiment was done, kit included.
+        - value: kit
+          text: The library kit (Kit A vs Kit B)
+          feedback: Recorded. A technical factor can drive PC1. At the Oracle you write the design from how the experiment was done, so the kit goes in.
+        - value: donor
+          text: The cell line the cells came from
+          feedback: Recorded. Now colour by kit and compare. Cell lines differ in many genes, so the design names the line too.
+    - type: info
+      speaker: vega
+      title: Down to the Observatory Deck
+      # facts: F-QUANT-004, F-QUANT-007, F-SIM-010, F-SIM-014 (listed on the sequence; info steps carry no facts field)
+      body: >-
+        The run joined the eight quant.sf files with tximport into one table,
+        salmon.merged.gene_counts.tsv: a count for each gene in every sample.
+        Your decision leaves tube 6 out: I copied the table without its
+        column, the counts rounded to whole numbers, into de/gene_counts.tsv.
+        The statistics come next, by hand, one station at a time, in the order
+        a second pipeline will later run them. Go down through the door in
+        this room's floor: it leads to the Observatory Deck, where Tally waits
+        at the Sieve.
 
 # ---- Act IV, Observatory Deck (ADR-0019): nf-core/differentialabundance's steps by hand, in the pipeline's order,
-# on the count table of the full files (ADR-0021).
+# on the first run's count table of the full files, tube 6 left out (ADR-0021, ADR-0028).
 
 - id: sieve
   title: The Sieve, by hand
   completes: filter
-  requires: quant
+  requires: pca
   lo: [LO14, LO17]
   facts: [F-DA-003, F-DA-005, F-DA-006, F-ENRICH-003]
   steps:
@@ -181,8 +412,9 @@
       body: >-
         I'm Tally, keeper of the Sieve, and I check the counts before we test
         for differences between groups. With only a few reads for a gene, a
-        difference in counts could be due to chance. Let's look at the table
-        and see how much evidence we have.
+        difference in counts could be due to chance. Let's look at the count
+        table from your nf-core/rnaseq run, without tube 6, and see how much
+        evidence we have.
     - type: chart
       chart: counts
       labels:
@@ -266,7 +498,7 @@
   completes: design
   requires: filter
   lo: [LO12, LO14, LO15, LO16]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-012, F-DE-014, F-DE-016, F-DE-017, F-DE-018, F-DE-019, F-SIM-006, F-QUANT-005]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-012, F-DE-014, F-DE-016, F-DE-017, F-DE-018, F-DE-019, F-SIM-006, F-QUANT-005, F-BATCH-001]
   steps:
     - type: info
       speaker: oracle
@@ -321,7 +553,8 @@
         In the script, build the design formula from the sample table: after
         the ~, join with + the columns for the cell line, the library kit and
         the condition. That lets DESeq2 compare the conditions while accounting
-        for line and kit. In the contrast, name resistant first and sensitive
+        for line and kit. The PCA in the MultiQC Room showed the kit splitting
+        the samples along PC1. In the contrast, name resistant first and sensitive
         second, so the script reports change relative to sensitive cells.
     - type: terminal
       console: deseq
@@ -603,223 +836,12 @@
             Passing 0.05 is not the whole story. Process B rests on three
             genes: one gene more or less would change its ratio a lot.
 
-# ---- Act IV, Command Deck (ADR-0019): both launches, the full results, then the ending.
-
-- id: flow_engine
-  title: Teach the Flow Engine
-  completes: auto
-  requires: enrich
-  lo: [LO7, LO18]
-  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
-  steps:
-    - type: info
-      speaker: vega
-      title: Every step by hand. Eight samples to run.
-      body: >-
-        You ran each tool by hand on a slice of tube 1, and the keepers
-        repeated your commands on the full files of all eight tubes; then you
-        ran the statistics on their count table. Now set up one run that
-        repeats the read processing, FastQC to Salmon, for all eight samples,
-        flagged tube 6 included. It adds more checks of its own: that is where
-        tube 6's evidence is checked. The Flow Engine runs Nextflow with nf-core/rnaseq. Watch the
-        left panel as the run goes; its report waits for you in the MultiQC
-        Room.
-    - type: guide
-      guide: guide_nextflow
-    - type: terminal
-      console: auto
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        By hand, Trim Galore used its default quality cutoff of 20. You want
-        30 for all eight samples in the automated run. What do you change?
-      facts: [F-NF-006, F-TRIM-001]
-      options:
-        - text: "One line in params.yaml: extra_trimgalore_args: \"--quality 30\""
-          correct: true
-          feedback: >-
-            Yes. The pipeline passes that text to Trim Galore for every sample,
-            and the params file keeps a record of it.
-        - text: Run trim_galore again by hand on each of the 16 files.
-          feedback: >-
-            That is what the keepers did, one tube at a time. It works, but it
-            is slow, easy to get wrong, and leaves no record of the setting.
-            The pipeline exists to avoid exactly this.
-        - text: Nothing — a pipeline cannot change a tool's options.
-          misconception: pipeline-black-box
-          feedback: >-
-            It can. Each tool's options are reachable through pipeline
-            parameters; you saw the same options by hand.
-
-# In the MultiQC Room, between the two launches (instructor decision, 2026-11-26).
-- id: control_room
-  title: The whole experiment at once
-  completes: pca
-  requires: auto
-  lo: [LO8, LO13]
-  facts: [F-QC-002, F-QC-006, F-QC-007, F-QC-010, F-NF-005, F-SIM-010, F-SIM-012, F-BATCH-001, F-LIB-010]
-  steps:
-    - type: info
-      speaker: vega
-      title: The MultiQC wall
-      body: >-
-        The automated run processed all eight samples. MultiQC summarised
-        quality checks from several tools. Phred flagged tube 6 at the QC
-        Observatory. Now the reads are aligned, so there is more to see.
-        Scan the table like a scientist: which row stands apart, and in which
-        columns?
-    - type: chart
-      chart: multiqc
-      labels:
-        sample: Sample
-        kit: Kit
-        pairs: Read pairs
-        gc: "% GC"
-        dup: "% duplicate pairs (Picard)"
-        mapped: "% uniquely mapped (STAR)"
-        bias: "5'-3' bias"
-        note: >-
-          Real nf-core/rnaseq 3.27.0 output on the game's simulated libraries,
-          for the kit each tube went to. Picard counts read pairs that start and
-          end at the same places; FastQC compares the sequences of single reads,
-          so its duplicate numbers are higher. 5'-3' bias: the coverage near the
-          5' end of transcripts divided by the coverage near their 3' end, so 1
-          means even coverage.
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other
-        tubes are near 1. What does that tell you?
-      facts: [F-QC-007, F-QC-006, F-SIM-010]
-      options:
-        - text: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.
-          correct: true
-          feedback: >-
-            Yes. The poly(A) beads keep only pieces still joined to the tail,
-            so broken RNA leaves mostly the 3' ends. More than half of its
-            read pairs are marked as duplicates too, consistent with capturing
-            fewer different molecules.
-        - text: Its adapters were not trimmed well.
-          feedback: >-
-            Trim Galore cut the adapter off these reads before they were
-            aligned. The bias is about where the reads fall along a gene, and
-            trimming does not change that.
-        - text: It was sequenced less deeply than the others.
-          feedback: >-
-            It did get fewer reads. But fewer reads do not move coverage from
-            one end of a gene to the other.
-    - type: info
-      speaker: vega
-      # Split in two pages, one idea each (playtest, 2026-11-25): the single page held five ideas and
-      # ran past its speech bubble at 1280×720. Wording unchanged from the science review.
-      title: What a PCA map is
-      body: >-
-        Each sample has counts for thousands of genes: too many to draw. A
-        principal component analysis (PCA) turns them into a map where each
-        point is one sample. PC1, the left–right axis, shows the biggest
-        differences between the samples; PC2, up–down, the next biggest. The
-        axis label gives a percentage of variance: how much of the
-        differences between the samples that axis shows.
-    - type: info
-      speaker: vega
-      title: How to read a PCA map
-      body: >-
-        Samples close together have similar expression; samples far apart
-        differ. Only distances count: the axes have no units, and left or
-        right means nothing by itself. The map shows that samples differ,
-        not why: the biggest split is not always the one you are studying.
-    - type: info
-      speaker: vega
-      title: A map of the eight samples
-      body: >-
-        The pipeline's DESeq2 QC step drew this PCA from your class's data,
-        all eight tubes. Each point carries its tube number. Where does tube 6
-        sit, compared with tube 5, the other culture of the same cells?
-    - type: chart
-      chart: pca8
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        The table and the map say the same about tube 6. What do you do with
-        it in the analysis?
-      facts: [F-QC-006, F-SIM-010]
-      options:
-        - text: Leave it out and compare the other seven samples.
-          correct: true
-          feedback: >-
-            Yes. The damage changed its counts, and by a different amount for
-            each gene: no setting repairs that. Leaving a sample out is a
-            decision. Take it now, before you see the full results, and write
-            down why.
-        - text: Keep it. Eight samples give more power than seven.
-          misconception: more-samples-always-better
-          feedback: >-
-            More samples help only when they measure the same thing. Tube 6's
-            counts reflect broken RNA as much as its cells, so it would blur
-            every comparison it enters.
-        - text: Keep it, but trim its reads harder.
-          feedback: >-
-            Trimming removes adapter and poor bases from reads. It cannot
-            bring back the parts of the transcripts that were lost before the
-            library was made.
-    - type: mcq
-      speaker: vega
-      prompt: >-
-        Back to the table, without tube 6: Kit B libraries have about 13–14%
-        duplicate read pairs and Kit A libraries about 8%, at similar depth.
-        A colleague blames too many PCR cycles in Kit B. What mainly drives
-        duplication in RNA-seq?
-      facts: [F-LIB-010, F-SIM-012]
-      options:
-        - text: How many different molecules went in, and how deeply we sequenced.
-          correct: true
-          feedback: >-
-            Right. Kit B's libraries started from fewer different molecules,
-            so at the same depth more read pairs repeat. Highly expressed
-            genes also give many identical reads, so RNA-seq duplicates are
-            usually kept.
-        - text: The number of PCR cycles, mostly.
-          misconception: pcr-causes-duplicates
-          feedback: >-
-            Cycle number has a small effect. PCR copies the molecules a
-            library already has; it cannot add new ones. Few different
-            molecules and deep sequencing drive duplication.
-        - text: "Artefacts with no biological meaning: remove them all before counting."
-          misconception: always-dedup
-          feedback: >-
-            Most RNA-seq duplicates are real: a highly expressed gene gives
-            many reads that start at the same place. Removing them would
-            lower the counts of exactly those genes.
-    - type: info
-      speaker: vega
-      title: A map of the seven samples
-      body: >-
-        Tube 6 is out: from here on the analysis uses seven samples. This is
-        the same map, computed again without it. Remember the two kits, Kit
-        A and Kit B. Your Lab Notebook (key N) shows which tubes were
-        prepared with which kit.
-    - type: chart
-      chart: pca
-    # ADR-0019: the Oracle comes before this map now, so the feedback looks back to the design written by hand (one design, ADR-0024).
-    - type: decision
-      speaker: vega
-      key: pca_guess
-      prompt: Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
-      options:
-        - value: treatment
-          text: Condition — sensitive vs resistant cells
-          feedback: Recorded. Compare it with the design you wrote at the Oracle.
-        - value: kit
-          text: The library kit (Kit A vs Kit B)
-          feedback: Recorded. If a technical factor drives PC1, the design must account for it, as yours did at the Oracle by naming the kit.
-        - value: donor
-          text: The cell line the cells came from
-          feedback: Recorded. Cell lines differ in many genes — that is why each line gives both samples.
+# ---- Act IV, back on the Command Deck (ADR-0019): the second launch, the full results, then the ending.
 
 - id: flow_engine_de
   title: Teach the Flow Engine, again
   completes: autode
-  requires: pca
+  requires: enrich
   lo: [LO15, LO18]
   facts: [F-DA-001, F-DA-002, F-DA-003, F-ENRICH-003, F-NF-003]
   steps:
@@ -869,9 +891,10 @@
       speaker: vega
       title: All the reads, seven tubes
       body: >-
-        The second run used all the reads of the seven tubes, not a slice.
-        This screen shows DESeq2's results on those full counts, with the
-        design you wrote and the cut-offs you set by hand.
+        The second run used the same count table you analysed by hand: all
+        the reads of the seven tubes. This screen shows DESeq2's results on
+        those counts, with the design you wrote and the cut-offs you set by
+        hand.
     - type: info
       speaker: vega
       title: Three names from the first day
@@ -990,9 +1013,9 @@
       speaker: vega
       title: The Master Launch Key
       body: >-
-        You ran every tool and every script by hand. Then you wrote four small
-        files: a samplesheet and a params file for the reads, a contrasts file
-        and a params file for the statistics. With the two pinned releases,
+        You ran every tool by hand, then wrote a samplesheet and a params file
+        for the reads. You ran every script by hand, then wrote a contrasts
+        file and a params file for the statistics. With the two pinned releases,
         anyone can repeat your analysis with two commands. Note the date too:
         the enrichment step asks a web service, whose gene sets change. Those
         files are the Master Launch Key.

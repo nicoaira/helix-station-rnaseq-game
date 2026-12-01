@@ -26,17 +26,19 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   { id: "qc", act: 2, room: "qc", label: "FastQC run by hand" },
   { id: "trim", act: 2, room: "trim", label: "Reads trimmed by hand" },
   { id: "align", act: 3, room: "align", label: "Reads aligned by hand" },
-  // Salmon Run ends with the count table and opens the way down (ADR-0020: no practice MultiQC report; ADR-0021).
+  // Salmon Run ends the tools by hand and opens the way to the Launch Bay hatch (ADR-0020: no practice MultiQC report).
   { id: "quant", act: 3, room: "salmon", label: "Reads counted by hand" },
-  // Observatory Deck (ADR-0019): nf-core/differentialabundance's steps, each run by hand on the count table …
+  // ADR-0028: nf-core/rnaseq is launched on the Command Deck right after Salmon, and its report is read in the MultiQC
+  // Room, where tube 6 is left out …
+  { id: "auto", act: 4, room: "launch_bay", label: "Pipeline automated" },
+  { id: "pca", act: 4, room: "control", label: "Whole experiment inspected" },
+  // … then the Observatory Deck (ADR-0019): nf-core/differentialabundance's steps, each run by hand on the run's count
+  // table of the seven tubes …
   { id: "filter", act: 4, room: "sieve", label: "Low counts filtered by hand" },
   { id: "design", act: 4, room: "oracle", label: "DESeq2 run by hand" },
   { id: "volcano", act: 4, room: "volcano", label: "Cut-offs and volcano by hand" },
   { id: "enrich", act: 4, room: "pathways", label: "Enrichment run by hand" },
-  // … then, on the Command Deck, both pipelines are launched with Nextflow; the first run's report is read back in the
-  // MultiQC Room (instructor decision, 2026-11-26), the full results on the Command Deck.
-  { id: "auto", act: 4, room: "launch_bay", label: "Pipeline automated" },
-  { id: "pca", act: 4, room: "control", label: "Whole experiment inspected" },
+  // … and, back on the Command Deck, the second pipeline, the full results and the ending.
   { id: "autode", act: 4, room: "launch_bay", label: "Differential analysis automated" },
   { id: "results", act: 4, room: "launch_bay", label: "Full results read" },
   { id: "launchkey", act: 4, room: "launch_bay", label: "Master Launch Key" },
@@ -75,10 +77,27 @@ export function actOf(reached: readonly string[]): 1 | 2 | 3 | 4 {
 }
 
 /**
- * What the trainee's data drive holds: the output of the last station run by
- * hand. null before the reads are copied to it at the sequencer's workstation
- * (checkpoint `fastq`). The trainee keeps the drive to the end of the game
- * (instructor's decision, 2026-11-23): see `driveInHands`.
+ * A saved list of checkpoints on today's route: the longest start of CHECKPOINTS that the save has reached, in route
+ * order. A save made under an earlier order (ADR-0028 moved the launch of nf-core/rnaseq and its report before the
+ * Observatory Deck) keeps what is still on the way; for example, the Sieve done before the launch is done again after it.
+ */
+export function routePrefix(reached: readonly string[]): string[] {
+  const have = new Set(reached);
+  const out: string[] = [];
+  for (const c of CHECKPOINTS) {
+    if (!have.has(c.id)) break;
+    out.push(c.id);
+  }
+  return out;
+}
+
+/**
+ * What the trainee's data drive holds: nothing is ever removed from it, so the
+ * key names the last output added (the trainee's own counts once Salmon has run;
+ * the reference is added at the Alignment Starfield). null before the reads are
+ * copied to it at the sequencer's workstation (checkpoint `fastq`). The trainee
+ * keeps the drive to the end of the game (instructor's decisions, 2026-11-23 and
+ * 2026-12-01): see `driveInHands`.
  */
 export type DriveContent = "raw" | "trimmed" | "bam" | "counts";
 export function carriedDrive(reached: readonly string[]): DriveContent | null {
@@ -91,10 +110,10 @@ export function carriedDrive(reached: readonly string[]): DriveContent | null {
 
 /**
  * True while the drive is carried in both hands, from station to station: from
- * the sequencer's workstation until the pipeline is automated (through the
- * Observatory Deck, with the count table on it: ADR-0019, ADR-0021). After that the
- * courier cart moves the data along the Conduit and the drive goes into the
- * trainee's pocket: it stays in the HUD.
+ * the sequencer's workstation until the pipeline is automated, right after Salmon
+ * Run (ADR-0028): the launch reads the raw reads and the reference from it. After
+ * that the courier cart moves the data along the Conduit and the drive goes into
+ * the trainee's pocket: it stays in the HUD.
  */
 export function driveInHands(reached: readonly string[]): boolean {
   return reached.includes("fastq") && !reached.includes("auto");

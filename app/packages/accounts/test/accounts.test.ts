@@ -225,6 +225,16 @@ it("shows the instructor each student's progress, answers, commands and last sav
   expect(empty.student).toMatchObject({ progress: null, savedAt: null, terminal: { log: [], history: [] } });
 });
 
+it("shows a save made under the earlier order as the game resumes it: up to the first checkpoint it lacks (ADR-0028)", async () => {
+  addStudent("before-0028");
+  const db = new DatabaseSync(dbPath);
+  // the Sieve and the Oracle done before the launch of nf-core/rnaseq, as ADR-0019 had it
+  db.prepare("UPDATE accounts SET save = ? WHERE id = ?").run(JSON.stringify(snapshot([...through("quant"), "filter", "design"])), "before-0028");
+  db.close();
+  const roster = await (await request("students", "teacher")).json();
+  expect(roster.students.find((s: { id: string }) => s.id === "before-0028").progress.checkpoints).toEqual(through("quant"));
+});
+
 it("class grants reach every student, including later sign-ins, and are never lowered", async () => {
   const grant = await send("PUT", "class", "teacher", { maxAct: 3 });
   expect(grant.status).toBe(200);
@@ -241,6 +251,9 @@ it("class grants reach every student, including later sign-ins, and are never lo
   expect(roster.students.find((s: { id: string }) => s.id === "late")).toMatchObject({ maxAct: 1, rooms: [] }); // own grants only
   const save = saver("late");
   expect(await save(snapshot(through("quant")))).toBe(200);
+  // ADR-0028: the first launch and its report come before the Sieve, so the Sieve's grant also needs their rooms
+  expect(await save(snapshot(through("filter")))).toBe(400);
+  for (const room of ["launch_bay", "control"]) expect((await send("PUT", "class", "teacher", { room })).status).toBe(200);
   expect(await save(snapshot(through("filter")))).toBe(200);
   expect(await save(snapshot(through("design")))).toBe(400);
 });

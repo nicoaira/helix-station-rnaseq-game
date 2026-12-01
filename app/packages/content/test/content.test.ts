@@ -261,15 +261,20 @@ describe("the keepers repeat the command; no practice MultiQC report (ADR-0020)"
     for (const s of steps) if (s.keeper) expect(KEEPER_STEPS as readonly string[], s.id).toContain(s.id);
   });
 
-  it("opens the Observatory Deck after Salmon Run, and Salma hands over the count table of the full files there (ADR-0021)", () => {
-    expect(c.sequences.find((s) => s.id === "sieve")?.requires).toBe("quant");
+  it("launches the pipeline after Salmon Run, reads its report, then opens the Observatory Deck (ADR-0028)", () => {
+    const requires = (id: string) => c.sequences.find((s) => s.id === id)?.requires;
+    expect([requires("flow_engine"), requires("control_room"), requires("sieve"), requires("flow_engine_de")]).toEqual(["quant", "auto", "pca", "enrich"]);
     expect(c.sequences.some((s) => s.id === "practice_multiqc")).toBe(false);
     expect(c.stations.some((s) => s.id === "practice_wall")).toBe(false);
-    // Salma's last two pages: the pilot table (tximport, a subsample), then tube 6 kept aside and the way down
+    // Salma's last two pages: tximport is the pipeline's job, then the way up to the Launch Bay, tube 6 included
     const salma = c.sequences.find((s) => s.id === "salmon_salma")!;
-    const lastTwo = salma.steps.slice(-2).map((s) => (s.type === "info" && s.speaker === "salma" ? String(s.title ?? "") : s.type));
-    expect(lastTwo).toEqual(["Seven tubes, one table", "Tube 6 waits"]);
+    const title = (s: (typeof salma.steps)[number]) => (s.type === "info" ? String(s.title ?? "") : s.type);
+    expect(salma.steps.slice(-2).map(title)).toEqual(["From transcripts to genes", "Up to the Launch Bay"]);
     expect(salma.facts).toContain("F-QUANT-007");
+    // the MultiQC Room ends with the run's count table, without tube 6, sent down to the Sieve
+    const room = c.sequences.find((s) => s.id === "control_room")!;
+    expect(title(room.steps.at(-1)!)).toBe("Down to the Observatory Deck");
+    expect(room.facts).toEqual(expect.arrayContaining(["F-QUANT-007", "F-SIM-014"]));
   });
 });
 

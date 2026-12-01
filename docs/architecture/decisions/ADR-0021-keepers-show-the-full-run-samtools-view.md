@@ -13,6 +13,10 @@
 - Amends [ADR-0019](ADR-0019-differential-abundance-line-and-command-deck-finale.md): decision 11
   and "How" item 2 (the pilot count table), item 3 ("recorded on the pilot table"), item 5.4 (the
   trainee's "pilot lists") and item 13 ("pilot and full numbers differ only because of the data").
+- **Amended 2026-12-01** by [ADR-0028](ADR-0028-launch-nf-core-rnaseq-right-after-salmon.md)
+  (instructor's decision): the statistics by hand still use the full run's count table (decision
+  2), but Salma no longer hands it over. The trainee launches nf-core/rnaseq right after Salmon Run
+  and receives the table, without tube 6, in the MultiQC Room.
 - Number: ADR-0018 was reserved for the single route; it is now [ADR-0018](ADR-0018-one-route.md).
 
 ## Context

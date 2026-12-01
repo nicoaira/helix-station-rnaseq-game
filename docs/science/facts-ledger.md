@@ -1,6 +1,8 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.32** (2026-12-01, the trainees build Salmon's index (instructor's decision): F-IDX-009
+> Status: **v0.33** (2026-12-01, ADR-0028: F-SIM-014 (from the pipeline's count table to
+> `de/gene_counts.tsv`) added, proposed and verified by the science review of ADR-0028.)
+> v0.32 (2026-12-01, the trainees build Salmon's index (instructor's decision): F-IDX-009
 > (building Salmon's index) and F-IDX-010 (using it: selective alignment; for a read pair the score
 > threshold applies to each mate) added; F-IDX-006 (95 s) and F-IDX-008 updated; Srivastava_2020,
 > Almodaresi_2018, Khan_2021 and Pibiri_2022 added to `references.bib`; verification method [code]
@@ -539,6 +541,27 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   ADR-0021; `app/tools/manual-capture/capture_manual.py`
   (`full_keeper_runs`); `manual_runs.json` (`keepers`). *Verified:* [run]
   2026-11-26 (author's reading).
+
+- **F-SIM-014 — From the pipeline's count table to `de/gene_counts.tsv`
+  (ADR-0028).** `de/gene_counts.tsv`, the table the Observatory Deck scripts
+  read, is built by `app/tools/scenario-builder/build_scenarios.R` from the
+  real nf-core/rnaseq 3.27.0 `star_salmon/salmon.merged.gene_counts.tsv` of
+  each kit's full run (run_v4b). For each tube it takes the column from the
+  run of the kit that tube went to, drops tube 6 (`HM41_sensitive_rep2`),
+  drops the `gene_name` column and rounds the estimated counts to whole
+  numbers (F-QUANT-004). It keeps every gene of the annotation: filtering is
+  the Sieve's job. The pipeline's own file has `gene_id`, `gene_name` and
+  decimal counts (`tximport.r`, `build_table`).
+
+  *Simplify:* "Without tube 6, and rounded to whole numbers, the pipeline's
+  salmon.merged.gene_counts.tsv becomes de/gene_counts.tsv." *Avoid:*
+  "nf-core/rnaseq writes de/gene_counts.tsv"; "the pipeline's gene counts are
+  already whole numbers." *Source:* `build_scenarios.R` (l.57–65, 82,
+  162–165, 272); `app/packages/content/data/de/00_filter.R` (l.5–7);
+  nf-core/rnaseq 3.27.0 (a1fcddd)
+  `modules/nf-core/tximeta/tximport/templates/tximport.r` (l.51–53, 269).
+  *Verified:* [code] 2026-12-01 by the science reviewer (read the builder and
+  the pinned pipeline code).
 
 ## CLIN — the real-world context of the story (final Reality Card)
 

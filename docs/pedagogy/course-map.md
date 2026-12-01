@@ -1,6 +1,6 @@
 # Course Map
 
-> Status: **DRAFT v0.16** (2026-11-27, ADR-0018, instructor's decisions in the single-route worksheet v0.6: one route for everyone, no Simple/Advanced switch; the Oracle explains size factors before the script, the Volcano shows its scene, the Pathway Gardens add two questions and a caution page, the second launch's params file takes the Sieve's two numbers; §4 table, time budget and Act IV walk-through updated; then the pedagogy review of the same day: the Q30 question follows the picture of a report, the volcano scene comes before the plot by hand, times +1 QC Observatory, +1 Pathway Gardens, Oracle 14–17, total 230–233). v0.15 (2026-11-26, ADR-0024, instructor decision: one design, `~ line + batch + condition`, at the Oracle and in nf-core/differentialabundance; one DESeq2 run, then a table of the four designs' gene counts). v0.14 (2026-11-26, ADR-0021, instructor decision: each keeper runs the trainee's command on the full files of all eight tubes, tube 1 included, into `full/`, and shows the full run's outputs edited to the typed command (F-SIM-013); the statistics by hand use the full run's count table, so there is no pilot count table; a required `samtools view … | head` task at the Alignment Starfield, where Nav's question on the CIGAR of the trainee's own spliced read replaces the hypothetical splice question). v0.13 (2026-11-26: the practice reads are now the first 2,000,000 read pairs of tube 1, the pilot depth set by ADR-0020's feasibility test). v0.12 (2026-11-26, ADR-0020, instructor decision: each keeper repeats the trainee's tube-1 command on the other seven tubes; there is no practice MultiQC report and no `manual_qc`; Salma hands over the pilot count table at the end of Salmon Run (`quant`), which opens the way down; the read-length page moves to the Trimming Mill; Act III ends at Salmon Run; LO8's MultiQC part and LO13 are read on the full run's report). Before that, v0.11 (2026-11-26, instructor decision: the full run's MultiQC and PCA (`pca`) are read back in the MultiQC Room, between the two launches). v0.10 (2026-11-25, ADR-0019, instructor's decisions: differential abundance by hand on the Observatory Deck in the pipeline's order (the Sieve, the Oracle, the Volcano with the FDR, the Pathway Gardens with g:Profiler) on a pilot count table of seven tubes; both pipeline launches and all full results on the Command Deck; the FDR Gate, the Council Chamber, the Haste Lab and the confounded-design problem removed; LO5 retired, LO15 shortened). v0.9 (2026-11-25, ADR-0016: FASTQ Intake opens the Flow Deck; the practice MultiQC in the MultiQC Room comes before the launch from the Launch Bay on the Command Deck; merged with v0.8.1 of the same day). v0.8.1 (2026-11-25, instructor: the Trimming Mill question on the "reads with adapters" count and the Salmon Run question on strandedness removed; the strand scene stays in class, not assessed, with no learning outcome. The single route's ADR will record that this part of ADR-0009 changes). v0.8 (2026-11-25: ADR-0017, no session split, by the instructor's decision: nothing says what each class session covers; §4 is one ordered list of stations with play-minute targets, and the Director sets live how far teams may go). v0.7 (2026-11-24: ADR-0015, tube 6 flagged at the QC Observatory, confirmed and left out at the Control Room). v0.6 (2026-11-24: ADR-0014, no allocation board, no batch question and no RIN question in Act I; LO3 and LO5 marked). v0.5 (2026-11-23: ADR-0013, dialogue and Microscope scenes on the Bench Deck, index matching at the sequencer's workstation, character briefings at computer stations). v0.4 (2026-11-14: ADR-0010 — two cultures per line and condition, tube 1 in Kit A, the tube that fails QC found at the QC Observatory (+2 min), the RIN decision as a hypothetical, practice numbers of the new recording). v0.3 (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
+> Status: **DRAFT v0.17** (2026-12-01, ADR-0028, instructor's decision: nf-core/rnaseq is launched right after Salmon Run and its report read in the MultiQC Room, then the statistics by hand on the run's count table; §4 rows and Act IV reordered, minutes unchanged). v0.16 (2026-11-27, ADR-0018, instructor's decisions in the single-route worksheet v0.6: one route for everyone, no Simple/Advanced switch; the Oracle explains size factors before the script, the Volcano shows its scene, the Pathway Gardens add two questions and a caution page, the second launch's params file takes the Sieve's two numbers; §4 table, time budget and Act IV walk-through updated; then the pedagogy review of the same day: the Q30 question follows the picture of a report, the volcano scene comes before the plot by hand, times +1 QC Observatory, +1 Pathway Gardens, Oracle 14–17, total 230–233). v0.15 (2026-11-26, ADR-0024, instructor decision: one design, `~ line + batch + condition`, at the Oracle and in nf-core/differentialabundance; one DESeq2 run, then a table of the four designs' gene counts). v0.14 (2026-11-26, ADR-0021, instructor decision: each keeper runs the trainee's command on the full files of all eight tubes, tube 1 included, into `full/`, and shows the full run's outputs edited to the typed command (F-SIM-013); the statistics by hand use the full run's count table, so there is no pilot count table; a required `samtools view … | head` task at the Alignment Starfield, where Nav's question on the CIGAR of the trainee's own spliced read replaces the hypothetical splice question). v0.13 (2026-11-26: the practice reads are now the first 2,000,000 read pairs of tube 1, the pilot depth set by ADR-0020's feasibility test). v0.12 (2026-11-26, ADR-0020, instructor decision: each keeper repeats the trainee's tube-1 command on the other seven tubes; there is no practice MultiQC report and no `manual_qc`; Salma hands over the pilot count table at the end of Salmon Run (`quant`), which opens the way down; the read-length page moves to the Trimming Mill; Act III ends at Salmon Run; LO8's MultiQC part and LO13 are read on the full run's report). Before that, v0.11 (2026-11-26, instructor decision: the full run's MultiQC and PCA (`pca`) are read back in the MultiQC Room, between the two launches). v0.10 (2026-11-25, ADR-0019, instructor's decisions: differential abundance by hand on the Observatory Deck in the pipeline's order (the Sieve, the Oracle, the Volcano with the FDR, the Pathway Gardens with g:Profiler) on a pilot count table of seven tubes; both pipeline launches and all full results on the Command Deck; the FDR Gate, the Council Chamber, the Haste Lab and the confounded-design problem removed; LO5 retired, LO15 shortened). v0.9 (2026-11-25, ADR-0016: FASTQ Intake opens the Flow Deck; the practice MultiQC in the MultiQC Room comes before the launch from the Launch Bay on the Command Deck; merged with v0.8.1 of the same day). v0.8.1 (2026-11-25, instructor: the Trimming Mill question on the "reads with adapters" count and the Salmon Run question on strandedness removed; the strand scene stays in class, not assessed, with no learning outcome. The single route's ADR will record that this part of ADR-0009 changes). v0.8 (2026-11-25: ADR-0017, no session split, by the instructor's decision: nothing says what each class session covers; §4 is one ordered list of stations with play-minute targets, and the Director sets live how far teams may go). v0.7 (2026-11-24: ADR-0015, tube 6 flagged at the QC Observatory, confirmed and left out at the Control Room). v0.6 (2026-11-24: ADR-0014, no allocation board, no batch question and no RIN question in Act I; LO3 and LO5 marked). v0.5 (2026-11-23: ADR-0013, dialogue and Microscope scenes on the Bench Deck, index matching at the sequencer's workstation, character briefings at computer stations). v0.4 (2026-11-14: ADR-0010 — two cultures per line and condition, tube 1 in Kit A, the tube that fails QC found at the QC Observatory (+2 min), the RIN decision as a hypothetical, practice numbers of the new recording). v0.3 (2026-11-13: the instructor approved the new wording of LO2 — "(dUTP → strandedness)" removed, strandedness is not taught in class — and of LO17's example. Simulated dataset, ADR-0009 — sensitive
 > and resistant tubes, `~ condition` then `line`, the seven genes to find, the
 > ending run as the debrief, the strand check moved to the detailed route;
 > LO2 example trimmed and LO17 example changed 2026-11-13, ADR-0009).
@@ -99,13 +99,13 @@ reviews of 2026-11-12 and 2026-11-13, with the single route's additions
 | QC Observatory: FastQC by hand; Phred's keeper runs on the full files; the status grid of the 16 reports; flag the tube whose reports stand apart; the "above Q30" question, right after the picture of a report (`qc`) | 16 (estimate; +1 for Phred's keeper page, ADR-0020; +1 for the Q30 question, ADR-0018) | — |
 | Trimming Mill: Trim Galore by hand with `--fastqc`; open the report of the trimmed reads; the read-length page (`trim`) | 14 (estimate; +1 for the read-length page, ADR-0020) | — (the "reads with adapters" question was removed, 2026-11-25: the guide gives its answer) |
 | Alignment Starfield: wget ×2 + gunzip (GTF, genome), look at the files, then STAR, one command; the first alignments of the BAM (`samtools view … \| head`) and Nav's question on a spliced read (`align`) | 24 (estimate 23–26: 19 before ADR-0021, + 4 to 7 for the "Reading one alignment" slide, the samtools task and Nav's question on line 7; the pedagogy review of 2026-11-12 estimated 21–23 without them; time it at the rehearsal) | "Going deeper" guides (the reference files; STAR's index) and the optional index build |
-| Salmon Run: wget + gunzip (transcripts), one counting command, a question on quant.sf; Salma's keeper runs on the full files and the count table (`quant`) | 17 (estimate; +2 for the two count-table pages, ADR-0020, ADR-0021) | "Going deeper" guide (Salmon's index); the optional index build and strand-check command (the strand scene is in the route, without a question: 2026-11-25) |
+| Salmon Run: wget + gunzip (transcripts), one counting command, a question on quant.sf; Salma's keeper runs on the full files; from transcripts to genes, then up to the Launch Bay (`quant`) | 17 (estimate; +2 for Salma's last two pages, ADR-0020, ADR-0021, ADR-0028) | "Going deeper" guide (Salmon's index); the optional index build and strand-check command (the strand scene is in the route, without a question: 2026-11-25) |
+| Launch Bay (Command Deck), right after Salmon Run: samplesheet + params + nf-core/rnaseq; left panel (`auto`; ADR-0028) | 12 (estimate) | — |
+| MultiQC Room, back down from the Command Deck: full MultiQC and PCA, tube 6 left out, the count table handed over (`pca`) | 8–9 (13 steps and the last page, plus the walk Salmon Run → hatch → back down; with the launch, about 20 minutes stand between Salmon Run and the Sieve: ADR-0028) | — |
 | The Sieve: filter low counts by hand (`filter`) | 6 (estimate) | — |
 | Oracle: size factors (page, depth scene, question), then DESeq2 by hand with `~ line + batch + condition`, then the four designs' gene counts as a table (`design`; ADR-0024, ADR-0018) | 14–17 (estimate: one run since ADR-0024 saves time nobody has measured; the station gains a page, a scene and a question, and its guide the depth scene and "What DESeq() does, in order"; time it at the rehearsal) | — |
 | The Volcano: one gene's test (null hypothesis, p-value), the FDR scene and its questions, fold change and log2 (scene), the two cut-offs, the volcano scene, then the plot by hand (`volcano`) | 19–21 (estimate: 15, +1 for the volcano scene, ADR-0018, + 4–6 for the null-hypothesis and p-value pages, the "How much did it change?" page and the six-step fold-change scene, instructor's notes 2026-12-01; time it at the rehearsal) | — |
 | Pathway Gardens: g:Profiler by hand, up and down as two lists; the background question, fold vs p, the caution page (`enrich`) | 14 (+3 for two questions discussed in class and a page, ADR-0018) | — |
-| Launch Bay (Command Deck): samplesheet + params + nf-core/rnaseq; left panel (`auto`) | 12 (estimate) | — |
-| MultiQC Room, back down from the Command Deck: full MultiQC and PCA, tube 6 left out (`pca`) | 8 | — |
 | Launch Bay: contrasts + params (with the Sieve's two numbers) + nf-core/differentialabundance; right panel (`autode`) | 12 (+1 for the two numbers, ADR-0018) | — (its results are presented as the trainee's by-hand ones: instructor, 2026-11-26) |
 | Command Deck screens: full results, Genes A–C, the seven genes, the pipeline's enrichment (`results`) | 8 (estimate) | — |
 | The ending, run as the debrief: two roads (`bypass`), second-drug question, Vega's closing pages, Master Launch Key (`launchkey`) | about 12–14 | — |
@@ -147,7 +147,7 @@ count table.
   (27,760,262 for HM27_sensitive_rep1_1, F-FASTQ-003).
 - Exit-ticket items: LO2, LO4.
 
-### Acts II–III: every tool by hand, then the pipeline (ADR-0007)
+### Acts II–III: every tool by hand (ADR-0007)
 - Reference files are fetched where they are used (instructor's note,
   2026-11-12; there is no Reference Vault station and no Archivist any more):
   the annotation and the genome at the Alignment Starfield console, the
@@ -197,21 +197,39 @@ count table.
   explained, not assessed (no question and no learning outcome; instructor,
   2026-11-25). Running the strand-check command stays an optional extra.
   Salma then repeats the counting command on the full files of all eight
-  tubes, sets tube 6 aside and hands over the **count table** (ADR-0020,
-  ADR-0021): the seven unflagged tubes' Salmon results joined into one gene
-  table with tximport, as the pipeline does (F-QUANT-006). Finishing Salmon Run opens
-  the way down to the Observatory Deck, through the MultiQC Room, whose
-  screens stay dark until the first launch.
+  tubes (ADR-0020, ADR-0021). Her last two pages (ADR-0028): each quant.sf
+  counts one sample's transcripts, and DESeq2 needs one gene table, which the
+  pipeline makes with tximport (F-QUANT-007); every tool has now run by hand,
+  so the Launch Bay hatch is open, and tube 6 goes into the run too.
+  Finishing Salmon Run opens the passage from the MultiQC Room to FASTQ
+  Intake and the Launch Bay hatch; the MultiQC Room's screens stay dark until
+  the first launch.
 - Exit-ticket items: LO8 (FastQC part), LO9–LO12. **Scaffolding:** hint
   ladders end in the full command.
 
-### Act IV: counts to conclusions, by hand, then both pipelines (ADR-0019)
-- The count table (from Salmon Run): the full files of the seven tubes
-  without a flag (tube 6 is kept aside), counted by the keepers with the
-  trainee's command and merged with tximport. It is the full run's table
-  (ADR-0021, F-SIM-013), the same one the Command Deck shows after the
-  launches. *Briefing line: tube 6 waits for the full run's report; it is not
-  out of the experiment yet.*
+### Act IV: the pipeline, its report, then counts to conclusions by hand and the second pipeline (ADR-0019, ADR-0028)
+- Command Deck, right after Salmon Run: **nf-core/rnaseq** (samplesheet with
+  all eight tubes, the flagged tube 6 too: ADR-0015; `params.yaml`; one
+  `nextflow run`; the left panel lights). The launch uses only the raw reads
+  and the reference on the drive; the pipeline makes its own counts, for all
+  eight tubes. *Briefing line: tube 6 waits for the full run's report; it is
+  not out of the experiment yet.*
+- Back down in the MultiQC Room: eight-sample MultiQC and PCA, **tube 6
+  confirmed (5'-3' bias, duplicates, its place on the map) and left out**
+  (ADR-0015), then the PCA of the seven. Dr. Vega hands over the run's count
+  table, `salmon.merged.gene_counts.tsv` without tube 6 and rounded
+  (`de/gene_counts.tsv`; ADR-0021, F-SIM-013, F-SIM-014, F-QUANT-007), and the
+  door in the floor opens to the Observatory Deck.
+  *Freeze-frame (≤ 6 min): project tube 6's MultiQC row and the eight-sample
+  PCA; poll keep or leave out; then the seven-sample PCA coloured by kit, with
+  the class's `pca_guess` choices.*
+  *Debrief: the keepers already had all eight quant.sf in full/. Why launch a
+  pipeline? (One record of every setting, the same options for every sample,
+  checks you did not run: LO18.) Why decide about tube 6 before any
+  statistics?*
+  *Before the class after this change: saves past Salmon Run without the
+  launch resume at the launch, so those students play the Sieve and the later
+  stations again; the Director checks the roster (ADR-0028).*
 - The Sieve (Tally): **filtering by hand**: which genes have enough counts
   to count as measured; the kept genes become the enrichment's background.
 - Oracle of Dispersion: **size factors first** (a page, the depth scene, the
@@ -231,14 +249,8 @@ count table.
 - Pathway Gardens: **g:Profiler by hand**, up and down as two lists:
   background, direction, adjusted p; read fold enrichment, and weigh a small
   term with a large fold against a larger one with stronger evidence. *An
-  enrichment is a hypothesis.* Finishing it opens the Launch Bay hatch at
-  FASTQ Intake.
-- Command Deck: **nf-core/rnaseq** (samplesheet with all eight tubes, the
-  flagged tube 6 too: ADR-0015; `params.yaml`; one `nextflow run`; the left
-  panel lights) → back down in the MultiQC Room, eight-sample MultiQC and
-  PCA, **tube 6 confirmed (5'-3' bias, duplicates, its place on the map) and
-  left out** (ADR-0015), then the PCA of the seven → back on the Command
-  Deck, **nf-core/differentialabundance** from a contrasts
+  enrichment is a hypothesis.*
+- Back on the Command Deck: **nf-core/differentialabundance** from a contrasts
   file and a params file that repeats the Sieve's rule (10 reads in at least
   3 samples; ADR-0018) (the right panel lights) → full results: Dr. Vega
   names Genes A–C (EGFR, PMEL and a housekeeping gene), the seven genes (up:

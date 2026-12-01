@@ -21,6 +21,7 @@ import {
   PRACTICE,
   PRACTICE_TUBE,
   replayUpTo,
+  routePrefix,
   SAMPLES,
   TOOL_STEPS,
   tokenize,
@@ -193,8 +194,22 @@ describe("the keepers repeat the trainee's command on the full files (ADR-0020, 
 });
 
 describe("checkpoints without the practice MultiQC report (ADR-0020)", () => {
-  it("go from Salmon Run straight to the Sieve", () => {
+  it("go from Salmon Run to the launch, its report, then the Sieve (ADR-0028)", () => {
     expect(CHECKPOINT_IDS).not.toContain("manual_qc");
-    expect(CHECKPOINT_IDS.indexOf("filter")).toBe(CHECKPOINT_IDS.indexOf("quant") + 1);
+    const at = (id: string) => CHECKPOINT_IDS.indexOf(id);
+    expect([at("quant"), at("auto"), at("pca"), at("filter"), at("design"), at("volcano"), at("enrich"), at("autode")])
+      .toEqual([...Array(8).keys()].map((i) => at("quant") + i));
+  });
+
+  it("keep what a save made under an earlier order still has on today's route", () => {
+    const upTo = (id: string) => CHECKPOINT_IDS.slice(0, CHECKPOINT_IDS.indexOf(id) + 1);
+    expect(routePrefix([])).toEqual([]);
+    expect(routePrefix(upTo("pca"))).toEqual(upTo("pca"));
+    // the Observatory Deck done before the launch (ADR-0019): it is done again after the launch and the report
+    expect(routePrefix([...upTo("quant"), "filter", "design", "volcano", "enrich"])).toEqual(upTo("quant"));
+    expect(routePrefix([...upTo("quant"), "filter", "design", "volcano", "enrich", "auto"])).toEqual(upTo("auto"));
+    // a save with both, in the old order, keeps everything, in today's order
+    expect(routePrefix([...upTo("quant"), "filter", "design", "volcano", "enrich", "auto", "pca"])).toEqual(upTo("enrich"));
+    expect(routePrefix(["fastq", "alloc", "nope"])).toEqual(["alloc"]);
   });
 });

@@ -32,12 +32,12 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands |
 | 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 2 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
-| 11 | The Sieve, by hand | Tally | The Sieve (Observatory Deck) | `filter` | 2 questions, console commands |
-| 12 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 3 questions, console commands |
-| 13 | The cut-offs and the volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 3 questions, console commands |
-| 14 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 3 questions, console commands |
-| 15 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
-| 16 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
+| 11 | Teach the Flow Engine | Dr. Vega | Launch Bay (Command Deck) | `auto` | 1 question, console commands |
+| 12 | The whole experiment at once | Full-run MultiQC | MultiQC Room (Flow Deck) | `pca` | 3 questions, a decision |
+| 13 | The Sieve, by hand | Tally | The Sieve (Observatory Deck) | `filter` | 2 questions, console commands |
+| 14 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 3 questions, console commands |
+| 15 | The cut-offs and the volcano plot, by hand | Dr. Vega | The Volcano (Observatory Deck) | `volcano` | 3 questions, console commands |
+| 16 | Enrichment, by hand | Dr. Vega | Pathway Gardens (Observatory Deck) | `enrich` | 3 questions, console commands |
 | 17 | Teach the Flow Engine, again | Dr. Vega | Launch Bay (Command Deck) | `autode` | 1 question, console commands |
 | 18 | The full results | Full results | Launch Bay (Command Deck) | `results` | 1 question, genes to click |
 | 19 | Back to the oncology team | Dr. Vega | Launch Bay (Command Deck) | `launchkey` | 1 question |
@@ -378,7 +378,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> A gene can have several transcripts (isoforms). Fetch the transcript sequences; students build Salmon's index themselves with a given command (as at STAR's console; counting from STAR's alignments does not use it, the optional library-type check does). Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the experiment: it goes into the full run) and hands over the pilot count table: seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the Pathway Gardens (ADR-0019).
+> A gene can have several transcripts (isoforms). Fetch the transcript sequences; students build Salmon's index themselves with a given command (as at STAR's console; counting from STAR's alignments does not use it, the optional library-type check does). Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
@@ -449,11 +449,88 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 5. **Question** (Salma): In the toy gene, a fragment lies entirely in exon E3, which T1, T2 and T3 all contain. What do I do with it?
     - **Answer: Share it out between T1, T2 and T3, by how likely each one is to have made it.** (first of 3 options)
     - Why: Its shares add up to one fragment, which is why NumReads in your quant.sf has decimals.
-6. Read: "Seven tubes, one table", "Tube 6 waits".
+6. Read: "From transcripts to genes", "Up to the Launch Bay".
 
-### 11. The Sieve, by hand
+### 11. Teach the Flow Engine
 
-Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve. Opens after checkpoint `quant`. Gives checkpoint `filter`.
+Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Opens after checkpoint `quant`. Gives checkpoint `auto`.
+
+> Right after Salmon Run (ADR-0028). Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too. It reads only the raw reads and the reference from the data drive and makes its own counts; after it the drive goes into the pocket and the courier cart carries the data.
+
+1. Read: "Every tool by hand. Eight samples to run.".
+2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
+
+    *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
+
+3. **Console: Flow Engine console.**
+    Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.
+
+    `samplesheet.csv`: add the row of the missing tube (HM41_resistant_rep2) and write `auto` at the end of every row. All eight tubes go in, the flagged one (HM41_sensitive_rep2) too. The complete file:
+    ```csv
+    sample,fastq_1,fastq_2,strandedness
+    HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto
+    HM27_sensitive_rep2,fastq/HM27_sensitive_rep2_1.fastq.gz,fastq/HM27_sensitive_rep2_2.fastq.gz,auto
+    HM27_resistant_rep1,fastq/HM27_resistant_rep1_1.fastq.gz,fastq/HM27_resistant_rep1_2.fastq.gz,auto
+    HM27_resistant_rep2,fastq/HM27_resistant_rep2_1.fastq.gz,fastq/HM27_resistant_rep2_2.fastq.gz,auto
+    HM41_sensitive_rep1,fastq/HM41_sensitive_rep1_1.fastq.gz,fastq/HM41_sensitive_rep1_2.fastq.gz,auto
+    HM41_sensitive_rep2,fastq/HM41_sensitive_rep2_1.fastq.gz,fastq/HM41_sensitive_rep2_2.fastq.gz,auto
+    HM41_resistant_rep1,fastq/HM41_resistant_rep1_1.fastq.gz,fastq/HM41_resistant_rep1_2.fastq.gz,auto
+    HM41_resistant_rep2,fastq/HM41_resistant_rep2_1.fastq.gz,fastq/HM41_resistant_rep2_2.fastq.gz,auto
+    ```
+    - Why: one row per sample tells the pipeline which two FASTQ files belong together. The flagged tube goes through too: what the pipeline measures after alignment settles its case. `auto` lets the pipeline find the strandedness of the library itself.
+
+    `params.yaml`: replace each `____`. The complete file:
+    ```yaml
+    input: samplesheet.csv
+    outdir: results
+    fasta: genome/GRCh38.primary_assembly.genome.fa
+    gtf: genome/gencode.v50.annotation.gtf
+    trimmer: trimgalore
+    aligner: star_salmon
+    ```
+    - Why: `fasta` and `gtf` are the genome and the annotation downloaded at the Alignment Starfield (same release); `trimmer` and `aligner` name the tools run by hand. They are the pipeline's defaults, but the file is the record of what was run.
+
+    Then launch:
+    ```bash
+    nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml
+    ```
+    - Why: `-r 3.27.0` pins the release of the pipeline, `-profile docker` runs every tool from its container, and `-params-file` gives the choices above.
+
+    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
+
+4. **Question** (Dr. Vega): By hand, Trim Galore used its default quality cutoff of 20. You want 30 for all eight samples in the automated run. What do you change?
+    - **Answer: One line in params.yaml: extra_trimgalore_args: "--quality 30"** (first of 3 options)
+    - Why: The pipeline passes that text to Trim Galore for every sample, and the params file keeps a record of it.
+
+### 12. The whole experiment at once
+
+Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
+
+> Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than half of its read pairs are duplicates), two pages on what a PCA map is and how to read it, the PCA of the eight samples, then the question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them along PC1: with the game's tube split it is the kit (see the sample table, station 2). The last page hands over the run's count table without tube 6 (de/gene_counts.tsv) and opens the way down to the Observatory Deck.
+
+1. Read: "The MultiQC wall".
+2. Chart: the MultiQC table of the eight samples (find the row of tube 6). Nothing to answer.
+3. **Question** (Dr. Vega): Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other tubes are near 1. What does that tell you?
+    - **Answer: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.** (first of 3 options)
+    - Why: The poly(A) beads keep only pieces still joined to the tail, so broken RNA leaves mostly the 3' ends. More than half of its read pairs are marked as duplicates too, consistent with capturing fewer different molecules.
+4. Read: "What a PCA map is", "How to read a PCA map", "A map of the eight samples".
+5. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
+6. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
+    - **Answer: Leave it out and compare the other seven samples.** (first of 3 options)
+    - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you see the full results, and write down why.
+7. **Question** (Dr. Vega): Back to the table, without tube 6: Kit B libraries have about 13–14% duplicate read pairs and Kit A libraries about 8%, at similar depth. A colleague blames too many PCR cycles in Kit B. What mainly drives duplication in RNA-seq?
+    - **Answer: How many different molecules went in, and how deeply we sequenced.** (first of 3 options)
+    - Why: Kit B's libraries started from fewer different molecules, so at the same depth more read pairs repeat. Highly expressed genes also give many identical reads, so RNA-seq duplicates are usually kept.
+8. Read: "A map of the seven samples".
+9. Chart: the PCA of the seven samples. Nothing to answer.
+10. **Decision** (Dr. Vega): Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
+    - **Suggested: The library kit (Kit A vs Kit B)**
+    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other (see the table at the sample table, station 2).
+11. Read: "Down to the Observatory Deck".
+
+### 13. The Sieve, by hand
+
+Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve. Opens after checkpoint `pca`. Gives checkpoint `filter`.
 
 > Tally's low-count filter, by hand in R: keep a gene when at least 3 tubes (the smallest group) have at least 10 reads. The same rule as nf-core/differentialabundance's filtering_min_abundance and filtering_min_samples. The kept genes go to the Oracle, and later become the background at the Pathway Gardens.
 
@@ -488,7 +565,7 @@ Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve.
     - Why: If each of the three sensitive tubes has at least 10 reads, the gene passes even with none in the four resistant tubes. Ask for four and you would throw out exactly the kind of gene you are looking for.
 7. Read: "Keep the list".
 
-### 12. DESeq2, by hand
+### 14. DESeq2, by hand
 
 Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Opens after checkpoint `filter`. Gives checkpoint `design`.
 
@@ -534,7 +611,7 @@ Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the
     - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
     - Why: The design is decided from the experiment, before looking at the results: which cell line each tube came from, and which kit made its library.
 
-### 13. The cut-offs and the volcano plot, by hand
+### 15. The cut-offs and the volcano plot, by hand
 
 Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The Volcano. Opens after checkpoint `design`. Gives checkpoint `volcano`.
 
@@ -581,11 +658,11 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
     - Why: A log2 fold change of 3 is 2³ = 8-fold. Example 2's change is well supported but small, about 1.15-fold (2^0.2). Significance and effect size are different questions.
 12. Read: "From a plot to a list".
 
-### 14. Enrichment, by hand
+### 16. Enrichment, by hand
 
 Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer), Pathway Gardens. Opens after checkpoint `volcano`. Gives checkpoint `enrich`.
 
-> Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than chance would give. Two lists, up and down, one at a time, with adjusted p-values. Finishing it opens the Launch Bay hatch at FASTQ Intake.
+> Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than chance would give. Two lists, up and down, one at a time, with adjusted p-values. Then back up to the Launch Bay for the second pipeline.
 
 1. Read: "A list is not an answer".
 2. **Guide: Enrichment: from a gene list to biology.** Turn every page (Next page): Next waits for the last page.
@@ -620,85 +697,9 @@ Where: **Dr. Vega** (who explains) and **Pathway Gardens console** (the computer
     - **Answer: Process A — many genes, a clear excess and strong evidence.** (first of 3 options)
     - Why: Look at the size of the enrichment, the number of genes behind it and the adjusted p together. Three genes can give a large ratio by chance.
 
-### 15. Teach the Flow Engine
-
-Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer), Launch Bay. Opens after checkpoint `enrich`. Gives checkpoint `auto`.
-
-> Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.
-
-1. Read: "Every step by hand. Eight samples to run.".
-2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
-
-    *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
-
-3. **Console: Flow Engine console.**
-    Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.
-
-    `samplesheet.csv`: add the row of the missing tube (HM41_resistant_rep2) and write `auto` at the end of every row. All eight tubes go in, the flagged one (HM41_sensitive_rep2) too. The complete file:
-    ```csv
-    sample,fastq_1,fastq_2,strandedness
-    HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto
-    HM27_sensitive_rep2,fastq/HM27_sensitive_rep2_1.fastq.gz,fastq/HM27_sensitive_rep2_2.fastq.gz,auto
-    HM27_resistant_rep1,fastq/HM27_resistant_rep1_1.fastq.gz,fastq/HM27_resistant_rep1_2.fastq.gz,auto
-    HM27_resistant_rep2,fastq/HM27_resistant_rep2_1.fastq.gz,fastq/HM27_resistant_rep2_2.fastq.gz,auto
-    HM41_sensitive_rep1,fastq/HM41_sensitive_rep1_1.fastq.gz,fastq/HM41_sensitive_rep1_2.fastq.gz,auto
-    HM41_sensitive_rep2,fastq/HM41_sensitive_rep2_1.fastq.gz,fastq/HM41_sensitive_rep2_2.fastq.gz,auto
-    HM41_resistant_rep1,fastq/HM41_resistant_rep1_1.fastq.gz,fastq/HM41_resistant_rep1_2.fastq.gz,auto
-    HM41_resistant_rep2,fastq/HM41_resistant_rep2_1.fastq.gz,fastq/HM41_resistant_rep2_2.fastq.gz,auto
-    ```
-    - Why: one row per sample tells the pipeline which two FASTQ files belong together. The flagged tube goes through too: what the pipeline measures after alignment settles its case. `auto` lets the pipeline find the strandedness of the library itself.
-
-    `params.yaml`: replace each `____`. The complete file:
-    ```yaml
-    input: samplesheet.csv
-    outdir: results
-    fasta: genome/GRCh38.primary_assembly.genome.fa
-    gtf: genome/gencode.v50.annotation.gtf
-    trimmer: trimgalore
-    aligner: star_salmon
-    ```
-    - Why: `fasta` and `gtf` are the genome and the annotation downloaded at the Alignment Starfield (same release); `trimmer` and `aligner` name the tools run by hand. They are the pipeline's defaults, but the file is the record of what was run.
-
-    Then launch:
-    ```bash
-    nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml
-    ```
-    - Why: `-r 3.27.0` pins the release of the pipeline, `-profile docker` runs every tool from its container, and `-params-file` gives the choices above.
-
-    *Finish, then go back to **Dr. Vega** for the questions about what you found.*
-
-4. **Question** (Dr. Vega): By hand, Trim Galore used its default quality cutoff of 20. You want 30 for all eight samples in the automated run. What do you change?
-    - **Answer: One line in params.yaml: extra_trimgalore_args: "--quality 30"** (first of 3 options)
-    - Why: The pipeline passes that text to Trim Galore for every sample, and the params file keeps a record of it.
-
-### 16. The whole experiment at once
-
-Where: **Full-run MultiQC**, MultiQC Room. Opens after checkpoint `auto`. Gives checkpoint `pca`.
-
-> Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than half of its read pairs are duplicates), two pages on what a PCA map is and how to read it, the PCA of the eight samples, then the question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them along PC1: with the game's tube split it is the kit (see the sample table, station 2).
-
-1. Read: "The MultiQC wall".
-2. Chart: the MultiQC table of the eight samples (find the row of tube 6). Nothing to answer.
-3. **Question** (Dr. Vega): Tube 6 (HM41_sensitive_rep2) has a 5'-3' bias near 0.5; the other tubes are near 1. What does that tell you?
-    - **Answer: Its reads pile up at the 3' ends of genes. The RNA was broken before the library was made.** (first of 3 options)
-    - Why: The poly(A) beads keep only pieces still joined to the tail, so broken RNA leaves mostly the 3' ends. More than half of its read pairs are marked as duplicates too, consistent with capturing fewer different molecules.
-4. Read: "What a PCA map is", "How to read a PCA map", "A map of the eight samples".
-5. Chart: the PCA of all eight samples (tube 6 stands apart). Nothing to answer.
-6. **Question** (Dr. Vega): The table and the map say the same about tube 6. What do you do with it in the analysis?
-    - **Answer: Leave it out and compare the other seven samples.** (first of 3 options)
-    - Why: The damage changed its counts, and by a different amount for each gene: no setting repairs that. Leaving a sample out is a decision. Take it now, before you see the full results, and write down why.
-7. **Question** (Dr. Vega): Back to the table, without tube 6: Kit B libraries have about 13–14% duplicate read pairs and Kit A libraries about 8%, at similar depth. A colleague blames too many PCR cycles in Kit B. What mainly drives duplication in RNA-seq?
-    - **Answer: How many different molecules went in, and how deeply we sequenced.** (first of 3 options)
-    - Why: Kit B's libraries started from fewer different molecules, so at the same depth more read pairs repeat. Highly expressed genes also give many identical reads, so RNA-seq duplicates are usually kept.
-8. Read: "A map of the seven samples".
-9. Chart: the PCA of the seven samples. Nothing to answer.
-10. **Decision** (Dr. Vega): Use "Colour by" to try kit, condition and cell line. Which one splits the samples left–right (PC1)?
-    - **Suggested: The library kit (Kit A vs Kit B)**
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. With the game's tube split, the Kit A samples sit on one side of PC1 and the Kit B samples on the other (see the table at the sample table, station 2).
-
 ### 17. Teach the Flow Engine, again
 
-Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)** (the computer), Launch Bay. Opens after checkpoint `pca`. Gives checkpoint `autode`.
+Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)** (the computer), Launch Bay. Opens after checkpoint `enrich`. Gives checkpoint `autode`.
 
 > The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.
 

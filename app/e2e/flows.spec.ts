@@ -444,6 +444,8 @@ test("Act IV: the Sieve by hand (real R output) writes the table DESeq2 fits and
   const errors = await trackErrors(page);
   await jumpTo(page, "filter");
   await api(page, "window.__TTT__.open('npc_tally')");
+  // ADR-0028: the Sieve comes after the first launch and its report
+  await expect(page.getByTestId("sequence-panel")).toContainText("the count table from your nf-core/rnaseq run, without tube 6");
   await next(page);
   const table = page.getByTestId("count-table");
   await expect(table.getByTestId("ct-group-sensitive")).toHaveAttribute("colspan", "3");

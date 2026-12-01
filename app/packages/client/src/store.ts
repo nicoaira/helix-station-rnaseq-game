@@ -4,7 +4,7 @@
  */
 import { accountHasSave, accountRequired, canEarn, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, checkpointAllowed, createGame, partKey, reduce, type Action, type GameState, type PartId } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, checkpointAllowed, createGame, partKey, reduce, routePrefix, type Action, type GameState, type PartId } from "@ttt/shared";
 import { loadTextSpeed, type TextSpeed } from "./ui/prefs";
 
 import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
@@ -46,8 +46,10 @@ interface Store {
 }
 
 const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
-// These stations have a new order and different work in saves made before ADR-0019.
-const movedSequences = new Set(["practice_multiqc", "flow_engine", "control_room", "oracle", "fdr_wardens", "volcano", "pathway_gardens", "council", "flow_engine_de", "finale"]);
+// These stations have a new place on the route or different work in saves made before ADR-0019 or ADR-0028 (the
+// Sieve and the other Observatory rooms now come after the first launch): a save moved to today's route plays them again
+// from their start.
+const movedSequences = new Set(["practice_multiqc", "flow_engine", "control_room", "sieve", "oracle", "fdr_wardens", "volcano", "pathway_gardens", "council", "flow_engine_de", "finale"]);
 const previousSoloSave = { game: "ttt.solo.v3", terminal: "ttt.solo.terminal.v3" };
 // Keep an existing game's terminal and progress under the same version.
 let soloSave = currentSoloSave;
@@ -125,12 +127,12 @@ export const useStore = create<Store>((set, get) => ({
       const { id, name, choices, answers } = player;
       let { room } = player;
       let parts = player.parts ?? [];
-      const firstMismatch = player.checkpoints.findIndex((id, i) => id !== CHECKPOINTS[i]?.id);
-      const checkpoints = firstMismatch === -1 ? player.checkpoints : player.checkpoints.slice(0, firstMismatch);
-      if (firstMismatch !== -1) {
-        // Keep completed work on the shared route and resume where the new route diverges.
-        const next = CHECKPOINTS[firstMismatch];
-        room = next && canEarn(next) ? next.room : CHECKPOINTS[firstMismatch - 1]?.room ?? room;
+      // A save from an earlier order keeps what is still on today's route and resumes at the first checkpoint it lacks
+      // (ADR-0028: a Sieve done before the launch of nf-core/rnaseq is done again after it).
+      const checkpoints = routePrefix(player.checkpoints);
+      if (checkpoints.length !== player.checkpoints.length || checkpoints.some((id, i) => id !== player.checkpoints[i])) {
+        const next = CHECKPOINTS[checkpoints.length];
+        room = next && canEarn(next) ? next.room : CHECKPOINTS[checkpoints.length - 1]?.room ?? room;
         parts = parts.filter((part) => !movedSequences.has(part.split(":")[0]!));
       }
       // Older saves could leave this station before finishing its questions.

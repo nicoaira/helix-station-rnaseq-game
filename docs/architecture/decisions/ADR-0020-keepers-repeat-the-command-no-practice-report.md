@@ -8,6 +8,10 @@
   included, into `full/`, and show the full run's outputs edited to the typed command; Salma's
   table is the full run's count table (decisions 2 and 5; "How", items 2–6; the data work, steps
   3–4). The feasibility test and the g:Profiler check stay as history.
+- **Amended 2026-12-01** by [ADR-0028](ADR-0028-launch-nf-core-rnaseq-right-after-salmon.md)
+  (instructor's decision): finishing Salmon Run opens the passage and the Launch Bay hatch, not the
+  way down (decision 4), and Salma hands over no count table (decision 5): the trainee launches
+  nf-core/rnaseq next and meets the count table in the MultiQC Room.
 - Amends [ADR-0007](ADR-0007-manual-first-pipeline.md) (decision 1: one practice sample;
   consequence "Manual runs use one practice sample for everyone"),
   [ADR-0016](ADR-0016-command-deck-and-multiqc.md) (decision 2 and the consequences: the practice

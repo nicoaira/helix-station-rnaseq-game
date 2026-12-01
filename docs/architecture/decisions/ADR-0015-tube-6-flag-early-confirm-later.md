@@ -14,6 +14,9 @@
   run (there is no Control Room). The flag at the QC Observatory and the samplesheet of all eight
   tubes are unchanged. *Amended 2026-11-26 (instructor decision, ADR-0019 "Amendment"): tube 6 is
   confirmed and left out in the MultiQC Room, on the full run's report, between the two launches.*
+  *Amended 2026-12-01 ([ADR-0028](ADR-0028-launch-nf-core-rnaseq-right-after-salmon.md), instructor
+  decision): the first launch comes right after Salmon Run, so tube 6 is left out before the
+  statistics by hand, which use the run's count table of the seven other tubes.*
 
 ## Context
 

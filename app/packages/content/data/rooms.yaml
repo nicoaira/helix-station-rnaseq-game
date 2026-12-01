@@ -28,7 +28,7 @@
 - id: launch
   name: FASTQ Intake
   deck: flow
-  blurb: Inspect the raw reads. The Launch Bay hatch opens once every step has been run by hand, after the Pathway Gardens.
+  blurb: Inspect the raw reads. The Launch Bay hatch opens once every tool has been run by hand, after Salmon Run.
   makes: a first look inside a FASTQ file
 - id: qc
   name: QC Observatory
@@ -48,13 +48,13 @@
 - id: salmon
   name: Salmon Run
   deck: flow
-  blurb: Reads are counted, gene by gene.
-  makes: "quant.sf: estimated reads per transcript; with the keepers' runs on the full files, the count table (seven tubes, summed per gene)"
+  blurb: Reads are counted, transcript by transcript.
+  makes: "quant.sf: estimated reads per transcript, for each sample"
 - id: control
   name: MultiQC Room
   deck: flow
-  blurb: The way down to the Observatory Deck. After the first launch, return here to inspect the whole experiment.
-  makes: "after the first launch: the full run's MultiQC report and PCA"
+  blurb: After the first launch, inspect the whole experiment here. Then take the way down to the Observatory Deck.
+  makes: "after the first launch: the full run's MultiQC report, its PCA, and the count table of seven tubes"
 - id: sieve
   name: The Sieve
   deck: observatory
@@ -78,5 +78,5 @@
 - id: launch_bay
   name: Launch Bay
   deck: command
-  blurb: Both pipelines are launched here, the full results are read, and the mission ends.
+  blurb: Both pipelines are launched here; after the second, its results are read and the mission ends.
   makes: two pipeline runs, the full results, and the Master Launch Key

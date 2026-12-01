@@ -12,6 +12,9 @@
   there is no practice report. The MultiQC Room has one screen wall, the full run's MultiQC report
   and PCA, after the first launch. Finishing Salmon Run (`quant`) opens the passage to FASTQ Intake
   and the way down to the Observatory Deck.
+- Amended by [ADR-0028](ADR-0028-launch-nf-core-rnaseq-right-after-salmon.md) (2026-12-01):
+  finishing Salmon Run opens the passage and the Launch Bay hatch; the way down to the Observatory
+  Deck opens after the full run's report (`pca`).
 - Updates the room layout in [ADR-0012](ADR-0012-world-and-explanations-pass.md), the hand-run sequence in [ADR-0007](ADR-0007-manual-first-pipeline.md) and where the FASTQ questions open in [ADR-0013](ADR-0013-characters-explain-computers-work.md).
 
 ## Context

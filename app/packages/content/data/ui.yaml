@@ -96,7 +96,7 @@ character_value_shoes_4: Teal
 # --- stations: a character explains, the computer opens its work directly (ADR-0013)
 prompt_talk: "Talk to {station}"
 prompt_use: "Use {station}"
-launch_door_locked: "Launch Bay · Opens after the Pathway Gardens"
+launch_door_locked: "Launch Bay · Opens after Salmon Run"
 launch_door_open: "Launch Bay"
 launch_door_exit: "Return to FASTQ Intake"
 command_deck: "Command Deck"
@@ -136,14 +136,17 @@ looks_left_one: "The commands are done. One thing is left in the list on the rig
 looks_left_many: "The commands are done. {n} things are left in the list on the right: look at what you made."
 keeper_report: "The keepers' quality reports of their trimmed reads are not in this game. This viewer opens your own reports, the keepers' reports of the full files (full/qc/) and, after the first launch, the pipeline's (results/fastqc/raw/)."
 
-# --- the data drive (kept to the end of the game)
+# --- the data drive (kept to the end of the game). Nothing is removed from it. Each label names the newest files,
+# latest last; the last one names what the launch reads and the trainee's own counts (instructor's decision,
+# 2026-12-01: the launch reads the raw reads and the reference from it). After the launch it is in the pocket on
+# both decks, so the pocket hint does not say that the cart runs where the trainee stands (lore review, 2026-12-01).
 drive_title: Data drive
 drive_raw: "raw reads (FASTQ)"
-drive_trimmed: "trimmed reads"
-drive_bam: "alignments (BAM)"
-drive_counts: "counts per gene"
+drive_trimmed: "raw and trimmed reads"
+drive_bam: "reads, reference, alignments"
+drive_counts: "raw reads, reference, your counts"
 drive_hint_hands: Carry it to the next station.
-drive_hint_pocket: In your pocket. The courier cart now moves the data; the drive keeps your own copy.
+drive_hint_pocket: In your pocket, with your own copy of everything so far. The courier cart moves the pipeline's data along the Conduit.
 notebook_index_pair: Index pair
 notebook_index_pair_hint: Index 1 + index 2, as written in the read headers
 

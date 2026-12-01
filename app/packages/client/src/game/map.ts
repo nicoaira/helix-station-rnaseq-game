@@ -119,9 +119,9 @@ interface Hatch extends DoorDef {
   sign: Tile;
 }
 
-/** The Launch Bay hatch opens once every step has been run by hand: after the Pathway Gardens (ADR-0019). */
+/** The Launch Bay hatch opens once every tool has been run by hand: after Salmon Run (ADR-0028). */
 const LAUNCH_HATCH: Hatch = {
-  id: "launch_hatch", cp: "enrich", kind: "side", x: 39, y: 26, len: 2,
+  id: "launch_hatch", cp: "quant", kind: "side", x: 39, y: 26, len: 2,
   landing: SPAWNS.launch_bay!, sign: { tx: 35, ty: 26 },
 };
 const LAUNCH_EXIT: Hatch = {
@@ -130,12 +130,12 @@ const LAUNCH_EXIT: Hatch = {
 };
 export const HATCHES = [LAUNCH_HATCH, LAUNCH_EXIT];
 /**
- * From the MultiQC Room back to FASTQ Intake: the way back up from the Observatory Deck to the hatch. It opens with
- * Salmon Run, like the way down (ADR-0020).
+ * Between the MultiQC Room and FASTQ Intake: from Salmon Run to the hatch, and back down to read the first run's report.
+ * It opens with Salmon Run, like the hatch (ADR-0028).
  */
 export const MULTIQC_PASSAGE: DoorDef = { cp: "quant", kind: "bottom", x: 27, y: 29, len: 2 };
-/** Down from the MultiQC Room's floor to the Observatory Deck, with Salma's count table (ADR-0020, ADR-0021). */
-export const OBSERVATORY_WAY_DOWN: DoorDef = { cp: "quant", kind: "bottom", x: 32, y: 39, len: 2 };
+/** Down from the MultiQC Room's floor to the Observatory Deck, once the first run's report is read and tube 6 is out (ADR-0028). */
+export const OBSERVATORY_WAY_DOWN: DoorDef = { cp: "pca", kind: "bottom", x: 32, y: 39, len: 2 };
 
 export function hatchToward(fromY: number, toY: number): Hatch | undefined {
   if (mapFloorAt(fromY) === mapFloorAt(toY)) return undefined;

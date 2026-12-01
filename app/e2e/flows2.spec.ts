@@ -590,8 +590,8 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await next(page); // back to Salma for her question: a fragment that fits all three transcripts (notes part 4)
   await page.getByTestId("option-0").click(); // share it out
   // no strand question any more: the scene stays, its question was removed (instructor, 2026-11-25)
-  await next(page, 2); // Salma's count table of the full files, then tube 6 kept aside (ADR-0020, ADR-0021)
-  await expect(page.getByTestId("sequence-panel")).toContainText("Tube 6 waits");
+  await next(page, 2); // tximport is the pipeline's job, then up to the Launch Bay, tube 6 included (ADR-0028)
+  await expect(page.getByTestId("sequence-panel")).toContainText("Up to the Launch Bay");
   await page.getByTestId("seq-finish").click();
   await api(page, "window.__TTT__.grant('pca')");
   await api(page, "window.__TTT__.open('salma')"); // a station already done: the computer opens its terminal directly
@@ -601,7 +601,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   expect(errors).toEqual([]);
 });
 
-test("Salmon Run opens the way down and the passage back to FASTQ Intake; the Launch Bay hatch waits for the Pathway Gardens", async ({ page }) => {
+test("Salmon Run opens the passage back to FASTQ Intake and the Launch Bay hatch; the way down waits for the first run's report", async ({ page }) => {
   const errors = await trackErrors(page);
   const world = () => api(page, "window.__TTT__.text()");
   const clickWorld = async (target: string | { tx: number; ty: number }) => {
@@ -609,21 +609,22 @@ test("Salmon Run opens the way down and the passage back to FASTQ Intake; the La
     await page.mouse.click(point.x, point.y);
   };
 
-  await jumpTo(page, "filter"); // at the Sieve: Salmon Run is done
+  await jumpTo(page, "quant"); // at Salmon Run: the hatch waits for it
   await api(page, "window.__TTT__.goto('launch')");
   await expect.poll(world).toMatch(/room=launch .*launch_hatch:closed/);
   await clickWorld("launch_hatch");
   await expect.poll(world, { timeout: 20000 }).toMatch(/room=launch tile=38,26 .*walk=off/); // a busy machine walks slowly
 
-  // ADR-0020: no practice report; after Salmon Run the way down to the Sieve is open (its screens wait for the first
-  // launch), and the hatch waits until every step was run by hand (ADR-0019)
+  // ADR-0028: after Salmon Run the gold marker leads up to the hatch, through the MultiQC Room and the passage to
+  // FASTQ Intake; the way down to the Observatory Deck waits for the first run's report, and the screen wall stays dark
+  // until the first launch (ADR-0020)
+  await api(page, "window.__TTT__.grant('quant')");
   await api(page, "window.__TTT__.goto('control')");
-  await expect.poll(world).toMatch(/room=control .*objective=npc_tally .*quant:open .*launch_hatch:closed/);
+  await expect.poll(world).toMatch(/room=control .*objective=npc_vega_control .*quant:open .*launch_hatch:open/);
   expect(await world()).not.toMatch(/quant:closed/);
-  expect(await world()).toMatch(/screens=dark/); // its screen wall stays dark until the first launch (ADR-0020)
+  expect(await world()).toMatch(/pca:closed/);
+  expect(await world()).toMatch(/screens=dark/);
   await shot(page, "multiqc-room-before-launch");
-  for (const cp of ["filter", "design", "volcano", "enrich"]) await api(page, `window.__TTT__.grant('${cp}')`);
-  await expect.poll(world).toMatch(/objective=npc_vega_control .*launch_hatch:open/);
 
   // Cross the shortcut between the report room and the first room, then the hatch to the other map.
   await clickWorld({ tx: 28, ty: 28 });
@@ -644,14 +645,23 @@ test("Salmon Run opens the way down and the passage back to FASTQ Intake; the La
   } finally {
     await page.keyboard.up("ArrowDown");
   }
+
+  // After the launch the marker leads back down to the report; once it is read, on down to the Sieve
+  await api(page, "window.__TTT__.grant('auto')");
+  await expect.poll(world).toMatch(/objective=deck_screens .*pca:closed/);
+  await api(page, "window.__TTT__.grant('pca')");
+  await expect.poll(world).toMatch(/objective=npc_tally .*pca:open/);
   expect(errors).toEqual([]);
 });
 
 test("Flow Engine: samplesheet and params edited on the computer, then one launch runs everything", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "auto");
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111101111 .*drive=counts .*cart=off .*panels=0\/0 cartridge=none/);
+  // ADR-0028: straight after Salmon Run, the Observatory line still dark; the drive in hand holds what the run needs
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111100000 .*drive=counts .*cart=off .*panels=0\/0 cartridge=none/);
+  await expect(page.getByTestId("hud-drive")).toContainText("raw reads, reference, your counts");
   await api(page, "window.__TTT__.open('npc_vega_control')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("it takes only the raw reads and the reference");
   await next(page);
   await readGuide(page);
   await next(page);
@@ -708,8 +718,8 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(600);
   // the courier cart takes over; the drive leaves the trainee's hands but is never lost: it stays in the top bar
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111111111 .*drive=none .*cart=on/);
-  await expect(page.getByTestId("hud-drive")).toContainText("counts per gene");
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111110000 .*drive=none .*cart=on/);
+  await expect(page.getByTestId("hud-drive")).toContainText("raw reads, reference, your counts");
   await expect(page.getByTestId("hud-drive")).toHaveAttribute("title", /In your pocket/);
   // ADR-0019: the left panel lights room by room once the dialogue has closed, then the count cartridge docks at the right one
   await expect.poll(() => api(page, "window.__TTT__.text()"), { timeout: 10000 }).toMatch(/panels=6\/0 cartridge=docked/);
@@ -725,7 +735,8 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
 test("MultiQC Room: the table and the map of the eight samples confirm tube 6, and the trainee leaves it out", async ({ page }) => {
   const errors = await trackErrors(page);
   await jumpTo(page, "pca");
-  // read back in the MultiQC Room, between the two launches (instructor decision, 2026-11-26)
+  // read back in the MultiQC Room right after the first launch, before the Observatory Deck (ADR-0028)
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111110000 .*pca:closed/);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/room=control .*objective=deck_screens .*screens=lit/);
   await api(page, "window.__TTT__.open('deck_screens')");
   await expect(page.getByTestId("sequence-panel")).toContainText("The automated run processed all eight samples");
@@ -789,8 +800,14 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   await expect(page.getByTestId("chart-pca")).toContainText("PCA of the seven samples");
   await next(page);
   await page.getByTestId("decision-kit").click();
+  await expect(page.getByTestId("sequence-panel")).toContainText("so the kit goes in");
+  // the run's count table, without tube 6, goes down to the Observatory Deck (ADR-0028, F-SIM-014)
+  await next(page);
+  await expect(page.getByTestId("sequence-panel")).toContainText("I copied the table without its column");
+  await shot(page, "45-control-room-down-to-the-sieve");
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*pca/);
+  await expect.poll(() => api(page, "window.__TTT__.text()")).toMatch(/objective=npc_tally .*pca:open/);
   expect(errors).toEqual([]);
 });
 

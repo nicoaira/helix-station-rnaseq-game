@@ -96,22 +96,24 @@ PART = {
                     "estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) "
                     "and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts "
                     "is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. "
-                    "Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the "
-                    "experiment: it goes into the full run) and hands over the pilot count table: "
-                    "seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way "
-                    "down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first "
-                    "launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the "
-                    "Pathway Gardens (ADR-0019).",
+                    "Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's "
+                    "transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, "
+                    "so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the "
+                    "run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first "
+                    "launch, and its way down to the Observatory Deck opens only after the full run's report.",
     "sieve": "Tally's low-count filter, by hand in R: keep a gene when at least 3 tubes (the smallest group) have at least 10 reads. "
              "The same rule as nf-core/differentialabundance's filtering_min_abundance and filtering_min_samples. The kept "
              "genes go to the Oracle, and later become the background at the Pathway Gardens.",
-    "flow_engine": "Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params "
-                   "file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too.",
+    "flow_engine": "Right after Salmon Run (ADR-0028). Everything done by hand is written down once: a samplesheet (which FASTQ files "
+                   "belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes "
+                   "all eight samples, the flagged tube 6 too. It reads only the raw reads and the reference from the data drive and "
+                   "makes its own counts; after it the drive goes into the pocket and the courier cart carries the data.",
     "control_room": "Tube 6 is confirmed and left out: the MultiQC table of the eight samples (its 5'-3' bias is near 0.5, more than "
                     "half of its read pairs are duplicates), two pages on what a PCA map is and how to read it, the PCA of the eight samples, then the "
                     "question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules "
                     "at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them "
-                    "along PC1: with the game's tube split it is the kit (see the sample table, station 2).",
+                    "along PC1: with the game's tube split it is the kit (see the sample table, station 2). The last page hands "
+                    "over the run's count table without tube 6 (de/gene_counts.tsv) and opens the way down to the Observatory Deck.",
     "oracle": "First sequencing depth: each library is read to its own depth, so raw counts mislead (PGK1, unchanged, looks "
               "higher in the deeper culture). Then the median of ratios (size factors) and a question on a sample sequenced twice "
               "as deeply; then what TPM is for (longer genes give more reads; TPM compares genes within a sample) and which table "
@@ -126,8 +128,8 @@ PART = {
                "results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, "
                "not the final answer.",
     "pathway_gardens": "Over-representation analysis with Gene Ontology: which biological processes hold more of the changed genes than "
-                       "chance would give. Two lists, up and down, one at a time, with adjusted p-values. Finishing it opens the "
-                       "Launch Bay hatch at FASTQ Intake.",
+                       "chance would give. Two lists, up and down, one at a time, with adjusted p-values. Then back up to the "
+                       "Launch Bay for the second pipeline.",
     "flow_engine_de": "The three R scripts are replaced by a second pipeline, nf-core/differentialabundance, driven by a contrasts file "
                       "and a params file. Careful: in contrasts.csv the reference group comes first, the opposite of R's `contrast`.",
     "results": "The full results on the Command Deck: DESeq2 on all the reads of the seven tubes, with the design and cut-offs "

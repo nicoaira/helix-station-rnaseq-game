@@ -1,5 +1,5 @@
 import { base64url, createRemoteJWKSet, jwtVerify } from "jose";
-import { CHECKPOINTS, GRANTABLE_ROOMS, checkpointAllowed, type Access } from "../../shared/src/checkpoints.ts";
+import { CHECKPOINTS, GRANTABLE_ROOMS, checkpointAllowed, routePrefix, type Access } from "../../shared/src/checkpoints.ts";
 import { isCustomAvatar } from "../../shared/src/avatar.ts";
 import { SAVE_LIMITS } from "../../shared/src/game.ts";
 import {
@@ -161,7 +161,8 @@ function progressOf(text: unknown) {
   if (!record(p)) return null;
   return {
     room: typeof p.room === "string" ? p.room : null,
-    checkpoints: Array.isArray(p.checkpoints) ? p.checkpoints.filter((id): id is string => typeof id === "string") : [],
+    // on today's route, as the game reads the save when it loads it (ADR-0028)
+    checkpoints: Array.isArray(p.checkpoints) ? routePrefix(p.checkpoints.filter((id): id is string => typeof id === "string")) : [],
     choices: record(p.choices) ? p.choices : {},
     answers: validAnswers(p.answers) ? p.answers : {},
   };

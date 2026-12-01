@@ -72,15 +72,20 @@ describe("station layout", () => {
   });
 
   it("each blast door is the only way into the next chamber", () => {
-    // the passage back to FASTQ Intake and the way down open with Salmon Run (ADR-0020), like the door into the MultiQC Room
+    // ADR-0028: the passage back to FASTQ Intake opens with Salmon Run, like the door into the MultiQC Room and the
+    // Launch Bay hatch; the way down to the Observatory Deck opens once the first run's report is read (pca)
     const second = [MULTIQC_PASSAGE, OBSERVATORY_WAY_DOWN];
     const shortcuts = second.flatMap(doorCells);
     for (const d of second) expect(DOORS).toContain(d);
+    expect(MULTIQC_PASSAGE.cp).toBe("quant");
+    expect(OBSERVATORY_WAY_DOWN.cp).toBe("pca");
+    const down = new Set(doorCells(OBSERVATORY_WAY_DOWN).map((c) => `${c.tx},${c.ty}`));
+    const downClosed = (c: CellType, x: number, y: number) => allOpen(c) && !down.has(`${x},${y}`);
+    expect(findPath(grid, SPAWN, STATION_SPOTS.sieve_console!.use, downClosed), "the way down is the only way to the Sieve").toBeNull();
     for (const d of DOORS) {
       const cells = doorCells(d);
       expect(cells.every((c) => grid[c.ty]![c.tx] === Cell.DOOR)).toBe(true);
       // hatches lead to another floor: the next test checks that the Launch Bay is reached only through them
-      if (second.includes(d)) expect(d.cp, "the second ways open with Salmon Run").toBe("quant");
       if (!d.cp || second.includes(d) || HATCHES.some((h) => h === d)) continue;
       // With this door closed, the room behind it must be unreachable from the spawn.
       const blocked = new Set([...cells, ...shortcuts].map((c) => `${c.tx},${c.ty}`));
@@ -97,8 +102,8 @@ describe("station layout", () => {
     const bay = roomCenter("launch_bay");
     const intake = roomCenter("launch");
     expect(findPath(grid, intake, bay, allOpen)).toBeNull();
-    // ADR-0019: the hatch opens once every step has been run by hand, after the Pathway Gardens
-    expect(hatchToward(intake.ty, bay.ty)?.cp).toBe("enrich");
+    // ADR-0028: the hatch opens once every tool has been run by hand, after Salmon Run
+    expect(hatchToward(intake.ty, bay.ty)?.cp).toBe("quant");
     for (const hatch of HATCHES) {
       const approach = hatch === HATCHES[0] ? intake : bay;
       expect(walkable(grid[hatch.landing.ty]![hatch.landing.tx])).toBe(true);
