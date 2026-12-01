@@ -1,15 +1,16 @@
 /**
  * K-mer, the optional helper bot (ADR-0008). The button only appears when the
  * server says the bot is switched on (app/.env). Questions go to this game's
- * own server, which adds the station's requirements and asks the model; the
- * API key never reaches the browser.
+ * own server, which adds the station's requirements and the open page's text
+ * (from the ids in askBody) and asks the model; the API key never reaches the
+ * browser.
  */
 import { useEffect, useRef, useState } from "react";
-import { t } from "@ttt/shared";
 import { bus } from "../bus";
-import { ROOMS, uiText } from "../content";
+import { uiText } from "../content";
 import { useStore } from "../store";
 import { activeChat, addQuestion, addReply, deleteChat, emptyChats, historyOf, MAX_CHATS, openChat, startNew, type Chats } from "./helperChats";
+import { askBody, quizSuggestion } from "./helperWhere";
 
 function clientId(): string {
   try {
@@ -44,8 +45,7 @@ export function HelperBot() {
   const [pending, setPending] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
   const [draft, setDraft] = useState("");
-  const ctx = useStore((s) => s.ui.helper);
-  const room = useStore((s) => s.ui.room);
+  const suggestion = useStore((state) => quizSuggestion(state.ui));
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const listToggle = useRef<HTMLButtonElement>(null);
@@ -80,8 +80,8 @@ export function HelperBot() {
 
   const focusInput = () => setTimeout(() => input.current?.focus(), 30);
 
-  const ask = async () => {
-    const question = draft.trim();
+  const ask = async (prompt = draft) => {
+    const question = prompt.trim();
     if (!question || busy) return;
     const history = historyOf(chat);
     const { chats: next, id } = addQuestion(chats, question);
@@ -92,7 +92,8 @@ export function HelperBot() {
       const res = await fetch("api/helper/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Helper-Client": clientId() },
-        body: JSON.stringify({ console: ctx?.console, place: t(ROOMS.get(room)?.name), question, history, attempt: ctx?.attempt, done: ctx?.done }),
+        // ids of the open page and the pages passed, never their text or pictures; no nickname (ADR-0008)
+        body: JSON.stringify(askBody(question, history, useStore.getState().ui)),
       });
       const data = (await res.json()) as { answer?: string; error?: string };
       setChats((s) => addReply(s, id, data.answer ? { role: "assistant", text: data.answer } : { role: "assistant", text: data.error ?? uiText("helper_no_answer"), error: true }));
@@ -180,6 +181,13 @@ export function HelperBot() {
                 </div>
               ))}
               {thinking && <div className="helper-msg assistant thinking">{uiText("helper_thinking")}</div>}
+            </div>
+          )}
+          {!showList && suggestion && (
+            <div className="helper-bar">
+              <button className="btn" onClick={() => void ask(suggestion)} disabled={busy} data-testid="helper-quiz-suggestion">
+                {suggestion}
+              </button>
             </div>
           )}
           {!showList && (

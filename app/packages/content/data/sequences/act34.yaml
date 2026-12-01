@@ -15,17 +15,18 @@
       body: >-
         STAR finds the place in the genome each read came from. When a read
         spans two exons, STAR splits it across the intron. To search quickly
-        it uses an index: a ready-made one is kept in index/star.
+        it uses an index of the genome, and you will build it yourself.
     - type: guide
       guide: guide_star
+    # Instructor's notes part 4 (2026-12-01): the trainees build STAR's index, with the command given at the console.
     - type: info
       speaker: nav
-      title: Fetch the reference, then align
+      title: Fetch the reference, build the index, align
       body: >-
         First fetch the reference: the genome and its annotation, from the
         GENCODE website. The button beside the terminal opens the page.
-        Download each file with wget, unpack it, then align your trimmed
-        reads.
+        Download each file with wget and unpack it. Then build STAR's index
+        (the console gives you the command) and align your trimmed reads.
     - type: terminal
       console: star
     - type: mcq
@@ -85,27 +86,14 @@
             Nothing was dropped: the read has 76 + 23 = 99 bases (the letters
             in column 10), and all of them are aligned. The 137 bases are in
             the genome, between the read's two parts: an intron.
-    - type: mcq
-      speaker: nav
-      prompt: A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
-      facts: [F-REF-001]
-      options:
-        - text: No — gene coordinates differ between builds.
-          correct: true
-          feedback: Right. Always pair a FASTA and a GTF from the same build and compatible releases.
-        - text: Yes — any human annotation works with any human genome.
-          misconception: any-annotation
-          feedback: Gene coordinates change between builds; mismatches silently ruin counts.
-        - text: Yes — the pipeline converts coordinates between builds.
-          misconception: auto-liftover
-          feedback: It does not. Converting between builds is a separate, deliberate step; mixing builds silently mislabels reads.
+    # Nav's question on a GTF made for an older genome build was removed (instructor's notes part 4, 2026-12-01).
 
 - id: salmon_salma
   title: Salmon, by hand
   completes: quant
   requires: align
   lo: [LO11, LO12]
-  facts: [F-QUANT-001, F-QUANT-003, F-DE-001, F-QUANT-005, F-QUANT-006, F-QUANT-007, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004, F-NF-006, F-SIM-010, F-SIM-013, F-QC-001]
+  facts: [F-QUANT-001, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004, F-NF-006, F-SIM-010, F-SIM-013, F-QC-001]
   steps:
     - type: info
       speaker: salma
@@ -125,27 +113,31 @@
         the reads of each transcript.
     - type: terminal
       console: salmon
+    # Replaces the question "NumReads or TPM?" (instructor's notes part 4, 2026-12-01): TPM is now explained with
+    # normalisation, in the Oracle's sequence (scene length). The toy gene is the guide's (scene salmon_isoforms).
     - type: mcq
       speaker: salma
       prompt: >-
-        Your quant.sf has a NumReads column and a TPM column. Which one will
-        DESeq2 need to compare a gene between sensitive and resistant cells?
-      facts: [F-DE-001, F-QUANT-005]
+        In the toy gene, a fragment lies entirely in exon E3, which T1, T2
+        and T3 all contain. What do I do with it?
+      facts: [F-QUANT-001, F-QUANT-004, F-QUANT-006]
       options:
-        - text: NumReads, the estimated number of reads.
+        - text: Share it out between T1, T2 and T3, by how likely each one is to have made it.
           correct: true
           feedback: >-
-            Yes. DESeq2 works on counts and corrects for depth itself (size
-            factors). TPM is for comparing genes within one sample.
-        - text: TPM, because it is already normalised.
-          misconception: tpm-for-de
+            Yes. Its shares add up to one fragment, which is why NumReads in
+            your quant.sf has decimals.
+        - text: Throw it away, because nobody can tell which transcript it came from.
+          misconception: multimappers-discarded
           feedback: >-
-            TPM corrects for length and rescales each sample to a million, so
-            the link to the number of reads is lost. DESeq2 needs the counts.
-        - text: Either one; they hold the same information.
+            It is kept. 339 of the toy gene's 400 fragments fit more than one
+            transcript. Thrown away, they would be lost, and T3, which has no
+            fragment of its own, would get nothing.
+        - text: Count it once for each, so T1, T2 and T3 each get one.
           feedback: >-
-            They differ: TPM divides by transcript length and rescales each
-            sample. Only NumReads says how many reads were seen.
+            Then one fragment would be counted three times, and the gene would
+            seem to have more fragments than were sequenced. Its shares add up
+            to one.
     # The strand scene stays; its question was removed (instructor, 2026-11-25): no learning outcome covers
     # strandedness, and the question tested the slide's 20% rule rather than reasoning.
     # ADR-0020, ADR-0021: Salma hands over the count table here, made from the keepers' runs on the full files (the
@@ -181,47 +173,57 @@
   completes: filter
   requires: quant
   lo: [LO14, LO17]
-  facts: [F-DA-003, F-ENRICH-003]
+  facts: [F-DA-003, F-DA-005, F-DA-006, F-ENRICH-003]
   steps:
     - type: info
       speaker: tally
       title: A tally of every gene
       body: >-
-        Tally, keeper of the Sieve. I keep a tally of every gene in every tube
-        of your count table. Most genes are busy. Some turn up once, in one
-        tube, and never again. Seen once, it's a rumour. Seen in every tube,
-        it's a record. Before anyone tests a gene for change, we decide which
-        genes were measured at all.
+        I'm Tally, keeper of the Sieve, and I check the counts before we test
+        for differences between groups. With only a few reads for a gene, a
+        difference in counts could be due to chance. Let's look at the table
+        and see how much evidence we have.
+    - type: chart
+      chart: counts
+      labels:
+        title: A closer look at the count table
+        intro: Each number is the reads counted for one gene in one tube. Compare a gene's counts in the sensitive tubes with its counts in the resistant tubes, then find NPY.
+        row: Line
+        gene: Gene ID
+        sensitive: Sensitive
+        resistant: Resistant
+        gap: … {n} rows omitted …
+        note: Rows of de/gene_counts.tsv, your class's count table (simulated study), with the tubes grouped into sensitive and resistant.
+        loading: Loading the count table…
+        error: Could not load the count table.
     - type: mcq
       speaker: tally
       prompt: >-
-        One gene has 0, 0, 1, 0, 2, 0 and 0 reads in the seven tubes. What
-        can a test say about whether it changed between the sensitive and the
-        resistant cells?
-      facts: [F-DA-003]
+        NPY has 1, 2 and 0 reads in the sensitive tubes and 0, 0, 0 and 0 in
+        the resistant tubes. What can we conclude about expression between the groups?
+      facts: [F-DA-005, F-DA-006]
       options:
-        - text: Almost nothing. With so few reads, any difference could be chance.
+        - text: There are too few reads to tell whether expression differs.
           correct: true
           feedback: >-
-            Right. Three reads in seven tubes carry almost no information
-            about change. The gene may be expressed a little; this experiment
-            did not measure it well enough to say.
-        - text: It went up in the tube with 2 reads.
+            Yes. With just three reads across both groups, the difference
+            in counts could be due to chance.
+        - text: NPY is more active in sensitive cells because all three reads are there.
           feedback: >-
-            Two reads against none is not a change you can trust. With so few
-            reads, one read more or less happens by chance.
-        - text: It is switched off in these cells. Report it as off.
+            All three reads are in the sensitive tubes, but so few reads give
+            little evidence that expression differs between the groups.
+        - text: NPY is switched off in resistant cells because all four counts are zero.
           feedback: >-
-            Few reads do not prove that a gene is off. The experiment did not
-            see enough of it to say either way.
+            Zero reads means no reads were counted for NPY in those tubes.
+            The experiment may have missed RNA from a gene expressed at a low level.
     - type: info
       speaker: tally
       title: The rule
       body: >-
-        The rule has two numbers: keep a gene when at least s tubes have at
-        least a reads. nf-core/differentialabundance applies the same rule
-        before DESeq2, in its step CUSTOM_MATRIXFILTER, with the parameters
-        filtering_min_abundance (a) and filtering_min_samples (s). DESeq2's
+        The rule has two numbers: keep a gene when at least ***s*** tubes have
+        at least ***a*** reads. nf-core/differentialabundance applies the same
+        rule before DESeq2, in its step CUSTOM_MATRIXFILTER, with the parameters
+        filtering_min_abundance (***a***) and filtering_min_samples (***s***). DESeq2's
         own guide suggests at least 10 reads, in at least as many samples as
         your smallest group. Count your groups first.
     - type: terminal
@@ -233,12 +235,12 @@
         the guide set the number of samples by the smallest group?
       facts: [F-DA-003]
       options:
-        - text: So that a gene on in only one group, in all of its tubes, still passes.
+        - text: So that a gene with enough reads in only one group's tubes still passes.
           correct: true
           feedback: >-
-            Yes. A gene switched on only in the sensitive cells has reads in
-            three tubes. Ask for four and you would throw out exactly the kind
-            of gene you are looking for.
+            Yes. If each of the three sensitive tubes has at least 10 reads, the
+            gene passes even with none in the four resistant tubes. Ask for four
+            and you would throw out exactly the kind of gene you are looking for.
         - text: Because DESeq2 cannot run with fewer samples.
           feedback: >-
             DESeq2 runs without any filter: it sets aside genes with very low
@@ -246,9 +248,9 @@
             which genes count as measured.
         - text: To keep as many genes as possible.
           feedback: >-
-            Keeping as many as possible would mean no filter at all. The
-            smallest group is the most you can ask for without losing genes
-            that are on in one group only.
+            Keeping as many as possible would mean no filter at all. Three is
+            the most you can ask for and still keep a gene whose reads are all
+            in the three sensitive tubes.
     - type: info
       speaker: tally
       title: Keep the list
@@ -263,20 +265,44 @@
   title: DESeq2, by hand
   completes: design
   requires: filter
-  lo: [LO12, LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-014, F-SIM-006, F-DE-011, F-DE-012]
+  lo: [LO12, LO14, LO15, LO16]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-012, F-DE-014, F-DE-016, F-DE-017, F-DE-018, F-DE-019, F-SIM-006, F-QUANT-005]
   steps:
     - type: info
       speaker: oracle
-      title: What you carried down
+      title: First, fair comparisons
       body: >-
-        You bring me the table Tally sifted: seven tubes, only the genes
-        with enough reads to count as measured. Every number in it counts
-        reads. Before I fit anything, a question about the file itself.
+        You bring me Tally's filtered count table. Samples are sequenced to
+        different depths, so we can't compare their raw counts directly.
+        Let me show you why.
+    - type: microscope
+      scene: depth
+    - type: guide
+      guide: guide_deseq
+    - type: mcq
+      speaker: oracle
+      prompt: >-
+        Imagine two samples that differ only in sequencing depth: B was
+        sequenced twice as deeply as A. Gene X has 100 read pairs in A and
+        200 in B. After normalisation, gene X is…
+      facts: [F-DE-002, F-DE-016, F-DE-017]
+      options:
+        - text: about equally expressed in A and B
+          correct: true
+          feedback: Yes. If depth is the only difference, correcting for it removes the twofold gap in counts.
+        - text: twice as expressed in B
+          misconception: counts-are-expression
+          feedback: That is what the raw counts suggest, but B was sequenced twice as deeply. Size factors correct for the extra sampling.
+        - text: "Cannot tell yet: the counts must first become TPM."
+          misconception: tpm-for-de
+          feedback: These are counts for the same gene across samples. Use the sample size factors, not another abundance unit.
+    # TPM moved here from the Salmon room (instructor's notes part 4, 2026-12-01: "maybe with DESeq2's normalisation").
+    - type: microscope
+      scene: length
     - type: mcq
       speaker: oracle
       prompt: Which pipeline output should go into DESeq2 for differential expression?
-      facts: [F-DE-001]
+      facts: [F-DE-001, F-DE-002, F-ALIGN-002, F-QUANT-005]
       options:
         - text: salmon.merged.gene_counts.tsv (estimated counts)
           correct: true
@@ -285,57 +311,43 @@
           misconception: tpm-for-de
           feedback: TPM is normalised within each sample to compare genes; it is not suitable DESeq2 input.
         - text: The BAM files, one per sample
-          feedback: BAMs hold alignments, not counts. Quantification turns them into a matrix first.
-    - type: info
-      speaker: oracle
-      title: First, fair comparisons
-      body: >-
-        Samples are sequenced to different depths. DESeq2 gives each sample
-        one size factor, s, and divides its counts by it: normalised count =
-        count ÷ s. That step, normalisation, lets a gene's counts be compared
-        fairly between samples.
-    - type: microscope
-      scene: depth
-    - type: mcq
-      speaker: oracle
-      prompt: >-
-        Sample B was sequenced twice as deeply as sample A. Gene X has 100
-        reads in A and 200 in B. After normalisation, gene X is…
-      facts: [F-DE-001, F-DE-002]
-      options:
-        - text: about equally expressed in A and B
-          correct: true
-          feedback: Yes — twice the depth gives twice the reads. Size factors remove that difference.
-        - text: twice as expressed in B
-          misconception: counts-are-expression
-          feedback: Raw counts grow with sequencing depth. Normalisation removes that difference first.
-        - text: "Cannot tell yet: the counts must first become TPM."
-          misconception: tpm-for-de
-          feedback: >-
-            TPM corrects for gene length, to compare genes within one sample.
-            Here one gene is compared between samples, so its length cancels
-            out. Only depth differs, and size factors correct it.
+          feedback: BAMs hold alignments, not a table of counts by gene and sample.
     - type: guide
-      guide: guide_deseq
+      guide: guide_deseq_model
     - type: info
       speaker: oracle
       title: Ask the right question
       body: >-
-        DESeq2 is a package for R, a language for statistics. I know the
-        formula, but I never typed the code. The script has blanks: the
-        design says what explains the counts; the contrast says which two
-        groups to compare. Write the design from how the experiment was done:
-        each tube came from one cell line, and its library was made with one
-        of two kits. Then I will show you what other designs would have said.
+        In the script, build the design formula from the sample table: after
+        the ~, join with + the columns for the cell line, the library kit and
+        the condition. That lets DESeq2 compare the conditions while accounting
+        for line and kit. In the contrast, name resistant first and sensitive
+        second, so the script reports change relative to sensitive cells.
     - type: terminal
       console: deseq
+    - type: info
+      speaker: oracle
+      title: Reading summary(res)
+      body: >-
+        Find LFC in your output: it means log2 fold change. At the adjusted
+        p-value cutoff printed above it, up counts the genes higher in
+        resistant cells than in sensitive cells, and down counts the genes
+        lower. Up and down tell you the direction, not how large the change is.
+    - type: info
+      speaker: oracle
+      title: Genes set aside
+      body: >-
+        Look at outliers and low counts in the same summary. An outlier can
+        be a gene with an extreme count in one sample. The low-count line
+        tallies genes set aside because their average normalised counts are
+        low. Neither of these lines counts genes called up or down.
     - type: mcq
       speaker: oracle
       prompt: >-
-        My station showed the same counts with every design the table
-        allows: each gave a different number of genes. Which design should a
-        scientist choose?
-      facts: [F-DE-003, F-DE-014, F-BATCH-001]
+        My station fitted different designs to the same counts. The number
+        of genes called changed can differ between designs. Which design
+        should a scientist choose?
+      facts: [F-DE-003, F-DE-014, F-DE-018, F-BATCH-001]
       options:
         - text: The one that describes how the experiment was done, such as cell-line pairs and kits.
           correct: true
@@ -355,45 +367,40 @@
             differences that are really there, such as the cell line.
 
 # The FDR is taught where it is used, at the cut-offs (ADR-0019: no FDR Gate, the Twin Wardens retired).
+# Instructor's notes (2026-12-01): first one gene's test (the null hypothesis, the p-value), then many tests (the
+# fdr scene), and only then the questions; fold change and log2 get their own scene (foldchange) before the cut-offs.
 - id: volcano
   title: The cut-offs and the volcano plot, by hand
   completes: volcano
   requires: design
   lo: [LO16]
-  facts: [F-DE-004, F-DE-005, F-DE-006, F-DE-013, F-DA-004]
+  facts: [F-DE-004, F-DE-005, F-DE-006, F-DE-013, F-DA-004, F-DE-020, F-DE-021, F-DE-022, F-SIM-005]
   steps:
-    - type: mcq
+    - type: info
       speaker: vega
-      prompt: >-
-        DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none
-        of them truly changed. About how many would still have p < 0.05?
-      facts: [F-DE-004]
-      options:
-        - text: None. Without a real change, no test passes.
-          misconception: p-means-real
-          feedback: >-
-            A p-value below 0.05 happens by chance in 5% of the tests where
-            nothing changed. With 20,000 tests, that is many genes.
-        - text: About 1,000.
-          correct: true
-          feedback: >-
-            Yes: 5% of 20,000. Each one is a false discovery: it looks
-            significant with nothing behind it. The Microscope shows what
-            DESeq2 does about it.
-        - text: One or two. 0.05 is the chance of a mistake in the whole table.
-          misconception: p-whole-table
-          feedback: >-
-            The 5% holds for each test, not for the whole table. Over 20,000
-            tests it adds up to many genes.
-        - text: It cannot be known without the data.
-          feedback: >-
-            Which genes cannot be known, but how many can: p < 0.05 lets
-            through about 5% of the tests where nothing changed.
+      title: One test per gene
+      body: >-
+        For each gene, DESeq2 asks whether its expression is different in
+        resistant and sensitive cells. The test starts from the opposite
+        assumption, called the null hypothesis: this gene's expression did
+        not change between the two groups. Replicates can still differ
+        even if the gene's expression did not change between groups.
+    - type: info
+      speaker: vega
+      title: What a p-value says
+      body: >-
+        If the null hypothesis is true, how likely is a result at least as
+        extreme as the one DESeq2 observed? That probability, calculated
+        assuming no real change between groups, is the p-value. A small
+        p-value is evidence against the null hypothesis, not the probability
+        that the null hypothesis is true.
     - type: info
       speaker: vega
       title: Thousands of tests at once
       body: >-
-        So DESeq2 also reports an adjusted p-value, padj, which controls the
+        DESeq2 runs this test for every gene: thousands of tests at once. A
+        gene that passes although it did not change is a false discovery. So
+        DESeq2 also reports an adjusted p-value, padj, which controls the
         false discovery rate (FDR): the share of false discoveries to expect,
         on average, among the genes you report. It is the last column of the
         table you made at the Oracle. Watch what the adjustment does.
@@ -401,31 +408,67 @@
       scene: fdr
     - type: mcq
       speaker: vega
-      prompt: Suppose your list has 200 genes with padj < 0.05. What can you say about it?
-      facts: [F-DE-004]
+      prompt: >-
+        DESeq2 runs one test per gene. Imagine 10,000 genes, and suppose none
+        of them truly changed. About how many would still have p < 0.05?
+      facts: [F-DE-004, F-DE-021]
       options:
-        - text: About 10 of them or fewer are expected to be false; I cannot tell which.
+        - text: None. Without a real change, no test passes.
+          misconception: p-means-real
+          feedback: >-
+            A p-value below 0.05 happens by chance in 5% of the tests where
+            nothing changed. With 10,000 tests, that is many genes.
+        - text: About 500.
           correct: true
           feedback: >-
-            Yes: 5% of 200 is 10. padj controls the share of false discoveries
-            in the whole list, on average. It does not point at them.
-        - text: Each gene in the list has a 95% chance of being truly changed.
-          misconception: padj-probability
-          feedback: padj is about the list as a whole, not a probability for a single gene.
-        - text: "All 200 are real: the adjustment removed the chance results."
-          misconception: padj-removes-all
+            Yes: 5% of 10,000. Each one is a false discovery: it looks
+            significant with nothing behind it. That is why DESeq2 also
+            reports padj.
+        - text: One or two. 0.05 is the chance of a mistake in the whole table.
+          misconception: p-whole-table
           feedback: >-
-            The adjustment removes most false discoveries, not all of them: up
-            to about 5% of the list can still be false.
+            The 5% holds for each test, not for the whole table. Over 10,000
+            tests it adds up to many genes.
+        - text: It cannot be known without the data.
+          feedback: >-
+            Which genes cannot be known, but how many can: p < 0.05 lets
+            through about 5% of the tests where nothing changed.
+    - type: mcq
+      speaker: vega
+      prompt: If you report genes with padj < 0.05, what does the cut-off control?
+      facts: [F-DE-004]
+      options:
+        - text: The proportion of reported genes that are false discoveries, at 5% or less on average.
+          correct: true
+          feedback: >-
+            Yes. In a list of 200 genes, 5% would be 10 false discoveries.
+            That illustrates the target, not a limit on the number in any
+            one list. The adjustment does not tell you which genes are false.
+        - text: Each reported gene has a 95% chance of being truly changed.
+          misconception: padj-probability
+          feedback: The target applies to the share of false discoveries in the list, not to the probability for a single gene.
+        - text: All reported genes are real changes.
+          misconception: padj-removes-all
+          feedback: The adjustment controls the share of false discoveries on average. It does not guarantee that each list is free of them.
+    - type: info
+      speaker: vega
+      title: How much did it change?
+      body: >-
+        padj says how strong the evidence for a change is. It does not say how
+        big the change is. For that, DESeq2 reports a second number for each
+        gene, the log2 fold change. See it on the three genes from the first
+        day, Genes A, B and C, with the counts of the seven tubes.
+    - type: microscope
+      scene: foldchange
     - type: info
       speaker: vega
       title: Two cut-offs
       body: >-
-        The pipeline calls a gene changed when two things hold. Its padj is at
-        most differential_max_qval, 0.05 by default. And it at least doubles
-        or halves: differential_min_fold_change is 2 by default, a log2 fold
-        change of at least 1 either way. Your script asks for the same two
-        numbers.
+        The pipeline calls a gene changed only when both cut-offs hold.
+        Evidence: its padj is at most differential_max_qval, 0.05 by default.
+        Size: it at least doubles or halves. differential_min_fold_change is 2
+        by default, so the log2 fold change must be at least 1 either way, as
+        in the scene. Your script asks for the same two numbers.
     - type: info
       speaker: vega
       title: Effect size meets evidence
@@ -448,22 +491,23 @@
         gene changes more?
       facts: [F-DE-005]
       options:
-        - text: Example 1 changes about 8-fold (2³)
+        - text: Example 1.
           correct: true
-          feedback: Yes. The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
-        - text: Example 2 has the smaller adjusted p-value
+          feedback: Yes. A log2 fold change of 3 is 2³ = 8-fold. Example 2's change is well supported but small, about 1.15-fold (2^0.2). Significance and effect size are different questions.
+        - text: Example 2, because its adjusted p-value is smaller.
           misconception: smallest-p-most-important
-          feedback: A log2 fold change of 0.2 is about 1.15-fold. The adjusted p-value tells you about the evidence for a change.
-        - text: They change by the same amount because both are significant
-          feedback: Both pass the threshold. Example 1 changes about 8-fold and Example 2 changes about 1.15-fold.
+          feedback: padj measures the evidence for a change, not its size. A log2 fold change of 0.2 is about 1.15-fold; 3 is 8-fold.
+        - text: Both the same, because both are significant.
+          feedback: "Both pass the padj cut-off, but only Example 1 also passes the size cut-off: about 8-fold against about 1.15-fold."
     - type: info
       speaker: vega
       title: From a plot to a list
       body: >-
-        This plot holds every gene Tally kept, from every read of seven tubes.
-        The genes past both cut-offs are your list of changed genes. Take it
-        on to the Pathway Gardens. The genes get their names later, on the
-        Command Deck.
+        This plot holds every gene Tally kept that DESeq2 gave an adjusted
+        p-value, from the reads of seven tubes. The genes past both cut-offs
+        are your list of changed genes. On the plot each gene is only an ID.
+        Take the list on to the Pathway Gardens; the genes get their names
+        later, on the Command Deck.
 
 - id: pathway_gardens
   title: Enrichment, by hand

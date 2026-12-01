@@ -3,6 +3,7 @@
  * samples. Works in Vite (browser) and Vitest (node) via import.meta.glob.
  */
 import YAML from "yaml";
+import helperPrompts from "../helper-prompts.json";
 import { ContentBundle, GENCODE, referenceFiles, type DeRunCapture, type ManualRun, type ManualRuns } from "@ttt/shared";
 import quality from "../data/fastq/quality.json";
 import datasetIntro from "../data/intro/dataset-intro.json";
@@ -44,7 +45,7 @@ export function loadContent(): ContentBundle {
     speakers: pick("speakers"),
     rooms: pick("rooms"),
     stations: pick("stations"),
-    ui: pickMap("ui"),
+    ui: { ...pickMap("ui"), ...helperPrompts },
     quizzes: pick("quizzes"),
     sequences,
   };

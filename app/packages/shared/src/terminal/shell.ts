@@ -56,6 +56,9 @@ export const SHELL_TEXTS = {
   shell_cut: ["max", "total"],
   shell_cut_samtools: ["typed"],
   shell_cut_file: [],
+  shell_rm_kept: [],
+  shell_rm_interactive: [],
+  shell_rm_help: [],
 } as const satisfies Record<string, readonly string[]>;
 export type ShellTextId = keyof typeof SHELL_TEXTS;
 
@@ -97,7 +100,7 @@ export function lsColumns(names: string[], width: number, shown: (name: string) 
 const partial = (s: Stream): boolean => s.virtualLines !== undefined && s.virtualLines > s.lines.length;
 const dimNote = (s: string) => `\u001b[2m(${s})\u001b[0m`;
 
-export const COMMANDS = ["ls", "cd", "pwd", "mkdir", "cat", "less", "head", "tail", "zcat", "wc", "grep", "echo", "clear", "help", "history", "man", "edit", "nano", "open", "wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript", "nextflow", "samtools"];
+export const COMMANDS = ["ls", "cd", "pwd", "mkdir", "rm", "rmdir", "cat", "less", "head", "tail", "zcat", "wc", "grep", "echo", "clear", "help", "history", "man", "edit", "nano", "open", "wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript", "nextflow", "samtools"];
 const TOOLS = new Set(["wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript"]);
 
 /**
@@ -322,10 +325,14 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
           const norm = vfs.normalize(t);
           const parent = norm.slice(0, norm.lastIndexOf("/")) || "/";
           if (!parents && !vfs.isDir(parent)) res.err.push(`mkdir: cannot create directory ‘${t}’: No such file or directory`);
-          else vfs.mkdirp(t);
+          else vfs.mkdirp(t, true); // the trainee's own: rm and rmdir may delete it
         }
         return { lines: [] };
       }
+      case "rm":
+        return rm(vfs, args, res, ctx);
+      case "rmdir":
+        return rmdir(vfs, args, res, ctx);
       case "man": {
         if (!args[0]) return fail(say(ctx, "shell_man_missing"));
         res.effects.push({ type: "manual", tool: args[0] });
@@ -350,6 +357,158 @@ function run(vfs: Vfs, argv: string[], stdin: Stream | null, res: ShellResult, c
     }
     throw e;
   }
+}
+
+/**
+ * GNU option parsing, as rm and rmdir do it: options may come before or after the file names (`rm raqqq -rf`),
+ * `-rf` is `-r -f`, `--` ends the options, and a long option may be shortened while it stays unambiguous. Returns
+ * the option letters (long options map to a letter) or the messages GNU prints for an unknown option.
+ */
+function gnuOptions(cmd: string, args: string[], short: string, long: Record<string, string>): { flags: Set<string>; operands: string[]; error?: string[] } {
+  const flags = new Set<string>();
+  const operands: string[] = [];
+  const tryHelp = `Try '${cmd} --help' for more information.`;
+  let ended = false;
+  for (const a of args) {
+    if (ended || a === "-" || !a.startsWith("-")) operands.push(a);
+    else if (a === "--") ended = true;
+    else if (a.startsWith("--")) {
+      const name = a.slice(2).split("=")[0]!;
+      const hits = Object.keys(long).filter((l) => l.startsWith(name));
+      const key = long[name] ?? (hits.length === 1 ? long[hits[0]!] : undefined);
+      if (key) flags.add(key);
+      else if (hits.length > 1) return { flags, operands, error: [`${cmd}: option '${a}' is ambiguous; possibilities: ${hits.map((h) => `'--${h}'`).join(" ")}`, tryHelp] };
+      else return { flags, operands, error: [`${cmd}: unrecognized option '${a}'`, tryHelp] };
+    } else
+      for (const ch of a.slice(1)) {
+        if (!short.includes(ch)) return { flags, operands, error: [`${cmd}: invalid option -- '${ch}'`, tryHelp] };
+        flags.add(ch);
+      }
+  }
+  return { flags, operands };
+}
+
+/** Every path under a node, children before their directory, as `rm -rv` reports them. */
+function removalOrder(vfs: Vfs, shown: string): Array<{ path: string; isDir: boolean }> {
+  const node = vfs.get(shown);
+  if (!node) return [];
+  if (node.kind === "file") return [{ path: shown, isDir: false }];
+  const base = shown.replace(/\/+$/, "");
+  return [...Object.keys(node.children).sort().flatMap((name) => removalOrder(vfs, `${base}/${name}`)), { path: shown, isDir: true }];
+}
+
+/** The game's own notes among rm's errors: printed in grey, not in the red of the error lines. */
+const greyNote = (ctx: ShellContext, id: "shell_rm_kept" | "shell_rm_interactive") => `\u001b[0m${dimNote(say(ctx, id))}`;
+const keptNote = (ctx: ShellContext) => greyNote(ctx, "shell_rm_kept");
+
+/**
+ * rm (GNU coreutils), with its real messages. Only what the trainee made can go (Vfs.protectedIn): a station's file
+ * gets "Permission denied", as a file of another user would, and nothing of that argument is deleted.
+ */
+function rm(vfs: Vfs, args: string[], res: ShellResult, ctx: ShellContext): Stream {
+  const o = gnuOptions("rm", args, "rRfvdiI", {
+    recursive: "r", force: "f", verbose: "v", dir: "d", interactive: "i", "one-file-system": "O", "preserve-root": "P", "no-preserve-root": "N", help: "h", version: "V",
+  });
+  if (o.error) {
+    res.err.push(...o.error);
+    return { lines: [] };
+  }
+  if (o.flags.has("h") || o.flags.has("V")) return { lines: say(ctx, "shell_rm_help").split("\n") };
+  if (o.flags.has("i") || o.flags.has("I")) {
+    res.err.push(greyNote(ctx, "shell_rm_interactive"));
+    return { lines: [] };
+  }
+  const force = o.flags.has("f");
+  const recursive = o.flags.has("r") || o.flags.has("R");
+  if (o.operands.length === 0) {
+    if (!force) res.err.push("rm: missing operand", "Try 'rm --help' for more information.");
+    return { lines: [] };
+  }
+  const out: string[] = [];
+  let kept = false;
+  for (const t of o.operands) {
+    const last = t.replace(/\/+$/, "").split("/").pop();
+    const node = vfs.get(t);
+    if (recursive && vfs.normalize(t) === "/") {
+      res.err.push("rm: it is dangerous to operate recursively on '/'", "rm: use --no-preserve-root to override this failsafe");
+      continue;
+    }
+    if ((last === "." || last === "..") && node?.kind === "dir" && (recursive || o.flags.has("d"))) {
+      res.err.push(`rm: refusing to remove '.' or '..' directory: skipping '${t}'`);
+      continue;
+    }
+    if (!node) {
+      if (!force) res.err.push(`rm: cannot remove '${t}': No such file or directory`);
+      continue;
+    }
+    if (node.kind === "dir" && !recursive) {
+      if (!o.flags.has("d")) res.err.push(`rm: cannot remove '${t}': Is a directory`);
+      else if (Object.keys(node.children).length) res.err.push(`rm: cannot remove '${t}': Directory not empty`);
+      else if (!node.own) {
+        res.err.push(`rm: cannot remove '${t}': Permission denied`);
+        kept = true;
+      } else {
+        if (o.flags.has("v")) out.push(`removed directory '${t}'`);
+        vfs.remove(t);
+      }
+      continue;
+    }
+    const blocked = vfs.protectedIn(t);
+    if (blocked) {
+      res.err.push(`rm: cannot remove '${blocked}': Permission denied`);
+      kept = true;
+      continue;
+    }
+    if (o.flags.has("v")) out.push(...removalOrder(vfs, t).map((r) => (r.isDir ? `removed directory '${r.path}'` : `removed '${r.path}'`)));
+    vfs.remove(t);
+  }
+  if (kept) res.err.push(keptNote(ctx));
+  return { lines: out };
+}
+
+/** rmdir (GNU coreutils): removes empty directories only; -p also removes the parents named in the path. */
+function rmdir(vfs: Vfs, args: string[], res: ShellResult, ctx: ShellContext): Stream {
+  const o = gnuOptions("rmdir", args, "pv", { parents: "p", verbose: "v", "ignore-fail-on-non-empty": "F", help: "h", version: "V" });
+  if (!o.error && (o.flags.has("h") || o.flags.has("V"))) return { lines: say(ctx, "shell_rm_help").split("\n") };
+  if (o.error || o.operands.length === 0) {
+    res.err.push(...(o.error ?? ["rmdir: missing operand", "Try 'rmdir --help' for more information."]));
+    return { lines: [] };
+  }
+  const out: string[] = [];
+  let kept = false;
+  /** Remove one directory; false when it stays (the error is already printed). GNU words a parent's error (-p) apart. */
+  const one = (t: string, parent = false): boolean => {
+    if (o.flags.has("v")) out.push(`rmdir: removing directory, '${t}'`); // GNU says it before it tries
+    const node = vfs.get(t);
+    const last = t.replace(/\/+$/, "").split("/").pop();
+    const why = !node
+      ? "No such file or directory"
+      : node.kind === "file"
+        ? "Not a directory"
+        : last === "." || last === ".."
+          ? "Invalid argument"
+          : Object.keys(node.children).length
+            ? o.flags.has("F") ? null : "Directory not empty"
+            : node.own
+              ? undefined
+              : "Permission denied";
+    if (why === null) return false; // --ignore-fail-on-non-empty: silently left
+    if (why) {
+      res.err.push(`rmdir: failed to remove ${parent ? "directory " : ""}'${t}': ${why}`);
+      if (why === "Permission denied") kept = true;
+      return false;
+    }
+    vfs.remove(t);
+    return true;
+  };
+  for (const t of o.operands) {
+    if (!one(t) || !o.flags.has("p")) continue;
+    // -p: a/b/c, then a/b, then a, as long as each is empty and may go
+    const parts = t.replace(/\/+$/, "").split("/");
+    for (let n = parts.length - 1; n > 0 && parts.slice(0, n).join("/") !== ""; n--) if (!one(parts.slice(0, n).join("/"), true)) break;
+  }
+  if (kept) res.err.push(keptNote(ctx));
+  return { lines: out };
 }
 
 function colourName(name: string, isDir: boolean): string {

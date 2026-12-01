@@ -161,21 +161,27 @@ export const star_sa: SceneDef = {
           {L("stay2", "in the genome")}
         </Label>
       </g>
+      {/* the three files STAR writes for the index (F-IDX-002, F-IDX-005); SAindex is the prefix table that
+          lets the search start inside a small block of SA (instructor, 2026-12-01: "Aren't we missing SAindex?") */}
       <g className="files" opacity={0}>
-        <FileIcon x={782} y={188} name="Genome" color="#9fd8ff" />
-        <FileIcon x={874} y={188} name="SA" color={OK} />
-        <Label x={802} y={270} size={11} color={MUTED}>
-          {L("f_letters", "the letters")}
+        <FileIcon x={776} y={180} name="Genome" color="#9fd8ff" />
+        <FileIcon x={840} y={180} name="SA" color={OK} />
+        <FileIcon x={904} y={180} name="SAindex" color={AMBER} />
+        <Label x={772} y={268} anchor="start" size={11} color={MUTED}>
+          {L("f_letters", "Genome: the letters")}
         </Label>
-        <Label x={894} y={270} size={11} color={MUTED}>
-          {L("f_positions", "sorted positions")}
+        <Label x={772} y={285} anchor="start" size={11} color={MUTED}>
+          {L("f_positions", "SA: sorted positions")}
+        </Label>
+        <Label x={772} y={302} anchor="start" size={11} color={MUTED}>
+          {L("f_shortcuts", "SAindex: shortcuts into SA")}
         </Label>
       </g>
       <g className="once" opacity={0}>
-        <Label x={848} y={306} size={12.5}>
+        <Label x={858} y={328} size={12.5}>
           {L("once1", "built once,")}
         </Label>
-        <Label x={848} y={323} size={12.5}>
+        <Label x={858} y={345} size={12.5}>
           {L("once2", "reused for every sample")}
         </Label>
       </g>
@@ -211,11 +217,17 @@ export const star_sa: SceneDef = {
 // ------------------------------------------------------------------ 2 · halving lookup
 
 const LK = { lx: 60, cw: 11, posX: 244, noteX: 390 };
-/** Rows (0-based, sorted order) inspected by the halving search for GATT. */
+/** The read looked up: it fits one place only (instructor's notes part 4, 2026-12-01: "halve until found" with a
+ *  unique read). */
+const LOOKUP_READ = "GATTC";
+/** Rows (0-based, sorted order) inspected by the halving search for GATTC. */
 const MID1 = 6; // CAGATTC
 const MID2 = 10; // TAGATTACAGATTC
 const HIT = 8; // GATTC, position 10
-const HIT_ABOVE = 7; // GATTACAGATTC, position 3
+const HIT_ABOVE = 7; // GATTACAGATTC, position 3: differs from the read at letter 5
+const HIT_BELOW = 9; // TACAGATTC, position 6: differs at letter 1
+/** The first letter (0-based) at which a row differs from the read. */
+const firstDiff = (s: string) => [...LOOKUP_READ].findIndex((b, i) => s[i] !== b);
 
 function RowBox({ k, color, className }: { k: number; color: string; className: string }): ReactElement {
   return <rect className={className} opacity={0} x={LK.lx - 12} y={rowY(k) - 14} width={LK.posX - LK.lx + 20} height={18} rx={4} fill={color} fillOpacity={0.14} stroke={color} strokeWidth={1.6} />;
@@ -249,13 +261,10 @@ export const star_lookup: SceneDef = {
         <Defs />
         <g className="chip" opacity={0}>
           <Label x={LK.lx - 6} y={31} anchor="start" size={13}>
-            {L("read", "a read starts with")}
+            {L("read", "the read")}
           </Label>
-          <rect x={186} y={13} width={86} height={25} rx={7} fill={OK} fillOpacity={0.14} stroke={OK} strokeWidth={1.8} />
-          <Seq s="GATT" x={202} y={31} cw={13} size={15} />
-          <Label x={257} y={31} size={15} color={MUTED}>
-            …
-          </Label>
+          <rect x={130} y={13} width={86} height={25} rx={7} fill={OK} fillOpacity={0.14} stroke={OK} strokeWidth={1.8} />
+          <Seq s={LOOKUP_READ} x={147} y={31} cw={13} size={15} />
           <Label x={LK.lx - 6} y={60} anchor="start" size={11.5} color={MUTED}>
             {L("rows", "sorted rows")}
           </Label>
@@ -266,7 +275,16 @@ export const star_lookup: SceneDef = {
         <RowBox k={MID1} color={AMBER} className="mid1" />
         <RowBox k={MID2} color={AMBER} className="mid2" />
         <RowBox k={HIT} color={OK} className="hit1" />
-        <RowBox k={HIT_ABOVE} color={OK} className="hit2" />
+        {/* the neighbours of the hit: each differs from the read at one letter (marked) */}
+        {[HIT_ABOVE, HIT_BELOW].map((k) => {
+          const i = firstDiff(SORTED[k]!.s);
+          return (
+            <g key={k} className="nb">
+              <RowBox k={k} color={BAD} className="nbox" />
+              <rect className="nbox" opacity={0} x={LK.lx + i * LK.cw - 6} y={rowY(k) + 3} width={12} height={3} rx={1.5} fill={BAD} />
+            </g>
+          );
+        })}
         {SORTED.map((r, k) => (
           <g key={r.pos} className={`row r${k}`} opacity={0}>
             <Seq s={r.s} x={LK.lx} y={rowY(k)} cw={LK.cw} size={14} />
@@ -285,7 +303,7 @@ export const star_lookup: SceneDef = {
             {`${L("mid", "middle row:")} ${SORTED[MID1]!.s}`}
           </Label>
           <Label x={LK.noteX} y={112} anchor="start" size={13} color={AMBER}>
-            {L("later", "GATT comes later → go down")}
+            {L("later", "GATTC comes later → go down")}
           </Label>
           <Label x={LK.noteX} y={130} anchor="start" size={13} color={MUTED}>
             {L("left7", "7 rows left")}
@@ -297,7 +315,7 @@ export const star_lookup: SceneDef = {
             {`${L("mid", "middle row:")} ${SORTED[MID2]!.s}`}
           </Label>
           <Label x={LK.noteX} y={184} anchor="start" size={13} color={AMBER}>
-            {L("earlier", "GATT comes earlier → go up")}
+            {L("earlier", "GATTC comes earlier → go up")}
           </Label>
           <Label x={LK.noteX} y={202} anchor="start" size={13} color={MUTED}>
             {L("left3", "3 rows left")}
@@ -309,15 +327,15 @@ export const star_lookup: SceneDef = {
             {`${L("mid", "middle row:")} ${SORTED[HIT]!.s}`}
           </Label>
           <Label x={LK.noteX} y={256} anchor="start" size={13} color={OK}>
-            {L("found", "starts with GATT: found, position 10")}
+            {L("found", "the same letters as the read: found, position 10")}
           </Label>
         </g>
         <g className="n4" opacity={0}>
-          <Label x={LK.noteX} y={298} anchor="start" size={13} color={OK}>
-            {L("above", "the row above also starts with GATT")}
+          <Label x={LK.noteX} y={298} anchor="start" size={13} color={BAD}>
+            {L("neighbours", "the rows above and below differ from GATTC")}
           </Label>
-          <Label x={LK.noteX} y={316} anchor="start" size={13}>
-            {L("places", "2 places: positions 3 and 10")}
+          <Label x={LK.noteX} y={316} anchor="start" size={13} color={OK}>
+            {L("unique", "GATTC fits one place only: it maps uniquely")}
           </Label>
         </g>
 
@@ -382,9 +400,8 @@ export const star_lookup: SceneDef = {
     tl.to(q(".hit1"), { opacity: 1, duration: 0.3 }, "s3+=0.5");
     tl.to(q(".n3"), { opacity: 1, duration: 0.4 }, "s3+=0.8");
     tl.addLabel("s4");
-    tl.to(q(".hit2"), { opacity: 1, duration: 0.4 }, "s4+=0.2");
+    tl.to(q(".nbox"), { opacity: 1, duration: 0.4 }, "s4+=0.2");
     tl.to(q(".n4"), { opacity: 1, duration: 0.4 }, "s4+=0.6");
-    tl.to(rows(9, 9), { opacity: 0.3, duration: 0.5 }, "s4+=1.0");
     tl.addLabel("s5");
     tl.to(q(".tbl"), { opacity: 1, duration: 0.4 }, "s5");
     tl.to(q(".trow"), { opacity: 1, duration: 0.3, stagger: 0.3 }, "s5+=0.4");
@@ -565,7 +582,9 @@ export const star_mmp: SceneDef = {
 const SJ = { gy: 62, gh: 26, e2x0: 110, e2x1: 290, e3x0: 470, e3x1: 700, jy: 206, jh: 28, jx: 350, half: 110, rx: 500, ry: 148, rh: 18, bw: 13 };
 /** Last 3 letters of toy exon E2 (genome 2,198–2,200). */
 const SJ_WORD = "TTT";
-const SJ_HITS = [128, 214, 322, 440, 505, 612, 676];
+/** Where TTT also occurs; 278 is exon E2's own 3′ end, where the read's three letters come from (instructor's
+ *  request, 2026-12-01). Marks in the intron hang from the intron line. */
+const SJ_HITS = [128, 214, 278, 322, 440, 505, 612, 676];
 const SJ_HEAD = SJ_WORD.length * SJ.bw; // width of the three letter boxes
 
 export const star_sjdb: SceneDef = {
@@ -615,7 +634,7 @@ export const star_sjdb: SceneDef = {
       <g className="hits" opacity={0}>
         {SJ_HITS.map((x) => (
           <g key={x}>
-            <line x1={x} y1={SJ.gy + SJ.gh + 2} x2={x} y2={SJ.gy + SJ.gh + 9} stroke={BASE.T} strokeWidth={1.6} />
+            <line x1={x} y1={x > SJ.e2x1 && x < SJ.e3x0 ? SJ.gy + 14.5 : SJ.gy + SJ.gh + 2} x2={x} y2={SJ.gy + SJ.gh + 9} stroke={BASE.T} strokeWidth={1.6} />
             <text x={x} y={SJ.gy + SJ.gh + 22} fill={BASE.T} fontSize={11.5} fontWeight={700} fontFamily={MONO} textAnchor="middle" stroke={INK} strokeWidth={2.4} paintOrder="stroke">
               {SJ_WORD}
             </text>
@@ -681,7 +700,7 @@ export const star_sjdb: SceneDef = {
           </Label>
         ))}
         <Label x={480} y={340} size={12} color={AMBER}>
-          {L("new5", "a junction that is not annotated needs at least 5 letters on each side")}
+          {L("new5", "at a junction not in the annotation, each piece of the read needs at least 5 letters")}
         </Label>
       </g>
     </>

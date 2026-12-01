@@ -123,6 +123,8 @@ it("keeps the new instructor routes to the signed-in administrator on the site's
     ["PUT", "rooms", { id: "other", room: "qc" }],
     ["PUT", "class", { maxAct: 2 }],
     ["POST", "profile", { id: "other" }],
+    ["PUT", "helper", { perHour: 40, perDay: 800 }],
+    ["PUT", "helper-reset", { all: true }],
   ] as const) {
     expect((await send(method, path, undefined, input)).status, path).toBe(401);
     expect((await send(method, path, "student", input)).status, path).toBe(403);
@@ -243,6 +245,37 @@ it("class grants reach every student, including later sign-ins, and are never lo
   expect(await save(snapshot(through("design")))).toBe(400);
 });
 
+it("the instructor sets K-mer's limits and sets a student's count, or everyone's, back to 0 (ADR-0027)", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const db = new DatabaseSync(dbPath);
+  const ask = db.prepare("INSERT INTO helper_quota (account, asked_at) VALUES (?, ?)");
+  for (const [account, ago] of [["student", 10], ["student", 20], ["other", 30], ["other", 5000]] as const) ask.run(account, now - ago);
+  db.close();
+  const roster = async () => (await request("students", "teacher")).json() as Promise<{ helper: unknown; students: { id: string; asked: number }[] }>;
+  // other tests add students to the same database: look at these two
+  const asked = async () => Object.fromEntries((await roster()).students.filter((s) => ["other", "student"].includes(s.id)).map((s) => [s.id, s.asked]));
+  // the deployment's defaults until the instructor saves limits; the count is the last hour's
+  expect((await roster()).helper).toEqual({ perHour: 30, perDay: 600, day: 4, max: { perHour: 500, perDay: 10_000 } });
+  expect(await asked()).toEqual({ other: 1, student: 2 });
+  const helper = (input: unknown) => send("PUT", "helper", "teacher", input).then((r) => r.status);
+  for (const bad of [{ perHour: 0, perDay: 600 }, { perHour: 501, perDay: 600 }, { perHour: 30, perDay: 10_001 }, { perHour: 2.5, perDay: 600 }, { perHour: 30 }, {}]) {
+    expect(await helper(bad), JSON.stringify(bad)).toBe(400);
+  }
+  expect(await helper({ perHour: 60, perDay: 1200 })).toBe(200);
+  expect((await roster()).helper).toMatchObject({ perHour: 60, perDay: 1200 });
+  expect(await helper({ perHour: 10, perDay: 200 })).toBe(200); // lowering is allowed too
+  expect((await roster()).helper).toMatchObject({ perHour: 10, perDay: 200 });
+  expect((await (await send("POST", "profile", "teacher", { id: "student" })).json()).student.asked).toBe(2);
+  // reset one student, then everyone; only students can be named
+  const reset = (input: unknown) => send("PUT", "helper-reset", "teacher", input).then((r) => r.status);
+  for (const bad of [{ id: "teacher" }, { id: "missing" }, { id: "student", all: true }, { all: false }, {}]) expect(await reset(bad), JSON.stringify(bad)).toBe(400);
+  expect(await reset({ id: "student" })).toBe(200);
+  expect(await asked()).toEqual({ other: 1, student: 0 });
+  expect(await reset({ all: true })).toBe(200);
+  expect(await asked()).toEqual({ other: 0, student: 0 });
+  expect((await roster()).helper).toMatchObject({ day: 0 });
+});
+
 it("students keep their act grant and can save, and the roster still grants acts, on a database without the instructor-panel tables", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../migrations/0001_accounts.sql", import.meta.url), "utf8"));
@@ -265,7 +298,8 @@ it("students keep their act grant and can save, and the roster still grants acts
   expect(roster.status).toBe(200);
   expect(await roster.json()).toMatchObject({
     access: { maxAct: 1, rooms: [] },
-    students: [{ id: "old", maxAct: 2, rooms: [], savedAt: null, progress: { room: "docking", checkpoints: through("trim") } }],
+    students: [{ id: "old", maxAct: 2, rooms: [], savedAt: null, progress: { room: "docking", checkpoints: through("trim") }, asked: 0 }],
+    helper: null, // no K-mer tables either: the panel says the counts are not available
   });
   expect((await call("students", { id: "old", maxAct: 3 }, "teacher")).status).toBe(200);
   expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 3, rooms: [] });

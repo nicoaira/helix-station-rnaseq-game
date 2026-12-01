@@ -1,0 +1,20 @@
+@page { size: A4; margin: 16mm 15mm 18mm;
+  @bottom-center { content: "Tube to Truth — instructor's cheatsheet   " counter(page) " / " counter(pages); font-family: "DejaVu Sans", sans-serif; font-size: 7pt; color: #777; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; line-height: 1.4; color: #222; }
+h1 { font-size: 18pt; color: #1d3557; margin: 0 0 8px; line-height: 1.2; }
+h2 { font-size: 12.5pt; color: #1d3557; border-bottom: 1.5px solid #1d3557; padding-bottom: 2px; margin-top: 16px; page-break-after: avoid; }
+h3, h4 { font-size: 10.5pt; color: #1d3557; page-break-after: avoid; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+/* Code lines are never wrapped: a wrapped line copies from the PDF with a line break inside it (in the middle of a
+   URL, for example). cheatsheet.py breaks long commands itself, with bash's " \"; at 7.4 pt the longest line that
+   cannot be broken (a GENCODE URL, 107 characters with its indent) still fits inside a nested list. */
+pre { background: #f3f5f8; padding: 4px 4px; border-radius: 3px; }
+pre code { font-size: 7.4pt; }
+/* pandoc's own print styles wrap highlighted code with a hanging indent: undo that */
+pre, pre code, pre code span { white-space: pre !important; }
+pre > code.sourceCode > span { text-indent: 0 !important; padding-left: 0 !important; }
+table { border-collapse: collapse; font-size: 8pt; width: 100%; }
+th, td { border: 1px solid #c9ced6; padding: 2px 4px; vertical-align: top; text-align: left; }
+th { background: #e8edf4; }
+blockquote { background: #eaf2fb; border-left: 3px solid #4a7ab5; margin: 6px 0; padding: 4px 8px; }
+ul, ol { padding-left: 16px; }

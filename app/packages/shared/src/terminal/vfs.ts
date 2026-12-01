@@ -10,11 +10,15 @@ export interface VFile {
   gz?: boolean;
   /** Shown when the loaded content is only a sample of the real file. */
   note?: string;
+  /** Made by the trainee (a new file saved from the editor): only such files can be deleted (see Vfs.protectedIn). */
+  own?: boolean;
 }
 
 export interface VDir {
   kind: "dir";
   children: Record<string, VNode>;
+  /** Made by the trainee with mkdir. */
+  own?: boolean;
 }
 
 export type VNode = VFile | VDir;
@@ -85,13 +89,15 @@ export class Vfs {
     return node;
   }
 
-  mkdirp(path: string): VDir {
+  /** Make a directory and its missing parents; `own` marks the ones it creates as the trainee's (mkdir). */
+  mkdirp(path: string, own = false): VDir {
     const norm = this.normalize(path);
     let node: VDir = this.root;
     for (const part of norm.split("/").slice(1)) {
       const next: VNode | undefined = node.children[part];
       if (!next) {
         const created = dir();
+        if (own) created.own = true;
         node.children[part] = created;
         node = created;
       } else if (next.kind === "dir") node = next;
@@ -116,6 +122,25 @@ export class Vfs {
     if (!parent || parent.kind !== "dir" || !(name in parent.children)) return false;
     delete parent.children[name];
     return true;
+  }
+
+  /**
+   * The first path under `path` (itself included) that the trainee may not delete, or null when all of it can go
+   * (instructor's notes part 4, 2026-12-01: rm and rmdir must never delete a file a station needs). Only what the
+   * trainee made is free: directories made with mkdir and new files saved from the editor. Everything the game put
+   * on the workstation, and everything a tool's run wrote (also into a directory the trainee made), stays.
+   */
+  protectedIn(path: string): string | null {
+    const walk = (node: VNode, shown: string): string | null => {
+      if (!node.own) return shown;
+      if (node.kind === "dir") for (const [name, child] of Object.entries(node.children)) {
+        const hit = walk(child, `${shown.replace(/\/+$/, "")}/${name}`);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const node = this.get(path);
+    return node ? walk(node, path) : null;
   }
 
   cd(path: string): void {

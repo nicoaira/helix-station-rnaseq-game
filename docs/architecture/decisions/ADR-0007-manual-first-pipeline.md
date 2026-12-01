@@ -154,6 +154,11 @@ an index is an optional step at the STAR and Salmon consoles ("Going deeper"),
 and the index animations moved to two separate guides marked `deeper`. This
 replaces the "index first" order of points 1 and 5 for the class route.
 
+*Changed 2026-12-01 for STAR (instructor's notes part 4,
+[ADR-0026](ADR-0026-trainees-build-stars-index-salmon-what-before-how.md) A–B): the trainees
+build STAR's index with a given command, and the reference and the index are explained in
+STAR's main guide. Salmon's index stays ready-made and optional.*
+
 **D. Two routes.** Sequence steps, guide pages and manual options can be
 marked `advanced`. The "Simple" setting (the class route) skips them; the
 "Advanced" setting shows everything, for students who want more detail after

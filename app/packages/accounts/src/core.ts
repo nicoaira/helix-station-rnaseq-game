@@ -2,8 +2,11 @@ import { base64url, createRemoteJWKSet, jwtVerify } from "jose";
 import { CHECKPOINTS, GRANTABLE_ROOMS, checkpointAllowed, type Access } from "../../shared/src/checkpoints.ts";
 import { isCustomAvatar } from "../../shared/src/avatar.ts";
 import { SAVE_LIMITS } from "../../shared/src/game.ts";
+import {
+  HELPER_LIMIT_MAX, helperLimits, helperUsage, resetHelperCount, setHelperLimits, validLimit, type HelperLimitEnv,
+} from "./helper-quota.ts";
 
-export interface AccountEnv {
+export interface AccountEnv extends HelperLimitEnv {
   TTT_GOOGLE_CLIENT_ID?: string;
   TTT_GOOGLE_CLIENT_SECRET?: string;
   TTT_ADMIN_EMAIL?: string;
@@ -279,8 +282,8 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
       ), 0);
       return json(200, { version: await hash(serialized) });
     }
-    // Instructor routes (ADR-0023, ADR-0025). Account ids travel in request bodies, never in URLs.
-    if (route === "students" || route === "rooms" || route === "class" || route === "profile") {
+    // Instructor routes (ADR-0023, ADR-0025, ADR-0027). Account ids travel in request bodies, never in URLs.
+    if (route === "students" || route === "rooms" || route === "class" || route === "profile" || route === "helper" || route === "helper-reset") {
       if (!admin) return json(403, { error: "Admin access required." });
       const isStudent = async (id: unknown) => typeof id === "string"
         && !!await db.first("SELECT 1 FROM accounts WHERE id = ? AND lower(email) != ?", id, adminEmail);
@@ -291,12 +294,31 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
           ?? await db.all<StudentRow>(`SELECT ${studentColumns.replace("save_times.saved", "NULL")} FROM accounts
             WHERE lower(accounts.email) != ? ORDER BY accounts.email`, adminEmail);
         const grants = await optional(() => db.all<{ account: string; room: string }>("SELECT account, room FROM room_grants WHERE account != '*'"), []);
+        const usage = await optional(() => helperUsage(db, now), null);
         const students = rows.map((row) => ({
           id: row.id, email: row.email, maxAct: row.maxAct, savedAt: row.savedAt ?? null,
           rooms: inRouteOrder(grants.filter((g) => g.account === row.id).map((g) => g.room)),
-          progress: progressOf(row.player),
+          progress: progressOf(row.player), asked: usage?.hour.get(row.id) ?? 0,
         }));
-        return json(200, { access: await optional(() => classAccess(db), { maxAct: 1, rooms: [] }), students });
+        const helper = usage && { ...await helperLimits(db, env), day: usage.day, max: HELPER_LIMIT_MAX };
+        return json(200, { access: await optional(() => classAccess(db), { maxAct: 1, rooms: [] }), students, helper });
+      }
+      // K-mer's limits (ADR-0027): the instructor may raise or lower them, within HELPER_LIMIT_MAX.
+      if (route === "helper" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
+        const perHour = record(input) ? validLimit("perHour", input.perHour) : undefined;
+        const perDay = record(input) ? validLimit("perDay", input.perDay) : undefined;
+        if (perHour === undefined || perDay === undefined) return json(400, { error: "Invalid limit." });
+        await setHelperLimits(db, { perHour, perDay });
+        return json(200, {});
+      }
+      // Back to 0 questions, for one student or for the whole class. Only K-mer's count goes: no save, grant or answer.
+      if (route === "helper-reset" && req.method === "PUT") {
+        const input = await readJson(req, 4096);
+        if (record(input) && input.all === true && input.id === undefined) await resetHelperCount(db);
+        else if (record(input) && input.all === undefined && await isStudent(input.id)) await resetHelperCount(db, input.id as string);
+        else return json(400, { error: "Invalid student." });
+        return json(200, {});
       }
       if (route === "students" && req.method === "PUT") {
         const input = await readJson(req, 4096);
@@ -334,11 +356,13 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
         input.id, adminEmail);
         if (!row) return json(404, { error: "Student not found." });
         const grants = await db.all<{ room: string }>("SELECT room FROM room_grants WHERE account = ?", row.id);
+        const usage = await optional(() => helperUsage(db, now), null);
         return json(200, {
           access: await classAccess(db),
           student: {
             id: row.id, email: row.email, maxAct: row.maxAct, savedAt: row.savedAt ?? null,
             rooms: inRouteOrder(grants.map((g) => g.room)), progress: progressOf(row.player), terminal: terminalOf(row.log, row.history),
+            asked: usage?.hour.get(row.id) ?? 0,
           },
         });
       }

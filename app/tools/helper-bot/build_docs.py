@@ -6,7 +6,7 @@ The bot never gets whole manuals in its prompt. It gets two tools,
 search_docs and read_doc, over the small chunks written here:
 
     packages/helper/docs/index.json      [{id, tool, title, text}]
-    packages/helper/docs/stations.json   per console: goals, requirements, commands, hints
+    packages/helper/docs/stations.json   per console: goals, requirements, hints
 
 Sources (all read from this repository unless noted):
   - each tool's own --help text, saved in packages/helper/docs/sources/
@@ -14,7 +14,16 @@ Sources (all read from this repository unless noted):
      which runs the tools' containers);
   - nf-core/rnaseq 3.27.0 docs/usage.md and docs/output.md (MIT licence), from a local checkout
     of the pipeline (--nfcore PATH, default ~/.nextflow/assets/nf-core/rnaseq); skipped if absent;
-  - the game's own manuals, guides, Microscope captions and facts ledger.
+  - the game's own manuals, guides, Microscope scenes and facts ledger;
+  - every page the characters show at the stations (sequences/*.yaml), so the bot can clarify a conversation.
+
+Pages have fixed ids the client sends to say where the student is (ADR-0008):
+    seq:<sequence id>/<n>   step n (1-based) of a sequence: a character's page, a question, a scene, a console
+    guide:<guide id>/<n>    page n of an illustrated guide
+    scene:<scene id>        a Magic Microscope scene, as text (longer scenes continue in scene:<id>/2 ...)
+Pictures and animations never reach the model: a scene is described in words from its title, step captions and
+notes, the labels drawn in it and what it simplifies. A page that shows a scene points to it (`see`).
+Question pages include prompts and options. Answer keys and feedback stay out of the index.
 
 Usage (from app/):  python3 -I tools/helper-bot/build_docs.py [--nfcore PATH] [--refresh-help]
 Outputs are generated files: never edit them by hand; change this script.
@@ -57,8 +66,95 @@ def add(tool: str, title: str, text: str) -> None:
         chunks.append({"id": cid, "tool": tool, "title": title if len(parts) == 1 else f"{title} (part {n + 1})", "text": part})
 
 
+def page(cid: str, tool: str, title: str, text: str, **extra) -> None:
+    """One page of the game as one passage with a fixed id (pages are short: a modal page is at most 120 words)."""
+    text = re.sub(r"[ \t]+\n", "\n", text).strip()
+    if len(text) > MAX:
+        raise SystemExit(f"[helper-docs] page {cid} is {len(text)} characters (max {MAX}): split it")
+    chunks.append({"id": cid, "tool": tool, "title": title, "text": text, **extra})
+
+
 def t(x) -> str:
-    return x if isinstance(x, str) else x.get("en", "")
+    """Plain text of a content string; **bold** and ***bold italic*** marks are dropped (backticks stay: they mark commands)."""
+    return (x if isinstance(x, str) else x.get("en", "")).replace("***", "").replace("**", "")
+
+
+def blanks(x) -> str:
+    """A label's text with its {n}-style placeholders (filled in by the game) shown as an ellipsis."""
+    return re.sub(r"\{\w+\}", "…", t(x))
+
+
+def scene_text(s: dict) -> list[str]:
+    """What a Magic Microscope scene shows, in words (the model never gets the SVG or the animation)."""
+    lines = [f"Magic Microscope scene \"{t(s['title'])}\": an animation the student steps through. "
+             "You get this description instead of the picture.", "", "What it shows, step by step:"]
+    for i, st in enumerate(s["steps"]):
+        head = f"{i + 1}. " + (f"{t(st['title'])}: " if st.get("title") else "")
+        lines.append(head + t(st["caption"]) + (f" ({t(st['note'])})" if st.get("note") else ""))
+        lines += [f"   Option `{p['flag']}`: {t(p['note'])}" for p in st.get("params", [])]
+    # labels drawn inside the picture; {n}-style blanks are filled in by the game
+    labels = sorted({blanks(v) for v in (s.get("labels") or {}).values()})
+    if labels:
+        lines += ["", "Words drawn in the picture: " + "; ".join(labels)]
+    lines += ["", f"What the picture simplifies: {t(s['simplifies'])}"]
+    return lines
+
+
+def scene_pages(s: dict, tool: str) -> None:
+    """A scene as one or more passages: scene:<id>, then scene:<id>/2 ... when it is long (each points to the next)."""
+    parts: list[list[str]] = [[]]
+    for line in scene_text(s):
+        if parts[-1] and sum(len(x) + 1 for x in parts[-1]) + len(line) > MAX - 60:
+            parts.append([])
+        parts[-1].append(line)
+    for n, lines in enumerate(parts):
+        cid = f"scene:{s['id']}" + (f"/{n + 1}" if n else "")
+        more = {"see": f"scene:{s['id']}/{n + 2}"} if n + 1 < len(parts) else {}
+        title = f"Microscope scene: {t(s['title'])}" + (f" (part {n + 1})" if len(parts) > 1 else "")
+        page(cid, tool, title, "\n".join(lines), **more)
+
+
+def sequence_pages(seq: dict, speakers: dict, scenes: dict, guides: dict, consoles: dict) -> None:
+    """Every step of a sequence as a page `seq:<id>/<n>`: what the character says or asks, or what the page shows."""
+    steps = seq["steps"]
+    for n, st in enumerate(steps, start=1):
+        kind = st["type"]
+        sp = speakers.get(st.get("speaker", ""))
+        who = f"{sp['name']} ({sp['role']})" if sp else "The narrator"
+        title = f"{t(seq['title'])}, page {n} of {len(steps)}"
+        extra: dict = {}
+        if kind == "info":
+            title += f": {sp['name'] if sp else 'text'}" + (f", \"{t(st['title'])}\"" if st.get("title") else "")
+            body = [f"{who} says:", *([f"[{t(st['title'])}]"] if st.get("title") else []), t(st["body"])]
+        elif kind in ("mcq", "decision"):
+            title += f": {'question' if kind == 'mcq' else 'choice'} from {sp['name'] if sp else 'the game'}"
+            what = "asks (multiple choice; one option is right)" if kind == "mcq" else "asks the student to choose (the game records the choice; no option is marked right)"
+            body = [f"{who} {what}:", t(st["prompt"]), "Options:", *[f"{i}. {t(o['text'])}" for i, o in enumerate(st["options"], start=1)]]
+        elif kind == "microscope":
+            s = scenes[st["scene"]]
+            title += f": Microscope scene \"{t(s['title'])}\""
+            body = [f"The student watches the Magic Microscope scene \"{t(s['title'])}\" (scene:{s['id']})."]
+            extra["see"] = f"scene:{s['id']}"
+        elif kind == "guide":
+            g = guides[st["guide"]]
+            title += f": guide \"{t(g['title'])}\""
+            body = [f"The student reads the illustrated guide \"{t(g['title'])}\", page by page:"]
+            for k, p in enumerate(g["pages"], start=1):
+                name = t(p["title"]) if p["type"] == "slide" else f"Microscope scene \"{t(scenes[p['scene']]['title'])}\""
+                body.append(f"- guide:{g['id']}/{k}: {name}")
+        elif kind == "terminal":
+            c = consoles[st["console"]]
+            title += f": {t(c['title'])} (terminal)"
+            body = [f"The student works at the {t(c['title'])} console, a simulated terminal. While it is open, its "
+                    "tasks and requirements are in your station context."]
+        else:  # chart, report, controls, download: interactive pictures of the class's data
+            name = st.get("chart") or st.get("report") or kind
+            title += f": {kind}" + (f" ({name})" if name != kind else "")
+            labels = [blanks(v) for v in (st.get("labels") or {}).values()]
+            body = [f"An interactive {kind} page ({name}) drawn from the class's data. You cannot see it: "
+                    + ("the words on it are below; the pages around it say what it shows." if labels else "the pages around it say what it shows.")]
+            body += [f"- {x}" for x in labels]
+        page(f"seq:{seq['id']}/{n}", "dialogue", title, "\n".join(body), **extra)
 
 
 def help_star(text: str) -> None:
@@ -160,29 +256,40 @@ def main() -> None:
         for s in yaml.safe_load(f.read_text()) or []:
             scenes[s["id"]] = s
     guide_tool = {
-        "guide_refs": "wget", "guide_fastqc": "fastqc", "guide_trim": "trim_galore", "guide_star": "STAR", "guide_star_index": "STAR",
-        "guide_salmon": "salmon", "guide_salmon_index": "salmon", "guide_nextflow": "nextflow",
-        "guide_deseq": "R", "guide_volcano": "R", "guide_enrich": "R", "guide_autode": "nextflow",
+        "guide_fastqc": "fastqc", "guide_trim": "trim_galore", "guide_star": "STAR", "guide_star_log": "STAR", "guide_star_bam": "STAR",
+        "guide_salmon": "salmon", "guide_salmon_em": "salmon", "guide_salmon_index": "salmon", "guide_nextflow": "nextflow",
+        "guide_deseq": "R", "guide_deseq_model": "R", "guide_volcano": "R", "guide_enrich": "R", "guide_autode": "nextflow",
     }
+    guides: dict[str, dict] = {}
+    scene_tool: dict[str, str] = {}  # a scene shown in a tool's guide is searched with that tool's documentation
     for f in sorted(DATA.glob("guides*.yaml")):
         for g in yaml.safe_load(f.read_text()) or []:
+            guides[g["id"]] = g
             tool = guide_tool.get(g["id"], "concepts")
-            for p in g["pages"]:
+            for k, p in enumerate(g["pages"], start=1):
+                where = f"guide \"{t(g['title'])}\", page {k} of {len(g['pages'])}"
                 if p["type"] == "slide":
-                    body = [f"- {t(b)}" for b in p.get("bullets", [])]
+                    body = [t(p["title"]), *[f"- {t(b)}" for b in p.get("bullets", [])]]
                     if p.get("code"):
                         body.append(p["code"])
                     if p.get("table"):
                         body += [" | ".join(p["table"]["head"]), *[" | ".join(r) for r in p["table"]["rows"]]]
                     body += [f"{x['flag']}: {t(x['note'])}" for x in p.get("params", [])]
-                    add(tool, f"Game guide slide: {t(p['title'])}", "\n".join(body))
-                elif p["scene"] in scenes:
+                    page(f"guide:{g['id']}/{k}", tool, f"Game guide slide: {t(p['title'])} ({where})", "\n".join(body))
+                else:
                     s = scenes[p["scene"]]
-                    body = []
-                    for i, st in enumerate(s["steps"]):
-                        body.append(f"{i + 1}. {t(st['caption'])}" + (f" ({t(st['detail'])})" if st.get("detail") else ""))
-                        body += [f"   {x['flag']}: {t(x['note'])}" for x in st.get("params", [])]
-                    add(tool, f"Game animation: {t(s['title'])}", "\n".join(body))
+                    scene_tool.setdefault(s["id"], tool)
+                    page(f"guide:{g['id']}/{k}", tool, f"Game guide: Microscope scene \"{t(s['title'])}\" ({where})",
+                         f"The student watches the Magic Microscope scene \"{t(s['title'])}\" (scene:{s['id']}).", see=f"scene:{s['id']}")
+    for sid, s in scenes.items():
+        scene_pages(s, scene_tool.get(sid, "concepts"))
+
+    # ---- what the characters say and ask at every station, page by page (the client sends these ids)
+    speakers = {s["id"]: s for s in yaml.safe_load((DATA / "speakers.yaml").read_text())}
+    consoles = yaml.safe_load((DATA / "terminal.yaml").read_text())
+    for f in sorted((DATA / "sequences").glob("*.yaml")):
+        for seq in yaml.safe_load(f.read_text()) or []:
+            sequence_pages(seq, speakers, scenes, guides, {c["id"]: c for c in consoles})
 
     # ---- facts ledger (ground truth), one chunk per fact of the pipeline sections
     ledger = (REPO / "docs/science/facts-ledger.md").read_text()
@@ -191,28 +298,19 @@ def main() -> None:
 
     # ---- stations: what each console asks for (so the bot can coach without giving the answer first)
     stations = {}
-    consoles = yaml.safe_load((DATA / "terminal.yaml").read_text())
     for c in consoles:
         stations[c["id"]] = {
             "title": t(c["title"]),
-            # a task is a string, or {text, match} when the console ticks it (e.g. the samtools task, ADR-0021)
-            "tasks": [t(x["text"]) if isinstance(x, dict) and "text" in x else t(x) for x in c.get("tasks", [])],
+            # a task is a string, or {text, match} when the console ticks it (e.g. the samtools task, ADR-0021); a route
+            # task (`after`) also has the goal it shows in the numbered route
+            "tasks": [
+                (f"{t(x['goal'])} " if x.get("goal") else "") + t(x["text"]) if isinstance(x, dict) and "text" in x else t(x)
+                for x in c.get("tasks", [])
+            ],
             "steps": [{"id": s["id"], "goal": t(s["goal"]), "requirements": {r["id"]: t(r["text"]) for r in s["requirements"]}} for s in c.get("steps", [])],
             "hints": [t(h) for h in c.get("hints", [])] + [t(h) for s in c.get("steps", []) for h in s.get("hints", [])[:-1]],
             "manuals": c.get("manuals", []),
         }
-    runs = json.loads((DATA / "manual/manual_runs.json").read_text()) if (DATA / "manual/manual_runs.json").exists() else {"runs": {}}
-    refs = DATA / "manual/refs_runs.json"  # the reference downloads are recorded separately (capture_refs.py)
-    if refs.exists():
-        r = json.loads(refs.read_text())
-        runs["runs"].update({**r["runs"], "refs.unzip": {"command": r["unzip"]["command"]}})
-    # the command the station accepts: the last hint of the step when it is a full command (the recording may use
-    # other folder names: it built its own index, the class uses the ready-made one), else the recorded command
-    TOOLS = ("fastqc ", "trim_galore ", "STAR ", "salmon ", "wget ", "gunzip ", "Rscript ")
-    solved = {s["id"]: t(s["hints"][-1]) for c in consoles for s in c.get("steps", []) if s.get("hints") and t(s["hints"][-1]).startswith(TOOLS)}
-    for c in stations.values():
-        for s in c["steps"]:
-            s["command"] = solved.get(s["id"]) or runs["runs"].get(s["id"], {}).get("command", "")
 
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.json").write_text(json.dumps(chunks, ensure_ascii=False, indent=0) + "\n")
@@ -220,7 +318,8 @@ def main() -> None:
     by_tool: dict[str, int] = {}
     for c in chunks:
         by_tool[c["tool"]] = by_tool.get(c["tool"], 0) + 1
-    print(f"[helper-docs] {len(chunks)} chunks ({sum(len(c['text']) for c in chunks) // 1000} kB): {by_tool}")
+    pages = sum(1 for c in chunks if c["id"].startswith(("seq:", "guide:", "scene:")))
+    print(f"[helper-docs] {len(chunks)} chunks ({sum(len(c['text']) for c in chunks) // 1000} kB, {pages} game pages): {by_tool}")
 
 
 if __name__ == "__main__":

@@ -6,8 +6,10 @@ import { DatabaseSync } from "node:sqlite";
 import { Readable } from "node:stream";
 import { accountRequest, type AccountEnv, type AccountParam, type AccountStore } from "./core.ts";
 
-// Both files only create missing tables, so they run at every start.
-const schema = [new URL("../migrations/0001_accounts.sql", import.meta.url), new URL("../migrations/0003_instructor_panel.sql", import.meta.url)];
+// Each file only creates missing tables, so they run at every start. K-mer's tables (0002, 0004) let the
+// instructor panel show and set its limits here too; this server itself does not run K-mer.
+const schema = ["0001_accounts.sql", "0002_helper_quota.sql", "0003_instructor_panel.sql", "0004_helper_limits.sql"]
+  .map((file) => new URL("../migrations/" + file, import.meta.url));
 
 export function accountHandler(env: AccountEnv, dbFile: string) {
   let store: AccountStore | undefined;

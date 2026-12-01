@@ -8,6 +8,10 @@ commands, index pairs and numbers are read from the content; only the explanatio
 ACTS, DECISIONS, R_ANSWERS and the fixed paragraphs) are written by hand. Rerun after any content change:
     python3 -I tools/content-report/cheatsheet.py                 (from app/)
     python3 -I tools/content-report/cheatsheet.py --json out.json (also the commands and files, for a scripted check)
+Then the printable copy, docs/pedagogy/cheatsheet.pdf (pandoc + WeasyPrint; `-f gfm` keeps `--option` dashes and
+the command blocks inside numbered steps, which pandoc's default markdown would turn into en dashes and inline text):
+    pandoc -f gfm ../docs/pedagogy/cheatsheet.md -s --pdf-engine=weasyprint --css tools/content-report/cheatsheet.css \
+      --metadata pagetitle="Tube to Truth: cheatsheet" -o ../docs/pedagogy/cheatsheet.pdf
 
 Where the answers come from:
   - questions: the option marked `correct: true` and its feedback (sequences/*.yaml, quizzes.yaml);
@@ -81,12 +85,17 @@ PART = {
                     "tubes, and the last page explains why trimming changes read length (read 1 now 20–100 bases: Sequence Length "
                     "Distribution warns, Adapter Content passes).",
     "align_console": "Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed "
-                     "reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made. "
-                     "Nav then repeats the command on the other tubes.",
-    "salmon_salma": "A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's "
+                     "reads with STAR, which splits a read across an intron when it spans two exons. Students build STAR's index "
+                     "themselves with a given command, look at the annotation's first lines, align, then read Log.final.out and one "
+                     "BAM line (two short guides on the route). Nav then repeats the command on the other tubes.",
+    "salmon_salma": "A gene can have several transcripts (isoforms). Fetch the transcript sequences; students build Salmon's "
+                    "index themselves with a given command (as at STAR's console; counting from STAR's alignments does not use it, "
+                    "the optional library-type check does). Salmon finds the library's "
                     "strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds "
-                    "them up per gene (tximport). "
-                    "The counts (NumReads), not TPM, are what DESeq2 will need. "
+                    "them up per gene (tximport). The main guide shows the job without the how (one gene's fragments become one "
+                    "estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) "
+                    "and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts "
+                    "is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. "
                     "Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the "
                     "experiment: it goes into the full run) and hands over the pilot count table: "
                     "seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way "
@@ -103,9 +112,15 @@ PART = {
                     "question that leaves it out. Next, why Kit B has more duplicates (13–14% against 8%): fewer different molecules "
                     "at the same depth, not PCR. After that, the PCA of the seven samples. Look for the factor that separates them "
                     "along PC1: with the game's tube split it is the kit (see the sample table, station 2).",
-    "oracle": "DESeq2 by hand: an R script with three blanks. One design is accepted, the one that describes how the experiment "
-              "was done: `~ line + batch + condition` (decision B8, ADR-0024). After the run the console shows the number of genes "
-              "each design allowed by the sample table gives with the same counts; the question asks which one a scientist chooses.",
+    "oracle": "First sequencing depth: each library is read to its own depth, so raw counts mislead (PGK1, unchanged, looks "
+              "higher in the deeper culture). Then the median of ratios (size factors) and a question on a sample sequenced twice "
+              "as deeply; then what TPM is for (longer genes give more reads; TPM compares genes within a sample) and which table "
+              "goes into DESeq2 (the gene counts, not TPM). Then the design formula. "
+              "DESeq2 by hand: an R script with three blanks (the design and the contrast's two levels). One design is accepted, "
+              "the one that describes how the experiment was done: `~ line + batch + condition` (decision B8, ADR-0024). After the "
+              "run the console shows the number of genes each design allowed by the sample table gives with the same counts; the "
+              "Oracle explains how to read `summary(res)` (up, down, outliers, low counts), and the question asks which design a "
+              "scientist chooses.",
     "volcano": "First the false discovery rate: one test per gene means many false discoveries at p < 0.05, so DESeq2 reports padj "
                "(Benjamini–Hochberg). Then the pipeline's two cut-offs (padj at most 0.05, at least a doubling or halving), and the "
                "results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, "
@@ -124,7 +139,6 @@ PART = {
 # Decisions have no wrong answer (they are recorded in the Lab Notebook). value = the option to suggest, or None.
 DECISIONS = {
     "pca_guess": (None, None),  # computed from the scenario pack of the game's split
-    "trim_quality": ("q20", "A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain."),
 }
 
 # The values of the ____ blanks of each R script, in order (the same values as app/e2e/flows.spec.ts).
@@ -146,7 +160,8 @@ REQUIRED_DESIGN = "line_batch_condition"  # DE_REQUIRED_DESIGN in packages/share
 HANDS = [("download", "your index pairs"), ("terminal", "console commands"), ("controls", "genes to click"),
          ("decision", "a decision")]
 CHART_NAMES = {"fastqc": "the per-base quality of the practice file", "multiqc": "the MultiQC table of the eight samples (find the row of tube 6)",
-               "pca": "the PCA of the seven samples", "pca8": "the PCA of all eight samples (tube 6 stands apart)", "enrichment": "the enriched processes, up and down"}
+               "pca": "the PCA of the seven samples", "pca8": "the PCA of all eight samples (tube 6 stands apart)", "enrichment": "the enriched processes, up and down",
+               "counts": "a few real rows of the count table, sensitive and resistant tubes grouped (find NPY: 1, 2, 0 against 0, 0, 0, 0)"}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -155,11 +170,13 @@ def load(name: str):
 
 
 def text(v) -> str:
+    """Plain text of a content string; the game's **bold** and ***bold italic*** marks are dropped (backticks stay:
+    they mark commands, and the cheatsheet's Markdown shows them as code)."""
     if v is None:
         return ""
     if isinstance(v, dict):
         v = v.get("en", "")
-    return re.sub(r"\s+", " ", str(v)).strip()
+    return re.sub(r"\s+", " ", str(v)).strip().replace("***", "").replace("**", "")
 
 
 def short(v, n: int = 230) -> str:
@@ -182,7 +199,38 @@ def ordinal(k: int) -> str:
     return ["first", "second", "third", "fourth", "fifth", "sixth"][k]
 
 
+# Characters per line of a shell command. cheatsheet.css never wraps a code line (a wrapped line copies from the PDF
+# with a line break inside, e.g. in the middle of a URL), so longer commands continue on the next line after bash's
+# " \": copied, they run in bash and in the game's terminal, which joins backslash + line break as bash does.
+CMD_WIDTH = 88
+
+
+def wrap_command(line: str, width: int = CMD_WIDTH) -> list[str]:
+    """Break a long command between options: an option starts at a word beginning with '-' and keeps its values.
+    Quoted text is never split; a word longer than the line (a URL) gets a line of its own."""
+    if len(line) <= width:
+        return [line]
+    words = re.findall(r"""(?:'[^']*'|"[^"]*"|\S)+""", line)
+    units: list[str] = []
+    for w in words:
+        if units and not w.startswith("-") and units[-1].startswith("-") and len(units[-1]) + 1 + len(w) <= width - 4:
+            units[-1] += " " + w
+        else:
+            units.append(w)
+    out: list[str] = []
+    cur = ""
+    for u in units:
+        if cur and len(cur) + 1 + len(u) + 2 > width:
+            out.append(cur + " \\")
+            cur = "  " + u
+        else:
+            cur = f"{cur} {u}" if cur else u
+    return [*out, cur]
+
+
 def code(lines: list[str], lang: str = "bash", indent: str = "    ") -> list[str]:
+    if lang == "bash":
+        lines = [part for ln in lines for part in wrap_command(ln)]
     return [f"{indent}```{lang}", *[f"{indent}{ln}" for ln in lines], f"{indent}```"]
 
 
@@ -265,6 +313,10 @@ def last_hint(step: dict) -> str:
 
 
 def hint_commands(step: dict) -> list[str]:
+    """The commands that finish a step: the one it gives whole (`command`: STAR's index, instructor's notes part 4),
+    else its last hint."""
+    if step.get("command"):
+        return [text(step["command"])]
     return [c.strip() for c in last_hint(step).split(" — then: ")]
 
 
@@ -274,6 +326,11 @@ def look_command(task: dict) -> str:
     if task.get("answer"):
         assert re.search(task["match"], task["answer"]), f"answer does not match its pattern: {task['answer']}"
         return task["answer"]
+    # a command in backticks (instructor's notes part 4: commands given to students are shown as code)
+    quoted = list(dict.fromkeys(q for q in re.findall(r"`([^`]+)`", text(task["text"])) if re.search(task["match"], q)))
+    if quoted:
+        assert len(quoted) == 1, f"several commands in: {task['text']}"
+        return quoted[0]
     pieces = [p.strip() for p in re.split(r": | — ", text(task["text"]))]
     # a command can end a sentence: "…: samtools view … | head. Each alignment is…" (ADR-0021)
     pieces += [p.split(". ")[0] for p in pieces if ". " in p]
@@ -285,6 +342,8 @@ def look_command(task: dict) -> str:
 def look_reason(task: dict) -> str:
     if task.get("answer"):
         return text(task["text"]).strip()
+    if task.get("goal"):  # a route task: its goal says why; the text starts with the command
+        return re.sub(r"^\d+\.\s*", "", text(task["goal"]))
     return text(task["text"]).split(look_command(task))[0].rstrip(": ").strip()
 
 
@@ -318,7 +377,7 @@ def from_hint(console: str, prefix: str) -> list[str]:
 def launch_command(console: str) -> str:
     hits = [text(t) for t in consoles[console]["tasks"] if text(t).startswith("Launch: ")]
     assert len(hits) == 1
-    return hits[0][len("Launch: "):]
+    return hits[0][len("Launch: "):].strip("`")
 
 
 auto_hints = " ".join(text(h) for h in consoles["auto"]["hints"])
@@ -409,7 +468,9 @@ def r_terminal(step, seq_id: str) -> list[str]:
                                    "commands": [], "optional": [], "files": {}})
     out = [f"**Console: {text(c['title'])}.**"]
     tasks = c.get("tasks", [])
-    looks = [t for t in tasks if isinstance(t, dict) and "match" in t]
+    looks = [t for t in tasks if isinstance(t, dict) and "match" in t and not t.get("after")]
+    # route tasks (`after`): listed in the numbered route right after their step (instructor's notes part 4)
+    route_tasks = [t for t in tasks if isinstance(t, dict) and "match" in t and t.get("after")]
     notes = [text(t) for t in tasks if not (isinstance(t, dict) and "match" in t)]
     steps = c.get("steps", [])
 
@@ -470,10 +531,18 @@ def r_terminal(step, seq_id: str) -> list[str]:
             check["commands"].append({"edit": path, "content": fill_script(script, values, whole=True), "run": f"Rscript {path}"})
         else:
             cmds = hint_commands(st)
+            if st.get("command"):
+                out.append("    The console gives this command whole (box \"Type this command:\"):")
             out += code(cmds)
             check["commands"] += cmds
         out.append("    What the blanks have to say:" if st["id"] in R_ANSWERS else "    What the command has to do:")
         out += [f"    - {text(r['text'])}" for r in st["requirements"]]
+        for t in [t for t in route_tasks if t["after"] == st["id"]]:
+            cmd = look_command(t)
+            out += ["", f"    **{text(t['goal'])}**", *code([cmd])]
+            if t.get("guide"):
+                out.append(f"    Then open the guide under it, **{text(guides[t['guide']]['title'])}**, and turn every page.")
+            check["commands"].append(cmd)
     if looks:
         out += ["", "    **Also needed: a look at a file.**" if steps else "    Type each command, then Enter:"]
         for t in looks:

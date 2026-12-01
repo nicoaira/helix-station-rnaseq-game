@@ -1,17 +1,24 @@
 import { DocIndex, type DocChunk } from "../../helper/src/docs.ts";
-import { DEFAULT_CONFIG, Helper, type AskRequest, type StationInfo } from "../../helper/src/helper.ts";
+import { DEFAULT_CONFIG, Helper, pageFields, type AskRequest, type StationInfo } from "../../helper/src/helper.ts";
 import docs from "../../helper/docs/index.json";
 import stationJson from "../../helper/docs/stations.json?raw";
 import instructions from "../../helper/skill.md?raw";
 import { json, readJson, RequestError, sessionAccountId, type AccountStore } from "./core.ts";
-import { reserveHelperQuestion } from "./helper-quota.ts";
+import { helperLimits, reserveHelperQuestion, type HelperLimitEnv, type QuotaRefusal } from "./helper-quota.ts";
 
-export interface HostedHelperEnv {
+export interface HostedHelperEnv extends HelperLimitEnv {
   TTT_PUBLIC_URL?: string;
+  TTT_ADMIN_EMAIL?: string;
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_WORKSPACE_ID?: string;
-  HELPER_MAX_PER_DAY?: string;
 }
+
+/** What a student reads when a limit refuses a question (ADR-0027): the Director can reset it from the panel. */
+const REFUSED: Record<QuotaRefusal, string> = {
+  class: "K-mer has answered all the questions it can today. Ask the Director, or use the station hints.",
+  student: "You have asked K-mer as many questions as it answers in an hour. Use the station hints, or ask the Director to reset your count.",
+  wait: "Wait a few seconds before asking K-mer again.",
+};
 
 type HelperEngine = Pick<Helper, "ask">;
 let engine: HelperEngine | undefined;
@@ -53,6 +60,7 @@ function parseQuestion(value: unknown): AskRequest | null {
     history,
     attempt: typeof attempt?.command === "string" ? { command: attempt.command.slice(0, 500), unmet: ids(attempt.unmet) } : undefined,
     done: ids(body.done),
+    ...pageFields(body),
   };
 }
 
@@ -73,9 +81,12 @@ export async function helperRequest(
     if (!account) return json(401, { error: "Sign in to ask K-mer." });
     const body = parseQuestion(await readJson(request, 20_000));
     if (!body) return json(400, { error: "Type a question of no more than 600 characters." });
-    const dailyLimit = env.HELPER_MAX_PER_DAY === "20" ? 20 : 100;
-    if (!await reserveHelperQuestion(db, account, now, dailyLimit)) {
-      return json(429, { error: "K-mer has reached its question limit for now. Use the station hints or try again later." });
+    // The instructor's own questions have no limit and are not counted (instructor's notes part 4, ADR-0027).
+    const admin = env.TTT_ADMIN_EMAIL?.trim().toLowerCase();
+    const email = admin ? (await db.first<{ email: string }>("SELECT email FROM accounts WHERE id = ?", account))?.email : undefined;
+    if (!admin || email?.toLowerCase() !== admin) {
+      const refused = await reserveHelperQuestion(db, account, now, await helperLimits(db, env));
+      if (refused) return json(429, { error: REFUSED[refused] });
     }
     const result = await makeHelper(env).ask(body, account);
     if (result.ok) return json(200, { answer: result.answer });

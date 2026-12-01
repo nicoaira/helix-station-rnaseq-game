@@ -31,18 +31,23 @@ async function readGuide(page: Page) {
   }
 }
 const screenText = (page: Page) => page.locator(".xterm-rows");
-/** The Oracle's explanation, one route for everyone (ADR-0018): 7 pages, then the DESeq2 terminal. */
+/** The Oracle's explanation, one route for everyone (ADR-0018): 8 pages, then the DESeq2 terminal. */
 async function oracleBrief(page: Page) {
-  await expect(page.getByTestId("seq-count")).toHaveText("1 / 7");
-  await next(page);
-  await page.getByTestId("option-0").click(); // counts, not TPM, go into DESeq2
-  await next(page, 2); // "First, fair comparisons", then the depth scene
+  // order of the instructor's notes part 5 (2026-12-01): depth and size factors first, then TPM and the table
+  await expect(page.getByTestId("seq-count")).toHaveText("1 / 8");
+  await next(page); // the depth scene: a random fraction of each library is read; PGK1's raw counts mislead
   await watch(page);
+  await next(page); // guide_deseq: the median of ratios
+  await readGuide(page);
   await next(page);
   await page.getByTestId("option-0").click(); // 100 vs 200 reads at twice the depth: about equal after normalisation
+  await next(page); // what TPM is for (scene length)
+  await watch(page);
   await next(page);
+  await page.getByTestId("option-0").click(); // counts, not TPM, go into DESeq2
+  await next(page); // guide_deseq_model: the design formula and the comparison
   await readGuide(page);
-  await next(page, 2);
+  await next(page, 2); // "Ask the right question", then on to the terminal
 }
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/artifacts/${name}.png` });
@@ -440,8 +445,15 @@ test("Act IV: the Sieve by hand (real R output) writes the table DESeq2 fits and
   await jumpTo(page, "filter");
   await api(page, "window.__TTT__.open('npc_tally')");
   await next(page);
+  const table = page.getByTestId("count-table");
+  await expect(table.getByTestId("ct-group-sensitive")).toHaveAttribute("colspan", "3");
+  await expect(table.getByTestId("ct-group-resistant")).toHaveAttribute("colspan", "4");
+  await expect(table.locator('[data-gene="NPY"] .ct-n')).toHaveText(["1", "2", "0", "0", "0", "0", "0"]);
+  await next(page);
   await page.getByTestId("option-0").click(); // a few reads in seven tubes carry almost no information
-  await next(page, 2); // "The rule", then the Sieve's console
+  await next(page);
+  await expect(page.locator('.crawl strong em')).toHaveText(["s", "a", "a", "s"]); // the rule's two numbers, in bold italic
+  await next(page); // the Sieve's console
   const script = "scripts/00_filter.R";
   await expect.poll(async () => { await term(page, "ls scripts"); return screenText(page).innerText(); }).toContain("00_filter.R");
   // the pipeline's defaults (1 and 1) are not the Sieve's rule: nothing runs
@@ -557,21 +569,33 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await term(page, "head -n 2 de/deseq2_results.csv");
   await expect(screenText(page)).toContainText("log2FoldChange");
   expect(await api(page, "(() => { const g = window.__TTT__.state(); return g.players[g.humanId].choices.design; })()")).toBe("line_batch_condition");
-  await next(page); // back to the Oracle, for the question about the designs
+  await next(page); // back to the Oracle: reading summary(res)
+  await next(page, 2); // genes set aside, then the question about the designs
   await page.getByTestId("option-0").click();
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*design/);
 
   // ---- the cut-offs and the volcano plot, by hand (ADR-0019: the FDR is taught here, no FDR Gate)
   await api(page, "window.__TTT__.open('npc_vega_volcano')");
-  await page.getByTestId("option-1").click(); // about 1,000 of 20,000 tests pass p < 0.05 by chance
-  await next(page, 2); // "Thousands of tests at once", then the FDR scene
+  await expect(page.getByTestId("sequence-panel")).toContainText("null hypothesis");
+  await next(page, 3); // one gene's test, its p-value, then thousands of tests at once
   await expect(page.getByTestId("microscope-fdr")).toBeVisible();
+  await expect(page.getByTestId("microscope-fdr")).toContainText("400 dots = 20,000 genes, one test each");
   await page.locator(".scope-controls input[type=range]").fill("1000");
   await next(page);
+  await page.getByTestId("option-1").click(); // about 500 of 10,000 tests pass p < 0.05 by chance (not the scene's 20,000)
+  await next(page);
   await page.getByTestId("option-0").click(); // about 10 of 200 may be false; padj does not say which
+  await next(page, 2); // "How much did it change?", then fold change and log2
+  const fold = page.getByTestId("microscope-foldchange");
+  await expect(fold).toBeVisible();
+  await expect(page.getByTestId("seq-next")).toBeDisabled();
+  await watch(page);
+  await expect(fold).toContainText("Gene A");
+  await expect(fold).not.toContainText("EGFR");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("differential_max_qval");
+  await expect(page.getByTestId("sequence-panel")).toContainText("differential_min_fold_change");
   await next(page, 2); // "Effect size meets evidence", then the volcano scene
   // the volcano scene: every player watches it (one route, ADR-0018), before drawing their own plot; the three
   // genes keep their letters until the Command Deck names them
@@ -594,6 +618,8 @@ test("Act IV: DESeq2 by hand with the game's tube split (a script with blanks, r
   await term(page, "open de/volcano.png");
   await expect(page.getByTestId("plot-viewer")).toBeVisible();
   await expect(page.getByTestId("chart-volcano")).toBeVisible();
+  // like the trainee's ggplot: no gene names, Ensembl IDs on hover (the names come on the Command Deck)
+  await expect(page.getByTestId("chart-volcano")).toHaveAttribute("data-named", "false");
   await page.waitForTimeout(800);
   await shot(page, "19-volcano");
   await page.getByTestId("plot-close").click();

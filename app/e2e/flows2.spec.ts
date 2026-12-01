@@ -265,15 +265,15 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   await next(page); // a HM27_sensitive_rep1_1 read with the adapter at base 51 (adapter_reads.json, examples[1])
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("50");
-  // then the quality cutoff. Removed: the question comparing the two reports of read 1, and the one on why the
+  // that question is Cutter's last. Removed: the question comparing the two reports of read 1, the one on why the
   // report counts so many "reads with adapters" (instructor, 2026-11-25: the guide slide before it gives the answer)
-  await next(page);
-  await expect(page.getByTestId("sequence-panel")).toContainText("Which cutoff would you choose");
-  await expect(page.getByTestId("sequence-panel")).not.toContainText(WITH_ADAPTERS);
+  // and the choice of a quality cutoff of 20 or 30 (instructor's notes part 4, 2026-12-01)
+  await expect(page.getByTestId("seq-finish")).toBeEnabled();
+  await expect(page.getByTestId("sequence-panel")).not.toContainText("Which cutoff would you choose");
   expect(errors).toEqual([]);
 });
 
-test("Alignment Starfield and Salmon Run: fetch the reference at the console, one STAR command, the strand check and the counting; index building is optional", async ({ page }) => {
+test("Alignment Starfield and Salmon Run: fetch the reference at the console, build STAR's and Salmon's indexes with the given commands, align, the strand check and the counting", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await trackErrors(page);
   const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
@@ -281,13 +281,15 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await api(page, "window.__TTT__.open('npc_nav')");
   await next(page);
   await expect(page.getByTestId("guide-guide_star")).toBeVisible();
-  // one route for everyone (ADR-0018): the STAR guide has the same 7 pages for every player, with no level switch
-  await expect(page.getByTestId("guide-count")).toHaveText("1 / 7");
+  // one route for everyone (ADR-0018), with no level switch; since the instructor's notes part 4 the reference and the
+  // index are explained in this guide (13 pages), not in "going deeper" guides
+  await expect(page.getByTestId("guide-count")).toHaveText("1 / 13");
   await expect(page.getByTestId("level-advanced")).toHaveCount(0);
-  // the guide explains aligning; how the index is built is a "going deeper" guide of the Library
-  await expect(page.getByTestId("guide-slide")).toContainText("index/star");
+  await expect(page.getByTestId("guide-slide")).toContainText("You build it once");
   await page.getByTestId("guide-next").click();
   await expect(page.getByTestId("microscope-align")).toBeVisible();
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-why_index")).toBeVisible();
   await shot(page, "32-star-guide");
   await readGuide(page);
   await next(page, 2);
@@ -314,22 +316,46 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await expect(page.locator(".xterm-rows")).toContainText("gencode.v50.annotation.gtf");
   await expect(page.locator(".xterm-rows")).not.toContainText("gtf.gz"); // each .gz was replaced by its unpacked file
   await shot(page, "51-refs-done");
-  // ---- STAR
+  // ---- the route goes on in order (instructor's notes part 4): 4. the annotation's first lines, 5. the index, built
+  // with the command the console gives, 6. the alignment, 7. its summary, 8. its first alignments; nothing is optional
+  await expect(page.getByTestId("extra-steps")).toHaveCount(0);
+  await expect(page.getByTestId("route-task-0")).toHaveClass(/current/);
+  await term(page, "clear");
+  await term(page, "head -n 7 genome/gencode.v50.annotation.gtf");
+  await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
+  await expect(page.getByTestId("route-task-0")).toHaveClass(/done/);
+  const given = page.getByTestId("given-command-star.index");
+  await expect(given).toContainText("STAR --runMode genomeGenerate --genomeDir star_index");
+  await expect(given.locator("code")).toHaveCSS("font-family", /mono/i);
+  await shot(page, "33a-star-given-command");
   await term(page, "clear");
   // option names are case-sensitive: STAR's own error
   await term(page, "STAR --runmode genomeGenerate");
   await expect(page.locator(".xterm-rows")).toContainText("unrecognized parameter name");
   const align = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${T1} ${T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
-  await term(page, align("star_index")); // an index of their own that was never built
+  await term(page, align("star_index")); // the index is not built yet
   await expect(page.getByTestId("req-align.index")).toHaveClass(/bad/);
-  await term(page, align("index/star")); // STAR creates the folder aligned itself
-  // two looks are left: the annotation's first lines and, since ADR-0021, the first alignments
+  await term(page, (await given.locator("code").textContent())!);
+  await expect(page.getByTestId("req-step-star.index")).toHaveClass(/done/);
+  await expect(page.locator(".xterm-rows")).toContainText("finished successfully");
+  await shot(page, "33b-star-index-built");
+  // the index's text files read as text (notes part 4: cat showed binary)
+  await term(page, "clear");
+  await term(page, "cat star_index/genomeParameters.txt");
+  await expect(page.locator(".xterm-rows")).toContainText("versionGenome");
+  await term(page, "clear");
+  await term(page, align("star_index")); // STAR creates the folder aligned itself
+  // two looks are left: STAR's summary and, since ADR-0021, the first alignments
   await expect(page.locator(".xterm-rows")).toContainText("2 things are left in the list");
   await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
   await term(page, "clear");
-  await term(page, "head -n 7 genome/gencode.v50.annotation.gtf");
-  await expect(page.locator(".xterm-rows")).toContainText("##provider: GENCODE");
-  await expect(page.getByTestId("terminal-task")).not.toContainText("requirements met");
+  await term(page, "cat aligned/HM27_sensitive_rep1.Log.final.out");
+  await expect(page.locator(".xterm-rows")).toContainText(UNIQUE);
+  await shot(page, "33-star-by-hand");
+  // the guide on Log.final.out opens from the route, under its task
+  await page.getByTestId("route-guide-guide_star_log").click();
+  await expect(page.getByTestId("deeper-viewer")).toContainText("82.55%");
+  await page.getByTestId("guide-close").click();
   // ADR-0021: the first alignments of the BAM (real samtools 1.24 output): a pair that fits two places, then line 7's
   // spliced read, which Nav asks about
   await term(page, "clear");
@@ -340,31 +366,14 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   expect(sam[6]).toContain(" 76M137N23M "); // the terminal shows the tabs as spaces
   await shot(page, "33c-samtools-head");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met");
-  await term(page, "clear");
-  await term(page, "cat aligned/HM27_sensitive_rep1.Log.final.out");
-  await expect(page.locator(".xterm-rows")).toContainText(UNIQUE);
-  await shot(page, "33-star-by-hand");
-  // going deeper: the index guide and the optional index build never block the station
-  await expect(page.getByTestId("extra-steps")).toContainText("Build a STAR index yourself");
-  await page.getByTestId("deeper-guide_star_index").click();
-  await expect(page.getByTestId("deeper-viewer")).toContainText("how STAR's index is built");
-  await page.getByTestId("guide-next").click();
-  await expect(page.getByTestId("microscope-why_index")).toBeVisible();
-  await page.getByTestId("guide-close").click();
-  await page.getByTestId("extra-toggle-star.index").click();
-  await expect(page.getByTestId("req-star.gtf")).toBeVisible();
-  await term(page, "STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12");
-  await expect(page.getByTestId("req-step-star.index")).toHaveClass(/done/);
-  await expect(page.locator(".xterm-rows")).toContainText("finished successfully");
-  await shot(page, "33b-star-optional-index");
+  await expect(page.getByTestId("route-guide-guide_star_bam")).toBeVisible();
   await next(page);
   await page.getByTestId("option-0").click();
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("Line 7 of your BAM");
   await page.getByTestId("option-0").click();
   await expect(page.locator(".feedback")).toContainText("splice-aware");
-  await next(page);
-  await page.getByTestId("option-0").click(); // a GTF of another build cannot be used
+  // the question on a GTF of another build is gone (notes part 4): line 7 is the last one
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(400);
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111000000 .*drive=bam/);
@@ -383,16 +392,27 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, on
   await term(page, "clear");
   await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
   await expect(page.locator(".xterm-rows")).toContainText(">ENST");
+  // Salmon's index: built with the command the console gives, as at STAR's (instructor, 2026-12-01)
+  const salmonGiven = page.getByTestId("given-command-salmon.index");
+  await expect(salmonGiven).toContainText("salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8");
+  await term(page, "clear");
+  await term(page, (await salmonGiven.locator("code").textContent())!);
+  await expect(page.getByTestId("req-step-salmon.index")).toHaveClass(/done/, { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("654828 references");
+  await shot(page, "34a-salmon-index-built");
+  // the done text's comparison of the two indexes
+  await term(page, "clear");
+  await term(page, "ls -l salmon_index star_index");
+  for (const f of ["refseq.bin", "info.json", "SAindex"]) await expect(page.locator(".xterm-rows")).toContainText(f);
   // class route: one counting command; Salmon finds the library type itself (A)
   const quant = "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --threads 8 --output quant/HM27_sensitive_rep1";
   await term(page, `${quant} --libType ISR`);
   await expect(page.getByTestId("req-quant.libtype")).toHaveClass(/bad/);
   await term(page, `${quant} --libType A`);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
-  await expect(page.getByTestId("req-step-salmon.index")).not.toHaveClass(/done/); // optional, not run
-  // the strand check is an optional extra: it reports a reverse-stranded library
+  // the strand check is an optional extra: with the index the trainee built, it reports a reverse-stranded library
   await page.getByTestId("extra-toggle-salmon.strand").click();
-  await term(page, `salmon quant --index index/salmon --libType A --mates1 ${T1} --mates2 ${T2} --skipQuant --output strandcheck`);
+  await term(page, `salmon quant --index salmon_index --libType A --mates1 ${T1} --mates2 ${T2} --skipQuant --output strandcheck`);
   await expect(page.getByTestId("req-step-salmon.strand")).toHaveClass(/done/, { timeout: 20000 });
   await term(page, "clear");
   await term(page, "cat strandcheck/lib_format_counts.json");
@@ -438,14 +458,22 @@ test("Terminal: a link copied from a web page is pasted with Ctrl+V; a long comm
   await shot(page, "56-terminal-long-line");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("req-step-refs.gtf")).toHaveClass(/done/, { timeout: 20000 });
-  // Ctrl+U clears what was typed; Tab completes as far as the names agree, then lists the choices
+  // the instructor's cheatsheet breaks a long command with bash's " \": pasted, the two lines join into one command
+  await page.evaluate(() => navigator.clipboard.writeText("wget -P genome \\\n  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/GRCh38.primary_assembly.genome.fa.gz\n"));
+  await page.keyboard.press("Control+V");
+  await expect(rows).toContainText("primary_assembly.genome.fa.gz");
+  await expect(rows).not.toContainText("genome \\");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("req-step-refs.fasta")).toHaveClass(/done/, { timeout: 30000 });
+  // Ctrl+U clears what was typed; Tab completes as far as the names agree, then lists the choices, one per line
   await page.keyboard.type("nonsense");
   await page.keyboard.press("Control+U");
   await page.keyboard.type("ls raw_reads/H");
   await page.keyboard.press("Tab");
   await expect(rows).toContainText("ls raw_reads/HM27_sensitive_rep1_");
   await page.keyboard.press("Tab");
-  await expect(rows).toContainText("HM27_sensitive_rep1_1.fastq.gz  HM27_sensitive_rep1_2.fastq.gz");
+  for (const name of ["HM27_sensitive_rep1_1.fastq.gz", "HM27_sensitive_rep1_2.fastq.gz"])
+    await expect(rows.locator("> div").filter({ hasText: new RegExp(`^\\s*${name.replace(/\./g, "\\.")}\\s*$`) })).toHaveCount(1);
   await page.keyboard.type("1");
   await page.keyboard.press("Tab");
   await expect(rows).toContainText("ls raw_reads/HM27_sensitive_rep1_1.fastq.gz");
@@ -457,14 +485,17 @@ test("Lab Notebook library: every guide and manual can be reopened after class, 
   await jumpTo(page, "qc");
   await page.getByTestId("btn-notebook").click();
   await expect(page.getByTestId("library")).toBeVisible();
-  await page.getByTestId("library-guide_star_index").click(); // a "going deeper" guide
-  await expect(page.getByTestId("notebook-doc")).toContainText("how STAR's index is built");
+  await page.getByTestId("library-guide_star_log").click(); // a guide opened from a console's route
+  await expect(page.getByTestId("notebook-doc")).toContainText("82.55%");
+  await page.getByTestId("guide-close").click();
+  await page.getByTestId("library-guide_star").click();
+  await page.getByTestId("guide-next").click();
   await page.getByTestId("guide-next").click();
   await expect(page.getByTestId("microscope-why_index")).toBeVisible();
   await page.getByTestId("guide-close").click();
   await page.getByTestId("library-guide_deseq").click();
-  // every page for everyone (ADR-0018), including the size factors and what DESeq() does, in order
-  await expect(page.getByTestId("guide-count")).toHaveText("1 / 6");
+  // every page for everyone (ADR-0018): the median of ratios in four pages (the design formula is guide_deseq_model)
+  await expect(page.getByTestId("guide-count")).toHaveText("1 / 4");
   await page.getByTestId("guide-close").click();
   await page.getByTestId("library-manual-deseq2").click();
   await expect(page.getByTestId("manual-page-deseq2")).toContainText("contrast =");
@@ -489,7 +520,7 @@ test("Manual pages and guides: man <tool>, the link to the official documentatio
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
   await expect(link).toHaveAttribute("href", /^https:\/\/github\.com\/alexdobin\/STAR/);
-  // one route (ADR-0018): the aligning options and the index-building ones (for the optional index step) are shown to everyone
+  // one route (ADR-0018): the aligning options and the index-building ones (the trainees build the index) are shown to everyone
   await expect(page.getByTestId("manual-page-star")).toContainText("--twopassMode");
   await expect(page.getByTestId("manual-page-star")).toContainText("--sjdbOverhang");
   await expect(page.getByTestId("level-advanced")).toHaveCount(0);
@@ -500,9 +531,22 @@ test("Manual pages and guides: man <tool>, the link to the official documentatio
   await expect(page.getByTestId("guide-viewer")).toBeVisible();
   await page.getByTestId("guide-next").click(); // the job, then the alignment scene
   await expect(page.getByTestId("microscope-align")).toBeVisible();
-  // the two extra STAR scenes (for everyone since item 6), then the command with its options
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-why_index")).toBeVisible();
+  // straight from the problem to how the index is built and used, spliced reads and known junctions, then the
+  // reference (three slides), then each command with its options (instructor's requests, 2026-12-01)
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-star_sa")).toBeVisible();
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-star_lookup")).toBeVisible();
   await page.getByTestId("guide-next").click();
   await expect(page.getByTestId("microscope-star_mmp")).toBeVisible();
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-star_sjdb")).toBeVisible();
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("guide-slide")).toContainText("The reference: three files");
+  for (let i = 0; i < 3; i++) await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("param-chips").first()).toContainText("--runMode genomeGenerate");
   await page.getByTestId("guide-next").click();
   await expect(page.getByTestId("microscope-star_translate")).toBeVisible();
   await page.getByTestId("guide-next").click();
@@ -538,11 +582,13 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await term(page, "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz");
   await term(page, "gunzip genome/*.gz");
   await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
+  await term(page, "salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8");
+  await expect(page.getByTestId("req-step-salmon.index")).toHaveClass(/done/, { timeout: 20000 });
   await term(page, "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   // a later grant: the Flow Engine's run is on the workstation of whoever opens a console after it
-  await next(page); // back to Salma for her question on quant.sf
-  await page.getByTestId("option-0").click();
+  await next(page); // back to Salma for her question: a fragment that fits all three transcripts (notes part 4)
+  await page.getByTestId("option-0").click(); // share it out
   // no strand question any more: the scene stays, its question was removed (instructor, 2026-11-25)
   await next(page, 2); // Salma's count table of the full files, then tube 6 kept aside (ADR-0020, ADR-0021)
   await expect(page.getByTestId("sequence-panel")).toContainText("Tube 6 waits");
@@ -930,7 +976,7 @@ test("Helper bot: hidden when switched off; when on it knows the station and the
   await next(page);
   await readGuide(page);
   await next(page, 2);
-  await term(page, `STAR --genomeDir index/star --readFilesIn ${T1} ${T2} --runThreadN 12`);
+  await term(page, `STAR --genomeDir star_index --readFilesIn ${T1} ${T2} --runThreadN 12`);
   await expect.poll(() => api(page, "window.__TTT__.text()")).toContain("robots=1 robot=you");
   await page.getByTestId("helper-toggle").click();
   await expect(page.getByTestId("helper-panel")).toContainText("Do not write names");

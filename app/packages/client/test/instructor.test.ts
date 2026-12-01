@@ -13,7 +13,7 @@ import {
 
 const ids = (n: number) => CHECKPOINTS.slice(0, n).map((c) => c.id);
 const progress = (over: Partial<Progress> = {}): Progress => ({ room: "docking", checkpoints: [], choices: {}, answers: {}, ...over });
-const student = (over: Partial<StudentSummary> = {}): StudentSummary => ({ id: "s1", email: "a@example.test", maxAct: 1, rooms: [], savedAt: null, progress: progress(), ...over });
+const student = (over: Partial<StudentSummary> = {}): StudentSummary => ({ id: "s1", email: "a@example.test", maxAct: 1, rooms: [], savedAt: null, progress: progress(), asked: 0, ...over });
 const noClass = { maxAct: 1, rooms: [] };
 const mcq = QUESTIONS.find((q) => q.kind === "mcq" && q.options.length >= 3)!;
 const right = mcq.options.findIndex((o) => o.correct);
@@ -33,9 +33,20 @@ describe("server answers checked at the boundary", () => {
     expect(roster.access).toEqual({ maxAct: 2, rooms: ["qc"] });
     expect(roster.students).toHaveLength(2);
     expect(roster.students[0]!.progress!.answers[mcq.key]).toEqual([1]);
-    expect(roster.students[1]).toEqual({ id: "s2", email: "b@example.test", maxAct: 1, rooms: [], savedAt: null, progress: null });
+    expect(roster.students[1]).toEqual({ id: "s2", email: "b@example.test", maxAct: 1, rooms: [], savedAt: null, progress: null, asked: 0 });
     expect(parseRoster({ students: [{ id: "s", email: "e", maxAct: 9 }] }).students[0]!.maxAct).toBe(1);
-    expect(parseRoster(null)).toEqual({ access: { maxAct: 1, rooms: [] }, students: [] });
+    expect(parseRoster(null)).toEqual({ access: { maxAct: 1, rooms: [] }, students: [], helper: null });
+  });
+  it("reads K-mer's limits and counts (ADR-0027), and checks a limit typed in the panel", async () => {
+    const { limitInput } = await import("../src/instructor");
+    const helper = { perHour: 30, perDay: 600, day: 12, max: { perHour: 500, perDay: 10000 } };
+    const roster = parseRoster({ students: [{ id: "s", email: "e", maxAct: 1, asked: 4 }, { id: "t", email: "f", maxAct: 1, asked: -1 }], helper });
+    expect(roster.helper).toEqual(helper);
+    expect(roster.students.map((s) => s.asked)).toEqual([4, 0]);
+    expect(parseRoster({ students: [], helper: { ...helper, perDay: "600" } }).helper).toBeNull();
+    expect(parseRoster({ students: [], helper: null }).helper).toBeNull();
+    expect(["40", " 40 ", "500"].map((s) => limitInput(s, 500))).toEqual([40, 40, 500]);
+    expect(["0", "501", "4.5", "-3", "", "1e3", "abc"].map((s) => limitInput(s, 500))).toEqual(Array(7).fill(undefined));
   });
 
   it("reads a profile and keeps only valid commands", () => {

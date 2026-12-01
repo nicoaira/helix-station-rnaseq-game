@@ -4,7 +4,7 @@
  * Persisted alongside the solo save.
  */
 import { FASTQ_HEADS, LIBRARY_FILES, MANUAL_RUNS } from "@ttt/content";
-import { autoParamsComplete, buildStation, executeNextflow, HOME, readyIndexFiles, replayUpTo, restoreCommandLog, SAMPLES, SAMPLESHEET_COMPLETE, SAVE_LIMITS, Vfs, type Allocation, type CommandLogEntry, type Params, type ToolConsoleId } from "@ttt/shared";
+import { autoParamsComplete, buildStation, executeNextflow, HOME, replayUpTo, restoreCommandLog, SAMPLES, SAMPLESHEET_COMPLETE, SAVE_LIMITS, Vfs, type Allocation, type CommandLogEntry, type Params, type TerminalConsole, type ToolConsoleId } from "@ttt/shared";
 import { currentAllocation, libraryKey } from "./libraries";
 import { accountRequired, getAccountData, setAccountData } from "./account";
 import { soloTerminalKey } from "./store";
@@ -17,6 +17,33 @@ export interface TerminalContext {
   history: string[];
   /** Commands with the console they were typed in, for the instructor's panel (ADR-0025). */
   log: CommandLogEntry[];
+  /**
+   * The console tasks already ticked (terminal.yaml `tasks` with a `match`), per console, keyed by
+   * their `match` pattern. Kept so that leaving a console and coming back does not undo them.
+   */
+  tasks: Record<string, string[]>;
+}
+
+/** Indexes (into a console's `tasks`) of the tasks a save lists as ticked, matched by their `match` pattern. */
+export function savedTicks(spec: { tasks: TerminalConsole["tasks"] } | undefined, saved: readonly string[] | undefined): Set<number> {
+  const had = new Set(saved ?? []);
+  const out = new Set<number>();
+  (spec?.tasks ?? []).forEach((x, k) => {
+    if (typeof x === "object" && "match" in x && had.has(x.match)) out.add(k);
+  });
+  return out;
+}
+
+/** Ticked console tasks from a save: only string lists, at most 20 per console. */
+export function restoreTasks(raw: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(v)) continue;
+    const list = v.filter((x): x is string => typeof x === "string" && x.length <= 300).slice(0, 20);
+    if (list.length) out[k] = list;
+  }
+  return out;
 }
 
 let ctx: TerminalContext | null = null;
@@ -53,12 +80,12 @@ function classLibraries(alloc = currentAllocation()): { heads: Record<string, st
 
 function fresh(alloc?: Allocation): TerminalContext {
   const { heads, libraries } = classLibraries(alloc);
-  return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], readyIndexFiles(MANUAL_RUNS), libraries), lastParams: null, cache: {}, runIndex: 0, history: [], log: [] };
+  return { vfs: buildStation(heads, MANUAL_RUNS?.inputs ?? [], libraries), lastParams: null, cache: {}, runIndex: 0, history: [], log: [], tasks: {} };
 }
 
 export function save(): void {
   if (!ctx) return;
-  const data = { fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100), log: ctx.log.slice(-SAVE_LIMITS.log) };
+  const data = { fs: ctx.vfs.snapshot(), lastParams: ctx.lastParams, cache: ctx.cache, runIndex: ctx.runIndex, history: ctx.history.slice(-100), log: ctx.log.slice(-SAVE_LIMITS.log), tasks: ctx.tasks };
   if (accountRequired) {
     setAccountData("terminal", data);
     return;
@@ -75,7 +102,7 @@ function restore(): TerminalContext | null {
     const raw = accountRequired ? getAccountData("terminal") : localStorage.getItem(soloTerminalKey());
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [], log: restoreCommandLog(d.log) };
+    return { vfs: new Vfs(d.fs.root, d.fs.cwd ?? HOME), lastParams: d.lastParams, cache: d.cache ?? {}, runIndex: d.runIndex ?? 0, history: d.history ?? [], log: restoreCommandLog(d.log), tasks: restoreTasks(d.tasks) };
   } catch {
     return null;
   }

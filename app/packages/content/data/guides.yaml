@@ -3,34 +3,6 @@
 # `params` names the real option that sets the idea.
 # Guides with `deeper: true` hold detail beyond the route: they are
 # offered beside the console as "after class" reading.
-- id: guide_refs
-  deeper: true
-  title: "The reference: three files from one release"
-  lo: [LO10]
-  facts: [F-REF-001, F-REF-002, F-REF-003, F-REF-004, F-IDX-008]
-  pages:
-    - type: slide
-      title: Three files
-      table:
-        head: [File, What it holds, Who needs it]
-        rows:
-          - ["Genome (FASTA)", "the DNA sequence of every chromosome", "STAR"]
-          - ["Annotation (GTF)", "where each gene and exon lies on the genome", "STAR, and the counting"]
-          - ["Transcripts (FASTA)", "the sequence of every annotated transcript", "Salmon"]
-    - type: slide
-      title: One release
-      bullets:
-        - "Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same."
-        - "The three files must come from the same release. So must any index built from them."
-        - "This station uses GENCODE release 50. When a newer release comes out, this game keeps 50."
-    - type: slide
-      title: From link to file
-      bullets:
-        - "On the release page, each file is a link. Copy the link address, give it to wget, then unpack the file."
-      code: "wget -P FOLDER LINK\ngunzip FOLDER/FILE.gz"
-      params:
-        - { flag: "-P FOLDER", note: "save the download into this folder" }
-
 # Phred's table (QC Observatory, before FastQC; instructor, 2026-11-27). Every character is from line 4 of the first
 # read of HM27_sensitive_rep1_1 (Kit A, data/fastq/HM27_sensitive_rep1.kitA_1.head.fastq); F-FASTQ-005 holds the
 # computation. 'F' (base 4) is left out on purpose: Phred's first question asks for it. No code block: the formulas are
@@ -136,21 +108,72 @@
       params:
         - { flag: "--stringency", note: "bases that must match before adapter is cut (default 1)" }
 
+# Instructor's notes part 4 (2026-12-01): the reference (formerly the "going deeper" guide_refs) and the index
+# (formerly guide_star_index) are part of the main explanation, in the order of the console: fetch and unpack the
+# reference, build the index, align. The trainees build the index themselves with the command given at the console.
+# Since 2026-12-01 (instructor's requests) the index scenes come first, right after the problem (why_index): how it is
+# built and used (star_sa, star_lookup), spliced reads (star_mmp) and known junctions (star_sjdb). The reference's
+# three slides follow, just before the command that builds the index.
+# The readings of Log.final.out and of the first BAM lines are separate guides, opened after the alignment
+# (guide_star_log, guide_star_bam).
 - id: guide_star
   title: "STAR: find where each read came from"
   lo: [LO10, LO11]
-  facts: [F-IDX-001, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001, F-TOOL-006, F-QC-003, F-ALIGN-002, F-ALIGN-003, F-TOOL-011]
+  facts: [F-REF-001, F-REF-002, F-REF-003, F-REF-004, F-IDX-001, F-IDX-002, F-IDX-003, F-IDX-004, F-IDX-005, F-IDX-008, F-TOOL-003, F-TOOL-004, F-ALIGN-001]
   pages:
     - type: slide
       title: The job
       bullets:
         - "Each read is a short piece of an mRNA. STAR finds the place in the genome it came from."
         - "Two difficulties: the genome is huge, and an mRNA has lost its introns."
-        - "To search quickly, STAR uses an index: a version of the genome prepared for fast searching, built once and reused for every sample. The station keeps one ready in index/star."
+        - "To search quickly, STAR uses an index: the genome prepared for fast searching. You build it once, then reuse it for every sample."
     - type: scene
       scene: align
     - type: scene
+      scene: why_index
+    # Instructor's request (2026-12-01): from the problem straight to how the index is built and used.
+    - type: scene
+      scene: star_sa
+    - type: scene
+      scene: star_lookup
+    - type: scene
       scene: star_mmp
+    - type: scene
+      scene: star_sjdb
+    # Instructor's request (2026-12-01): the reference comes after the index and the junctions, right before the
+    # command that builds the index from it.
+    - type: slide
+      title: "The reference: three files"
+      table:
+        head: [File, What it holds, Who needs it]
+        rows:
+          - ["Genome (FASTA)", "the DNA sequence of every chromosome", "STAR"]
+          - ["Annotation (GTF)", "where each gene and exon lies on the genome", "STAR, and the counting"]
+          - ["Transcripts (FASTA)", "the sequence of every annotated transcript", "Salmon"]
+    - type: slide
+      title: One release
+      bullets:
+        - "Providers publish a new release a few times a year: genes are added and gene models are revised. The genome build (GRCh38) stays the same."
+        - "The three files must come from the same release. So must any index built from them."
+        - "This station uses GENCODE release 50. When a newer release comes out, this game keeps 50."
+    - type: slide
+      title: From link to file
+      bullets:
+        - "On the release page, each file is a link. Copy the link address, give it to wget, then unpack the file."
+      code: "wget -P FOLDER LINK\ngunzip FOLDER/FILE.gz"
+      params:
+        - { flag: "-P FOLDER", note: "save the download into this folder" }
+    - type: slide
+      title: "The command: build the index"
+      bullets:
+        - "Done once per genome and annotation, then reused for every sample. At the console the whole command is given to you."
+        - "The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. nf-core/rnaseq built this game's index in 33 minutes on 16 threads."
+      code: "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N"
+      params:
+        - { flag: "--runMode genomeGenerate", note: "build an index instead of aligning reads" }
+        - { flag: "--genomeDir", note: "where the index is written" }
+        - { flag: "--genomeFastaFiles", note: "the genome to sort and store" }
+        - { flag: "--sjdbGTFfile", note: "the annotation: known junctions go into the index" }
     - type: scene
       scene: star_translate
     - type: slide
@@ -165,6 +188,14 @@
         - { flag: "--readFilesCommand zcat", note: "how to unpack .gz read files" }
         - { flag: "--outSAMtype BAM Unsorted", note: "compact binary alignments, not sorted by position" }
         - { flag: "--quantMode TranscriptomeSAM", note: "a second BAM, in transcript positions, for Salmon" }
+
+# Opened from the STAR console's route, after the alignment (instructor's notes part 4, 2026-12-01). The numbers are
+# those of the recorded practice run (manual_runs.json, star.align).
+- id: guide_star_log
+  title: "Reading Log.final.out (the real practice run)"
+  lo: [LO10, LO11]
+  facts: [F-TOOL-006, F-QC-003]
+  pages:
     - type: slide
       title: Reading Log.final.out (the real practice run)
       bullets:
@@ -177,8 +208,15 @@
           - ["% of reads mapped to multiple loci", "8.29%", "pairs that fit 2 to 10 places"]
           - ["% of reads unmapped: too short", "9.01%", "less than two thirds of the pair could be aligned"]
           - ["Number of splices: Total", "890,621", "times a uniquely mapped read was split across an intron; all but 120 at annotated junctions"]
-    # ADR-0021, pedagogy review 2026-11-26: a worked example before the samtools task. Line 5 of the recorded genome BAM
-    # (manual_runs.json, samtools.records; F-ALIGN-002, F-ALIGN-003, F-TOOL-011). It leaves the CIGAR's N to Nav's question.
+
+# ADR-0021, pedagogy review 2026-11-26: a worked example before the samtools task (now opened from the console's route,
+# after the alignment: instructor's notes part 4). Line 5 of the recorded genome BAM (manual_runs.json,
+# samtools.records; F-ALIGN-002, F-ALIGN-003, F-TOOL-011). It leaves the CIGAR's N to Nav's question.
+- id: guide_star_bam
+  title: "Reading one alignment (line 5 of your BAM)"
+  lo: [LO10, LO11]
+  facts: [F-ALIGN-002, F-ALIGN-003, F-TOOL-011]
+  pages:
     - type: slide
       title: Reading one alignment (line 5 of your BAM)
       bullets:
@@ -195,59 +233,56 @@
           - ["10 sequence", "AGTGCCACTG…", "the read's 75 bases"]
           - ["tag NH", "NH:i:1", "in how many places the read fits"]
 
-- id: guide_star_index
-  title: "Going deeper: how STAR's index is built and used"
-  deeper: true
-  lo: [LO10]
-  facts: [F-IDX-001, F-IDX-002, F-IDX-003, F-IDX-004, F-IDX-005, F-IDX-008]
-  pages:
-    - type: slide
-      title: Why this is extra
-      bullets:
-        - "To align reads you only need to know that an index exists and where it is."
-        - "These pages show what is inside it, and how to build one. Take them at your own pace."
-    - type: scene
-      scene: why_index
-    - type: scene
-      scene: star_sa
-    - type: scene
-      scene: star_lookup
-    - type: scene
-      scene: star_sjdb
-    - type: slide
-      title: "The command: build the index"
-      bullets:
-        - Done once per genome and annotation, then reused for every sample.
-        - "The human index takes about 30 GB: far more than the 3 GB genome, because every position is stored in sorted order. nf-core/rnaseq built this game's index in 33 minutes on 16 threads."
-      code: "STAR --runMode genomeGenerate --genomeDir INDEX --genomeFastaFiles GENOME.fa --sjdbGTFfile GENES.gtf --runThreadN N"
-      params:
-        - { flag: "--runMode genomeGenerate", note: "build an index instead of aligning" }
-        - { flag: "--genomeFastaFiles", note: "the genome to sort and store" }
-        - { flag: "--sjdbGTFfile", note: "the annotation: known junctions go into the index" }
-        - { flag: "--genomeDir", note: "where the index is written" }
-
+# Instructor's notes part 4 (2026-12-01): the main guide shows the job without the how (scene salmon_isoforms), then
+# the gene level; the sharing itself (EM, effective length) is the going-deeper guide guide_salmon_em, and TPM is
+# explained with normalisation, in the Oracle's sequence (scene length).
 - id: guide_salmon
   title: "Salmon: from alignments to counts"
   lo: [LO11, LO12]
-  facts: [F-IDX-008, F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-005, F-QUANT-006, F-NF-004, F-TOOL-008, F-TOOL-009, F-TOOL-010]
+  facts: [F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-NF-004, F-IDX-006, F-IDX-007, F-IDX-008]
   pages:
     - type: slide
       title: "Isoforms: one gene, several transcripts"
       bullets:
         - "A gene's exons can be joined in different ways (alternative splicing), and its transcripts can start or end at different places. Each version is one transcript, also called an isoform."
-        - "The toy gene in the next scenes has three isoforms, T1–T3. They share some exons; one is only in T1."
+        - "The toy gene in the next scene has three isoforms, T1–T3. They share some exons; one exon is only in T1."
         - "A read from a shared exon fits several isoforms; a read from T1's own exon fits T1 only."
     - type: slide
       title: The job
       bullets:
-        - "Salmon does two things: it finds which transcripts each read fits, then shares the read out fairly."
-        - "Here STAR has already done the first part: Salmon counts from STAR's alignments."
+        - "Salmon estimates how many reads came from each transcript."
+        - "STAR has already placed the reads on the transcripts: Salmon counts from STAR's alignments."
+    - type: scene
+      scene: salmon_isoforms
+    - type: slide
+      title: Transcript counts or gene counts
+      bullets:
+        - "quant.sf has one row per transcript (isoform)."
+        - "For all samples, nf-core/rnaseq joins these into one table, and also adds up the transcripts of each gene into gene counts."
+        - "This course compares genes, so DESeq2 gets the gene counts. The transcript counts stay available for questions about isoforms."
+      table:
+        head: [Table from nf-core/rnaseq, One row per]
+        rows:
+          - ["results/star_salmon/salmon.merged.transcript_counts.tsv", "transcript"]
+          - ["results/star_salmon/salmon.merged.gene_counts.tsv", "gene"]
     - type: scene
       scene: salmon_strand
-    - type: scene
-      scene: salmon_em
-    - type: scene
-      scene: length
+    # Instructor's decision (2026-12-01): as with STAR, the trainees build Salmon's index at the console with the
+    # command given whole; the console's order is index, then counting. Numbers: the recorded build (manual_runs.json,
+    # salmon.index: 2.13 GB, 95 s on 8 threads).
+    - type: slide
+      title: "The command: build the index"
+      bullets:
+        - "Salmon can also place reads itself, with its own index: every 31-letter word of the transcripts and where it occurs."
+        - "Used by the library-type check and by nf-core/rnaseq for strandedness auto; not by counting from STAR's alignments."
+        - "Built once, reused for every sample. Human index: 2.1 GB, built in about a minute and a half on 8 threads."
+        - "The console gives the whole command. How it works: the going-deeper guide."
+      code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --kmerLen 31 --threads N"
+      params:
+        - { flag: "--transcripts", note: "the transcript sequences to cut into words" }
+        - { flag: "--index", note: "the folder where the index is written" }
+        - { flag: "--kmerLen 31", note: "the word length: 31 letters (the default)" }
+        - { flag: "--threads N", note: "number of threads working at the same time" }
     - type: slide
       title: "From idea to command"
       bullets:
@@ -261,47 +296,64 @@
     - type: slide
       title: "Checking the library type yourself"
       bullets:
-        - "Salmon can map the reads with its own index and report the library type without counting."
+        - "With the index you built, Salmon maps the reads itself and reports the library type without counting."
         - "In the practice run 1,743,939 fragments had read 1 on the opposite strand and 91,479 on the sense strand: reverse-stranded (ISR)."
       code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
       params:
+        - { flag: "--index", note: "the index you built (here: salmon_index)" }
         - { flag: "--skipQuant", note: "map and report the type only" }
     - type: slide
       title: What Salmon writes
       bullets:
         - "quant.sf: one row per transcript."
         - "NumReads is the estimated number of read pairs. It has decimals, because shared reads are split."
-        - "TPM compares transcripts within one sample. DESeq2 needs the counts, not TPM."
+        - "EffectiveLength is explained in the going-deeper guide on sharing; TPM in the Oracle of Dispersion, with normalisation."
       table:
         head: [Name, Length, EffectiveLength, TPM, NumReads]
         rows:
-          - ["transcript ID", "letters", "length that can start a fragment", "share per million", "estimated read pairs"]
+          - ["transcript ID", "letters", "going-deeper guide", "Oracle of Dispersion", "estimated read pairs"]
+
+# How Salmon shares the reads (instructor's notes part 4, 2026-12-01: the full explanation, optional). The two details
+# are those of the recorded practice run (manual_runs.json, salmon.quant); the console hides the warnings (tools.ts).
+- id: guide_salmon_em
+  title: "Going deeper: how Salmon shares out the reads"
+  deeper: true
+  lo: [LO11]
+  facts: [F-QUANT-001, F-QUANT-005, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-TOOL-010]
+  pages:
+    - type: scene
+      scene: salmon_em
     - type: slide
-      title: Transcript counts or gene counts
+      title: Two details of this run
       bullets:
-        - "quant.sf has one row per transcript (isoform)."
-        - "For all samples, nf-core/rnaseq joins these into one table, and also adds up the transcripts of each gene into gene counts."
-        - "This course compares genes, so DESeq2 gets the gene counts. The transcript counts stay available for questions about isoforms."
-      table:
-        head: [Table from nf-core/rnaseq, One row per]
-        rows:
-          - ["results/star_salmon/salmon.merged.transcript_counts.tsv", "transcript"]
-          - ["results/star_salmon/salmon.merged.gene_counts.tsv", "gene"]
-    - type: slide
-      title: Three details of the pipeline
-      bullets:
-        - "Decoys: nf-core/rnaseq also puts the genome into Salmon's index, so a read that fits the genome better than any transcript is dropped."
         - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 1,772,664 read pairs in 238,829 groups)."
         - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
+        - "Salmon prints these warnings as it runs. This console leaves them out: they change nothing in the counts."
 
 - id: guide_salmon_index
   title: "Going deeper: Salmon's index, a dictionary of words"
   deeper: true
   lo: [LO11]
-  facts: [F-IDX-001, F-IDX-006, F-IDX-007, F-IDX-008]
+  facts: [F-IDX-001, F-IDX-005, F-IDX-006, F-IDX-007, F-IDX-008, F-IDX-009, F-IDX-010, F-TOOL-005, F-NF-004]
+  # Instructor's decision (2026-12-01), from the lecture's slides 31–38: the trainees build the index at the console;
+  # the scenes show the dictionary, how it is built, how a read is looked up and how candidates are scored. Numbers:
+  # the recorded build (manual_runs.json, salmon.index).
   pages:
+    - type: slide
+      title: When Salmon needs an index
+      bullets:
+        - "At the console you built Salmon's index. Counting from STAR's alignments did not use it: STAR had already placed the reads."
+        - "Salmon needs its index when it maps reads itself: in the library-type check, and in nf-core/rnaseq for samples marked strandedness auto."
+        - "The next scenes show how the index is built, and how a read is looked up and scored."
     - type: scene
       scene: salmon_words
+    # how the index is built, then used to place and score a read (instructor's deck, slides 32–38; F-IDX-009/010)
+    - type: scene
+      scene: salmon_build
+    - type: scene
+      scene: salmon_lookup
+    - type: scene
+      scene: salmon_score
     - type: slide
       title: Two indexes, two questions
       table:
@@ -311,16 +363,20 @@
           - [Stores, "every genome position, sorted", "each different 31-letter word, once"]
           - [Answers, "where in the genome is this stretch?", "which transcripts contain this word?"]
           - [Introns, "must be found", "not needed: transcripts are already spliced"]
-          - ["Size (human, this game)", "30 GB", "0.9 GB"]
+          - ["Size (human, this game)", "30 GB", "2.1 GB"]
+          - ["Most of the space", "SA, the sorted positions: 25.5 GB", "the transcript sequences, kept for aligning: 1.46 GB"]
     - type: slide
       title: "The command: build the index"
       bullets:
-        - "One command, about a minute and a half for the human transcripts."
-      code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --threads N"
+        - "The run recorded for this game: Salmon 2.7.0, the GENCODE release 50 transcripts, 95 seconds on 8 threads."
+        - "15,842 transcripts were exact copies of another one and were removed; 654,828 were kept."
+        - "The words were joined into 2,977,206 stretches, each stored once: a stretch shared by several transcripts is not repeated."
+      code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --kmerLen 31 --threads N"
       params:
-        - { flag: "--transcripts", note: "the transcript sequences to index" }
-        - { flag: "--index", note: "where the index is written" }
-        - { flag: "--kmerLen 31", note: "the word length (default 31)" }
+        - { flag: "--transcripts", note: "the transcript sequences to cut into words" }
+        - { flag: "--index", note: "the folder where the index is written" }
+        - { flag: "--kmerLen 31", note: "the word length: 31 letters (the default)" }
+        - { flag: "--threads N", note: "number of threads working at the same time" }
 
 - id: guide_nextflow
   title: "Nextflow: the same commands, for every sample"
@@ -410,9 +466,52 @@
         - "With gprofiler2_background_file set to auto, the genes kept become g:Profiler's background."
 
 - id: guide_deseq
-  title: "DESeq2: which genes changed?"
+  title: "DESeq2: the median of ratios"
+  lo: [LO14]
+  facts: [F-DE-002, F-DE-016, F-DE-017]
+  pages:
+    - type: slide
+      title: A reference for each gene
+      bullets:
+        - "Start with a small made-up example. For each gene, multiply its counts across the samples and take the root. With two samples, that is the square root: √(80 × 125) = 100 for Gene X. This is the geometric mean."
+        - "Together, the geometric means form a reference column, not a real sample."
+      table:
+        head: [Gene, Counts in A, Counts in B, Reference]
+        rows:
+          - [X, "80", "125", "100"]
+          - [Y, "160", "250", "200"]
+          - [Z, "20", "180", "60"]
+    - type: slide
+      title: One ratio per gene
+      bullets:
+        - "Divide each count by the reference for that gene. For Gene X, the ratio is 80 ÷ 100 = 0.80 in A and 125 ÷ 100 = 1.25 in B."
+        - "In the default method, skip a gene if any sample has a zero count for it: its reference would be zero."
+      table:
+        head: [Example gene, Ratio in A, Ratio in B]
+        rows:
+          - [X, "0.80", "1.25"]
+          - [Y, "0.80", "1.25"]
+          - [Z, "0.33", "3.00"]
+    - type: slide
+      title: Take the middle ratio
+      bullets:
+        - "Sort each sample's ratios. The middle value, or median, is its size factor: 0.80 for A and 1.25 for B."
+        - "When most genes do not change, their ratios reflect the sample's scale. Here X and Y set the middle. Gene Z changes, but its extreme ratio does not set the size factor."
+      table:
+        head: [Example sample, Sorted ratios, Size factor]
+        rows:
+          - [A, "0.33, 0.80, 0.80", "0.80"]
+          - [B, "1.25, 1.25, 3.00", "1.25"]
+    - type: slide
+      title: Divide by the size factor
+      bullets:
+        - "Divide each sample's counts by its own size factor. That is normalisation. In our example, Gene X now has 80 ÷ 0.80 = 100 in A and 125 ÷ 1.25 = 100 in B."
+        - "One factor applies to the whole sample. DESeq2 starts with the original counts and uses the factor in its model."
+
+- id: guide_deseq_model
+  title: "DESeq2: design and comparison"
   lo: [LO14, LO15]
-  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-014, F-BATCH-001]
+  facts: [F-DE-001, F-DE-002, F-DE-003, F-DE-011, F-DE-014, F-DE-018, F-BATCH-001]
   pages:
     - type: slide
       title: The job
@@ -429,8 +528,6 @@
         - { flag: "design =", note: "the columns of the sample table that explain the counts" }
         - { flag: "contrast =", note: "the column, the group of interest, the reference group" }
         - { flag: "alpha =", note: "the false discovery rate you accept" }
-    - type: scene
-      scene: depth
     - type: slide
       title: What DESeq() does, in order
       bullets:
@@ -440,40 +537,33 @@
     - type: slide
       title: The design formula
       bullets:
-        - "Read ~ line + condition as: the counts depend on the cell line and on the condition."
-        - "Naming the line lets DESeq2 compare each resistant sample with the sensitive sample of the same line. A column added only to account for it, like the line or the kit, is called a blocking factor."
+        - "The design tells DESeq2 which sample properties to include when it models each gene's counts. After ~, join the relevant sample-table column names with +."
+        - "For example, ~ line + condition compares resistant and sensitive cells while accounting for baseline differences between cell lines. A term like line, included to account for a difference rather than test it, is a blocking factor."
       table:
         head: [Design, What DESeq2 takes into account]
         rows:
-          - ["~ condition", "the condition only"]
-          - ["~ line + condition", "the cell line, then the condition"]
-          - ["~ batch + condition", "the library kit, then the condition"]
-          - ["~ line + batch + condition", "cell line and kit, then the condition"]
-    - type: slide
-      title: Reading summary(res)
-      bullets:
-        - "LFC > 0 (up): genes higher in the group of interest, at your alpha."
-        - "LFC < 0 (down): genes lower in the group of interest."
-        - "The same data give different numbers with different designs. Nothing in the counts changed: only what the model knows."
-        - "In the output, outliers and low counts are genes left without an adjusted p-value: one sample is extreme, or the gene's counts are too low to test."
+          - ["~ condition", "condition alone"]
+          - ["~ line + condition", "condition, accounting for cell line"]
+          - ["~ batch + condition", "condition, accounting for library kit"]
+          - ["~ line + batch + condition", "condition, accounting for cell line and kit"]
 
 - id: guide_volcano
   title: "The volcano plot: effect and evidence"
   lo: [LO16]
-  facts: [F-DE-004, F-DE-005, F-DE-013]
+  facts: [F-DE-004, F-DE-005, F-DE-013, F-DE-022, F-DA-004]
   pages:
     - type: slide
       title: Two axes, two questions
       bullets:
-        - "Left to right: how much does the gene change? (log2 fold change: 1 is twice as much, -1 is half)"
-        - "Bottom to top: how sure are we? (minus log10 of the adjusted p-value: higher is surer)"
+        - "Left to right, the size of the change: fold change is resistant ÷ sensitive. On the log2 scale, +1 is double, 0 is no change, and −1 is half."
+        - "Bottom to top, the evidence for a change: minus log10 of the adjusted p-value. Smaller adjusted p-values appear higher up."
         - "A gene stands out when it is far from the middle and high up."
     - type: slide
       title: Two thresholds
       bullets:
-        - "padj below 0.05: on average at most about 5 false discoveries in 100 genes reported."
-        - "log2 fold change beyond 1: the gene at least doubles or halves."
-        - "Both together: sure enough and large enough."
+        - "padj below 0.05: a target of 5% or fewer false discoveries among reported genes, on average."
+        - "Log2 fold change above +1 or below −1: more than double or less than half."
+        - "Both together: enough evidence and a large enough change. Your script uses < and >; the pipeline also includes values exactly at the cut-offs."
       code: "res$change[res$padj < 0.05 & res$log2FoldChange >  1] <- \"up\"\nres$change[res$padj < 0.05 & res$log2FoldChange < -1] <- \"down\""
     - type: slide
       title: From table to plot

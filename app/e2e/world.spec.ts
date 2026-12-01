@@ -106,7 +106,8 @@ test("the gold marker never hides under the HUD (wall-mounted Allocation Board)"
 });
 
 test("keyboard only: Enter reads on, answers the question and continues", async ({ page }) => {
-  // the Oracle's explanation: a page, then a question (the sample table, used here before, is one page since ADR-0014)
+  // the Oracle's explanation: a page, the depth scene and the median-of-ratios guide, then its first question
+  // (instructor's notes part 5, 2026-12-01); the scene and the guide are stepped with their own buttons
   await page.goto("/");
   await page.getByTestId("jump-select").selectOption("design");
   await page.getByTestId("btn-jump").click();
@@ -115,13 +116,23 @@ test("keyboard only: Enter reads on, answers the question and continues", async 
   await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
   const badge = page.getByTestId("seq-count");
   await expect(badge).toHaveText(/^1 \//);
-  await page.keyboard.press("Enter"); // next page
+  await page.keyboard.press("Enter"); // next page: the depth scene
   await expect(badge).toHaveText(/^2 \//);
+  await watch(page);
+  await page.getByTestId("seq-next").click(); // the median-of-ratios guide
+  for (let i = 0; i < 20; i++) {
+    const nx = page.getByTestId("guide-next");
+    if (await nx.isDisabled()) break;
+    await nx.click();
+  }
+  await page.getByTestId("seq-next").focus();
+  await page.keyboard.press("Enter"); // next page: the question
+  await expect(badge).toHaveText(/^4 \//);
   await expect(page.getByTestId("option-0")).toBeFocused(); // options take focus when they appear
   await page.keyboard.press("Enter"); // pick the (correct) first option
   await expect(page.getByTestId("seq-next")).toBeFocused(); // focus moves on once it can
   await page.keyboard.press("Enter");
-  await expect(badge).toHaveText(/^3 \//);
+  await expect(badge).toHaveText(/^5 \//);
 });
 
 test("pixel art: the trainee holds the data drive overhead with both arms, walking and standing (ADR-0011)", async ({ page }) => {
@@ -217,9 +228,8 @@ test("Magic Microscope: Enter steps a scene and scrubbing to the end unlocks Nex
   await expect(page.getByTestId("station-map")).toHaveCount(0);
   // the FDR is taught at the Volcano's cut-offs (ADR-0019)
   await page.evaluate(() => (window as any).__TTT__.open("npc_vega_volcano"));
-  await page.getByTestId("option-1").click(); // about 1,000 of 20,000 tests pass p < 0.05 by chance
-  await page.getByTestId("seq-next").click();
-  await page.getByTestId("seq-next").click();
+  // The null hypothesis, p-value and FDR are explained before any questions.
+  for (let i = 0; i < 3; i++) await page.getByTestId("seq-next").click();
   await expect(page.getByTestId("microscope-fdr")).toBeVisible();
   await expect(page.getByTestId("seq-next")).toBeDisabled();
   await expect(page.getByTestId("microscope-next")).toBeFocused(); // the scene's own button is the main action

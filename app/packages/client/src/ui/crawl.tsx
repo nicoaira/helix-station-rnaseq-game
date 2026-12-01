@@ -4,8 +4,9 @@
  * the rest at once; the panel only advances once the text is complete.
  * Screen readers get the full text immediately; reduced motion → instant.
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../store";
+import { parseMarkup, richSlice } from "./richText";
 
 export { TEXT_SPEEDS, type TextSpeed } from "./prefs";
 import { TEXT_SPEEDS } from "./prefs";
@@ -89,9 +90,12 @@ export function useCrawl(text: string): { shown: number; done: boolean; finish: 
 /**
  * `onBusy(true)` while letters are still appearing, `onBusy(false)` once the
  * text is complete (or the crawl unmounts) — the speaker's mouth moves meanwhile.
+ * The text may carry the markup of richText.tsx (`**keyword**`, `***s***`): the letters crawl, the marks never show.
  */
 export function CrawlText({ text, onDone, onBusy, className = "" }: { text: string; onDone?: () => void; onBusy?: (busy: boolean) => void; className?: string }) {
-  const { shown, done, finish } = useCrawl(text);
+  const parts = useMemo(() => parseMarkup(text), [text]);
+  const plain = useMemo(() => parts.map((p) => p.text).join(""), [parts]);
+  const { shown, done, finish } = useCrawl(plain);
   const cb = useRef(onDone);
   cb.current = onDone;
   const busyCb = useRef(onBusy);
@@ -105,10 +109,10 @@ export function CrawlText({ text, onDone, onBusy, className = "" }: { text: stri
   useEffect(() => () => busyCb.current?.(false), []);
   return (
     <p className={`crawl ${done ? "done" : ""} ${className}`} onClick={finish} data-testid="crawl" data-done={done}>
-      <span className="sr-only">{text}</span>
+      <span className="sr-only">{plain}</span>
       <span aria-hidden="true">
-        {text.slice(0, shown)}
-        <span className="crawl-rest">{text.slice(shown)}</span>
+        {richSlice(parts, 0, shown)}
+        <span className="crawl-rest">{richSlice(parts, shown, Infinity)}</span>
       </span>
     </p>
   );

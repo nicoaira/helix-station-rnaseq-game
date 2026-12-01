@@ -22,21 +22,34 @@ export interface StudentSummary {
   /** When the server last accepted a save (Unix seconds); null before the first save or before ADR-0025. */
   savedAt: number | null;
   progress: Progress | null;
+  /** Questions to K-mer in the last hour (ADR-0027). */
+  asked: number;
 }
 
 export interface StudentProfile extends StudentSummary {
   terminal: { log: CommandLogEntry[]; history: string[] };
 }
 
+/** K-mer's limits and the class's questions in the last 24 hours (ADR-0027). */
+export interface HelperInfo {
+  perHour: number;
+  perDay: number;
+  day: number;
+  max: { perHour: number; perDay: number };
+}
+
 export interface Roster {
   /** Grants for the whole class. */
   access: Access;
   students: StudentSummary[];
+  /** Null when the server has no K-mer tables yet. */
+  helper: HelperInfo | null;
 }
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const act = (v: unknown, fallback = 1) => (typeof v === "number" && [1, 2, 3, 4].includes(v) ? v : fallback);
+const count = (v: unknown): number | undefined => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined);
 
 function parseAccess(v: unknown): Access {
   return record(v) ? { maxAct: act(v.maxAct), rooms: strings(v.rooms) } : { maxAct: 1, rooms: [] };
@@ -57,14 +70,28 @@ function parseStudent(v: unknown): StudentSummary | null {
   if (!record(v) || typeof v.id !== "string" || typeof v.email !== "string") return null;
   return {
     id: v.id, email: v.email, maxAct: act(v.maxAct), rooms: strings(v.rooms),
-    savedAt: typeof v.savedAt === "number" ? v.savedAt : null, progress: parseProgress(v.progress),
+    savedAt: typeof v.savedAt === "number" ? v.savedAt : null, progress: parseProgress(v.progress), asked: count(v.asked) ?? 0,
   };
+}
+
+function parseHelper(v: unknown): HelperInfo | null {
+  if (!record(v) || !record(v.max)) return null;
+  const [perHour, perDay, day, maxHour, maxDay] = [v.perHour, v.perDay, v.day, v.max.perHour, v.max.perDay].map(count);
+  if (perHour === undefined || perDay === undefined || day === undefined || maxHour === undefined || maxDay === undefined) return null;
+  return { perHour, perDay, day, max: { perHour: maxHour, perDay: maxDay } };
 }
 
 /** The `students` answer of the accounts server, checked at the boundary. */
 export function parseRoster(v: unknown): Roster {
   const students = record(v) && Array.isArray(v.students) ? v.students.map(parseStudent).filter((s): s is StudentSummary => s !== null) : [];
-  return { access: parseAccess(record(v) ? v.access : undefined), students };
+  return { access: parseAccess(record(v) ? v.access : undefined), students, helper: parseHelper(record(v) ? v.helper : undefined) };
+}
+
+/** A limit typed in the panel: a whole number from 1 to `max`, else undefined. */
+export function limitInput(text: string, max: number): number | undefined {
+  if (!/^\d{1,6}$/.test(text.trim())) return undefined;
+  const n = Number(text.trim());
+  return n >= 1 && n <= max ? n : undefined;
 }
 
 /** The `profile` answer of the accounts server, checked at the boundary. */

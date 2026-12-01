@@ -86,7 +86,6 @@ export function referenceFiles(inputs: readonly StationInput[] = []): ManualRunF
 export function buildStation(
   fastqHeads: Record<string, string>,
   inputs: readonly StationInput[] = [],
-  ready: readonly ManualRunFile[] = [],
   libraries: LibraryFileInfo = {},
 ): Vfs {
   const fastq: VDir = dir();
@@ -116,8 +115,6 @@ export function buildStation(
               "           for testing each tool by hand: the full files would take hours",
               "full/      made by the keepers: they repeat each of your commands on the full",
               "           files in fastq/, for all 8 tubes, and write their results here",
-              "index/     ready-made indexes of the reference, built once and shared by everyone:",
-              "           index/star (for STAR) and index/salmon (for Salmon)",
               "genome/    not here yet: the reference genome, annotation and transcripts",
               "           (GENCODE release 50) are fetched with wget at the stations that use them",
               "",
@@ -143,7 +140,6 @@ export function buildStation(
         : "only the first lines of this file are loaded in the game";
     if (f.text !== undefined || !vfs.exists(f.path)) vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, lines: f.lines, note });
   }
-  // the station's shared indexes (real file names and sizes of the recorded builds)
-  for (const f of ready) vfs.write(f.path, f.text ?? "(binary index data)\n", { size: f.size, gz: f.gz, note: f.note });
+  // no ready-made indexes: the trainees build star_index and salmon_index themselves (instructor, 2026-12-01)
   return vfs;
 }

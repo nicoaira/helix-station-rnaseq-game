@@ -10,9 +10,14 @@ export interface DocChunk {
   tool: string;
   title: string;
   text: string;
+  /** This page shows another passage (a Microscope scene, or the next part of a long one): read_doc adds its text. */
+  see?: string;
 }
 
-export const DOC_TOOLS = ["wget", "fastqc", "trim_galore", "STAR", "salmon", "nextflow", "R", "concepts"] as const;
+/** Pages of the game (sequences, guides, Microscope scenes): the ids the client may send. */
+export const PAGE_ID = /^(seq|guide|scene):[\w-]+(\/\d{1,3})?$/;
+
+export const DOC_TOOLS = ["wget", "fastqc", "trim_galore", "STAR", "salmon", "nextflow", "R", "concepts", "dialogue"] as const;
 export type DocTool = (typeof DOC_TOOLS)[number];
 
 const STOP = new Set(["the", "a", "an", "of", "to", "in", "is", "for", "and", "or", "what", "does", "do", "how", "it", "this", "that", "with", "on", "be", "are", "i", "my"]);
@@ -83,8 +88,22 @@ export class DocIndex {
   }
 }
 
-/** What the model sees for a search: titles plus the first lines of each chunk. */
+/** What the model sees for a search: titles plus the first lines of each chunk (never a question's answers). */
 export function renderHits(hits: DocChunk[], snippet = 700): string {
   if (!hits.length) return "No passage found. Try other words, or another tool.";
   return hits.map((c) => `[${c.id}] ${c.title}\n${c.text.length > snippet ? c.text.slice(0, snippet) + ` … (cut; read_doc("${c.id}") for the rest)` : c.text}`).join("\n\n");
+}
+
+/** Render a page and its linked text descriptions. */
+export function renderPassage(docs: DocIndex, c: DocChunk): string {
+  const out = [`[${c.id}] ${c.title}`, c.text];
+  const seen = new Set([c.id]);
+  for (let next = c.see; next && !seen.has(next) && seen.size < 5; ) {
+    const s = docs.get(next);
+    if (!s) break;
+    seen.add(next);
+    out.push(s.text);
+    next = s.see;
+  }
+  return out.join("\n");
 }

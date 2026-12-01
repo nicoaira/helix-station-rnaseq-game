@@ -29,6 +29,10 @@ export interface UiState {
   helperOn: boolean;
   /** What the helper bot may know about the console the player has open (ADR-0008). */
   helper: { console: string; attempt?: { command: string; unmet: string[] }; done?: string[] } | null;
+  /** The sequence page open (index into its steps) and the pages played before it, for the helper bot (ADR-0008). */
+  helperPage: { sequence: string; step: number; passed: number[] } | null;
+  /** The guide page open (over a sequence, beside a console or in the notebook), for the helper bot. */
+  helperGuide: { guide: string; page: number } | null;
 }
 
 interface Store {
@@ -70,6 +74,8 @@ export const useStore = create<Store>((set, get) => ({
     avatar: DEFAULT_CUSTOM,
     helperOn: false,
     helper: null,
+    helperPage: null,
+    helperGuide: null,
   },
   dispatch: (a) => {
     const g = get().game;
@@ -98,7 +104,7 @@ export const useStore = create<Store>((set, get) => ({
     // Prepare a fresh workstation before writing the replacement game. Account
     // mode coalesces these writes into a single, versioned save request.
     resetTerminal(game.allocation.locked ?? allocationFromMask(CLASS_SPLIT_MASK));
-    set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking", nearStation: null, toasts: [], helper: null } });
+    set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking", nearStation: null, toasts: [], helper: null, helperPage: null, helperGuide: null } });
     persist(game, true);
     return true;
   },

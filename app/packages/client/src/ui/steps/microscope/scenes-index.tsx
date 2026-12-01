@@ -1,9 +1,20 @@
 /**
  * Index basics and Salmon guide (skill `microscope-storyboard`):
- *  - why_index: scanning the genome read by read is hopeless; an index is built once (F-IDX-001);
- *  - salmon_words: Salmon's index as a dictionary of k-letter words (F-IDX-006/007);
+ *  - why_index: scanning the genome read by read, for millions of reads, is hopeless (F-IDX-001; in the STAR guide
+ *    only since the instructor's notes part 4). It ends on the problem: the guide's next scenes, star_sa and
+ *    star_lookup, show how the index is built and used (instructor's request, 2026-12-01);
+ *  - salmon_words: Salmon's index as a dictionary of k-letter words (F-IDX-006);
+ *  - salmon_build: how the index is built: words, different words, stretches (unitigs), the position table, and
+ *    the space saved (F-IDX-006/009); the toy's stretches are recomputed from the class's toy-run transcripts;
+ *  - salmon_lookup: one word of a read, looked up by hashing, gives every place through the position table, and
+ *    the next words are checked along the same stretch (F-IDX-010);
+ *  - salmon_score: exact words (seeds) find candidates, the alignment score decides; each read of a pair is tested
+ *    on its own (F-IDX-010, F-IDX-007). These three follow the lecture's slides 32–38, redrawn;
  *  - salmon_strand: finding the library type with `--libType A --skipQuant` (F-TOOL-005, F-NF-004);
- *  - salmon_em: sharing fragments that fit several transcripts (F-QUANT-001/005).
+ *  - salmon_em: sharing fragments that fit several transcripts (F-QUANT-001/005; a going-deeper guide since the
+ *    instructor's notes part 4, 2026-12-01);
+ *  - salmon_isoforms: the main guide's picture of the job, without the how: one gene's fragments, sorted by the
+ *    transcripts they fit, become one estimate per transcript, then one number for the gene (F-QUANT-001/006/007).
  * The toy gene (T1, T2, T3; exons E1–E4), its letters and every toy number are
  * those of the instructor's Salmon class, so game and class agree. The EM
  * numbers are computed here from the toy's four buckets; the strand counts are
@@ -98,18 +109,24 @@ const SX = 40;
 const SY = 78;
 const RY = 112;
 const matchAt = (k: number, i: number) => PIECE[k + i] === READ[i];
-/** Widths of the little bars that stand for "many transcripts" (three rows). */
-const TX_BARS = [
-  [52, 30, 84, 40, 66, 48],
-  [36, 72, 44, 84, 28, 50],
-  [64, 40, 56, 34, 80, 46],
-];
 const matches = (k: number) => READ.split("").filter((_, i) => matchAt(k, i)).length;
+/** Made-up reads that stand for one sample's 30 million (instructor's notes part 4, 2026-12-01: show the problem with
+ *  many reads); the first is the read of the scene. Each one's scan mark ends somewhere along the genome. Two rows,
+ *  a row of dots for the many reads not drawn (instructor's request, 2026-12-01), then two more rows. */
+const MANY_GAP_Y = 226;
+const MANY = (() => {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const reads = Array.from({ length: 24 }, (_, n) => (n === 0 ? READ : Array.from({ length: 10 }, () => "ACGT"[Math.floor(rnd() * 4)]).join("")));
+  return reads.map((s, n) => {
+    const row = Math.floor(n / 6);
+    return { s, x: 40 + (n % 6) * 150, y: 160 + row * 26 + (row >= 2 ? 28 : 0), mark: 44 + rnd() * 868 };
+  });
+})();
 
 export const why_index: SceneDef = {
   render: (L) => {
     const genome = L("genome", "the human genome: about 3,100,000,000 letters");
-    const lookupRows = [0.22, 0.68, 0.41];
     return (
       <>
         <Defs />
@@ -150,10 +167,44 @@ export const why_index: SceneDef = {
             </Label>
           </g>
         ))}
+        {/* then on, one letter at a time, to the read's own letters (instructor's request, 2026-12-01) */}
+        <g className="glide" opacity={0}>
+          <Cells x={SX + 2 * CW} y={RY} s={READ} w={CW} className="glidec" />
+          <Label x={SX} y={154} anchor="start" size={12.5}>
+            {fill(L("try_more", "tries {a} to {b}: no 10-letter match"), { a: 4, b: READ_AT })}
+          </Label>
+        </g>
+        <g className="hit" opacity={0}>
+          <Cells x={SX + READ_AT * CW} y={RY} s={READ} w={CW} border={() => GOOD} />
+          <Label x={SX} y={154} anchor="start" size={12.5} color={GOOD}>
+            {fill(L("try_hit", "try {n}: 10 of 10 letters match"), { n: READ_AT + 1 })}
+          </Label>
+        </g>
         <rect className="scan" opacity={0} x={39} y={26} width={5} height={28} rx={2} fill="#ffd84d" />
         <Label className="scan-l" opacity={0} x={920} y={68} anchor="end" size={12}>
           {L("upto", "… one letter further each time, up to try 3,100,000,000")}
         </Label>
+
+        {/* many reads, each sliding along the whole genome */}
+        <g className="many" opacity={0}>
+          {MANY.map((r, n) => (
+            <g key={n}>
+              <rect className={`mscan mscan${n}`} x={39} y={26} width={4} height={28} rx={2} fill="#ffd84d" opacity={0.85} />
+              <Cells x={r.x} y={r.y} s={r.s} w={13} h={20} className="mread" />
+            </g>
+          ))}
+          {Array.from({ length: 6 }, (_, c) => (
+            <Label key={c} x={40 + c * 150 + 65} y={MANY_GAP_Y + 4} size={24} color={MUTED} className="mread">
+              …
+            </Label>
+          ))}
+          <Label x={480} y={314} size={14}>
+            {L("many1", "one sample: about 30 million reads")}
+          </Label>
+          <Label x={480} y={336} size={14} color={BAD}>
+            {L("many2", "every one of them slides along the whole genome")}
+          </Label>
+        </g>
 
         {/* the arithmetic */}
         <g className="m" opacity={0}>
@@ -198,129 +249,6 @@ export const why_index: SceneDef = {
         <Label x={480} y={334} size={15} color={BAD} className="m" opacity={0}>
           {L("slow", "far too slow: sliding is not an option")}
         </Label>
-
-        {/* the fix: an index, like the one at the back of a book */}
-        <g className="book" opacity={0}>
-          <Box x={60} y={186} w={250} h={144} stroke="#ffd166" />
-          <Label x={185} y={207} size={12.5}>
-            {L("book", "index at the back of a book")}
-          </Label>
-          {[
-            [L("book_w1", "exon"), 87],
-            [L("book_w2", "gene"), 140],
-            [L("book_w3", "intron"), 91],
-          ].map(([w, p], i) => (
-            <g key={i}>
-              <Label x={84} y={236 + i * 25} anchor="start" size={12.5}>
-                {w}
-              </Label>
-              <line x1={140} y1={232 + i * 25} x2={216} y2={232 + i * 25} stroke={MUTED} strokeWidth={1.4} strokeDasharray="1.5 5" strokeLinecap="round" />
-              <Label x={288} y={236 + i * 25} anchor="end" size={12.5}>
-                {`${L("page", "page")} ${p}`}
-              </Label>
-            </g>
-          ))}
-          <Label x={185} y={318} size={11} color={MUTED}>
-            {L("book_use", "find the word, jump to its page")}
-          </Label>
-        </g>
-        <g className="same" opacity={0}>
-          <line x1={330} y1={262} x2={540} y2={262} stroke={MUTED} strokeWidth={1.6} strokeDasharray="4 5" />
-          <Label x={435} y={252} size={13}>
-            {L("same", "the same idea")}
-          </Label>
-        </g>
-        <g className="gidx" opacity={0}>
-          <Box x={560} y={186} w={340} h={144} stroke={GOOD} />
-          <Label x={730} y={207} size={12.5}>
-            {L("gidx", "index of the genome")}
-          </Label>
-          {lookupRows.map((f, i) => (
-            <g key={i} className={`grow grow${i}`}>
-              {Array.from({ length: 6 }, (_, k) => (
-                <rect key={k} x={584 + k * 13} y={224 + i * 25} width={11} height={14} rx={2.5} fill="#0d1530" stroke="#7f8fc7" strokeWidth={1} />
-              ))}
-              <Arrow x1={672} y1={231 + i * 25} x2={700} y2={231 + i * 25} width={1.8} />
-              <line x1={714} y1={231 + i * 25} x2={876} y2={231 + i * 25} stroke="#9fb4ff" strokeWidth={5} strokeLinecap="round" />
-              <rect x={714 + f * 162 - 2.5} y={223 + i * 25} width={5} height={16} rx={2} fill="#ffd84d" stroke={INK} strokeWidth={1} />
-            </g>
-          ))}
-          <Label x={730} y={318} size={11} color={MUTED}>
-            {L("gidx_use", "piece of text → its place in the genome")}
-          </Label>
-        </g>
-        <g className="build" opacity={0}>
-          <Arrow x1={888} y1={56} x2={888} y2={180} color={GOOD} />
-          <Label x={878} y={150} anchor="end" size={12.5} color={GOOD}>
-            {L("build1", "read the whole genome once:")}
-          </Label>
-          <Label x={878} y={168} anchor="end" size={12.5} color={GOOD}>
-            {L("build2", "slow, but done only once")}
-          </Label>
-        </g>
-
-        {/* with the index: straight to the right place */}
-        <Cells x={SX + 2 * CW} y={RY} s={READ} w={CW} className="fly" opacity={0} />
-        <g className="found" opacity={0}>
-          <Cells x={SX + READ_AT * CW} y={RY} s={READ} w={CW} border={() => GOOD} />
-          <rect x={SX + READ_AT * CW - 1} y={SY - 3} width={READ.length * CW + 2} height={RY + 22 - SY + 6} rx={5} fill="none" stroke={GOOD} strokeWidth={1.6} strokeDasharray="4 3" />
-          <Label x={SX + READ_AT * CW - 12} y={RY + 12} anchor="end" size={12.5} color={GOOD}>
-            {L("found", "found: 10 of 10 letters match")}
-          </Label>
-          <Label x={SX + READ_AT * CW - 12} y={RY + 30} anchor="end" size={12.5}>
-            {L("lookup", "one quick lookup, no sliding")}
-          </Label>
-          <Arrow x1={574} y1={182} x2={SX + (READ_AT + 10) * CW + 8} y2={RY + 26} color={GOOD} />
-        </g>
-
-        {/* both tools build one */}
-        <g className="tools" opacity={0}>
-          {[
-            { cx: 250, tool: "STAR", src: genome, idx: L("idx_star", "index of the genome"), out: L("out_star", "every read: a quick lookup of its place in the genome") },
-            { cx: 710, tool: "Salmon", src: L("transcripts", "the transcripts: the RNA sequences of every gene"), idx: L("idx_salmon", "index of the transcripts"), out: L("out_salmon", "every read: a quick lookup of the transcripts it fits") },
-          ].map((c, ci) => (
-            <g key={c.tool} className={`tool tool${ci}`}>
-              <Label x={c.cx} y={20} size={12.5}>
-                {c.src}
-              </Label>
-              {ci === 0 ? (
-                <rect x={c.cx - 190} y={30} width={380} height={20} rx={5} fill="#24346a" stroke="#9fb4ff" strokeWidth={1.6} />
-              ) : (
-                TX_BARS.map((ws, r) => {
-                  let x = c.cx - 190 + [0, 14, 6][r]!;
-                  return ws.map((w, k) => {
-                    const x0 = x;
-                    x += w + 10;
-                    return <rect key={`${r}-${k}`} x={x0} y={29 + r * 8.5} width={w} height={5.5} rx={2.5} fill={k % 2 ? "#5ad1c8" : "#8be0d9"} />;
-                  });
-                })
-              )}
-              <Arrow x1={c.cx} y1={58} x2={c.cx} y2={112} color={GOOD} />
-              <Tag x={c.cx} y={88} text={c.tool} color={GOOD} size={13} />
-              <Label x={c.cx + 44} y={89} anchor="start" size={12} color={MUTED}>
-                {L("builds", "builds it once")}
-              </Label>
-              <Box x={c.cx - 120} y={118} w={240} h={58} stroke={GOOD} />
-              {[0, 1, 2].map((r) => (
-                <g key={r}>
-                  <rect x={c.cx - 104} y={126 + r * 8} width={36} height={4} rx={2} fill="#7f8fc7" />
-                  <rect x={c.cx - 60} y={126 + r * 8} width={20} height={4} rx={2} fill="#ffd84d" />
-                </g>
-              ))}
-              <Label x={c.cx} y={166} size={13.5}>
-                {c.idx}
-              </Label>
-              <Arrow x1={c.cx} y1={184} x2={c.cx} y2={236} />
-              <Box x={c.cx - 210} y={244} w={420} h={40} />
-              <Label x={c.cx} y={269} size={12.5}>
-                {c.out}
-              </Label>
-            </g>
-          ))}
-          <Label x={480} y={326} size={14} color={GOOD}>
-            {L("once", "the slow work is done once; every sample then reuses the index")}
-          </Label>
-        </g>
       </>
     );
   },
@@ -340,35 +268,30 @@ export const why_index: SceneDef = {
       tl.fromTo(q(`.tryc${k}`), { x: -CW }, { x: 0, duration: 0.35, ease: "power2.out" }, at);
       tl.to(q(`.tryc${k}, .tryv${k}`), { opacity: 1, duration: 0.3 }, at);
     });
-    tl.to(q(".scan"), { opacity: 1, duration: 0.2 }, "s1+=2.7");
-    tl.to(q(".scan"), { x: 876, duration: 1.5, ease: "power1.inOut" }, "s1+=2.8");
-    tl.to(q(".scan-l"), { opacity: 1, duration: 0.4 }, "s1+=3.0");
+    // tries 4 to 20 in one quick slide, one letter per jump, then try 21 lands on the read's own letters
+    const GLIDE = 2.85;
+    const GLIDE_FOR = 1.6;
+    tl.to(q(".tryc2, .tryv2"), { opacity: 0, duration: 0.2 }, `s1+=${GLIDE}`);
+    tl.to(q(".glide"), { opacity: 1, duration: 0.2 }, `s1+=${GLIDE}`);
+    tl.to(q(".glidec"), { x: (READ_AT - 2) * CW, duration: GLIDE_FOR, ease: `steps(${READ_AT - 2})` }, `s1+=${GLIDE + 0.1}`);
+    tl.to(q(".glide"), { opacity: 0, duration: 0.15 }, `s1+=${GLIDE + 0.1 + GLIDE_FOR}`);
+    tl.to(q(".hit"), { opacity: 1, duration: 0.3 }, `s1+=${GLIDE + 0.1 + GLIDE_FOR}`);
+    tl.to(q(".scan"), { opacity: 1, duration: 0.2 }, "s1+=5.1");
+    tl.to(q(".scan"), { x: 876, duration: 1.5, ease: "power1.inOut" }, "s1+=5.2");
+    tl.to(q(".scan-l"), { opacity: 1, duration: 0.4 }, "s1+=5.4");
 
+    // many reads: each one's scan mark runs along the genome (instructor's notes part 4, 2026-12-01)
     tl.addLabel("s2");
-    tl.to(q(".ask"), { opacity: 0, duration: 0.3 }, "s2");
-    tl.to(q(".m"), { opacity: 1, duration: 0.4, stagger: 0.4 }, "s2+=0.2");
+    tl.to(q(".ask, .scan, .scan-l, .hit"), { opacity: 0, duration: 0.3 }, "s2");
+    tl.to(q(".many"), { opacity: 1, duration: 0.3 }, "s2+=0.2");
+    tl.from(q(".mread"), { opacity: 0, y: 10, duration: 0.3, stagger: 0.04 }, "s2+=0.2");
+    MANY.forEach((r, n) => tl.to(q(`.mscan${n}`), { x: r.mark - 39, duration: 1.4 + (n % 5) * 0.2, ease: "none" }, `s2+=${(0.3 + n * 0.04).toFixed(2)}`));
 
     tl.addLabel("s3");
-    tl.to(q(".m, .scan, .scan-l, .tryv2"), { opacity: 0, duration: 0.35 }, "s3");
-    tl.to(q(".book"), { opacity: 1, duration: 0.5 }, "s3+=0.4");
-    tl.to(q(".same"), { opacity: 1, duration: 0.4 }, "s3+=1.2");
-    tl.to(q(".build"), { opacity: 1, duration: 0.5 }, "s3+=1.7");
-    tl.to(q(".gidx"), { opacity: 1, duration: 0.5 }, "s3+=2.2");
-
-    tl.addLabel("s4");
-    tl.to(q(".fly"), { opacity: 1, duration: 0.1 }, "s4+=0.05");
-    tl.to(q(".tryc2"), { opacity: 0, duration: 0.1 }, "s4+=0.1");
-    tl.to(q(".fly"), { x: 540, y: 110, duration: 0.9, ease: "power2.inOut" }, "s4+=0.2");
-    tl.to(q(".grow1"), { opacity: 0.35, duration: 0.15, repeat: 3, yoyo: true }, "s4+=1.1");
-    tl.to(q(".fly"), { x: (READ_AT - 2) * CW, y: 0, duration: 0.9, ease: "power2.inOut" }, "s4+=1.8");
-    tl.to(q(".found"), { opacity: 1, duration: 0.4 }, "s4+=2.7");
-    tl.to(q(".fly"), { opacity: 0, duration: 0.2 }, "s4+=2.9");
-
-    tl.addLabel("s5");
-    tl.to(q(".gn, .zoom, .found, .book, .same, .gidx, .build"), { opacity: 0, duration: 0.4 }, "s5");
-    tl.to(q(".tools"), { opacity: 1, duration: 0.3 }, "s5+=0.4");
-    tl.from(q(".tool0"), { opacity: 0, duration: 0.6 }, "s5+=0.4");
-    tl.from(q(".tool1"), { opacity: 0, duration: 0.6 }, "s5+=1.4");
+    tl.to(q(".many"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".m"), { opacity: 1, duration: 0.4, stagger: 0.4 }, "s3+=0.3");
+    // The scene ends on the problem: the guide's next pages show how the index is built (star_sa) and used
+    // (star_lookup) (instructor's request, 2026-12-01).
   },
 };
 
@@ -390,9 +313,6 @@ const EX: Record<ExonId, number> = { E1: 110, E2: 262, E3: 342, E4: 530 };
 const GROW = [34, 58, 82];
 /** The first letters of exon E3 (the class's example). */
 const E3 = "GATTCAGCTAGGACCATGTCAG";
-const READ17 = E3.slice(0, 17);
-const MUT_AT = 8;
-const READ_MUT = READ17.slice(0, MUT_AT) + "A" + READ17.slice(MUT_AT + 1);
 const K = 5;
 const WORDS = [
   { at: 0, color: "#ffd84d" },
@@ -402,8 +322,6 @@ const WORDS = [
 const LX = 110; // left edge of the letter strip
 const LW = 20;
 const LY = 126;
-const RX = 704; // the read in the right-hand panel
-const RP = 9;
 
 export const salmon_words: SceneDef = {
   legend: () => TXN.map((n, i) => ({ color: TX[i]!, label: n })),
@@ -504,98 +422,6 @@ export const salmon_words: SceneDef = {
             {L("dict_more", "… one entry for every different word")}
           </Label>
         </g>
-
-        {/* a read looks up its words */}
-        <Label x={780} y={182} size={13} className="rd-t" opacity={0}>
-          {L("aread", "a read")}
-        </Label>
-        <Label x={780} y={182} size={13} className="rd-t2" opacity={0}>
-          {L("aread_mut", "a read with one different letter")}
-        </Label>
-        <Mono x={RX} y={205} s={READ17} pitch={RP} size={14.5} className="rd-ok" opacity={0} />
-        <g className="rd-mut" opacity={0}>
-          <rect x={RX + MUT_AT * RP - 1} y={191} width={RP + 2} height={19} rx={3} fill="#ff6b6b" fillOpacity={0.25} stroke="#ff6b6b" strokeWidth={1.6} />
-          <Mono x={RX} y={205} s={READ_MUT} pitch={RP} size={14.5} />
-        </g>
-        {WORDS.map((w, i) => (
-          <line key={i} className={`rd-ul rd-ul${i}`} opacity={0} x1={RX + w.at * RP + 1} y1={213} x2={RX + (w.at + K) * RP - 1} y2={213} stroke={w.color} strokeWidth={3} strokeLinecap="round" />
-        ))}
-        <line className="rd-ulbad" opacity={0} x1={RX + 6 * RP + 1} y1={213} x2={RX + 11 * RP - 1} y2={213} stroke={WORDS[1]!.color} strokeWidth={3} strokeDasharray="3 4" />
-        <Arrow x1={696} y1={202} x2={608} y2={214} className="rd-arrow" opacity={0} />
-        <g className="s3txt" opacity={0}>
-          <Label x={780} y={240} size={12.5}>
-            {L("hit1", "its three words are in the dictionary")}
-          </Label>
-          <Label x={780} y={258} size={12.5}>
-            {L("hit2", "they point to T1, T2 and T3,")}
-          </Label>
-          <Label x={780} y={276} size={12.5}>
-            {L("hit3", "at places that fit together")}
-          </Label>
-        </g>
-        <g className="s4txt" opacity={0}>
-          {WORDS.map((w, i) => {
-            const ok = i !== 1;
-            return (
-              <g key={i}>
-                <rect x={668} y={228 + i * 18} width={12} height={12} rx={3} fill={w.color} />
-                <Mono x={688} y={239 + i * 18} s={READ_MUT.slice(w.at, w.at + K)} pitch={9} size={13.5} color="#f2f5ff" />
-                <Label x={742} y={239 + i * 18} anchor="start" size={12.5} color={ok ? GOOD : BAD}>
-                  {ok ? `✓ ${L("w_found", "found")}` : `✗ ${L("w_miss", "no exact match")}`}
-                </Label>
-              </g>
-            );
-          })}
-        </g>
-        <g className="cand" opacity={0}>
-          <Box x={640} y={292} w={290} h={38} stroke={GOOD} />
-          <Label x={654} y={316} anchor="start" size={12.5}>
-            {L("cand", "candidates:")}
-          </Label>
-          {[0, 1, 2].map((t) => (
-            <Tag key={t} x={778 + t * 50} y={315} text={TXN[t]!} color={TX[t]!} size={12.5} />
-          ))}
-        </g>
-
-        {/* then the whole read is aligned and scored */}
-        <g className="aln" opacity={0}>
-          {READ_MUT.split("").map((b, i) =>
-            b === E3[i] ? (
-              <line key={i} x1={LX + i * LW + LW / 2} y1={153} x2={LX + i * LW + LW / 2} y2={163} stroke={GOOD} strokeWidth={2.2} strokeLinecap="round" />
-            ) : (
-              <text key={i} x={LX + i * LW + LW / 2} y={163} fontSize={12} fontWeight={800} fill="#ff6b6b" textAnchor="middle" fontFamily={SANS}>
-                ✗
-              </text>
-            ),
-          )}
-          <Cells x={LX} y={166} s={READ_MUT} w={LW} h={24} size={15} border={(i) => (READ_MUT[i] === E3[i] ? undefined : "#ff6b6b")} />
-          <Label x={LX + 17 * LW + 12} y={183} anchor="start" size={12.5}>
-            {L("theread", "the read")}
-          </Label>
-          <Label x={LX} y={218} anchor="start" size={13.5} color={GOOD}>
-            {L("score", "16 of 17 letters match: a good alignment")}
-          </Label>
-          <Label x={LX} y={238} anchor="start" size={12} color={MUTED}>
-            {L("score2", "the whole read is compared, letter by letter")}
-          </Label>
-        </g>
-        <g className="res" opacity={0}>
-          <Box x={640} y={170} w={290} h={162} stroke={GOOD} />
-          <Label x={785} y={192} size={12.5}>
-            {L("res_t", "aligned and scored at each candidate")}
-          </Label>
-          {[0, 1, 2].map((t) => (
-            <g key={t} className="resrow" opacity={0}>
-              <Tag x={720} y={222 + t * 28} text={place(t, 0)} color={TX[t]!} size={12} />
-              <Label x={776} y={222 + t * 28} anchor="start" size={12.5} color={GOOD}>
-                {`✓ ${L("kept", "good score, kept")}`}
-              </Label>
-            </g>
-          ))}
-          <Label x={785} y={316} size={12.5} className="resrow" opacity={0}>
-            {L("res_fits", "this read fits T1, T2 and T3")}
-          </Label>
-        </g>
       </>
     );
   },
@@ -621,26 +447,860 @@ export const salmon_words: SceneDef = {
     tl.to(q(".dict"), { opacity: 1, duration: 0.4 }, "s2+=0.5");
     tl.to(q(".pos"), { opacity: 1, duration: 0.4 }, "s2+=0.9");
     tl.to(q(".drow"), { opacity: 1, duration: 0.4, stagger: 0.6 }, "s2+=1.0");
+  },
+};
+
+// ------------------------------------------------------------------ the toy's stretches (salmon_build, salmon_lookup, salmon_score)
+
+/** Word length (k) of Salmon's index. */
+const KMER = 31;
+/** Words of k letters in a sequence: one starts at every letter but the last k − 1. */
+const wordsIn = (len: number) => Math.max(0, len - KMER + 1);
+/**
+ * The toy gene's stretches (unitigs) for k = 31, recomputed from the class's toy-run transcripts (transcripts.fa):
+ * length in letters and the letter where each starts in T1, T2 and T3 (null: not in that transcript). Neighbours
+ * overlap by k − 1 letters. `col` is the column it is drawn in (side by side, not to scale).
+ */
+const UNITIG: Array<{ id: string; len: number; at: Array<number | null>; col: number }> = [
+  { id: "U1", len: 400, at: [0, 0, null], col: 0 },
+  { id: "U2", len: 259, at: [370, null, null], col: 1 },
+  { id: "U6", len: 59, at: [null, 370, null], col: 1 },
+  { id: "U3", len: 31, at: [599, 399, null], col: 2 },
+  { id: "U4", len: 900, at: [600, 400, 0], col: 3 },
+  { id: "U5", len: 530, at: [1470, 1270, null], col: 4 },
+];
+type Unitig = (typeof UNITIG)[number];
+const U4 = UNITIG.find((u) => u.id === "U4")!;
+const startIn = (u: Unitig, t: number): number | null => u.at[t] ?? null;
+/** Each transcript as its chain of stretches, in order: T1 = U1 U2 U3 U4 U5, T2 = U1 U6 U3 U4 U5, T3 = U4. */
+const CHAIN = TXN.map((_, t) => UNITIG.filter((u) => startIn(u, t) !== null).sort((a, b) => startIn(a, t)! - startIn(b, t)!));
+const TOY_WORDS = TOY.map((t) => wordsIn(t.len)); // 1,970, 1,770, 870
+const TOY_ALL = TOY_WORDS.reduce((a, b) => a + b, 0); // 4,610
+/** Every different word lies in exactly one stretch, so the stretches' words are the different words (1,999). */
+const TOY_DIFF = UNITIG.reduce((n, u) => n + wordsIn(u.len), 0);
+const TOY_STORED = UNITIG.reduce((n, u) => n + u.len, 0); // 2,179
+const TOY_LETTERS = TOY.reduce((n, t) => n + t.len, 0); // 4,700
+const HI = "#ffd84d";
+/** A stretch found in one transcript only takes that transcript's colour; a shared one is neutral. */
+const NEUTRAL = "#b9c3de";
+function ucolor(u: Unitig): string {
+  const ts = u.at.flatMap((a, t) => (a === null ? [] : [t]));
+  return ts.length === 1 ? TX[ts[0]!]! : NEUTRAL;
+}
+
+// ------------------------------------------------------------------ salmon_build
+
+/** Columns of the stretches (U1, U2 or U6, U3, U4, U5), side by side and not to scale. */
+const BCOL = [
+  { x: 70, w: 104 },
+  { x: 180, w: 66 },
+  { x: 252, w: 40 },
+  { x: 298, w: 196 },
+  { x: 500, w: 108 },
+];
+const BROW = [70, 126, 182]; // top of each transcript's row
+const BH = 34;
+const XPX = 538 / 2000; // pixels per letter for the exon bars (to scale)
+/** Where each exon starts in T1: the exons of all three transcripts are drawn in T1's columns. */
+const EXON_AT: Record<ExonId, number> = { E1: 0, E2: 400, E3: 600, E4: 1100 };
+const ex0 = (e: ExonId) => 70 + EXON_AT[e] * XPX;
+/** The words all three transcripts share: E3 and the first 400 letters of E4 (stretch U4). */
+const SHARED = { x0: ex0("E3") - 4, x1: ex0("E4") + 400 * XPX + 2 };
+const CMPX = 0.15; // pixels per word in the comparison bars
+const TB = { id: 628, len: 744, t: [812, 878, 940], y0: 90, dy: 26 }; // the position table
+
+export const salmon_build: SceneDef = {
+  render: (L) => {
+    const words = L("words", "words");
+    const letters = L("letters", "letters");
+    const coln: Array<[number, string]> = [
+      [0, L("col_e1", "E1")],
+      [1, L("col_diff", "T1 ≠ T2")],
+      [3, L("col_u4", "E3 + start of E4")],
+      [4, L("col_u5", "rest of E4")],
+    ];
+    const human = [L("h_words", "1.46 billion"), L("h_diff", "207 million"), L("h_str", "3.0 million"), L("h_stored", "297 million"), L("h_letters", "1.48 billion")];
+    const cmp: Array<[string, string]> = [
+      [L("c_words", "words of 31 letters"), fmt(TOY_ALL)],
+      [L("c_diff", "different words"), fmt(TOY_DIFF)],
+      [L("c_str", "stretches"), fmt(UNITIG.length)],
+      [L("c_stored", "letters stored, each stretch once"), fmt(TOY_STORED)],
+      [L("c_letters", "letters in the transcripts"), fmt(TOY_LETTERS)],
+    ];
+    const u4 = BCOL[U4.col]!;
+    return (
+      <>
+        <Defs />
+        {TOY.map((_, t) => (
+          <Label key={t} x={56} y={BROW[t]! + 23} anchor="end" size={14} color={TX[t]} className="tname">
+            {TXN[t]}
+          </Label>
+        ))}
+
+        {/* 1 · the transcripts as exons, to scale */}
+        {(Object.keys(EXON) as ExonId[]).map((e) => (
+          <Label key={e} x={ex0(e) + (EXON[e] * XPX) / 2} y={50} size={12} color={MUTED} className="ex">
+            {e}
+          </Label>
+        ))}
+        {TOY.map((tx, t) => (
+          <g key={t} className="ex">
+            {t === 1 && <line x1={ex0("E2")} y1={BROW[t]! + BH / 2} x2={ex0("E3")} y2={BROW[t]! + BH / 2} stroke={TX[t]} strokeWidth={1.6} strokeDasharray="3 4" />}
+            {tx.exons.map(([e, n]) => (
+              <rect key={e} x={ex0(e)} y={BROW[t]} width={n * XPX - 2} height={BH} rx={4} fill={shade(TX[t]!, -0.45)} stroke={TX[t]} strokeWidth={1.6} />
+            ))}
+          </g>
+        ))}
+        <g className="wc" opacity={0}>
+          {TOY.map((tx, t) => (
+            <g key={t}>
+              <Label x={628} y={BROW[t]! + 23} anchor="start" size={12.5} color={MUTED}>
+                {`${fmt(tx.len)} ${letters}`}
+              </Label>
+              <Label x={744} y={BROW[t]! + 23} anchor="start" size={13.5}>
+                {`→ ${fmt(TOY_WORDS[t]!)} ${words}`}
+              </Label>
+            </g>
+          ))}
+          <line x1={744} y1={232} x2={900} y2={232} stroke={MUTED} strokeWidth={1.4} />
+          <Label x={744} y={256} anchor="start" size={15} weight={800}>
+            {fill(L("all", "{n} words in all"), { n: fmt(TOY_ALL) })}
+          </Label>
+        </g>
+        <Label x={339} y={264} size={12.5} color={MUTED} className="every" opacity={0}>
+          {L("every", "a word starts at every letter except the last 30")}
+        </Label>
+
+        {/* 2 · shared exons give the same words: each different word is kept once */}
+        <g className="sh" opacity={0}>
+          <rect x={SHARED.x0} y={BROW[0]! - 6} width={SHARED.x1 - SHARED.x0} height={BROW[2]! + BH + 12 - BROW[0]!} rx={8} fill="none" stroke={HI} strokeWidth={1.8} strokeDasharray="6 4" />
+          <Tag x={(SHARED.x0 + SHARED.x1) / 2} y={248} text={L("same", "the same words in T1, T2 and T3")} color={HI} size={12.5} />
+        </g>
+        <g className="cmp" opacity={0}>
+          <Label x={190} y={293} anchor="end" size={13}>
+            {L("b_all", "all words")}
+          </Label>
+          <rect x={200} y={278} width={TOY_ALL * CMPX} height={20} rx={4} fill={shade(NEUTRAL, -0.6)} stroke={NEUTRAL} strokeWidth={1.4} />
+          <Label x={200 + TOY_ALL * CMPX - 8} y={293} anchor="end" size={13}>
+            {fmt(TOY_ALL)}
+          </Label>
+          <Label x={190} y={329} anchor="end" size={13} color={GOOD}>
+            {L("b_diff", "different words")}
+          </Label>
+          <rect x={200} y={314} width={TOY_DIFF * CMPX} height={20} rx={4} fill={shade(GOOD, -0.6)} stroke={GOOD} strokeWidth={1.4} />
+          <Label x={200 + TOY_DIFF * CMPX + 10} y={329} anchor="start" size={13} color={GOOD}>
+            {fill(L("b_once", "{n}, each kept once"), { n: fmt(TOY_DIFF) })}
+          </Label>
+        </g>
+
+        {/* 3 · words that always follow one another are joined into stretches */}
+        {CHAIN.map((us, t) => (
+          <g key={t} className="ub" opacity={0}>
+            {us.map((u) => {
+              const c = BCOL[u.col]!;
+              const col = ucolor(u);
+              return (
+                <g key={u.id}>
+                  <rect x={c.x} y={BROW[t]} width={c.w} height={BH} rx={5} fill={shade(col, -0.62)} stroke={col} strokeWidth={1.8} />
+                  <Label x={c.x + c.w / 2} y={BROW[t]! + 23} size={14} weight={800}>
+                    {u.id}
+                  </Label>
+                </g>
+              );
+            })}
+          </g>
+        ))}
+        <g className="coln" opacity={0}>
+          {coln.map(([k, text]) => (
+            <Label key={k} x={BCOL[k]!.x + BCOL[k]!.w / 2} y={246} size={12.5} color={MUTED}>
+              {text}
+            </Label>
+          ))}
+          <Label x={339} y={290} size={12} color={MUTED}>
+            {L("scale", "stretches drawn side by side, not to scale")}
+          </Label>
+        </g>
+        <g className="chain" opacity={0}>
+          {CHAIN.map((us, t) => (
+            <Label key={t} x={628} y={BROW[t]! + 23} anchor="start" size={14}>
+              <tspan fill={TX[t]}>{TXN[t]}</tspan>
+              {` = ${us.map((u) => u.id).join(" · ")}`}
+            </Label>
+          ))}
+        </g>
+
+        {/* 4 · the position table: where each stretch lies in each transcript */}
+        <g className="tbl" opacity={0}>
+          <Label x={TB.id} y={36} anchor="start" size={13}>
+            {L("tbl", "position table: where each stretch starts")}
+          </Label>
+          <Label x={TB.id} y={62} anchor="start" size={12} color={MUTED}>
+            {L("col_str", "stretch")}
+          </Label>
+          <Label x={TB.len} y={62} anchor="end" size={12} color={MUTED}>
+            {letters}
+          </Label>
+          {TXN.map((n, t) => (
+            <Label key={n} x={TB.t[t]!} y={62} anchor="end" size={13} color={TX[t]} weight={800}>
+              {n}
+            </Label>
+          ))}
+          <rect x={620} y={TB.y0 + UNITIG.indexOf(U4) * TB.dy - 18} width={332} height={26} rx={6} fill={HI} fillOpacity={0.12} stroke={HI} strokeWidth={1.6} />
+          {UNITIG.map((u, i) => {
+            const y = TB.y0 + i * TB.dy;
+            return (
+              <g key={u.id}>
+                <Label x={TB.id} y={y} anchor="start" size={13} weight={800}>
+                  {u.id}
+                </Label>
+                <Label x={TB.len} y={y} anchor="end" size={13}>
+                  {fmt(u.len)}
+                </Label>
+                {TXN.map((n, t) => {
+                  const a = startIn(u, t);
+                  return (
+                    <Label key={n} x={TB.t[t]!} y={y} anchor="end" size={13} color={a === null ? MUTED : TEXT}>
+                      {a === null ? "–" : fmt(a)}
+                    </Label>
+                  );
+                })}
+              </g>
+            );
+          })}
+        </g>
+        <g className="u4" opacity={0}>
+          {TXN.map((n, t) => {
+            const a = startIn(U4, t);
+            return a === null ? null : (
+              <g key={n}>
+                <rect x={u4.x - 2} y={BROW[t]! - 2} width={u4.w + 4} height={BH + 4} rx={6} fill="none" stroke={HI} strokeWidth={2.6} />
+                <Label x={u4.x + u4.w - 8} y={BROW[t]! + 23} anchor="end" size={12.5} color={HI}>
+                  {`${L("at", "at")} ${fmt(a)}`}
+                </Label>
+              </g>
+            );
+          })}
+        </g>
+
+        {/* 5 · stored once: the toy and the human index */}
+        <g className="cmpT" opacity={0}>
+          <Label x={470} y={40} size={14} weight={800}>
+            {L("toy", "toy gene")}
+          </Label>
+          <Label x={730} y={40} size={14} weight={800}>
+            {L("human", "human transcripts (GENCODE v50)")}
+          </Label>
+          <line x1={50} y1={54} x2={910} y2={54} stroke={LINE} strokeWidth={1.4} />
+          {cmp.map(([what, toy], i) => {
+            const y = 88 + i * 40;
+            const hi = i === 3;
+            const color = hi ? GOOD : TEXT;
+            return (
+              <g key={i}>
+                {hi && <rect x={50} y={y - 24} width={860} height={34} rx={6} fill={GOOD} fillOpacity={0.1} stroke={GOOD} strokeWidth={1.4} />}
+                <Label x={64} y={y} anchor="start" size={13.5} color={color}>
+                  {what}
+                </Label>
+                <Label x={470} y={y} size={15} weight={800} color={color}>
+                  {toy}
+                </Label>
+                <Label x={730} y={y} size={15} weight={800} color={color}>
+                  {human[i]}
+                </Label>
+              </g>
+            );
+          })}
+          <Label x={480} y={300} size={13} color={GOOD}>
+            {L("fewer", "each stretch stored once: about 2 times fewer letters in the toy, 5 times fewer for human")}
+          </Label>
+          <Label x={480} y={334} size={12} color={MUTED}>
+            {L("hnote", "human: this game's real index (Salmon 2.7.0); a word and its reverse complement count as one")}
+          </Label>
+        </g>
+      </>
+    );
+  },
+  build: (tl, q) => {
+    tl.addLabel("s0");
+    tl.from(q(".tname"), { opacity: 0, duration: 0.3, stagger: 0.1 }, "s0");
+    tl.from(q(".ex"), { opacity: 0, duration: 0.4, stagger: 0.1 }, "s0+=0.2");
+    tl.to(q(".wc"), { opacity: 1, duration: 0.5 }, "s0+=1.1");
+    tl.to(q(".every"), { opacity: 1, duration: 0.4 }, "s0+=1.7");
+
+    tl.addLabel("s1");
+    tl.to(q(".every"), { opacity: 0, duration: 0.3 }, "s1");
+    tl.to(q(".sh"), { opacity: 1, duration: 0.5 }, "s1+=0.3");
+    tl.to(q(".cmp"), { opacity: 1, duration: 0.5 }, "s1+=1.1");
+
+    tl.addLabel("s2");
+    tl.to(q(".ex, .sh, .cmp, .wc"), { opacity: 0, duration: 0.4 }, "s2");
+    tl.to(q(".ub"), { opacity: 1, duration: 0.4, stagger: 0.3 }, "s2+=0.4");
+    tl.to(q(".coln"), { opacity: 1, duration: 0.4 }, "s2+=1.4");
+    tl.to(q(".chain"), { opacity: 1, duration: 0.4 }, "s2+=1.8");
 
     tl.addLabel("s3");
-    tl.to(q(".rd-t, .rd-ok"), { opacity: 1, duration: 0.4 }, "s3");
-    tl.to(q(".rd-ul"), { opacity: 1, duration: 0.3, stagger: 0.25 }, "s3+=0.6");
-    tl.to(q(".rd-arrow"), { opacity: 1, duration: 0.3 }, "s3+=1.5");
-    tl.to(q(".drow0, .drow1, .drow2"), { x: 6, duration: 0.2, stagger: 0.25, repeat: 1, yoyo: true }, "s3+=1.6");
-    tl.to(q(".s3txt"), { opacity: 1, duration: 0.5 }, "s3+=2.4");
-    tl.to(q(".cand"), { opacity: 1, duration: 0.5 }, "s3+=3.2");
+    tl.to(q(".chain"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".tbl"), { opacity: 1, duration: 0.5 }, "s3+=0.3");
+    tl.to(q(".u4"), { opacity: 1, duration: 0.4 }, "s3+=1.1");
 
     tl.addLabel("s4");
-    tl.to(q(".rd-t, .rd-ok, .rd-ul1, .s3txt"), { opacity: 0, duration: 0.3 }, "s4");
-    tl.to(q(".rd-t2, .rd-mut, .rd-ulbad"), { opacity: 1, duration: 0.4 }, "s4+=0.3");
-    tl.to(q(".drow1"), { opacity: 0.3, duration: 0.4 }, "s4+=1.2");
-    tl.to(q(".s4txt"), { opacity: 1, duration: 0.5 }, "s4+=1.4");
+    tl.to(q(".tname, .ub, .coln, .tbl, .u4"), { opacity: 0, duration: 0.4 }, "s4");
+    tl.to(q(".cmpT"), { opacity: 1, duration: 0.6 }, "s4+=0.5");
+  },
+};
+
+// ------------------------------------------------------------------ salmon_lookup
+
+/** The read: 100 letters of the toy's stretch U4 from its letter 120 (T3 letters 120–219 of the class's toy-run). */
+const LK_READ = "CTGATGAGTCGATCCACACGGCGCTGCGCTTAGAGTGGCTCCCTAAGAGGACGCCTGAAGGAACTTTGTTTAATTCGAGAATGGCTCAAAGTGAATAGCT";
+const LK_AT = 120; // where the read's first word lies in U4
+const LK_LAST = LK_READ.length - KMER; // the read's last word starts at its letter 69
+const LKC = { x: 92, w: 16 }; // the first word's letter boxes
+const TCOL = [700, 800, 890]; // the T1, T2, T3 columns of the position table
+/** The U4 close-up: its letters 60–300 across the stage. */
+const ZU = { l0: 60, l1: 300, x0: 40, x1: 920 };
+const zx = (l: number) => ZU.x0 + ((l - ZU.l0) * (ZU.x1 - ZU.x0)) / (ZU.l1 - ZU.l0);
+/** The candidates' gene model: exons in T1's columns. */
+const CPX = 0.33;
+const CEX: Record<ExonId, number> = { E1: 110, E2: 248, E3: 320, E4: 491 };
+const CROW = [138, 178, 218];
+
+/** A placeholder row of the dictionary or the table: one of the many entries not drawn. */
+function Slot({ x, y, widths, className }: { x: number; y: number; widths: Array<[number, number]>; className?: string }): ReactElement {
+  return (
+    <g className={className}>
+      {widths.map(([dx, w], i) => (
+        <rect key={i} x={x + dx} y={y - 11} width={w} height={12} rx={4} fill="#1f2c5c" />
+      ))}
+    </g>
+  );
+}
+
+export const salmon_lookup: SceneDef = {
+  render: (L) => {
+    const at = L("at", "at");
+    const word0 = LK_READ.slice(0, KMER);
+    const arc = { x1: (zx(LK_AT) + zx(LK_AT + KMER)) / 2, x2: (zx(LK_AT + LK_LAST) + zx(LK_AT + LK_READ.length)) / 2, y: 208, cy: 132 };
+    const head = Math.atan2(arc.y - arc.cy, arc.x2 - (arc.x1 + arc.x2) / 2);
+    const dictRow: Array<[number, number]> = [
+      [0, 260],
+      [296, 112],
+    ];
+    const tblRow: Array<[number, number]> = [
+      [0, 30],
+      ...TCOL.map((x): [number, number] => [x - 506 - 22, 44]),
+    ];
+    return (
+      <>
+        <Defs />
+        {/* the read; its first word in letter boxes */}
+        <g className="read">
+          <Label x={24} y={46} anchor="start" size={13}>
+            {L("read", "a read")}
+          </Label>
+          <Cells x={LKC.x} y={28} s={word0} w={LKC.w} h={26} size={14} />
+          <Mono x={LKC.x + KMER * LKC.w + 8} y={46} s={LK_READ.slice(KMER, KMER + 34)} pitch={9} size={13} color={MUTED} />
+          <Label x={LKC.x + KMER * LKC.w + 8 + 34 * 9 + 6} y={46} anchor="start" size={13} color={MUTED}>
+            …
+          </Label>
+        </g>
+        <g className="w1" opacity={0}>
+          <path d={`M${LKC.x + 1},60 v6 H${LKC.x + KMER * LKC.w - 1} v-6`} fill="none" stroke={GOOD} strokeWidth={2} />
+          <Label x={LKC.x + (KMER * LKC.w) / 2} y={86} size={12.5} color={GOOD}>
+            {fill(L("first", "its first word: the first {k} letters"), { k: KMER })}
+          </Label>
+        </g>
+
+        {/* Salmon's index: the dictionary and the position table */}
+        <g className="idx" opacity={0}>
+          <Box x={24} y={130} w={440} h={210} />
+          <Tag x={96} y={136} text={L("dict", "dictionary")} color={HI} size={12.5} />
+          <Slot x={40} y={182} widths={dictRow} className="dslot" />
+          {[216, 250, 284].map((y) => (
+            <Slot key={y} x={40} y={y} widths={dictRow} />
+          ))}
+          <Label x={244} y={324} size={12} color={MUTED}>
+            {fill(L("dict_n", "one row for each different word: {n} in the toy gene"), { n: fmt(TOY_DIFF) })}
+          </Label>
+          <Box x={488} y={130} w={448} h={210} />
+          <Tag x={860} y={136} text={L("table", "position table")} color={HI} size={12.5} />
+          <Label x={506} y={166} anchor="start" size={12} color={MUTED}>
+            {L("col_str", "stretch")}
+          </Label>
+          {TXN.map((n, t) => (
+            <Label key={n} x={TCOL[t]!} y={166} size={13} weight={800} color={TX[t]}>
+              {n}
+            </Label>
+          ))}
+          <Slot x={506} y={192} widths={tblRow} />
+          <Slot x={506} y={218} widths={tblRow} className="tslot" />
+          <Slot x={506} y={244} widths={tblRow} />
+        </g>
+
+        {/* 2 · a hash turns the word into its row */}
+        <g className="hash" opacity={0}>
+          <Arrow x1={394} y1={94} x2={394} y2={156} color={HI} width={2.4} />
+          <Tag x={394} y={118} text={L("hash", "hash")} color={HI} size={12.5} />
+          <Label x={430} y={118} anchor="start" size={12.5} color={MUTED}>
+            {L("direct", "the word gives its row directly: no halving")}
+          </Label>
+        </g>
+        <g className="hrow" opacity={0}>
+          <rect x={32} y={157} width={424} height={27} rx={6} fill={HI} fillOpacity={0.1} stroke={HI} strokeWidth={1.6} />
+          <Mono x={40} y={176} s={word0} pitch={8.4} size={13} />
+          <Arrow x1={306} y1={171} x2={326} y2={171} width={1.8} />
+          <Tag x={392} y={176} text={fill(L("hit", "{u}, letter {n}"), { u: U4.id, n: LK_AT })} color={HI} size={12} />
+        </g>
+
+        {/* 3 · the position table turns it into every place */}
+        <Arrow className="link" opacity={0} x1={458} y1={178} x2={500} y2={206} color={HI} width={1.8} />
+        <g className="trow" opacity={0}>
+          <rect x={496} y={200} width={432} height={26} rx={6} fill={HI} fillOpacity={0.12} stroke={HI} strokeWidth={1.6} />
+          <Label x={506} y={218} anchor="start" size={13} weight={800}>
+            {U4.id}
+          </Label>
+          {TXN.map((n, t) => (
+            <Label key={n} x={TCOL[t]!} y={218} size={13.5} weight={700}>
+              {fmt(startIn(U4, t) ?? 0)}
+            </Label>
+          ))}
+        </g>
+        <g className="add" opacity={0}>
+          <Label x={506} y={270} anchor="start" size={12.5} color={MUTED}>
+            {fill(L("plus", "+ letter {n} in {u}"), { n: LK_AT, u: U4.id })}
+          </Label>
+          {TCOL.map((x, t) => (
+            <Label key={t} x={x} y={270} size={13} color={MUTED}>
+              {`+ ${LK_AT}`}
+            </Label>
+          ))}
+          <line x1={660} y1={282} x2={924} y2={282} stroke={MUTED} strokeWidth={1.4} />
+          <Label x={506} y={306} anchor="start" size={13} weight={800} color={GOOD}>
+            {L("wordat", "the word is at")}
+          </Label>
+          {TXN.map((n, t) => (
+            <Label key={n} x={TCOL[t]!} y={306} size={15} weight={800} color={GOOD}>
+              {fmt((startIn(U4, t) ?? 0) + LK_AT)}
+            </Label>
+          ))}
+        </g>
+
+        {/* 4 · the next words lie further along U4: jump ahead and check */}
+        <g className="zoom" opacity={0}>
+          <rect x={ZU.x0} y={262} width={ZU.x1 - ZU.x0} height={30} rx={4} fill={shade(NEUTRAL, -0.62)} stroke={HI} strokeWidth={1.8} />
+          <Label x={ZU.x0 + 12} y={283} anchor="start" size={14} weight={800}>
+            {U4.id}
+          </Label>
+          <rect x={zx(LK_AT)} y={214} width={zx(LK_AT + LK_READ.length) - zx(LK_AT)} height={22} rx={4} fill={GOOD} fillOpacity={0.16} stroke={GOOD} strokeWidth={1.6} />
+          <rect x={zx(LK_AT)} y={214} width={zx(LK_AT + KMER) - zx(LK_AT)} height={22} rx={4} fill={GOOD} fillOpacity={0.8} />
+          <text x={(zx(LK_AT + KMER) + zx(LK_AT + LK_LAST)) / 2} y={230} fontSize={13} fontWeight={700} fill={TEXT} textAnchor="middle" fontFamily={SANS}>
+            {L("skip", "not looked up")}
+          </text>
+          <rect x={zx(LK_AT + LK_LAST)} y={214} width={zx(LK_AT + LK_READ.length) - zx(LK_AT + LK_LAST)} height={22} rx={4} fill={GOOD} fillOpacity={0.45} stroke={GOOD} strokeWidth={3} />
+          {[LK_AT, LK_AT + LK_LAST].map((l) => (
+            <line key={l} x1={zx(l)} y1={236} x2={zx(l)} y2={298} stroke={GOOD} strokeWidth={1.4} strokeDasharray="3 3" />
+          ))}
+          <Label x={arc.x1} y={316} size={12.5}>
+            {fill(L("w_first", "first word: {u}, letter {n}"), { u: U4.id, n: LK_AT })}
+          </Label>
+          <Label x={arc.x2} y={316} size={12.5}>
+            {fill(L("w_last", "last word: {u}, letter {n}"), { u: U4.id, n: LK_AT + LK_LAST })}
+          </Label>
+          <Label x={arc.x2} y={336} size={12.5} color={GOOD}>
+            {fill(L("as_exp", "the read agrees with {u} here ✓"), { u: U4.id })}
+          </Label>
+          <Label x={ZU.x1} y={316} anchor="end" size={12} color={MUTED}>
+            {fill(L("u4more", "{u} goes on to letter {n} …"), { u: U4.id, n: U4.len - 1 })}
+          </Label>
+        </g>
+        <g className="arc" opacity={0}>
+          <path d={`M${arc.x1},${arc.y} Q${(arc.x1 + arc.x2) / 2},${arc.cy} ${arc.x2},${arc.y}`} fill="none" stroke={GOOD} strokeWidth={2.2} strokeDasharray="6 4" />
+          <polygon
+            points={`${arc.x2},${arc.y} ${arc.x2 - Math.cos(head - 0.45) * 10},${arc.y - Math.sin(head - 0.45) * 10} ${arc.x2 - Math.cos(head + 0.45) * 10},${arc.y - Math.sin(head + 0.45) * 10}`}
+            fill={GOOD}
+          />
+          <Label x={(arc.x1 + arc.x2) / 2} y={158} size={13} color={GOOD}>
+            {fill(L("jump", "jump ahead along {u} and compare"), { u: U4.id })}
+          </Label>
+        </g>
+
+        {/* 5 · the read's places are its candidates */}
+        <g className="cand" opacity={0}>
+          <Label x={CEX.E3 + (LK_AT + LK_READ.length / 2) * CPX} y={CROW[0]! - 12} size={12.5} color={GOOD}>
+            {L("theread", "the read")}
+          </Label>
+          {TOY.map((tx, t) => {
+            const y = CROW[t]!;
+            const last = tx.exons[tx.exons.length - 1]!;
+            const end = CEX[last[0]] + last[1] * CPX;
+            const rx = CEX.E3 + LK_AT * CPX; // U4 starts with E3 in all three transcripts
+            return (
+              <g key={t}>
+                <Label x={96} y={y + 14} anchor="end" size={14} color={TX[t]}>
+                  {TXN[t]}
+                </Label>
+                <line x1={CEX[tx.exons[0]![0]]} y1={y + 9} x2={end} y2={y + 9} stroke={TX[t]} strokeWidth={2} />
+                {tx.exons.map(([e, n]) => (
+                  <rect key={e} x={CEX[e]} y={y} width={n * CPX} height={18} rx={3} fill={shade(TX[t]!, -0.45)} stroke={TX[t]} strokeWidth={1.4} />
+                ))}
+                <rect x={rx - 2} y={y - 5} width={LK_READ.length * CPX + 4} height={28} rx={5} fill={GOOD} fillOpacity={0.3} stroke={GOOD} strokeWidth={2.4} />
+                <Tag x={850} y={y + 14} text={`${TXN[t]} ${at} ${fmt((startIn(U4, t) ?? 0) + LK_AT)}`} color={TX[t]!} size={12.5} />
+              </g>
+            );
+          })}
+          <Box x={110} y={256} w={740} h={78} stroke={GOOD} />
+          <Label x={480} y={287} size={13.5}>
+            {fill(L("cands", "{n} candidates: the same letters of E3, at a different letter number in each transcript"), { n: TXN.length })}
+          </Label>
+          <Label x={480} y={317} size={12.5} color={MUTED}>
+            {L("next", "next: Salmon aligns the whole read at each candidate and scores it")}
+          </Label>
+        </g>
+      </>
+    );
+  },
+  build: (tl, q) => {
+    tl.addLabel("s0");
+    tl.from(q(".read"), { opacity: 0, duration: 0.4 }, "s0");
+    tl.to(q(".w1"), { opacity: 1, duration: 0.4 }, "s0+=0.6");
+    tl.to(q(".idx"), { opacity: 1, duration: 0.5 }, "s0+=1.2");
+
+    tl.addLabel("s1");
+    tl.to(q(".hash"), { opacity: 1, duration: 0.4 }, "s1");
+    tl.to(q(".dslot"), { opacity: 0, duration: 0.3 }, "s1+=0.6");
+    tl.to(q(".hrow"), { opacity: 1, duration: 0.4 }, "s1+=0.7");
+
+    tl.addLabel("s2");
+    tl.to(q(".link"), { opacity: 1, duration: 0.3 }, "s2");
+    tl.to(q(".tslot"), { opacity: 0, duration: 0.3 }, "s2+=0.3");
+    tl.to(q(".trow"), { opacity: 1, duration: 0.4 }, "s2+=0.4");
+    tl.to(q(".add"), { opacity: 1, duration: 0.5 }, "s2+=1.1");
+
+    tl.addLabel("s3");
+    tl.to(q(".idx, .hash, .hrow, .link, .trow, .add"), { opacity: 0, duration: 0.4 }, "s3");
+    tl.to(q(".zoom"), { opacity: 1, duration: 0.5 }, "s3+=0.5");
+    tl.to(q(".arc"), { opacity: 1, duration: 0.5 }, "s3+=1.3");
+
+    tl.addLabel("s4");
+    tl.to(q(".zoom, .arc"), { opacity: 0, duration: 0.4 }, "s4");
+    tl.to(q(".cand"), { opacity: 1, duration: 0.5 }, "s4+=0.5");
+  },
+};
+
+// ------------------------------------------------------------------ salmon_score
+
+/** The read (100 letters, an example) drawn as a bar: one letter = 6.4 units. */
+const SR = { len: 100, x0: 110, px: 6.4, y: 40, h: 20 };
+const sx = (l: number) => SR.x0 + l * SR.px;
+const SC_WORDS = wordsIn(SR.len); // 70
+const stY = (i: number) => 72 + i * 2.45; // the staircase: one line per word
+/** The read's different letters in each case (counted from 0): none; 50; 33 and 66; 25, 50 and 75. */
+const SC_CASES: number[][] = [[], [50], [33, 66], [25, 50, 75]];
+const exactOf = (mm: number[]) => Array.from({ length: SC_WORDS }, (_, i) => !mm.some((p) => p >= i && p < i + KMER));
+const nExact = (mm: number[]) => exactOf(mm).filter(Boolean).length;
+/** Letters covered by exact words, as runs [from, to): where read and transcript agree letter for letter. */
+function exactRuns(mm: number[]): Array<[number, number]> {
+  const covered = Array.from({ length: SR.len }, () => false);
+  exactOf(mm).forEach((ok, i) => {
+    if (ok) for (let l = i; l < i + KMER; l++) covered[l] = true;
+  });
+  const runs: Array<[number, number]> = [];
+  covered.forEach((c, l) => {
+    if (!c) return;
+    if (l > 0 && covered[l - 1]) runs[runs.length - 1]![1] = l + 1;
+    else runs.push([l, l + 1]);
+  });
+  return runs;
+}
+/** The case whose exact words are followed to the alignment: two different letters. */
+const SEED_CASE = 2;
+const SEED_MM = SC_CASES[SEED_CASE]!;
+/** Salmon's default scoring: +2 per matching letter, −4 per mismatch; a placement is kept at 65% of a perfect score. */
+const SCORE = { match: 2, mismatch: 4, keep: 0.65 };
+const S_MATCH = SR.len - SEED_MM.length; // 98
+const S_SCORE = S_MATCH * SCORE.match - SEED_MM.length * SCORE.mismatch; // 188
+const S_PERFECT = SR.len * SCORE.match; // 200
+/** The lowest score that passes for one read of 100 letters (F-IDX-010: 0.65 × 200 = 130). */
+const S_MIN = Math.round(SCORE.keep * S_PERFECT);
+/**
+ * A read pair's scores at three candidates, read 1 and read 2: an illustration (the scene's `simplifies` says so).
+ * Each read is tested on its own against S_MIN; the pair is kept on a transcript only if both pass, with the sum as
+ * its score (F-IDX-010, Salmon 2.7.0 `mapper.rs`). X5's 270 is more than 65% of 400 and is still not kept.
+ */
+const PAIR = [
+  { name: TXN[0], mates: [200, 200], color: TX[0] },
+  { name: TXN[1], mates: [200, 200], color: TX[1] },
+  { name: "X5", mates: [200, 70], color: "#c39bff" },
+];
+const PAIR_PERFECT = 2 * S_PERFECT; // 400
+const pairOk = (p: (typeof PAIR)[number]) => p.mates.every((s) => s >= S_MIN);
+const pairSum = (p: (typeof PAIR)[number]) => p.mates[0]! + p.mates[1]!;
+/** Step 6: one column per read (score bars out of 200), then the pair's sum. */
+const PB = { col: [220, 440], px: 0.8, h: 24, y0: 132, dy: 48, sum: 660 };
+const pbx = (m: number, s: number) => PB.col[m]! + s * PB.px;
+
+/** One read of a pair: an arrow with its name inside (colour is not the only signal). */
+function PairRead({ x, y, w, dir, color, text }: { x: number; y: number; w: number; dir: 1 | -1; color: string; text: string }): ReactElement {
+  const h = 20;
+  const tip = 10;
+  const pts =
+    dir === 1
+      ? `${x},${y} ${x + w - tip},${y} ${x + w},${y + h / 2} ${x + w - tip},${y + h} ${x},${y + h}`
+      : `${x + w},${y} ${x + tip},${y} ${x},${y + h / 2} ${x + tip},${y + h} ${x + w},${y + h}`;
+  return (
+    <g>
+      <polygon points={pts} fill={color} stroke={INK} strokeWidth={1.2} strokeLinejoin="round" />
+      <text x={x + w / 2} y={y + h / 2 + 5} fontSize={13} fontWeight={800} fill={INK} textAnchor="middle" fontFamily={SANS}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+export const salmon_score: SceneDef = {
+  render: (L) => {
+    const caseLabel = [L("d0", "no different letter"), L("d1", "1 different letter"), L("d2", "2 different letters"), L("d3", "3 different letters")];
+    const runs = exactRuns(SEED_MM);
+    const kept = PAIR.filter(pairOk).map((p) => p.name);
+    const failed = PAIR.find((p) => !pairOk(p))!;
+    return (
+      <>
+        <Defs />
+        <g className="read">
+          <Label x={SR.x0} y={30} anchor="start" size={13}>
+            {fill(L("read", "a read: {n} letters"), { n: SR.len })}
+          </Label>
+          <rect x={sx(0)} y={SR.y} width={SR.len * SR.px} height={SR.h} rx={4} fill="#1b2650" stroke="#c8d2e8" strokeWidth={1.4} />
+        </g>
+
+        {/* the read's words as a staircase, one line per word, in each case */}
+        {SC_CASES.map((mm, c) => (
+          <g key={c}>
+            <g className={`st st${c}`} opacity={0}>
+              {exactOf(mm).map((ok, i) => (
+                <line key={i} x1={sx(i) + 0.6} y1={stY(i)} x2={sx(i + KMER) - 0.6} y2={stY(i)} stroke={ok ? GOOD : BAD} strokeOpacity={ok ? 1 : 0.5} strokeWidth={1.7} />
+              ))}
+              {mm.map((p) => (
+                <line key={p} x1={sx(p) + SR.px / 2} y1={SR.y + SR.h + 6} x2={sx(p) + SR.px / 2} y2={stY(SC_WORDS - 1) + 5} stroke="#ff6b6b" strokeWidth={1.3} strokeDasharray="3 3" />
+              ))}
+            </g>
+            <g className={`mk mk${c}`} opacity={0}>
+              {mm.map((p) => (
+                <rect key={p} x={sx(p)} y={SR.y - 5} width={SR.px} height={SR.h + 10} rx={1.5} fill="#ff6b6b" />
+              ))}
+            </g>
+          </g>
+        ))}
+        <g className="s0n" opacity={0}>
+          <Label x={sx(KMER) + 22} y={78} anchor="start" size={12.5}>
+            {fill(L("oneword", "← one word: {k} letters"), { k: KMER })}
+          </Label>
+          <Label x={610} y={118} size={12.5} color={MUTED}>
+            {fill(L("staircase1", "{n} words: one starts at each"), { n: SC_WORDS })}
+          </Label>
+          <Label x={610} y={138} size={12.5} color={MUTED}>
+            {fill(L("staircase2", "of the read's first {n} letters"), { n: SC_WORDS })}
+          </Label>
+        </g>
+        <g className="noplace" opacity={0}>
+          <Label x={120} y={212} anchor="start" size={13.5} color={BAD}>
+            {L("noword", "no exact word:")}
+          </Label>
+          <Label x={120} y={234} anchor="start" size={13.5} color={BAD}>
+            {L("noplace", "no place for this read")}
+          </Label>
+        </g>
+
+        {/* how many exact words each case leaves */}
+        {SC_CASES.map((mm, c) => {
+          const n = nExact(mm);
+          const y = 78 + c * 50;
+          return (
+            <g key={c} className={`cnt cnt${c}`} opacity={0}>
+              <Label x={790} y={y} anchor="start" size={12} color={MUTED}>
+                {caseLabel[c]}
+              </Label>
+              <Label x={790} y={y + 21} anchor="start" size={14} weight={800} color={n > 0 ? GOOD : BAD}>
+                {`${fill(L("n_exact", "{n} exact words"), { n })} ${n > 0 ? "✓" : "✗"}`}
+              </Label>
+            </g>
+          );
+        })}
+        <rect className="cnthi" opacity={0} x={782} y={78 + SEED_CASE * 50 - 19} width={170} height={48} rx={6} fill="none" stroke={HI} strokeWidth={1.8} />
+
+        {/* 4 · the exact words of the two-letter case join into exact matches on T1 */}
+        <g className="runs" opacity={0}>
+          {runs.map(([a, b]) => (
+            <g key={a}>
+              <rect x={sx(a) + 0.6} y={272} width={(b - a) * SR.px - 1.2} height={12} rx={3} fill={GOOD} />
+              <Label x={(sx(a) + sx(b)) / 2} y={265} size={12}>
+                {fill(L("run", "{n} letters"), { n: b - a })}
+              </Label>
+            </g>
+          ))}
+          <rect x={sx(0)} y={290} width={SR.len * SR.px} height={16} rx={4} fill={shade(TX[0], -0.45)} stroke={TX[0]} strokeWidth={1.6} />
+          <Label x={sx(0) - 10} y={303} anchor="end" size={14} color={TX[0]}>
+            {TXN[0]}
+          </Label>
+          <Label x={sx(SR.len / 2)} y={336} size={12.5} color={MUTED}>
+            {L("runs_note", "exact matches: the read and T1 agree letter for letter")}
+          </Label>
+        </g>
+
+        {/* 5 · the whole read aligned and scored */}
+        <g className="aln" opacity={0}>
+          <rect x={sx(0)} y={84} width={SR.len * SR.px} height={16} rx={4} fill={shade(TX[0], -0.45)} stroke={TX[0]} strokeWidth={1.6} />
+          <Label x={sx(0) - 10} y={97} anchor="end" size={14} color={TX[0]}>
+            {TXN[0]}
+          </Label>
+          {Array.from({ length: SR.len }, (_, l) =>
+            SEED_MM.includes(l) ? (
+              <text key={l} x={sx(l) + SR.px / 2} y={80} fontSize={13} fontWeight={800} fill="#ff6b6b" textAnchor="middle" fontFamily={SANS}>
+                ✗
+              </text>
+            ) : (
+              <line key={l} x1={sx(l) + SR.px / 2} y1={66} x2={sx(l) + SR.px / 2} y2={79} stroke={GOOD} strokeWidth={1.3} />
+            ),
+          )}
+          <Label x={sx(SR.len) + 12} y={74} anchor="start" size={12} color={MUTED}>
+            {L("every_l", "every letter compared")}
+          </Label>
+          <Label x={430} y={150} size={15}>
+            {fill(L("sc_m", "{n} matching letters × {p} = {s}"), { n: S_MATCH, p: `+${SCORE.match}`, s: S_MATCH * SCORE.match })}
+          </Label>
+          <Label x={430} y={180} size={15} color={BAD}>
+            {fill(L("sc_x", "{n} mismatches × {p} = {s}"), { n: SEED_MM.length, p: `−${SCORE.mismatch}`, s: `−${SEED_MM.length * SCORE.mismatch}` })}
+          </Label>
+          <line x1={250} y1={194} x2={610} y2={194} stroke={MUTED} strokeWidth={1.4} />
+          <Label x={430} y={224} size={17} weight={800}>
+            {fill(L("sc_t", "score {s} of a perfect {p}: {pct}%"), { s: S_SCORE, p: S_PERFECT, pct: Math.round((100 * S_SCORE) / S_PERFECT) })}
+          </Label>
+          <Label x={430} y={258} size={15} color={GOOD}>
+            {fill(L("sc_keep", "at least {k}% of perfect ({min}): kept ✓"), { k: Math.round(SCORE.keep * 100), min: S_MIN })}
+          </Label>
+          <Label x={430} y={306} size={13} color={MUTED}>
+            {L("decides", "the words only say where to look; the alignment score decides")}
+          </Label>
+        </g>
+
+        {/* 6 · a read pair at three candidates: each read is tested on its own, then the pair's bucket */}
+        <g className="pair" opacity={0}>
+          <Label x={48} y={36} anchor="start" size={13.5}>
+            {fill(L("pair", "a read pair: read 1 and read 2, {n} letters each"), { n: SR.len })}
+          </Label>
+          <Label x={940} y={36} anchor="end" size={13.5}>
+            {fill(L("each", "each read: perfect {p}, kept from {m}"), { p: S_PERFECT, m: S_MIN })}
+          </Label>
+          {[REGION.rd1, REGION.rd2].map((color, m) => (
+            <g key={m}>
+              <PairRead x={PB.col[m]!} y={56} w={S_PERFECT * PB.px} dir={m === 0 ? 1 : -1} color={color} text={m === 0 ? L("r1", "read 1") : L("r2", "read 2")} />
+              <line x1={pbx(m, S_MIN)} y1={104} x2={pbx(m, S_MIN)} y2={PB.y0 + 2 * PB.dy + PB.h / 2 + 6} stroke={BAD} strokeWidth={1.6} strokeDasharray="5 4" />
+              <Label x={pbx(m, S_MIN)} y={98} size={12.5} color={BAD}>
+                {String(S_MIN)}
+              </Label>
+              <Label x={pbx(m, S_PERFECT)} y={98} anchor="end" size={12.5} color={MUTED}>
+                {String(S_PERFECT)}
+              </Label>
+            </g>
+          ))}
+          <Label x={PB.sum + 24} y={98} size={12.5} color={MUTED}>
+            {L("sum", "the pair")}
+          </Label>
+          {PAIR.map((p, i) => {
+            const y = PB.y0 + i * PB.dy;
+            const ok = pairOk(p);
+            return (
+              <g key={p.name}>
+                <Label x={PB.col[0]! - 12} y={y + 5} anchor="end" size={14} weight={800} color={p.color}>
+                  {p.name === "X5" ? L("x5", "X5: another gene") : p.name}
+                </Label>
+                {p.mates.map((s, m) => {
+                  const pass = s >= S_MIN;
+                  return (
+                    <g key={m}>
+                      <rect x={PB.col[m]!} y={y - PB.h / 2} width={S_PERFECT * PB.px} height={PB.h} rx={4} fill="#111a3a" stroke={LINE} strokeWidth={1} />
+                      <rect x={PB.col[m]!} y={y - PB.h / 2} width={s * PB.px} height={PB.h} rx={4} fill={shade(p.color!, -0.45)} stroke={p.color} strokeWidth={1.6} />
+                      <Label x={pbx(m, s) - 8} y={y + 5} anchor="end" size={13} weight={800}>
+                        {String(s)}
+                      </Label>
+                      <Label x={pbx(m, S_PERFECT) + 14} y={y + 6} size={15} weight={800} color={pass ? GOOD : BAD}>
+                        {pass ? "✓" : "✗"}
+                      </Label>
+                    </g>
+                  );
+                })}
+                <Label x={PB.sum + 24} y={y + 5} size={14} weight={800} color={ok ? GOOD : BAD}>
+                  {ok ? `${pairSum(p)} ✓` : `${pairSum(p)} ✗`}
+                </Label>
+              </g>
+            );
+          })}
+          <Arrow x1={712} y1={PB.y0 + PB.dy / 2} x2={770} y2={PB.y0 + PB.dy / 2} color={GOOD} />
+          <Box x={776} y={PB.y0 - 30} w={164} h={108} stroke={GOOD} />
+          <Label x={858} y={PB.y0 - 4} size={13} color={MUTED}>
+            {L("bucket", "the pair's bucket")}
+          </Label>
+          <Label x={858} y={PB.y0 + 44} size={20} weight={800}>
+            {`{${kept.join(", ")}}`}
+          </Label>
+          <Label x={480} y={PB.y0 + 3 * PB.dy - 2} size={13} color={BAD}>
+            {fill(L("x5why", "{name}: {a} + {b} = {s} is more than {k}% of {p}, but read 2 is below {m}: not kept"), {
+              name: failed.name,
+              a: failed.mates[0]!,
+              b: failed.mates[1]!,
+              s: pairSum(failed),
+              k: Math.round(SCORE.keep * 100),
+              p: PAIR_PERFECT,
+              m: S_MIN,
+            })}
+          </Label>
+          <Label x={480} y={308} size={13} color={MUTED}>
+            {L("tie", "T1 and T2 fit equally well: this pair alone cannot tell them apart")}
+          </Label>
+          <Label x={480} y={336} size={12} color={MUTED}>
+            {L("example", "example scores")}
+          </Label>
+        </g>
+      </>
+    );
+  },
+  build: (tl, q) => {
+    tl.addLabel("s0");
+    tl.from(q(".read"), { opacity: 0, duration: 0.4 }, "s0");
+    tl.to(q(".st0"), { opacity: 1, duration: 0.01 }, "s0+=0.4");
+    tl.from(q(".st0 line"), { opacity: 0, duration: 0.15, stagger: 0.02 }, "s0+=0.4");
+    tl.to(q(".s0n"), { opacity: 1, duration: 0.4 }, "s0+=2.0");
+    tl.to(q(".cnt0"), { opacity: 1, duration: 0.4 }, "s0+=2.4");
+
+    tl.addLabel("s1");
+    tl.to(q(".s0n"), { opacity: 0, duration: 0.3 }, "s1");
+    tl.to(q(".mk1"), { opacity: 1, duration: 0.3 }, "s1+=0.2");
+    tl.to(q(".st0"), { opacity: 0, duration: 0.4 }, "s1+=0.7");
+    tl.to(q(".st1"), { opacity: 1, duration: 0.4 }, "s1+=0.7");
+    tl.to(q(".cnt1"), { opacity: 1, duration: 0.4 }, "s1+=1.3");
+
+    tl.addLabel("s2");
+    tl.to(q(".mk1, .st1"), { opacity: 0, duration: 0.3 }, "s2");
+    tl.to(q(".mk2, .st2"), { opacity: 1, duration: 0.4 }, "s2+=0.3");
+    tl.to(q(".cnt2"), { opacity: 1, duration: 0.4 }, "s2+=0.6");
+    tl.to(q(".mk2, .st2"), { opacity: 0, duration: 0.3 }, "s2+=1.8");
+    tl.to(q(".mk3, .st3"), { opacity: 1, duration: 0.4 }, "s2+=2.1");
+    tl.to(q(".cnt3"), { opacity: 1, duration: 0.4 }, "s2+=2.4");
+    tl.to(q(".noplace"), { opacity: 1, duration: 0.4 }, "s2+=2.8");
+
+    tl.addLabel("s3");
+    tl.to(q(".mk3, .st3, .noplace"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".mk2, .st2"), { opacity: 1, duration: 0.4 }, "s3+=0.3");
+    tl.to(q(".cnthi"), { opacity: 1, duration: 0.3 }, "s3+=0.6");
+    tl.to(q(".runs"), { opacity: 1, duration: 0.5 }, "s3+=1.1");
+
+    tl.addLabel("s4");
+    tl.to(q(".st2, .runs, .cnt, .cnthi"), { opacity: 0, duration: 0.4 }, "s4");
+    tl.to(q(".aln"), { opacity: 1, duration: 0.5 }, "s4+=0.5");
 
     tl.addLabel("s5");
-    tl.to(q(".dict, .ul, .rd-t2, .rd-mut, .rd-ul, .rd-ulbad, .rd-arrow, .s4txt, .cand"), { opacity: 0, duration: 0.35 }, "s5");
-    tl.to(q(".aln"), { opacity: 1, duration: 0.6 }, "s5+=0.5");
-    tl.to(q(".res"), { opacity: 1, duration: 0.4 }, "s5+=1.4");
-    tl.to(q(".resrow"), { opacity: 1, duration: 0.35, stagger: 0.4 }, "s5+=1.7");
+    tl.to(q(".read, .mk2, .aln"), { opacity: 0, duration: 0.4 }, "s5");
+    tl.to(q(".pair"), { opacity: 1, duration: 0.5 }, "s5+=0.5");
   },
 };
 
@@ -1225,5 +1885,315 @@ export const salmon_em: SceneDef = {
     tl.addLabel("s5");
     tl.to(q(".stop, .covdef"), { opacity: 0, duration: 0.3 }, "s5");
     tl.to(q(".fin"), { opacity: 1, duration: 0.5, stagger: 0.7 }, "s5+=0.3");
+  },
+};
+
+// ------------------------------------------------------------------ salmon_isoforms
+
+/** The gene model of this scene: narrower than salmon_words' so that the notes fit on the right. */
+const IPX = 0.3;
+const IEX: Record<ExonId, number> = { E1: 90, E2: 220, E3: 290, E4: 450 };
+const IROW = [34, 58, 82];
+const FRAG_C = "#c8d2e8";
+const LANE0 = 112;
+const LANE = 11;
+type Piece = { e: ExonId; from: number; to: number };
+/** The exon pieces of a toy fragment that starts `at` letters into transcript `t` (FRAG_LEN letters long). */
+function piecesOf(t: number, at: number): Piece[] {
+  const out: Piece[] = [];
+  let off = 0;
+  for (const [e, n] of TOY[t]!.exons) {
+    const from = Math.max(at, off);
+    const to = Math.min(at + FRAG_LEN, off + n);
+    if (from < to) out.push({ e, from: from - off, to: to - off });
+    off += n;
+  }
+  return out;
+}
+/** Can transcript `u` have made a fragment with these pieces? Its exons must follow each other in `u`,
+ *  each piece must lie inside `u`'s part of its exon (T3 has only the first 400 letters of E4), and a
+ *  junction inside the fragment must join one exon's end to the next exon's start. */
+function fitsTx(pieces: Piece[], u: number): boolean {
+  const ex = TOY[u]!.exons;
+  const k = ex.findIndex(([e]) => e === pieces[0]!.e);
+  if (k < 0) return false;
+  return pieces.every((p, i) => {
+    const x = ex[k + i];
+    if (!x || x[0] !== p.e || p.to > x[1]) return false;
+    if (i < pieces.length - 1 && p.to !== x[1]) return false;
+    return i === 0 || p.from === 0;
+  });
+}
+/** The 40 drawn fragments (one for every 10 of the class's 400): transcript and start letter. The
+ *  transcripts each one fits are computed from the exons, never typed; a = T1 only (E2), b = T2 only
+ *  (E1 joined to E3), c = T1 or T2 (past T3's end of E4), d = all three (inside E3). */
+const ISO_DRAWN: Array<{ t: number; at: number; ex?: "a" | "b" | "c" | "d" }> = [
+  ...[180, 290, 400, 500].map((at) => ({ t: 0, at, ex: at === 400 ? ("a" as const) : undefined })),
+  ...[220, 330].map((at) => ({ t: 1, at, ex: at === 330 ? ("b" as const) : undefined })),
+  ...[[0, 0], [1, 40], [0, 90], [1, 140], [0, 1300], [1, 1150], [0, 1400], [1, 1300], [0, 1560], [1, 1460], [0, 1720]].map(([t, at]) => ({ t: t!, at: at!, ex: at === 1560 ? ("c" as const) : undefined })),
+  ...[0, 25, 55, 80, 110, 140, 165, 195, 225, 250, 280, 305, 335, 360, 390, 420, 450, 480, 510, 540, 575, 610, 640].map((at) => ({ t: 2, at, ex: at === 110 ? ("d" as const) : undefined })),
+];
+const EX_LANE: Record<string, number> = { a: 0, d: 2, c: 4, b: 5 };
+const BOXX = [52, 277, 502, 727];
+const BOXW = 200;
+const CHIP_W = 18;
+export const ISO_FRAGS = (() => {
+  const frags = ISO_DRAWN.map((f, i) => {
+    const pieces = piecesOf(f.t, f.at);
+    const first = pieces[0]!;
+    const last = pieces[pieces.length - 1]!;
+    const fit = [0, 1, 2].filter((u) => fitsTx(pieces, u));
+    return { ...f, i, pieces, fit, bucket: BUCKETS.findIndex((b) => b.set.join() === fit.join()), left: IEX[first.e] + first.from * IPX, right: IEX[last.e] + last.to * IPX, lane: -1, chip: { x: 0, y: 0 }, order: 0 };
+  });
+  // each fragment's mark in its bucket's box, bucket by bucket and from left to right
+  const seen = BUCKETS.map(() => 0);
+  [...frags].sort((a, b) => a.bucket - b.bucket || a.left - b.left || a.i - b.i).forEach((f, n) => {
+    const k = seen[f.bucket]!++;
+    f.chip = { x: BOXX[f.bucket]! + 12 + (k % 8) * 22, y: 268 + Math.floor(k / 8) * 11 };
+    f.order = n;
+  });
+  // pack into lanes: the examples where they are easy to point at, then the rest from left to right
+  const lanes: Array<Array<[number, number]>> = [];
+  const free = (l: number, a: number, b: number) => (lanes[l] ?? []).every(([x, y]) => b + 5 <= x || a >= y + 5);
+  const put = (f: (typeof frags)[number], l: number) => {
+    (lanes[l] ??= []).push([f.left, f.right]);
+    f.lane = l;
+  };
+  frags.filter((f) => f.ex).forEach((f) => put(f, EX_LANE[f.ex!]!));
+  [...frags].filter((f) => !f.ex).sort((a, b) => a.left - b.left || a.i - b.i).forEach((f) => {
+    let l = 0;
+    while (!free(l, f.left, f.right)) l++;
+    put(f, l);
+  });
+  return frags;
+})();
+/** Salmon's final estimates for the toy (the EM of salmon_em), rounded so that they add up to the 400 fragments. */
+const ISO_EST = EM.rounds[LAST_ROUND]!.map((v) => Math.round(v));
+const ISO_OWN = TXN.map((_, ti) => BUCKETS.find((b) => b.set.length === 1 && b.set[0] === ti)?.n ?? 0);
+const BAR0 = 150;
+const BPX2 = 2;
+const BARY = [246, 276, 306];
+const GENE0 = 80;
+const barX = (ti: number) => GENE0 + ISO_EST.slice(0, ti).reduce((t, v) => t + v * BPX2, 0);
+
+export const salmon_isoforms: SceneDef = {
+  legend: () => TXN.map((n, i) => ({ color: TX[i]!, label: n })),
+  render: (L) => {
+    const and = L("and", "and");
+    const list = (ns: readonly string[]) => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} ${and} ${ns[ns.length - 1]}`);
+    const fitText = (set: number[], only: string, some: string) => (set.length === 1 ? fill(only, { t: TXN[set[0]!]! }) : fill(some, { list: list(set.map((i) => TXN[i]!)) }));
+    const exs = ISO_FRAGS.filter((f) => f.ex).sort((a, b) => a.ex!.localeCompare(b.ex!));
+    const ambig = BUCKETS.filter((b) => b.set.length > 1).reduce((t, b) => t + b.n, 0);
+    const laneY = (l: number) => LANE0 + l * LANE;
+    return (
+      <>
+        <Defs />
+        <defs>
+          {TX.map((c, i) => (
+            <pattern key={i} id={`iso-st${i}`} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width={7} height={7} fill={shade(c, -0.55)} />
+              <line x1={0} y1={0} x2={0} y2={7} stroke={c} strokeWidth={2.6} />
+            </pattern>
+          ))}
+        </defs>
+
+        {/* the gene: three transcripts, exon by exon */}
+        {(Object.keys(IEX) as ExonId[]).map((e) => (
+          <Label key={e} x={IEX[e] + (EXON[e] * IPX) / 2} y={22} size={11.5} color={MUTED} className="ig">
+            {e}
+          </Label>
+        ))}
+        {TOY.map((t, ti) => {
+          const y = IROW[ti]!;
+          const last = t.exons[t.exons.length - 1]!;
+          return (
+            <g key={ti} className="ig">
+              <Label x={78} y={y + 13} anchor="end" size={13.5} color={TX[ti]}>
+                {TXN[ti]}
+              </Label>
+              <line x1={IEX[t.exons[0]![0]]} y1={y + 8} x2={IEX[last[0]] + last[1] * IPX} y2={y + 8} stroke={TX[ti]} strokeWidth={2} />
+              {t.exons.map(([e, n]) => (
+                <rect key={e} x={IEX[e]} y={y} width={n * IPX} height={16} rx={3} fill={shade(TX[ti]!, -0.35)} stroke={TX[ti]} strokeWidth={1.5} />
+              ))}
+            </g>
+          );
+        })}
+        <g className="uq">
+          <rect x={IEX.E2 - 4} y={IROW[0]! - 4} width={EXON.E2 * IPX + 8} height={24} rx={5} fill="none" stroke="#ffd84d" strokeWidth={1.6} strokeDasharray="5 4" />
+          <Label x={736} y={IROW[0]! + 13} anchor="start" size={11.5} color="#ffe58a">
+            {L("uq1", "E2 is only in T1")}
+          </Label>
+        </g>
+        <g className="uq">
+          <rect x={IEX.E1 + EXON.E1 * IPX - 4} y={IROW[1]! - 4} width={IEX.E3 - IEX.E1 - EXON.E1 * IPX + 8} height={24} rx={5} fill="none" stroke="#ffd84d" strokeWidth={1.6} strokeDasharray="5 4" />
+          <Label x={736} y={IROW[1]! + 13} anchor="start" size={11.5} color="#ffe58a">
+            {L("uq2", "only T2 joins E1 to E3")}
+          </Label>
+        </g>
+        <Label x={736} y={IROW[2]! + 13} anchor="start" size={11.5} color={MUTED} className="uq">
+          {L("uq3", "T3 has nothing of its own")}
+        </Label>
+
+        {/* sorted by the transcripts they fit (drawn under the fragments that fly into them) */}
+        {BUCKETS.map((b, bi) => (
+          <g key={bi} className="box" opacity={0}>
+            <Box x={BOXX[bi]!} y={238} w={BOXW} h={66} rx={8} />
+            <Label x={BOXX[bi]! + 12} y={257} anchor="start" size={11.5}>
+              {fitText(b.set, L("fit_only", "fit only {t}"), L("fit_some", "fit {list}"))}
+            </Label>
+            <Label x={BOXX[bi]! + BOXW - 12} y={257} anchor="end" size={13.5} color="#ffe58a">
+              {b.n}
+            </Label>
+          </g>
+        ))}
+        {ISO_FRAGS.map((f) => (
+          <rect key={f.i} className={`chip chip${f.i}`} opacity={0} x={f.chip.x} y={f.chip.y} width={CHIP_W} height={7} rx={2} fill={f.ex ? "#f2f5ff" : FRAG_C} />
+        ))}
+
+        {/* the fragments, where they lie on the gene */}
+        {ISO_FRAGS.map((f) => {
+          const y = laneY(f.lane);
+          return (
+            <g key={f.i} className={`fr fr${f.i} ${f.ex ? "fr-x" : "fr-o"}`} opacity={0}>
+              {f.pieces.map((p, k) => {
+                const x = IEX[p.e] + p.from * IPX;
+                const next = f.pieces[k + 1];
+                return (
+                  <g key={k}>
+                    <rect x={x} y={y} width={(p.to - p.from) * IPX} height={7} rx={2} fill={f.ex ? "#f2f5ff" : FRAG_C} />
+                    {next && <line x1={x + (p.to - p.from) * IPX} y1={y + 3.5} x2={IEX[next.e] + next.from * IPX} y2={y + 3.5} stroke={f.ex ? "#f2f5ff" : FRAG_C} strokeWidth={1.4} strokeDasharray="2 3" />}
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        {exs.map((f) => (
+          <Tag key={f.ex} x={f.left - 15} y={laneY(f.lane) + 10} text={f.ex!} color="#ffd84d" size={11.5} className="extag" opacity={0} />
+        ))}
+        <g className="side1" opacity={0}>
+          <Label x={736} y={136} anchor="start" size={11.5} color={MUTED}>
+            {L("s1a", "in STAR's alignments:")}
+          </Label>
+          <Label x={736} y={158} anchor="start" size={13}>
+            {fill(L("s1b", "{n} fragments of this gene"), { n: N_FRAG })}
+          </Label>
+          <Label x={736} y={180} anchor="start" size={11.5} color={MUTED}>
+            {fill(L("s1c", "{n} drawn, one for every 10"), { n: ISO_FRAGS.length })}
+          </Label>
+        </g>
+        <g className="side2" opacity={0}>
+          {exs.map((f, k) => (
+            <g key={f.ex}>
+              <Tag x={750} y={132 + k * 24} text={f.ex!} color="#ffd84d" size={11.5} />
+              <Label x={768} y={132 + k * 24} anchor="start" size={11.5}>
+                {fitText(f.fit, L("ex_only", "fits only {t}"), L("ex_some", "fits {list}"))}
+              </Label>
+            </g>
+          ))}
+        </g>
+
+        <Label x={480} y={332} size={11.5} color={MUTED} className="foot" opacity={0}>
+          {L("mark", "each mark stands for about 10 fragments")}
+        </Label>
+        <g className="bnote3" opacity={0}>
+          <Label x={480} y={150} size={14}>
+            {fill(L("ambig", "{n} of the {total} fragments fit more than one transcript"), { n: ambig, total: N_FRAG })}
+          </Label>
+          <Label x={480} y={174} size={12} color={MUTED}>
+            {L("t3none", "no fragment fits only T3")}
+          </Label>
+        </g>
+
+        {/* Salmon's estimates, one per transcript */}
+        {TXN.map((n, ti) => (
+          <Label key={n} x={BAR0 - 12} y={BARY[ti]! + 15} anchor="end" size={13.5} color={TX[ti]} className="est">
+            {n}
+          </Label>
+        ))}
+        {ISO_EST.map((v, ti) => (
+          <Label key={ti} x={BAR0 + v * BPX2 + 12} y={BARY[ti]! + 15} anchor="start" size={13} className="est">
+            {fill(L("about", "about {n}"), { n: v })}
+            <tspan fill={MUTED} fontWeight={500}>{`  ${fill(L("parts", "({own} + {shared} shared)"), { own: ISO_OWN[ti]!, shared: v - ISO_OWN[ti]! })}`}</tspan>
+          </Label>
+        ))}
+        {ISO_EST.map((v, ti) => (
+          <g key={ti} className={`bar bar${ti}`}>
+            <g className="barfill">
+              {ISO_OWN[ti]! > 0 && <rect x={BAR0} y={BARY[ti]} width={ISO_OWN[ti]! * BPX2} height={20} fill={shade(TX[ti]!, -0.2)} stroke={TX[ti]} strokeWidth={1.4} />}
+              <rect x={BAR0 + ISO_OWN[ti]! * BPX2} y={BARY[ti]} width={(v - ISO_OWN[ti]!) * BPX2} height={20} fill={`url(#iso-st${ti})`} stroke={TX[ti]} strokeWidth={1.4} />
+            </g>
+            <Label x={BAR0 + (v * BPX2) / 2} y={BARY[ti]! + 15} size={12.5} className="inname" opacity={0}>
+              {`${TXN[ti]} ${v}`}
+            </Label>
+          </g>
+        ))}
+        <g className="bnote4" opacity={0}>
+          <Label x={480} y={150} size={14}>
+            {L("est", "Salmon's estimates: the NumReads column of quant.sf")}
+          </Label>
+          <Label x={480} y={174} size={12} color={MUTED}>
+            {L("striped", "striped: each transcript's share of the fragments that fit several")}
+          </Label>
+        </g>
+
+        {/* added up: the gene */}
+        <g className="gsum" opacity={0}>
+          <polyline points={`${GENE0},${BARY[1]! - 4} ${GENE0},${BARY[1]! - 10} ${barX(3)},${BARY[1]! - 10} ${barX(3)},${BARY[1]! - 4}`} fill="none" stroke={GOOD} strokeWidth={1.6} />
+          <Label x={480} y={BARY[1]! - 18} size={14} color={GOOD}>
+            {fill(L("sum", "this gene: {list} = {total} fragments"), { list: ISO_EST.join(" + "), total: N_FRAG })}
+          </Label>
+        </g>
+        <g className="bnote5" opacity={0}>
+          <Label x={480} y={150} size={14}>
+            {L("gene1", "for a gene-level analysis, the pipeline adds up each gene's transcripts")}
+          </Label>
+          <Label x={480} y={174} size={12} color={MUTED}>
+            {L("gene2", "one row per gene in salmon.merged.gene_counts.tsv")}
+          </Label>
+        </g>
+      </>
+    );
+  },
+  build: (tl, q) => {
+    tl.addLabel("s0");
+    tl.from(q(".ig"), { opacity: 0, duration: 0.4, stagger: 0.15 }, "s0");
+    tl.from(q(".uq"), { opacity: 0, duration: 0.4, stagger: 0.7 }, "s0+=1");
+
+    tl.addLabel("s1");
+    tl.to(q(".fr"), { opacity: 1, duration: 0.25, stagger: 0.04 }, "s1+=0.2");
+    tl.to(q(".side1"), { opacity: 1, duration: 0.5 }, "s1+=0.6");
+
+    tl.addLabel("s2");
+    tl.to(q(".side1"), { opacity: 0, duration: 0.3 }, "s2");
+    tl.to(q(".fr-o"), { opacity: 0.25, duration: 0.4 }, "s2");
+    tl.to(q(".extag"), { opacity: 1, duration: 0.4, stagger: 0.5 }, "s2+=0.4");
+    tl.to(q(".side2"), { opacity: 1, duration: 0.5 }, "s2+=0.4");
+
+    tl.addLabel("s3");
+    tl.to(q(".extag, .side2"), { opacity: 0, duration: 0.3 }, "s3");
+    tl.to(q(".fr-o"), { opacity: 1, duration: 0.3 }, "s3");
+    tl.to(q(".box"), { opacity: 1, duration: 0.4, stagger: 0.15 }, "s3+=0.3");
+    ISO_FRAGS.forEach((f) => {
+      const at = 1 + f.order * 0.04;
+      tl.to(q(`.fr${f.i}`), { x: f.chip.x - f.left, y: f.chip.y - LANE0 - f.lane * LANE, scaleX: CHIP_W / (f.right - f.left), transformOrigin: "0% 50%", duration: 0.6, ease: "power2.inOut" }, `s3+=${at.toFixed(2)}`);
+      // on landing, the squeezed fragment becomes a plain mark
+      tl.to(q(`.fr${f.i}`), { opacity: 0, duration: 0.15 }, `s3+=${(at + 0.6).toFixed(2)}`);
+      tl.to(q(`.chip${f.i}`), { opacity: 1, duration: 0.15 }, `s3+=${(at + 0.6).toFixed(2)}`);
+    });
+    tl.to(q(".bnote3, .foot"), { opacity: 1, duration: 0.5 }, "s3+=3");
+
+    tl.addLabel("s4");
+    tl.to(q(".chip, .box, .bnote3, .foot"), { opacity: 0, duration: 0.4 }, "s4");
+    tl.fromTo(q(".barfill"), { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.8, stagger: 0.3, ease: "power2.out" }, "s4+=0.5");
+    tl.from(q(".est"), { opacity: 0, duration: 0.4, stagger: 0.15 }, "s4+=1.6");
+    tl.to(q(".bnote4"), { opacity: 1, duration: 0.5 }, "s4+=2.4");
+
+    tl.addLabel("s5");
+    tl.to(q(".est, .bnote4"), { opacity: 0, duration: 0.3 }, "s5");
+    ISO_EST.forEach((_, ti) => tl.to(q(`.bar${ti}`), { x: barX(ti) - BAR0, y: BARY[1]! - BARY[ti]!, duration: 0.9, ease: "power2.inOut" }, `s5+=${(0.4 + ti * 0.2).toFixed(1)}`));
+    tl.to(q(".inname"), { opacity: 1, duration: 0.4 }, "s5+=1.6");
+    tl.to(q(".gsum"), { opacity: 1, duration: 0.5 }, "s5+=2");
+    tl.to(q(".bnote5"), { opacity: 1, duration: 0.5 }, "s5+=2.4");
   },
 };

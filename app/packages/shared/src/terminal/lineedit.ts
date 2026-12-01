@@ -4,7 +4,8 @@
  * - `applyKey`: what a key does to the line being typed;
  * - `cursorLayout`: where the cursor ends up when the line is longer than the
  *   screen is wide (the line wraps over several rows);
- * - `commonPrefix`: Tab completes as far as the candidates agree.
+ * - `commonPrefix`: Tab completes as far as the candidates agree;
+ * - `pastedLine`: pasted text as one line (bash's backslash line continuation).
  */
 
 export interface LineState {
@@ -109,6 +110,15 @@ export function applyKey(s: LineState, data: string): LineState | null {
 /** Insert typed or pasted text at the cursor. */
 export function insertText(s: LineState, text: string): LineState {
   return { ...s, line: s.line.slice(0, s.cursor) + text + s.line.slice(s.cursor), cursor: s.cursor + text.length };
+}
+
+/**
+ * Pasted text as one line. A backslash right before a line break joins the two lines, as in bash (a long command
+ * copied from the instructor's cheatsheet ends its lines with " \"); any other line break becomes a space, because a
+ * paste never runs a command by itself here. xterm.js turns pasted line breaks into "\r".
+ */
+export function pastedLine(text: string): string {
+  return text.replace(/\\(?:\r\n?|\n)/g, "").replace(/[\r\n]+/g, " ");
 }
 
 /** The longest text every candidate starts with. */

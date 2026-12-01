@@ -74,13 +74,14 @@ export const PRACTICE = {
   fasta: "genome/GRCh38.primary_assembly.genome.fa",
   gtf: "genome/gencode.v50.annotation.gtf",
   transcripts: "genome/gencode.v50.transcripts.fa",
-  /** The station's ready-made STAR index (built once, shared); `starIndex` is the folder of a trainee's own build. */
-  starIndexReady: "index/star",
+  /**
+   * The STAR index the trainee builds and aligns with (instructor's notes part 4, 2026-12-01: the station no longer holds
+   * a ready-made one in index/star; the build is played back from the recording, ADR-0007).
+   */
   starIndex: "star_index",
   alignDir: "aligned",
   alignPrefix: "aligned/HM27_sensitive_rep1.",
   txBam: "aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam",
-  salmonIndexReady: "index/salmon",
   salmonIndex: "salmon_index",
   strandDir: "strandcheck",
   quantDir: "quant/HM27_sensitive_rep1",
@@ -440,6 +441,8 @@ export interface ToolStep {
   run?: string;
   /** `gunzip` steps: the unpacked files this station is responsible for. */
   unpacks?: string[];
+  /** Lines of the recorded output that are not shown on screen; the recording keeps them (see `shownOutput`). */
+  hide?: RegExp;
 }
 
 const one = (a: ParsedTool, name: string): string | undefined => a.opts.get(name)?.[0];
@@ -574,14 +577,34 @@ export const TOOL_STEPS: readonly ToolStep[] = [
   downloadStep("star", "refs.gtf", "gtf", (n) => /gtf/i.test(n) || !/\.fa(\.|$)/i.test(n)),
   downloadStep("star", "refs.fasta", "fasta", (n) => /\.fa(\.|$)/i.test(n)),
   unzipStep("star", "star.unzip", "unzip.star", ["gtf", "fasta"]),
+  // the trainee builds the index (the command is given whole: instructor's notes part 4), then aligns with it
+  {
+    id: "star.index",
+    console: "star",
+    tool: "STAR",
+    match: (a) => one(a, "runMode") === "genomeGenerate" || has(a, "genomeFastaFiles"),
+    checks: {
+      "star.mode": (a) => one(a, "runMode") === "genomeGenerate",
+      "star.dir": (a, vfs) => samePath(vfs, one(a, "genomeDir"), P.starIndex),
+      "star.fasta": (a, vfs) => (a.opts.get("genomeFastaFiles") ?? []).length === 1 && samePath(vfs, one(a, "genomeFastaFiles"), P.fasta),
+      "star.gtf": (a, vfs) => samePath(vfs, one(a, "sjdbGTFfile"), P.gtf),
+      "star.threads": (a) => num(one(a, "runThreadN")) === 12,
+    },
+    needs: (a) => [
+      { path: one(a, "genomeFastaFiles") ?? "", error: "star.nofasta" },
+      { path: one(a, "sjdbGTFfile") ?? "", error: "star.nogtf" },
+    ],
+    doneFile: `${P.starIndex}/SA`,
+    recorded: { runMode: null, genomeDir: null, genomeFastaFiles: null, sjdbGTFfile: null, runThreadN: null, sjdbOverhang: "100", genomeSAindexNbases: "14" },
+  },
   {
     id: "star.align",
     console: "star",
     tool: "STAR",
     match: (a) => !(one(a, "runMode") === "genomeGenerate" || has(a, "genomeFastaFiles")),
     checks: {
-      // the station's ready-made index, or the trainee's own build (the optional step)
-      "align.index": (a, vfs) => samePath(vfs, one(a, "genomeDir"), P.starIndexReady) || (samePath(vfs, one(a, "genomeDir"), P.starIndex) && vfs.exists(`${P.starIndex}/SA`)),
+      // the index the trainee built in the step before
+      "align.index": (a, vfs) => samePath(vfs, one(a, "genomeDir"), P.starIndex) && vfs.exists(`${P.starIndex}/SA`),
       "align.reads": (a, vfs) => {
         const r = a.opts.get("readFilesIn") ?? [];
         return r.length === 2 && samePath(vfs, r[0], P.t1) && samePath(vfs, r[1], P.t2);
@@ -603,33 +626,36 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: P.txBam,
     recorded: { genomeDir: null, readFilesIn: null, readFilesCommand: null, runThreadN: null, outFileNamePrefix: null, outSAMtype: null, quantMode: null },
   },
-  {
-    id: "star.index",
-    console: "star",
-    tool: "STAR",
-    optional: true,
-    match: (a) => one(a, "runMode") === "genomeGenerate" || has(a, "genomeFastaFiles"),
-    checks: {
-      "star.mode": (a) => one(a, "runMode") === "genomeGenerate",
-      "star.dir": (a, vfs) => samePath(vfs, one(a, "genomeDir"), P.starIndex),
-      "star.fasta": (a, vfs) => (a.opts.get("genomeFastaFiles") ?? []).length === 1 && samePath(vfs, one(a, "genomeFastaFiles"), P.fasta),
-      "star.gtf": (a, vfs) => samePath(vfs, one(a, "sjdbGTFfile"), P.gtf),
-      "star.threads": (a) => num(one(a, "runThreadN")) === 12,
-    },
-    needs: (a) => [
-      { path: one(a, "genomeFastaFiles") ?? "", error: "star.nofasta" },
-      { path: one(a, "sjdbGTFfile") ?? "", error: "star.nogtf" },
-    ],
-    doneFile: `${P.starIndex}/SA`,
-    recorded: { runMode: null, genomeDir: null, genomeFastaFiles: null, sjdbGTFfile: null, runThreadN: null, sjdbOverhang: "100", genomeSAindexNbases: "14" },
-  },
   // Salmon counts against the transcript sequences: fetched here
   downloadStep("salmon", "refs.transcripts", "transcripts", () => true),
   unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]),
+  // the trainee builds Salmon's index with the command given whole, as at the STAR console (instructor, 2026-12-01);
+  // the station has no ready-made index/salmon any more. Counting from STAR's alignments does not use it; the
+  // library-type check (salmon.strand) does.
+  {
+    id: "salmon.index",
+    console: "salmon",
+    tool: "salmon",
+    match: (a) => a.sub === "index",
+    checks: {
+      "sidx.sub": (a) => a.sub === "index",
+      "sidx.transcripts": (a, vfs) => samePath(vfs, one(a, "--transcripts"), P.transcripts),
+      "sidx.dir": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex),
+      "sidx.k": (a) => defaultOr(a, "--kmerLen", 31),
+      "sidx.threads": (a) => num(one(a, "--threads")) === 8,
+    },
+    needs: (a) => [{ path: one(a, "--transcripts") ?? "", error: "salmon.nofile" }],
+    doneFile: `${P.salmonIndex}/info.json`,
+    recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
+  },
   {
     id: "salmon.quant",
     console: "salmon",
     tool: "salmon",
+    // instructor, 2026-12-01: Salmon's WARN lines are not shown (on the trainee's run and on the keeper's); they are
+    // about this run's set-up (no AS tag in STAR's BAM, long GENCODE names, -l A with alignments), not about reading
+    // the output. The going-deeper guide guide_salmon_em explains the two that matter.
+    hide: /^\S+\s+WARN salmon_align\b/,
     match: (a) => a.sub === "quant" && has(a, "--alignments"),
     checks: {
       "quant.bam": (a, vfs) => samePath(vfs, one(a, "--alignments"), P.txBam) && !has(a, "--mates1") && !has(a, "--index"),
@@ -652,7 +678,8 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     optional: true, // the library type in detail is for after class: in class Salmon finds it itself (type A)
     match: (a) => a.sub === "quant" && !has(a, "--alignments"),
     checks: {
-      "strand.index": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndexReady) || (samePath(vfs, one(a, "--index"), P.salmonIndex) && vfs.exists(`${P.salmonIndex}/info.json`)),
+      // the index the trainee built in step 4
+      "strand.index": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex) && vfs.exists(`${P.salmonIndex}/info.json`),
       "strand.reads": (a, vfs) => samePath(vfs, one(a, "--mates1"), P.t1) && samePath(vfs, one(a, "--mates2"), P.t2),
       "strand.auto": (a) => !has(a, "--libType") || one(a, "--libType") === "A", // A is Salmon's default
       "strand.skip": (a) => has(a, "--skipQuant"),
@@ -665,22 +692,6 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     ],
     doneFile: `${P.strandDir}/lib_format_counts.json`,
     recorded: { "--index": null, "--libType": null, "--mates1": null, "--mates2": null, "--skipQuant": null, "--output": null, "--threads": null },
-  },
-  {
-    id: "salmon.index",
-    console: "salmon",
-    tool: "salmon",
-    optional: true,
-    match: (a) => a.sub === "index",
-    checks: {
-      "sidx.transcripts": (a, vfs) => samePath(vfs, one(a, "--transcripts"), P.transcripts),
-      "sidx.dir": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex),
-      "sidx.k": (a) => defaultOr(a, "--kmerLen", 31),
-      "sidx.threads": (a) => num(one(a, "--threads")) === 8,
-    },
-    needs: (a) => [{ path: one(a, "--transcripts") ?? "", error: "salmon.nofile" }],
-    doneFile: `${P.salmonIndex}/info.json`,
-    recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
   },
   // ---- differential abundance by hand (ADR-0007 §7, ADR-0019): four R scripts with blanks, in the order of
   // nf-core/differentialabundance. The Sieve first: the pipeline's CUSTOM_MATRIXFILTER rule (F-DA-003), with the
@@ -766,6 +777,12 @@ export const TOOL_CONSOLE_IDS = Object.keys(TOOLS_OF) as ToolConsoleId[];
 export const TOOL_NAMES: readonly string[] = ["wget", "gunzip", "fastqc", "trim_galore", "STAR", "salmon", "Rscript"];
 /** Manual page (manuals.yaml id) of a tool. Rscript's page depends on the station (its console lists it). */
 export const MANUAL_OF: Record<string, string> = { wget: "wget", gunzip: "gunzip", fastqc: "fastqc", trim_galore: "trimgalore", STAR: "star", salmon: "salmon", samtools: "samtools" };
+
+/** A step's recorded output as the terminal shows it: without the lines the step hides (`ToolStep.hide`). */
+export function shownOutput(stepId: string, lines: readonly string[]): string[] {
+  const hide = TOOL_STEPS.find((s) => s.id === stepId)?.hide;
+  return hide ? lines.filter((l) => !hide.test(l)) : [...lines];
+}
 
 export function stepsOf(consoleId: ToolConsoleId): ToolStep[] {
   return TOOL_STEPS.filter((s) => s.console === consoleId);
@@ -883,7 +900,7 @@ export function executeTool(vfs: Vfs, argv: string[], fx: ManualRuns | null, con
     res.problem = { kind: "not-captured", step: step.id };
     return res;
   }
-  res.lines.push(...run.output);
+  res.lines.push(...shownOutput(step.id, run.output));
   res.seconds = run.seconds;
   res.note = run.note;
   if (run.fails) {
@@ -922,12 +939,4 @@ export function replayUpTo(vfs: Vfs, fx: ManualRuns | null, consoles: readonly T
       if (libraryOf && isKeeperStep(step.id)) for (const k of keeperRuns(fx, step.id, libraryOf)) if (k.run && !vfs.exists(k.run.files[0]?.path ?? "")) writeKeeperRun(vfs, fx, step.id, k);
     }
   }
-}
-
-/** The station's ready-made indexes: the recorded index builds, under index/star and index/salmon. */
-export function readyIndexFiles(fx: ManualRuns | null): ManualRunFile[] {
-  if (!fx) return [];
-  const move = (run: ManualRun | undefined, from: string, to: string): ManualRunFile[] =>
-    (run?.files ?? []).filter((f) => f.path.startsWith(`${from}/`)).map((f) => ({ ...f, path: to + f.path.slice(from.length) }));
-  return [...move(fx.runs["star.index"], P.starIndex, P.starIndexReady), ...move(fx.runs["salmon.index"], P.salmonIndex, P.salmonIndexReady)];
 }

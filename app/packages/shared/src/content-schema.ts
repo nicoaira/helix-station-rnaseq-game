@@ -11,11 +11,13 @@ export const Text = z.union([z.string(), z.object({ en: z.string(), es: z.string
 export const SCENE_IDS = [
   "bypass", "overview", "polya", "cdna", "ligation", "pcr", "sbs", "fastq", "readthrough", "align", "length", "depth", "fdr", "volcano",
   // index and aligner guides (round 3: manual-first pipeline)
-  "why_index", "star_sa", "star_lookup", "star_mmp", "star_sjdb", "star_translate", "salmon_words", "salmon_strand", "salmon_em",
+  "why_index", "star_sa", "star_lookup", "star_mmp", "star_sjdb", "star_translate", "salmon_words", "salmon_build", "salmon_lookup", "salmon_score", "salmon_strand", "salmon_em", "salmon_isoforms",
   // the question (cells → RNA → samples) and demultiplexing (round 4)
   "samples", "demux",
   // BRAF, BRAF V600E and the drug (the first scene of the game) and how to read a FastQC report (instructor's notes, 2026-11-23)
   "braf", "qc_report",
+  // fold change and log2 with Genes A, B and C, before the Volcano's cut-offs (instructor's notes, 2026-12-01)
+  "foldchange",
 ] as const;
 export const SceneId = z.enum(SCENE_IDS);
 export type SceneId = z.infer<typeof SceneId>;
@@ -69,7 +71,8 @@ export const Step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("report"), report: z.enum(["fastqc_raw"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("terminal"), console: ConsoleId }),
   z.object({ type: z.literal("guide"), guide: z.string() }),
-  z.object({ type: z.literal("chart"), chart: z.enum(["pca", "pca8", "volcano", "multiqc", "enrichment"]), labels: z.record(z.string(), Text).optional() }),
+  // `counts`: a few real rows of the class's count table, sensitive and resistant columns grouped (the Sieve)
+  z.object({ type: z.literal("chart"), chart: z.enum(["pca", "pca8", "volcano", "multiqc", "enrichment", "counts"]), labels: z.record(z.string(), Text).optional() }),
   z.object({ type: z.literal("controls") }),
   // The sequencer's workstation: pick the libraries that carry your samples’ indexes and copy their reads to the data drive.
   z.object({ type: z.literal("download"), labels: z.record(z.string(), Text) }),
@@ -166,6 +169,11 @@ export const ToolStepText = z.object({
   /** Matches a step id in shared/terminal/tools.ts (e.g. "star.index"). */
   id: z.string(),
   goal: Text,
+  /**
+   * A command given whole, to type as it is (instructor's notes part 4, 2026-12-01: the STAR index build). Shown in its
+   * own box, in monospace, while the step is current; the requirements then say what each part of it does.
+   */
+  command: z.string().optional(),
   /** Requirement id (checked in code) -> what the run must achieve, in plain language. */
   requirements: z.array(z.object({ id: z.string(), text: Text })).min(1),
   /** Shown (◆) when the step succeeds. Left out where the tool's own output is the last thing on screen (FastQC). */
@@ -192,8 +200,26 @@ export const TerminalConsole = z.object({
    * a file, counting lines); the station is complete only when all are ticked.
    * `answer`: for a task whose text gives no command (the FASTQ inspection computer: manuals instead, instructor
    * 2026-11-27), the command the instructor's cheatsheet shows. It is never shown to students.
+   * `after` (a step id of this console): the task is part of the route, listed right after that step instead of
+   * under "Also do" (instructor's notes part 4: look at the annotation before aligning). `goal` is then its line in
+   * the list and `text` what it needs, shown while it is the current item; `guide` (guides.yaml id) is offered there
+   * as a button, the explanation that goes with what the trainee reads.
    */
-  tasks: z.array(z.union([Text, z.object({ text: Text, match: z.string(), answer: z.string().optional() })])).default([]),
+  tasks: z
+    .array(
+      z.union([
+        Text,
+        z.object({
+          text: Text,
+          match: z.string(),
+          answer: z.string().optional(),
+          after: z.string().optional(),
+          goal: Text.optional(),
+          guide: z.string().optional(),
+        }),
+      ]),
+    )
+    .default([]),
   hints: z.array(Text).default([]),
   /** Tool consoles: the commands to run, in order. */
   steps: z.array(ToolStepText).default([]),
@@ -311,6 +337,14 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
     if (t.guide && !guides.has(t.guide)) problems.push(`console ${t.id}: unknown guide ${t.guide}`);
     for (const g of t.deeper) if (!guides.has(g)) problems.push(`console ${t.id}: unknown guide ${g}`);
     for (const st of t.steps) if (st.keeper && !speakers.has(st.keeper.speaker)) problems.push(`console ${t.id} step ${st.id}: unknown keeper ${st.keeper.speaker}`);
+    const stepIds = new Set(t.steps.map((st) => st.id));
+    for (const x of t.tasks) {
+      if (typeof x !== "object" || !("match" in x)) continue;
+      if (x.after !== undefined && !stepIds.has(x.after)) problems.push(`console ${t.id}: task "${x.match}" comes after an unknown step ${x.after}`);
+      if (x.after !== undefined && x.goal === undefined) problems.push(`console ${t.id}: route task "${x.match}" needs a goal (its line in the list)`);
+      if (x.after === undefined && (x.goal !== undefined || x.guide !== undefined)) problems.push(`console ${t.id}: task "${x.match}" has a goal or guide but no after (only route tasks show them)`);
+      if (x.guide !== undefined && !guides.has(x.guide)) problems.push(`console ${t.id}: unknown guide ${x.guide}`);
+    }
   }
   for (const g of c.guides) {
     for (const p of g.pages) if (p.type === "scene" && !scenes.has(p.scene)) problems.push(`guide ${g.id}: scene ${p.scene} has no entry in microscope*.yaml`);

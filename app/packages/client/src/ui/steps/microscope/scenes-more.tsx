@@ -268,14 +268,18 @@ export const fdr: SceneDef = {
         {dots.map((d, k) => (
           <circle key={k} cx={d.x} cy={d.y} r={6.5} fill="#5a6780" stroke="#ffffff" strokeWidth={0} className={[fp.has(k) ? "fp" : "", fpKept.has(k) ? "fpk" : "", real.has(k) ? "real" : "", called.has(k) ? "called" : real.has(k) ? "missed" : ""].join(" ")} />
         ))}
-        {/* what each kind of dot means is written beside a sample of it (no colour key to match) */}
+        {/* what each kind of dot means is written beside a sample of it (no colour key to match); a dot is 50 genes,
+            and the notes say so in words, not as "400 dots × 50 genes" (instructor's notes, 2026-12-01) */}
         <g className="t1" opacity={0}>
           <circle cx={TX} cy={62} r={6.5} fill="#5a6780" />
           <Label x={TX + 16} y={67} anchor="start" size={14}>
-            {L("t1", "400 dots × 50 genes = 20,000 tests")}
+            {L("t1", "1 dot = 50 genes")}
           </Label>
-          <Label x={TX + 16} y={87} anchor="start" size={12.5} color="#9aa6d6">
-            {L("t1b", "no gene truly changes")}
+          <Label x={TX + 16} y={87} anchor="start" size={12.5} color="#c9d1ee">
+            {L("t1b", "400 dots = 20,000 genes, one test each")}
+          </Label>
+          <Label x={TX + 16} y={105} anchor="start" size={12.5} color="#9aa6d6">
+            {L("t1c", "no gene truly changes")}
           </Label>
         </g>
         <g className="t2" opacity={0}>

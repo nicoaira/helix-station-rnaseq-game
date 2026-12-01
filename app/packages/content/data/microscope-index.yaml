@@ -7,32 +7,31 @@
 # salmon_strand: if the runs are captured again, update them here.
 # `{name}` inside a label is a placeholder filled in by the drawing code.
 
+# Instructor's notes part 4 (2026-12-01): shown in the STAR guide only. The problem is drawn with many reads; the
+# book comparison is gone (a book's index lists chosen words, STAR's lists every position: star_sa shows it), and so is
+# the Salmon half ("Both tools do this"): Salmon's index has its own guide, guide_salmon_index.
+# Instructor's request (2026-12-01): the scene ends on the problem. Its two steps on the fix (build once, look up)
+# are gone: in guide_star the next scenes are star_sa (how the index is built) and star_lookup (how it is used).
 - id: why_index
-  title: Why aligners need an index
-  facts: [F-IDX-001, F-IDX-005, F-IDX-006]
-  lo: [LO10, LO11]
+  title: Why STAR needs an index
+  facts: [F-IDX-001, F-ALIGN-003]
+  lo: [LO10]
   steps:
     - caption: The human genome is a text of about 3.1 billion letters. A read is a short piece of sequence from somewhere in it.
     - caption: Without an index, an aligner would slide the read along the genome one letter at a time, comparing at every position.
+    - caption: One sample holds about 30 million reads, and each one would have to slide along the whole genome in the same way.
     - caption: "3.1 billion tries per read × 30 million reads ≈ 93 million billion comparisons: about 3 years at an assumed billion comparisons per second."
       note: The speed is an assumption to make the number tangible, not a measured benchmark. 30 million reads is a typical size for one sample. Checking both strands of the genome would double the work.
-    - caption: "The fix works like the index at the back of a book: read the whole text once and note where everything is."
-    - caption: With the index, the aligner looks each read up and goes straight to the place where it fits. No sliding.
-    - caption: "Both tools do this: STAR builds an index of the genome, Salmon builds an index of the transcripts."
-      note: An index is built once for a genome and its annotation, then reused for every sample and every project with the same reference. In this game's real runs, building took 33 minutes for STAR and 93 seconds for Salmon.
-      params:
-        - flag: STAR --runMode genomeGenerate
-          note: Tells STAR to build its genome index instead of aligning reads.
-        - flag: salmon index
-          note: The Salmon command that builds the index of the transcripts.
-  simplifies: The letters are invented and the drawn read has 10 letters (this study's reads have 63). Real aligners look up short pieces of a read and then check the rest; STAR also places reads that span an intron.
+  simplifies: The letters are invented, the drawn reads have 10 letters (this study's reads have 63) and 24 reads stand for a sample's 30 million.
   labels:
     genome: "the human genome: about 3,100,000,000 letters"
     zoom: "36 letters, magnified"
     read: "one read"
     ask: "Where in the genome does this read come from?"
     try_fail: "try {n}: {m} of 10 letters match, so not here"
-    upto: "… one letter further each time, up to try 3,100,000,000"
+    try_more: "tries {a} to {b}: no 10-letter match"
+    try_hit: "try {n}: 10 of 10 letters match"
+    upto: "… and on to try 3,100,000,000: a read can fit in more than one place"
     m_read: "one read:"
     m_tries: "3.1 billion tries"
     m_sample: "one sample:"
@@ -42,30 +41,12 @@
     speed: "at a billion comparisons per second: about 3 years for one sample"
     assume: "the speed is an assumption for illustration, not a measured benchmark"
     slow: "far too slow: sliding is not an option"
-    book: "index at the back of a book"
-    book_w1: "exon"
-    book_w2: "gene"
-    book_w3: "intron"
-    page: "page"
-    book_use: "find the word, jump to its page"
-    same: "the same idea"
-    gidx: "index of the genome"
-    gidx_use: "piece of text → its place in the genome"
-    build1: "read the whole genome once:"
-    build2: "slow, but done only once"
-    found: "found: 10 of 10 letters match"
-    lookup: "one quick lookup, no sliding"
-    transcripts: "the transcripts: the RNA sequences of every gene"
-    builds: "builds it once"
-    idx_star: "index of the genome"
-    idx_salmon: "index of the transcripts"
-    out_star: "every read: a quick lookup of its place in the genome"
-    out_salmon: "every read: a quick lookup of the transcripts it fits"
-    once: "the slow work is done once; every sample then reuses the index"
+    many1: "one sample: about 30 million reads"
+    many2: "every one of them slides along the whole genome"
 
 - id: salmon_words
   title: "Salmon's index: a dictionary of words"
-  facts: [F-IDX-006, F-IDX-007]
+  facts: [F-IDX-006]
   lo: [LO11]
   steps:
     - caption: "One gene, three transcripts: T1, T2 and T3. All three contain exon E3, so they share its letters."
@@ -76,15 +57,11 @@
         - flag: --kmerLen 31
           note: Sets the word length k to 31 letters.
     - caption: Each different word is kept once, with every place it occurs. GATTC is at letter 600 of T1, 400 of T2, 0 of T3.
-      note: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 93 seconds. Letter numbers start at 0.
+      note: This game's real index (GENCODE v50 transcripts, Salmon 2.7.0) holds 654,828 different transcript sequences; 15,842 exact duplicates were removed. Building it took 95 seconds. Letter numbers start at 0.
       params:
         - flag: --index
           note: The folder where Salmon writes the finished dictionary (the index).
-    - caption: "To place a read, Salmon looks up the read's words. Here they point to T1, T2 and T3, at places that agree: its candidates."
-    - caption: A word must match exactly, letter for letter. One different letter spoils the words that cover it; the other words still find the place.
-    - caption: The words only say where to look. Salmon then aligns the whole read at each candidate and keeps the places that score well.
-      note: When nf-core/rnaseq builds Salmon's index, it also adds the whole genome as "decoys". A read that fits the genome better than any transcript is then discarded instead of being counted on a transcript.
-  simplifies: Words are drawn with 5 letters instead of 31, and the read with 17. The real index stores stretches shared by several transcripts only once, and treats a word and its reverse complement as one word.
+  simplifies: Words are drawn with 5 letters instead of 31, and the letters of E3 are an example. The real index treats a word and its reverse complement as one word, and stores the words as stretches (shown in the next scene).
   labels:
     letters: "letters"
     letter: "letter"
@@ -97,20 +74,144 @@
     col_word: "word"
     col_where: "where it occurs: transcript and letter number"
     dict_more: "… one entry for every different word"
-    aread: "a read"
-    aread_mut: "a read with one different letter"
-    hit1: "its three words are in the dictionary"
-    hit2: "they point to T1, T2 and T3,"
-    hit3: "at places that fit together"
-    w_found: "found"
-    w_miss: "no exact match"
-    cand: "candidates:"
+
+# Instructor's decision (2026-12-01), from the lecture's slides 32–38 (redrawn, not copied): how the index is built
+# (salmon_build), how a read's word is looked up (salmon_lookup) and how candidates are scored (salmon_score).
+# Toy numbers: computed by the drawing code from the class's toy-run transcripts (F-IDX-009). Human numbers: the
+# recorded build (manual_runs.json, salmon.index) and the transcripts file, F-IDX-009; if they change, update
+# the h_* labels and the notes.
+- id: salmon_build
+  title: "Building Salmon's index"
+  facts: [F-IDX-006, F-IDX-009]
+  lo: [LO11]
+  steps:
+    - caption: "Cut into words of 31 letters, a transcript of 2,000 letters gives 1,970 words. The three transcripts give 4,610 words in all."
+      note: "A word starts at every letter except the last 30, so a transcript of 2,000 letters has 2,000 − 30 = 1,970 words. Letter numbers start at 0."
+    - caption: "Shared exons give the same words: E3's words are in all three transcripts. Kept once each, the 4,610 words are only 1,999 different words."
+      note: "This game's real index of the human transcripts (GENCODE v50): 1.46 billion words, but only 207 million different ones, about 7 times fewer. A word and its reverse complement count as one."
+    - caption: "Words that always follow one another are joined into stretches, U1 to U6. A stretch ends where the transcripts go different ways."
+      note: "A stretch also ends where a transcript starts or ends. Neighbours overlap by 30 letters, so T1's five stretches add up to 2,120 letters for 2,000. U3 is one word, shared because E1 and E2 end with the same letter."
+    - caption: "A position table notes where each stretch lies: U4 starts at letter 600 of T1, 400 of T2 and 0 of T3."
+      note: "In this game's real index, the table has 48,030,464 entries for 2,977,206 stretches: one for every place where a stretch lies in a transcript."
+    - caption: "Each stretch is stored once, however many transcripts share it: 2,179 letters instead of 4,700. The human index: 297 million instead of 1.48 billion."
+      note: "This game's real index (GENCODE v50, Salmon 2.7.0) takes 2.13 GB on disk: 1.46 GB are the transcript sequences, kept to align reads; 0.20 GB the stretches and the dictionary (index.ssi); 0.24 GB the position table (index.ctab)."
+  simplifies: The toy gene is the class's; its words and stretches were recomputed from the class's toy-run transcripts. Stretches are drawn side by side, not to scale. The real position table also records which way round each stretch lies.
+  labels:
+    words: "words"
+    letters: "letters"
+    at: "at"
+    all: "{n} words in all"
+    every: "a word starts at every letter except the last 30"
+    same: "the same words in T1, T2 and T3"
+    b_all: "all words"
+    b_diff: "different words"
+    b_once: "{n}, each kept once"
+    col_e1: "E1"
+    col_diff: "T1 ≠ T2"
+    col_u4: "E3 + start of E4"
+    col_u5: "rest of E4"
+    scale: "stretches drawn side by side, not to scale"
+    tbl: "position table: where each stretch starts"
+    col_str: "stretch"
+    toy: "toy gene"
+    human: "human transcripts (GENCODE v50)"
+    c_words: "words of 31 letters"
+    c_diff: "different words"
+    c_str: "stretches"
+    c_stored: "letters stored, each stretch once"
+    c_letters: "letters in the transcripts"
+    # F-IDX-009: 1,460,059,760 words; 207,227,960 different; 2,977,206 stretches holding 296,544,140 letters;
+    # 1,480,179,158 letters in the transcripts file
+    h_words: "1.46 billion"
+    h_diff: "207 million"
+    h_str: "3.0 million"
+    h_stored: "297 million"
+    h_letters: "1.48 billion"
+    fewer: "each stretch stored once: about 2 times fewer letters in the toy, 5 times fewer for human"
+    hnote: "human: this game's real index (Salmon 2.7.0); a word and its reverse complement count as one"
+
+- id: salmon_lookup
+  title: "Using the index: one word, every place"
+  facts: [F-IDX-009, F-IDX-010]
+  lo: [LO11]
+  steps:
+    - caption: "To place a read, Salmon starts with its first word, the read's first 31 letters, and looks it up in the index."
+    - caption: "A hash turns the word itself into its row in the dictionary, without STAR's halving. The row says: stretch U4, letter 120."
+      note: "Hashing: a fixed calculation on the word's letters gives its row, so one lookup takes about as long among 1,999 words as among 207 million. Salmon then compares the letters to confirm the word is there."
+    - caption: "The position table gives U4's places: T1 600, T2 400, T3 0. Add 120: the word is at T1 720, T2 520, T3 120."
+    - caption: "The read's next words should lie further along U4. Instead of looking them up, Salmon jumps ahead and compares the read with U4's letters there."
+      note: "Where the read and U4 differ, or U4 ends, Salmon looks a word up again. Skipping like this is why most words of a read are never looked up."
+    - caption: "The three places are the read's candidates: T1 at 720, T2 at 520 and T3 at 120. Next, Salmon checks each one."
+  simplifies: The letters are those of the class's toy run, and the read is drawn with 100 letters. The real dictionary hashes a 19-letter piece of each word (its minimizer), then compares letters to confirm the word; a word and its reverse complement are looked up as one.
+  labels:
+    at: "at"
+    read: "a read"
+    first: "its first word: the first {k} letters"
+    dict: "dictionary"
+    dict_n: "one row for each different word: {n} in the toy gene"
+    table: "position table"
+    col_str: "stretch"
+    hash: "hash"
+    direct: "the word gives its row directly: no halving"
+    hit: "{u}, letter {n}"
+    plus: "+ letter {n} in {u}"
+    wordat: "the word is at"
+    skip: "not looked up"
+    w_first: "first word: {u}, letter {n}"
+    w_last: "last word: {u}, letter {n}"
+    as_exp: "the read agrees with {u} here ✓"
+    u4more: "{u} goes on to letter {n} …"
+    jump: "jump ahead along {u} and compare"
     theread: "the read"
-    score: "16 of 17 letters match: a good alignment"
-    score2: "the whole read is compared, letter by letter"
-    res_t: "aligned and scored at each candidate"
-    kept: "good score, kept"
-    res_fits: "this read fits T1, T2 and T3"
+    cands: "{n} candidates: the same letters of E3, at a different letter number in each transcript"
+    next: "next: Salmon aligns the whole read at each candidate and scores it"
+
+- id: salmon_score
+  title: "From word hits to a checked alignment"
+  facts: [F-IDX-010, F-IDX-007]
+  lo: [LO11]
+  steps:
+    - caption: "A read of 100 letters holds 70 words of 31 letters, one starting at each of its first 70 letters."
+    - caption: "Words must match exactly. One different letter, here letter 50, spoils the 31 words that cover it: 39 exact words are left."
+    - caption: "Two different letters leave 8 exact words; three well-spaced ones leave none. With no exact word, Salmon finds no place for the read."
+      note: "The different letters drawn: 50; then 33 and 66; then 25, 50 and 75 (counted from 0). A read with no exact word gets no place this way, even if it would align well; its mate may still be placed."
+    - caption: "Back to two different letters: the 8 exact words still point to T1, where they give exact matches of 33, 32 and 33 letters."
+      note: "Exact words found in the index are called seeds: they only say where to look."
+    - caption: "Salmon then aligns the whole read there: +2 per matching letter, −4 per mismatch. 188 of a perfect 200 is enough: kept."
+      note: "98 matches × 2 − 2 mismatches × 4 = 188, 94% of the perfect score. A placement is kept if it reaches at least 65% of the perfect score: 130. With 12 mismatches, 88 × 2 − 12 × 4 = 128: not kept."
+    - caption: "In a read pair, each read must reach 130 of 200 on its own. The pair is kept on a transcript only if both do."
+      note: "A pair's score is the sum of its two reads, out of 400. On X5, read 2 scores 70: the pair is dropped there, though 270 is over 65% of 400. The pair's bucket is {T1, T2}."
+  simplifies: The read is drawn as a bar and its different letters are placed by hand; the pair's scores on T1, T2 and X5 are an example. Real Salmon also scores gaps, weighs placements far below a read's best little or not at all, and keeps one read alone when only it passes, unless the pair passes elsewhere, as here. This game's index has no decoys; nf-core/rnaseq adds the genome as decoys, so a read that fits the genome better than any transcript is discarded.
+  labels:
+    read: "a read: {n} letters"
+    oneword: "← one word: {k} letters"
+    staircase1: "{n} words: one starts at each"
+    staircase2: "of the read's first {n} letters"
+    d0: "no different letter"
+    d1: "1 different letter"
+    d2: "2 different letters"
+    d3: "3 different letters"
+    n_exact: "{n} exact words"
+    noword: "no exact word:"
+    noplace: "no place for this read"
+    run: "{n} letters"
+    runs_note: "exact matches: the read and T1 agree letter for letter"
+    every_l: "every letter compared"
+    sc_m: "{n} matching letters × {p} = {s}"
+    sc_x: "{n} mismatches × {p} = {s}"
+    sc_t: "score {s} of a perfect {p}: {pct}%"
+    sc_keep: "at least {k}% of perfect ({min}): kept ✓"
+    decides: "the words only say where to look; the alignment score decides"
+    pair: "a read pair: read 1 and read 2, {n} letters each"
+    each: "each read: perfect {p}, kept from {m}"
+    r1: "read 1"
+    r2: "read 2"
+    sum: "the pair"
+    x5: "X5: another gene"
+    bucket: "the pair's bucket"
+    x5why: "{name}: {a} + {b} = {s} is more than {k}% of {p}, but read 2 is below {m}: not kept"
+    tie: "T1 and T2 fit equally well: this pair alone cannot tell them apart"
+    example: "example scores"
 
 - id: salmon_strand
   title: Which strand? Let Salmon find out
@@ -172,6 +273,50 @@
     v_un: "{pct}% → unstranded → library type IU"
     v_und: "{pct}% → undetermined → treated as unstranded (IU)"
     kit: "these libraries were made with a stranded kit"
+
+# The main Salmon guide's picture of the job, without the how (instructor's notes part 4, 2026-12-01): the sharing
+# itself (EM, effective length) is the going-deeper guide's scene salmon_em, on the same toy gene and numbers.
+- id: salmon_isoforms
+  title: From fragments to transcripts to a gene
+  facts: [F-QUANT-001, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007]
+  lo: [LO11]
+  steps:
+    - caption: "One gene, three transcripts sharing exons. E2 is only in T1; only T2 joins E1 straight to E3; T3 has nothing of its own."
+    - caption: "STAR's alignments hold 400 fragments of this gene (40 drawn). Salmon must work out which transcript each fragment came from."
+      params:
+        - flag: --alignments
+          note: The BAM file of reads that STAR aligned to the transcripts.
+        - flag: --targets
+          note: The transcript sequences (FASTA) that those alignments refer to.
+    - caption: "A fragment can come only from a transcript that contains all of it. a fits T1 only, b T2 only; c and d fit several."
+    - caption: "Sorted by the transcripts they fit: 339 of the 400 fragments fit more than one, and no fragment fits only T3."
+    - caption: "Salmon shares out the fragments that fit several transcripts and estimates how many came from each: about 151, 136 and 113."
+      note: "How Salmon decides the shares is in the going-deeper guide. The estimates are the NumReads column of quant.sf: they can have decimals, because a shared fragment can be split."
+    - caption: "For a gene-level analysis, the pipeline adds up each gene's transcripts: this gene gets 400. DESeq2 will compare genes between samples."
+      note: "tximport, run by nf-core/rnaseq, joins every sample's quant.sf and sums each gene's transcript estimates into salmon.merged.gene_counts.tsv; salmon.merged.transcript_counts.tsv keeps one row per transcript."
+  simplifies: The toy gene is invented, its fragments are all 250 letters long, and 40 marks stand for 400 fragments. The estimates are rounded to whole numbers. Real Salmon also weighs how well each fragment fits each transcript (fragment length, strand).
+  labels:
+    and: "and"
+    uq1: "E2 is only in T1"
+    uq2: "only T2 joins E1 to E3"
+    uq3: "T3 has nothing of its own"
+    s1a: "in STAR's alignments:"
+    s1b: "{n} fragments of this gene"
+    s1c: "{n} drawn, one for every 10"
+    ex_only: "fits only {t}"
+    ex_some: "fits {list}"
+    fit_only: "fit only {t}"
+    fit_some: "fit {list}"
+    mark: "each mark stands for about 10 fragments"
+    ambig: "{n} of the {total} fragments fit more than one transcript"
+    t3none: "no fragment fits only T3"
+    about: "about {n}"
+    parts: "({own} + {shared} shared)"
+    est: "Salmon's estimates: the NumReads column of quant.sf"
+    striped: "striped: each transcript's share of the fragments that fit several"
+    sum: "this gene: {list} = {total} fragments"
+    gene1: "for a gene-level analysis, the pipeline adds up each gene's transcripts"
+    gene2: "one row per gene in salmon.merged.gene_counts.tsv"
 
 - id: salmon_em
   title: Sharing the reads that fit several transcripts

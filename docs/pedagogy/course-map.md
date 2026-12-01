@@ -102,7 +102,7 @@ reviews of 2026-11-12 and 2026-11-13, with the single route's additions
 | Salmon Run: wget + gunzip (transcripts), one counting command, a question on quant.sf; Salma's keeper runs on the full files and the count table (`quant`) | 17 (estimate; +2 for the two count-table pages, ADR-0020, ADR-0021) | "Going deeper" guide (Salmon's index); the optional index build and strand-check command (the strand scene is in the route, without a question: 2026-11-25) |
 | The Sieve: filter low counts by hand (`filter`) | 6 (estimate) | — |
 | Oracle: size factors (page, depth scene, question), then DESeq2 by hand with `~ line + batch + condition`, then the four designs' gene counts as a table (`design`; ADR-0024, ADR-0018) | 14–17 (estimate: one run since ADR-0024 saves time nobody has measured; the station gains a page, a scene and a question, and its guide the depth scene and "What DESeq() does, in order"; time it at the rehearsal) | — |
-| The Volcano: the cut-offs and the FDR, the volcano scene, then the plot by hand (`volcano`) | 15 (+1 for the volcano scene, ADR-0018) | — |
+| The Volcano: one gene's test (null hypothesis, p-value), the FDR scene and its questions, fold change and log2 (scene), the two cut-offs, the volcano scene, then the plot by hand (`volcano`) | 19–21 (estimate: 15, +1 for the volcano scene, ADR-0018, + 4–6 for the null-hypothesis and p-value pages, the "How much did it change?" page and the six-step fold-change scene, instructor's notes 2026-12-01; time it at the rehearsal) | — |
 | Pathway Gardens: g:Profiler by hand, up and down as two lists; the background question, fold vs p, the caution page (`enrich`) | 14 (+3 for two questions discussed in class and a page, ADR-0018) | — |
 | Launch Bay (Command Deck): samplesheet + params + nf-core/rnaseq; left panel (`auto`) | 12 (estimate) | — |
 | MultiQC Room, back down from the Command Deck: full MultiQC and PCA, tube 6 left out (`pca`) | 8 | — |
@@ -219,10 +219,14 @@ count table.
   `~ line + batch + condition` (ADR-0024); the four designs' gene counts are
   read as a table, and a question asks which design a scientist should choose.
   *Freeze-frame: the design describes the experiment; it is not chosen by its result.*
-- The Volcano: **cut-offs, then the plot by hand**. Why 20,000 tests need
-  adjustment, p vs. padj, the fold-change cut-off (`differential_max_qval`,
-  `differential_min_fold_change`); the scene "Building a volcano plot", before
-  the student draws their own plot (Genes A–C keep their letters until the
+- The Volcano: **cut-offs, then the plot by hand**. First one gene's test:
+  the null hypothesis (the gene did not change) and what a p-value means
+  under it; then why 20,000 tests need adjustment (the FDR scene), and only
+  then the questions on p vs. padj. The scene "Fold change and log2" shows
+  Genes A–C's real means, their ratio and its log2, before the two cut-offs
+  (`differential_max_qval`, `differential_min_fold_change`); the scene
+  "Building a volcano plot" comes before the student draws their own plot
+  (Genes A–C keep their letters, and the plot its Ensembl IDs, until the
   Command Deck).
 - Pathway Gardens: **g:Profiler by hand**, up and down as two lists:
   background, direction, adjusted p; read fold enrichment, and weigh a small

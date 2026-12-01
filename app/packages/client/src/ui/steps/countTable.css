@@ -1,0 +1,33 @@
+/* The Sieve's excerpt of the count table (CountTable.tsx): a spreadsheet on paper. Sensitive tubes teal, resistant
+   tubes orange (the canon colours: --untrt, --trt), always with their names in text; a dark line between the groups. */
+.count-step { display: flex; flex-direction: column; gap: 8px; }
+.count-step h3 { margin: 0; }
+.count-step .ct-intro { margin: 0; font-size: 17px; line-height: 1.4; max-width: 72ch; }
+.count-step .ct-note { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.count-table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--paper-hi); }
+.count-table th, .count-table td { border: var(--px) solid var(--line); padding: 4px 8px; vertical-align: middle; }
+.count-table thead th { font-weight: 700; text-align: center; }
+
+/* the spreadsheet's row numbers: the gene's line in de/gene_counts.tsv */
+.count-table .ct-line { width: 1%; text-align: right; color: var(--muted); font-size: 13px; font-weight: 400; font-family: var(--mono); }
+.count-table .ct-gene { text-align: left; white-space: nowrap; font-weight: 400; }
+.count-table thead .ct-gene { font-family: var(--mono); font-weight: 700; }
+.count-table .ct-id { font-family: var(--mono); font-size: 14px; }
+.count-table .ct-name { display: block; color: var(--muted); font-size: 13px; }
+
+.count-table .ct-group { font-size: 15px; letter-spacing: .02em; }
+.count-table .ct-group.sensitive { background: var(--untrt); color: #0b2e25; }
+.count-table .ct-group.resistant { background: var(--trt); color: #3a1806; }
+.count-table .ct-tube { font-family: var(--mono); font-size: 13px; line-height: 1.25; }
+/* darker than --untrt-ink / --trt-ink: 13 px names on a tint need 4.5:1 (these reach 5.6 and 5.8) */
+.count-table .ct-tube.sensitive { color: #0e6b59; background: rgba(79, 209, 165, .16); }
+.count-table .ct-tube.resistant { color: #964515; background: rgba(255, 159, 90, .16); }
+
+.count-table .ct-n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 15px; }
+.count-table .ct-n.sensitive { background: rgba(79, 209, 165, .08); }
+.count-table .ct-n.resistant { background: rgba(255, 159, 90, .09); }
+.count-table .first { border-left: calc(var(--px) * 2) solid var(--muted); }
+
+.count-table .ct-gap td { color: var(--muted); font-style: italic; text-align: center; padding: 1px 8px; font-size: 13px; }
+.count-table .ct-gap .ct-line { text-align: right; font-style: normal; }

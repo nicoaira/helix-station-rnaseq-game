@@ -38,7 +38,9 @@
    600-character questions; per-browser hourly and class-wide daily limits; a
    10-minute cache of identical first questions; errors and limits answered
    with plain text. Thinking depth is the configured effort; lower it (or the
-   model) in `.env` to spend less.
+   model) in `.env` to spend less. *Hosted helper (2026-12-01):* its limits
+   are set from the instructor panel, the instructor has none, and counts can
+   be reset to 0; see [ADR-0027](ADR-0027-kmer-limits-from-the-instructor-panel.md).
 6. **Privacy.** The panel says that questions go to an AI service and asks for
    no personal information. The server sends the question, the short history
    and the station state; no names, no nickname, no identifiers beyond a

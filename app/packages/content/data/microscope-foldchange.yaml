@@ -1,0 +1,52 @@
+# Magic Microscope: fold change and log2 fold change, at the Volcano before the two cut-offs (instructor's notes,
+# 2026-12-01: "an explanation with animations/slides showing what is the fold change and the log2FC … with the genes
+# A B and C presented at the beginning of the game"). Drawing: client/src/ui/steps/microscope/scenes-foldchange.tsx,
+# which computes every number on the stage from dataset-intro.json (F-SIM-005). Same conventions as microscope.yaml.
+
+- id: foldchange
+  title: Fold change and log2
+  facts:
+  - F-DE-022
+  - F-SIM-005
+  - F-DE-013
+  lo:
+  - LO16
+  steps:
+  - title: Three genes, two groups
+    caption: Genes A, B and C from the first day. Each bar is the mean normalised count of one group of cells.
+  - title: Fold change
+    caption: 'The fold change divides the resistant mean by the sensitive mean. Above 1 the gene went up; below 1, down; exactly 1, no change.'
+  - title: A lopsided scale
+    caption: 'On a plain scale, up and down are not mirror images: doubling gives 2, halving only 0.5. Every decrease is squeezed between 0 and 1.'
+  - title: The log2 scale
+    caption: 'Log2 puts no change at 0. Doubling moves one step right (+1); halving moves one step left (−1).'
+  - title: The three genes
+    caption: On the log2 scale, Gene A sits far to the right (up), Gene C far to the left (down) and Gene B near 0.
+  - title: A size cut-off
+    caption: 'A size cut-off keeps genes that at least double or halve: log2 fold change at least 1 either way. Genes A and C pass.'
+  simplifies: >-
+    The bars are the real means of DESeq2-normalised counts of the seven analysed tubes (Kit A libraries), sensitive
+    and resistant (F-SIM-005); every ratio and log2 value on the stage is computed from them. DESeq2's own log2 fold
+    change comes from its model, which compares resistant with sensitive cells within each cell line (~ line +
+    condition), so it is close to, but not the same as, the log2 of the ratio of the two means: about +3.8 and 0 for
+    Genes A and B in both, −5.12 against −5.4 for Gene C, whose level differs a lot between the two lines while one
+    line has only one sensitive tube (tube 6 is left out). Step 5 shows DESeq2's values under the genes; the volcano
+    scene uses them.
+  labels:
+    means: mean normalised count of each group, from the seven tubes
+    fc_def: fold change = resistant ÷ sensitive
+    sensitive: sensitive
+    resistant: resistant
+    gene_a: Gene A
+    gene_b: Gene B
+    gene_c: Gene C
+    lin_title: fold change on a plain scale
+    squeeze: every decrease lies between 0 and 1
+    double: ×2 → 2
+    half: ÷2 → 0.5
+    log_title: log2 fold change from the group means
+    deseq: "DESeq2's log2 fold changes account for cell line: Gene A {a}, Gene B {b}, Gene C {c}"
+    cut_down: '≤ −1: at least halved'
+    cut_up: '≥ +1: at least doubled'
+    pass: passes
+    fail: does not pass

@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { DocIndex, tokens, type DocChunk } from "../src/docs";
-import { configFromEnv, DEFAULT_CONFIG, Helper, type StationInfo } from "../src/helper";
+import { SCENE_IDS } from "../../shared/src/content-schema";
+import { DocIndex, PAGE_ID, renderPassage, tokens, type DocChunk } from "../src/docs";
+import { configFromEnv, DEFAULT_CONFIG, Helper, pageFields, type StationInfo } from "../src/helper";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const chunks = JSON.parse(read("docs/index.json")) as DocChunk[];
@@ -33,6 +34,51 @@ describe("helper bot: documentation lookup", () => {
   });
 });
 
+describe("helper bot: the game's own pages, as text", () => {
+  const pages = chunks.filter((c) => PAGE_ID.test(c.id));
+
+  it("has every page of every conversation, numbered without gaps", () => {
+    const seqPages = pages.filter((c) => c.id.startsWith("seq:"));
+    expect(seqPages.length).toBeGreaterThan(50);
+    expect(seqPages.every((c) => c.tool === "dialogue")).toBe(true);
+    for (const c of seqPages) {
+      const [, seq, n] = /^seq:(.+)\/(\d+)$/.exec(c.id)!;
+      const of = Number(/page \d+ of (\d+)/.exec(c.title)![1]);
+      for (let k = 1; k <= of; k++) expect(docs.get(`seq:${seq}/${k}`), `seq:${seq}/${k}`).toBeDefined();
+      expect(Number(n)).toBeLessThanOrEqual(of);
+    }
+    // what a character says is searchable
+    const info = seqPages.find((c) => c.text.includes(" says:"))!;
+    expect(docs.search(info.text.split("\n").at(-1)!.slice(0, 80), "dialogue").map((c) => c.id)).toContain(info.id);
+  });
+
+  it("describes every Microscope scene in words, never as a picture", () => {
+    for (const id of SCENE_IDS) {
+      const scene = docs.get(`scene:${id}`);
+      expect(scene, id).toBeDefined();
+      const full = renderPassage(docs, scene!);
+      expect(full).toContain("What it shows, step by step:");
+      expect(full).toContain("What the picture simplifies:"); // the last part of a long scene is reached through `see`
+    }
+    for (const c of pages) {
+      expect(c.text, c.id).not.toMatch(/<svg|<path|<img|data:image|gsap|\.png\b|\.svg\b/i);
+      if (c.see) expect(docs.get(c.see), `${c.id} -> ${c.see}`).toBeDefined();
+    }
+    // a page that shows a scene brings the scene's description when it is read
+    const scenePage = pages.find((c) => c.id.startsWith("seq:") && c.see)!;
+    expect(renderPassage(docs, scenePage)).toContain("What it shows, step by step:");
+  });
+
+  it("indexes quiz prompts and options without storing answer or feedback fields", () => {
+    const questions = pages.filter((c) => c.text.includes("asks (multiple choice"));
+    expect(questions.length).toBeGreaterThan(0);
+    for (const q of questions) {
+      expect(q.text, q.id).toMatch(/Options:\n1\. .+\n2\. /);
+      expect(Object.keys(q).sort(), q.id).toEqual(["id", "text", "title", "tool"]);
+    }
+  });
+});
+
 describe("helper bot: settings (app/.env)", () => {
   it("is off by default and defaults to Claude Haiku at max effort", () => {
     expect(configFromEnv("")).toEqual(DEFAULT_CONFIG);
@@ -45,6 +91,7 @@ describe("helper bot: settings (app/.env)", () => {
     expect(configFromEnv("HELPER_BOT=off", { HELPER_BOT: "on" }).enabled).toBe(true);
     expect(configFromEnv("ANTHROPIC_WORKSPACE_ID=wrkspc_123  # from the Console").workspaceId).toBe("wrkspc_123");
   });
+
 });
 
 /** A stand-in for the API: first asks for a lookup, then answers. Records what it was sent. */
@@ -90,7 +137,7 @@ describe("helper bot: answering", () => {
     expect(system[0]!.text).toBe(skill);
     expect(system[0]!.cache_control).toEqual({ type: "ephemeral" });
     expect(system[1]!.text).toContain("Alignment Starfield console");
-    expect(system[1]!.text).toContain("--quantMode TranscriptomeSAM"); // the command, for rung 4 only
+    expect(system[1]!.text).not.toContain("A command that meets them");
     const user = first.messages.at(-1)!.content as string;
     expect(user).toContain("Last command typed: STAR --genomeDir star_index");
     expect(user).toContain("Tell STAR which command prints them as text"); // requirement text, not its id
@@ -116,6 +163,53 @@ describe("helper bot: answering", () => {
     expect((await h.ask({ question: "q3" }, "b")).ok).toBe(true);
     now += 5000;
     expect(await h.ask({ question: "q4" }, "c")).toMatchObject({ ok: false, status: 429 }); // 3 per day for the class
+  });
+
+  it("uses the Oracle's open quiz when the student asks for help away from a console", async () => {
+    const prompt = "Which pipeline output should go into DESeq2 for differential expression?";
+    const quiz = chunks.find((c) => c.id.startsWith("seq:oracle/") && c.text.includes(prompt))!;
+    const prior = chunks.filter((c) => c.id.startsWith("seq:oracle/") && Number(c.id.split("/")[1]) < Number(quiz.id.split("/")[1]));
+    const { client, calls } = fakeClient([text("Think about what each file measures before normalisation.")]);
+    const h = new Helper(on, docs, stations, skill, () => 0, client);
+    const request = {
+      question: "Help me with this question", page: quiz.id,
+      passed: [...prior.map((c) => c.id), "seq:no_such_sequence/1"],
+      picks: { [quiz.id]: [0, 1, 2] }, // old or hand-built requests cannot unlock feedback
+    };
+    expect(await h.ask(request, "private-account-id")).toMatchObject({ ok: true });
+    const first = calls[0]!;
+    const user = first.messages.at(-1)!.content as string;
+    expect(user).toContain(`Page open now (${quiz.id})`);
+    expect(user).toContain("Student's question: Help me with this question");
+    expect(user).toContain(prompt);
+    expect(user).toContain("salmon.merged.gene_counts.tsv (estimated counts)");
+    expect(user).toContain("salmon.merged.gene_tpm.tsv (already normalised)");
+    expect(user).toContain("The BAM files, one per sample");
+    expect(prior.length).toBeGreaterThan(0);
+    for (const c of prior) {
+      expect(user).toContain(c.id);
+      expect(user).not.toContain(c.text);
+      expect(h.runTool("read_doc", { id: c.id })).toContain(c.text);
+    }
+    expect(user).not.toContain("no_such_sequence");
+    expect(JSON.stringify(first)).not.toContain("private-account-id");
+    expect((first.system as Anthropic.TextBlockParam[]).map((b) => b.text).join("\n")).not.toContain(quiz.id);
+
+    const rendered = [user, h.runTool("read_doc", { id: quiz.id }), h.runTool("search_docs", { tool: "dialogue", query: prompt })];
+    for (const passage of rendered) {
+      expect(passage).not.toMatch(/Right option:|DESeq2 needs counts because it estimates its own size factors|it is not suitable DESeq2 input|Quantification turns them into a matrix first/);
+    }
+  });
+
+  it("keeps only well-formed content page IDs", () => {
+    const fields = pageFields({
+      page: "seq:docking_vega/3",
+      passed: ["seq:docking_vega/1", "Zoë <script>", 42, "https://example.test/?n=Zoë"],
+      picks: { "seq:docking_vega/5": [1] },
+      nickname: "Zoë",
+    });
+    expect(fields).toEqual({ page: "seq:docking_vega/3", passed: ["seq:docking_vega/1"] });
+    expect(pageFields({ page: "STAR-42" }).page).toBeUndefined();
   });
 
   it("stops after a few lookups and keeps history short", async () => {

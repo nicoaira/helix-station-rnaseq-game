@@ -117,7 +117,9 @@ alignments instead ("check the head of reads alignments instead of the header").
    manual page for `view`.
 7. **STAR's recording is made again with `--genomeDir index/star`**, the folder the station
    teaches, so the BAM header's `@PG` line and `Log.out` show the command the trainee typed (the
-   recording used `star_index`, the folder of the optional index build).
+   recording used `star_index`, the folder of the optional index build). *Replaced 2026-12-01
+   by [ADR-0026](ADR-0026-trainees-build-stars-index-salmon-what-before-how.md) C: the trainees
+   now build `star_index` themselves, and STAR is recorded with `--genomeDir star_index`.*
 8. **`open` on a keeper's FastQC report** (`full/qc/…_fastqc.html`) opens the full run's report of
    that library, the one the QC Observatory shows (`results/fastqc/raw/`; the pipeline's file name
    has `_raw` in it). The trimmed reads' reports of the keepers are not shipped; `open` says so.

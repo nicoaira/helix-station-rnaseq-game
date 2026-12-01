@@ -23,8 +23,8 @@ import {
   expandGlobs,
   GENCODE,
   parseTool,
+  pastedLine,
   PRACTICE,
-  readyIndexFiles,
   REF_GZ,
   referenceFiles,
   replayUpTo,
@@ -80,7 +80,6 @@ function station(bare = false): Vfs {
       { path: P.r1, size: 10, text: "@r\nACGT\n+\nIIII\n", gz: true, lines: 800000 },
       { path: P.r2, size: 10, text: "@r\nACGT\n+\nIIII\n", gz: true, lines: 800000 },
     ],
-    readyIndexFiles(FX),
   );
   if (!bare) for (const f of referenceFiles()) vfs.write(f.path, f.text ?? "", { size: f.size });
   return vfs;
@@ -181,12 +180,13 @@ describe("Trim Galore console", () => {
 
 describe("reference downloads (wget, gunzip) at the stations that need them", () => {
   const base = `https://${GENCODE.host}${GENCODE.folder}`;
-  it("starts without the reference files, with the shared indexes ready", () => {
+  it("starts without the reference files and without any ready-made index: both are built at their stations", () => {
     const vfs = station(true);
     expect(vfs.exists("genome")).toBe(false);
-    expect(vfs.exists(`${P.starIndexReady}/SA`)).toBe(true);
-    expect(vfs.exists(`${P.salmonIndexReady}/info.json`)).toBe(true);
+    // no ready-made indexes (instructor's notes part 4 for STAR; instructor, 2026-12-01 for Salmon)
+    expect(vfs.exists("index")).toBe(false);
     expect(vfs.exists(P.starIndex)).toBe(false);
+    expect(vfs.exists(P.salmonIndex)).toBe(false);
   });
   it("checks the release, the file and the folder of each download", () => {
     const vfs = station(true);
@@ -287,6 +287,17 @@ describe("line editing, as in bash", () => {
     expect(insertText(st("wget ", 5), "https://x")).toMatchObject({ line: "wget https://x", cursor: 14 });
     expect(insertText(st("ad", 1), "bc")).toMatchObject({ line: "abcd", cursor: 3 });
   });
+  it("joins a pasted command continued with a backslash, as bash does (copied from the cheatsheet)", () => {
+    const url = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/GRCh38.primary_assembly.genome.fa.gz";
+    for (const nl of ["\r", "\n", "\r\n"]) {
+      const line = pastedLine(`wget -P genome \\${nl}  ${url}`);
+      expect(line).toBe(`wget -P genome   ${url}`);
+      expect(tokenize(line)).toEqual([["wget", "-P", "genome", url]]);
+    }
+    expect(pastedLine("STAR --runMode genomeGenerate \\\r  --genomeDir star_index \\\r  --runThreadN 12")).toBe("STAR --runMode genomeGenerate   --genomeDir star_index   --runThreadN 12");
+    // without the backslash a line break is only a space, and a paste never runs anything
+    expect(pastedLine("ls\rpwd\r")).toBe("ls pwd ");
+  });
   it("Tab completes as far as the candidates agree", () => {
     expect(commonPrefix(["raw_reads/HM27_sensitive_rep1_1.fastq.gz", "raw_reads/HM27_sensitive_rep1_2.fastq.gz"])).toBe("raw_reads/HM27_sensitive_rep1_");
     expect(commonPrefix(["genome/"])).toBe("genome/");
@@ -307,11 +318,12 @@ describe("line editing, as in bash", () => {
 describe("STAR console", () => {
   const index = `STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles ${P.fasta} --sjdbGTFfile ${P.gtf} --runThreadN 12`;
   const alignWith = (dir: string) => `STAR --genomeDir ${dir} --readFilesIn ${P.t1} ${P.t2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix ${P.alignPrefix} --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`;
-  const align = alignWith(P.starIndexReady);
+  const align = alignWith(P.starIndex);
   it("tells the two commands apart and checks each against its own requirements", () => {
     const vfs = station();
     expect(run(vfs, "STAR --runMode genomeGenerate --genomeDir star_index --runThreadN 4", "star")).toMatchObject({ step: "star.index", unmet: ["star.fasta", "star.gtf", "star.threads"] });
-    expect(run(vfs, `STAR --genomeDir ${P.starIndexReady} --readFilesIn ${P.t1} ${P.t2} --runThreadN 12`, "star")).toMatchObject({
+    apply(vfs, run(vfs, index, "star"));
+    expect(run(vfs, `STAR --genomeDir ${P.starIndex} --readFilesIn ${P.t1} ${P.t2} --runThreadN 12`, "star")).toMatchObject({
       step: "star.align",
       unmet: ["align.zcat", "align.prefix", "align.bam", "align.quant"],
     });
@@ -321,20 +333,21 @@ describe("STAR console", () => {
     expect(r.problem).toEqual({ kind: "unknown-option", option: "--runmode" });
     expect(r.lines[0]).toContain('unrecognized parameter name "runmode"');
   });
-  it("aligns with the station's ready index; building one is optional", () => {
+  it("builds the index with the command it gives, then aligns with that index (instructor's notes part 4)", () => {
     const vfs = station();
-    expect(run(vfs, align, "star").problem?.kind).toBe("environment"); // no trimmed reads yet
     replayUpTo(vfs, FX, ["trimgalore"]);
-    expect(run(vfs, alignWith(P.starIndex), "star").unmet).toEqual(["align.index"]); // an own index that was never built
+    expect(stepsOf("star").map((s) => [s.id, !!s.optional])).toEqual([["refs.gtf", false], ["refs.fasta", false], ["star.unzip", false], ["star.index", false], ["star.align", false]]);
+    expect(run(vfs, align, "star").unmet).toEqual(["align.index"]); // not built yet
+    expect(run(vfs, alignWith("index/star"), "star").unmet).toEqual(["align.index"]); // the old ready-made folder is gone
+    const built = run(vfs, index, "star");
+    expect(built.ok).toBe(true);
+    apply(vfs, built);
+    expect(vfs.exists("star_index/SA")).toBe(true);
+    expect(consoleDone(vfs, "star")).toBe(false);
     const r = run(vfs, align, "star"); // STAR creates the folder aligned itself (F-TOOL-007)
     expect(r.ok).toBe(true);
     apply(vfs, r);
-    expect(consoleDone(vfs, "star")).toBe(true); // without the optional step
-    expect(stepsOf("star").map((s) => [s.id, !!s.optional])).toEqual([["refs.gtf", false], ["refs.fasta", false], ["star.unzip", false], ["star.align", false], ["star.index", true]]);
-    // the optional step: build an index, then it can be used too
-    apply(vfs, run(vfs, index, "star"));
-    expect(vfs.exists("star_index/SA")).toBe(true);
-    expect(run(vfs, alignWith(P.starIndex), "star").ok).toBe(true);
+    expect(consoleDone(vfs, "star")).toBe(true);
   });
   it("cannot build an index before the reference files are downloaded", () => {
     expect(run(station(true), index, "star").problem?.kind).toBe("environment");
@@ -342,7 +355,7 @@ describe("STAR console", () => {
   it("does not replay the recording for options that would change the result", () => {
     const vfs = station();
     replayUpTo(vfs, FX, ["trimgalore", "star"]);
-    expect(vfs.exists(P.starIndex)).toBe(false); // a jump to a later station leaves optional steps undone
+    expect(vfs.exists(`${P.starIndex}/SA`)).toBe(true); // a jump past the station builds the index too: a required step
     const r = run(vfs, `${align} --outFilterMultimapNmax 1`, "star");
     expect(r.ok).toBe(false);
     expect(r.problem).toEqual({ kind: "not-recorded", option: "--outFilterMultimapNmax" });
@@ -353,15 +366,25 @@ describe("STAR console", () => {
 });
 
 describe("Salmon console", () => {
-  it("counts with library type A; the strand check with the ready index and building an index are optional", () => {
+  it("builds the index with the given command, counts with library type A; the strand check uses the trainee's index", () => {
     const vfs = station();
     replayUpTo(vfs, FX, ["trimgalore", "star"]);
-    const ready = P.salmonIndexReady;
+    const check = (index: string, extra = "") => `salmon quant -i ${index} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant${extra} -o strandcheck`;
+    // no index yet, and no ready-made one any more (instructor, 2026-12-01)
+    expect(run(vfs, check(P.salmonIndex), "salmon").unmet).toEqual(["strand.index"]);
+    expect(run(vfs, check("index/salmon"), "salmon").unmet).toEqual(["strand.index"]);
+    // the given command; the same run with the short options and the default word length left out; another k is not
+    const given = `salmon index --transcripts ${P.transcripts} --index ${P.salmonIndex} --kmerLen 31 --threads 8`;
+    expect(run(vfs, `salmon index -t ${P.transcripts} -i ${P.salmonIndex} -p 8`, "salmon").ok).toBe(true);
+    expect(run(vfs, `salmon index -t ${P.transcripts} -i ${P.salmonIndex} -k 25 -p 8`, "salmon").ok).toBe(false);
+    const idx = run(vfs, given, "salmon");
+    expect(idx).toMatchObject({ ok: true, step: "salmon.index" });
+    apply(vfs, idx);
+    expect(consoleDone(vfs, "salmon")).toBe(false); // the counting is still to do
     // A is Salmon's default library type: leaving it out is the same run
-    expect(run(vfs, `salmon quant -i ${ready} -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
-    expect(run(vfs, `salmon quant -i ${ready} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant --gcBias -o strandcheck`, "salmon").problem).toEqual({ kind: "not-recorded", option: "--gcBias" });
-    expect(run(vfs, `salmon quant -i salmon_index -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").unmet).toEqual(["strand.index"]);
-    const strand = run(vfs, `salmon quant -i ${ready} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon");
+    expect(run(vfs, `salmon quant -i ${P.salmonIndex} -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
+    expect(run(vfs, check(P.salmonIndex, " --gcBias"), "salmon").problem).toEqual({ kind: "not-recorded", option: "--gcBias" });
+    const strand = run(vfs, check(P.salmonIndex), "salmon");
     expect(strand).toMatchObject({ ok: true, step: "salmon.strand" });
     apply(vfs, strand);
     // in class Salmon finds the library type itself (A); the type the check reported is not what was recorded
@@ -370,16 +393,11 @@ describe("Salmon console", () => {
     expect(quant.ok).toBe(true);
     apply(vfs, quant);
     expect(consoleDone(vfs, "salmon")).toBe(true);
-    // the optional step
-    const idx = run(vfs, `salmon index -t ${P.transcripts} -i salmon_index -p 8`, "salmon");
-    expect(idx).toMatchObject({ ok: true, step: "salmon.index" });
-    apply(vfs, idx);
-    expect(run(vfs, `salmon quant -i salmon_index -l A -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
   });
   it("lists every step's requirement ids exactly once", () => {
     const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.quant", "salmon.strand", "salmon.index"]);
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.index", "salmon.quant", "salmon.strand"]);
   });
 });
 

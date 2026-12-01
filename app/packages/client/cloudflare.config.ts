@@ -25,7 +25,9 @@ export default defineConfig({
       TTT_ADMIN_EMAIL: bindings.secret(),
       ANTHROPIC_API_KEY: bindings.secret(),
       ANTHROPIC_WORKSPACE_ID: bindings.secret(),
-      HELPER_MAX_PER_DAY: bindings.text(staging ? "20" : "100"),
+      // K-mer's defaults; the instructor panel can change both (ADR-0027). Staging keeps a lower day for the class.
+      HELPER_MAX_PER_STUDENT_PER_HOUR: bindings.text("30"),
+      HELPER_MAX_PER_DAY: bindings.text(staging ? "100" : "600"),
     },
   },
 });

@@ -31,8 +31,8 @@ import {
   pipelineResultsTsv,
   PRACTICE,
   PRACTICE_LIBRARY,
-  readyIndexFiles,
   runShell,
+  shownOutput,
   SAMPLES,
   SHELL_TEXTS,
   tokenize,
@@ -359,7 +359,7 @@ describe("manual tool stations (ADR-0007)", () => {
     const splices = int(num(log, /Number of splices: Total \|\s+(\d+)/));
     const annotated = int(num(log, /Number of splices: Annotated \(sjdb\) \|\s+(\d+)/));
     for (const v of [fmt(input), unique, multi, tooShort, fmt(splices), `all but ${fmt(splices - annotated)} at annotated`])
-      expect(guide("guide_star"), v).toContain(v);
+      expect(guide("guide_star_log"), v).toContain(v); // opened after the alignment (instructor's notes part 4)
     const align = sequence("align_console");
     const junctions = /the real file has ([\d,]+) lines/.exec(R.runs["star.align"]!.files.find((f) => f.path === "aligned/HM27_sensitive_rep1.SJ.out.tab")!.note ?? "")?.[1];
     for (const v of [`Uniquely mapped reads % | ${unique}`, `multiple loci | ${multi}`, `that ${multi}?`, `("too many loci": ${tooMany})`, `(${tooShort} "too short`, `STAR counted ${fmt(splices)} such splits`, `SJ.out.tab lists the ${junctions} different junctions`])
@@ -373,15 +373,15 @@ describe("manual tool stations (ADR-0007)", () => {
     expect(guide("guide_salmon")).toContain(`${fmt(strand.ISR)} fragments had read 1 on the opposite strand and ${fmt(strand.ISF)} on the sense strand`);
     const quant = R.runs["salmon.quant"]!.output.join("\n");
     const [frags, classes] = [int(num(quant, /(\d+) fragments from intermediate RAD/)), int(num(quant, /(\d+) equivalence classes/))];
-    expect(guide("guide_salmon")).toContain(`practice run: ${fmt(frags)} read pairs in ${fmt(classes)} groups`);
+    expect(guide("guide_salmon_em")).toContain(`practice run: ${fmt(frags)} read pairs in ${fmt(classes)} groups`); // the going-deeper guide (notes part 4)
     expect(json(scene("salmon_em"))).toContain(`Salmon sorted ${fmt(frags)} fragments into ${fmt(classes)} buckets`);
   });
 
   it("the commands that were run for real meet the game's requirements", () => {
-    // as they were recorded: each index was built in its own folder first; STAR aligned with the station's ready
-    // index (index/star, as the class does), Salmon's strand check used its own build (salmon_index)
-    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs, readyIndexFiles(MANUAL_RUNS));
-    // within a station: the downloads, then the index build (optional in the game), then the rest
+    // as they were recorded: each index was built in its own folder first; STAR aligned with star_index and Salmon's
+    // strand check used salmon_index: the indexes the class builds (instructor's notes part 4; instructor, 2026-12-01)
+    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
+    // within a station: the downloads, then the index build, then the rest
     const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.id.endsWith(".index") ? 1 : 2);
     const order = [...RECORDED].sort((a, b) => (a.console === b.console ? rank(a) - rank(b) : 0));
     for (const s of order) {
@@ -390,20 +390,25 @@ describe("manual tool stations (ADR-0007)", () => {
       const res = executeTool(vfs, expandGlobs(vfs, tokenize(run.command)[0]!), MANUAL_RUNS, s.console as ToolConsoleId);
       expect(res.unmet, `${s.id}: ${run.command}`).toEqual([]);
       expect(res.ok, `${s.id}: ${JSON.stringify(res.problem)} ${res.lines.join(" ")}`).toBe(true);
+      // instructor's notes part 4: the console leaves out Salmon's warnings (they change nothing in the counts)
+      if (s.id === "salmon.quant") expect(res.lines.filter((l) => /\bWARN salmon_align\b/.test(l))).toEqual([]);
       apply(vfs, res);
     }
   });
 
-  it("gives the full command as the last hint of every step, and that command works on the class route", () => {
-    // the class route: the station's ready indexes; index building left out
-    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs, readyIndexFiles(MANUAL_RUNS));
+  it("gives the full command as the last hint of every step (or the step gives it whole), and that command works on the class route", () => {
+    // the class route: both indexes built at their stations with the given command (STAR: instructor's notes part 4;
+    // Salmon: instructor, 2026-12-01); no ready-made index on the workstation
+    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
     const classRoute = consoles.filter((t) => RECORDED.some((s) => s.console === t.id));
     for (const optional of [false, true])
       for (const t of classRoute)
         for (const s of t.steps.filter((x) => x.optional === optional)) {
           const hints = s.hints.map((h) => (typeof h === "string" ? h : h.en));
-          expect(hints.length, `${s.id}: a ladder of at least three hints`).toBeGreaterThanOrEqual(3);
-          const commands = hints.at(-1)!.split(" — then: ");
+          // a step that gives its command whole (STAR's index) needs no ladder: its hint says how to copy it
+          if (s.command) expect(hints.join(" "), `${s.id}: the hints repeat the given command`).not.toContain(s.command);
+          else expect(hints.length, `${s.id}: a ladder of at least three hints`).toBeGreaterThanOrEqual(3);
+          const commands = s.command ? [s.command] : hints.at(-1)!.split(" — then: ");
           const last = commands.at(-1)!;
           for (const pre of commands.slice(0, -1)) expect(runShell(vfs, pre).err, `${s.id}: ${pre}`).toEqual([]);
           const res = executeTool(vfs, expandGlobs(vfs, tokenize(last)[0]!), MANUAL_RUNS, t.id as ToolConsoleId);
@@ -412,9 +417,47 @@ describe("manual tool stations (ADR-0007)", () => {
           expect(res.ok, `${s.id}: ${JSON.stringify(res.problem)} ${res.lines.join(" ")}`).toBe(true);
           apply(vfs, res);
           // earlier hints point the way without giving the command
-          for (const h of hints.slice(0, -1)) expect(h, `${s.id}: an early hint gives the full command`).not.toContain(last);
+          if (!s.command) for (const h of hints.slice(0, -1)) expect(h, `${s.id}: an early hint gives the full command`).not.toContain(last);
         }
     for (const t of classRoute) expect(consoleDone(vfs, t.id as ToolConsoleId), t.id).toBe(true);
+  });
+
+  it("leaves Salmon's WARN salmon_align lines off the console, the trainee's run and the keepers', while the recording keeps them (instructor's notes part 4)", () => {
+    const R = MANUAL_RUNS!;
+    const warn = /^\S+\s+WARN salmon_align\b/;
+    const rec = R.runs["salmon.quant"]!.output;
+    const hidden = rec.filter((l) => warn.test(l)).length;
+    expect(hidden, "the recording keeps the warnings").toBeGreaterThan(0);
+    const shown = shownOutput("salmon.quant", rec);
+    expect(shown.filter((l) => /\bWARN\b/.test(l))).toEqual([]);
+    expect(shown).toHaveLength(rec.length - hidden);
+    expect(shown.join("\n")).toMatch(/fragments from intermediate RAD/);
+    for (const [library, run] of Object.entries(R.keepers?.["salmon.quant"] ?? {})) expect(shownOutput("salmon.quant", run.output).filter((l) => warn.test(l)), library).toEqual([]);
+    // what the terminal prints for the trainee's own command: see "the commands that were run for real…"
+    // the other steps show their recordings unchanged
+    expect(shownOutput("star.align", R.runs["star.align"]!.output)).toEqual(R.runs["star.align"]!.output);
+  });
+
+  it("shows the text files of STAR's index as text (instructor's notes part 4: cat showed binary), with a note on whose command built it", () => {
+    const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
+    // the STAR station up to the build: download and unpack the reference, then the command the console gives
+    const star = TOOL_STEPS.filter((s) => s.console === "star");
+    const given = consoles.find((t) => t.id === "star")!.steps.find((s) => s.id === "star.index")!.command!;
+    for (const s of star.slice(0, star.findIndex((x) => x.id === "star.index") + 1)) {
+      const command = s.id === "star.index" ? given : MANUAL_RUNS!.runs[s.run ?? s.id]!.command;
+      const res = executeTool(vfs, expandGlobs(vfs, tokenize(command)[0]!), MANUAL_RUNS, "star");
+      expect(res.ok, `${s.id}: ${JSON.stringify(res.problem)}`).toBe(true);
+      apply(vfs, res);
+    }
+    for (const f of ["genomeParameters.txt", "chrStart.txt", "chrName.txt", "chrNameLength.txt", "sjdbList.out.tab", "geneInfo.tab"]) {
+      const out = runShell(vfs, `head -n 3 star_index/${f}`);
+      expect(out.err, f).toEqual([]);
+      expect(out.out.length, f).toBeGreaterThan(0);
+      expect(out.out.join("\n"), f).not.toMatch(/binary|\uFFFD/i);
+    }
+    expect(runShell(vfs, "cat star_index/genomeParameters.txt").out.join("\n")).toContain("versionGenome");
+    expect(runShell(vfs, "head -n 1 star_index/chrStart.txt").out[0]).toMatch(/^\d+$/);
+    expect(MANUAL_RUNS!.runs["star.index"]!.files.find((f) => f.path === "star_index/genomeParameters.txt")?.note).toContain("nf-core/rnaseq 3.27.0");
   });
 
   it("marks the same steps optional in content and in code, and never the only step of a station", () => {
@@ -614,7 +657,7 @@ describe("samtools view at the Alignment Starfield: the first alignments of the 
   });
 
   it("prints the first ten records once STAR has run, and fails before (so it cannot be ticked early)", () => {
-    const vfs = buildStation(FASTQ_HEADS, R.inputs, readyIndexFiles(R));
+    const vfs = buildStation(FASTQ_HEADS, R.inputs);
     const ctx = { samtools: { rec: R.samtools!, libraryOf: (s: { name: string }) => `${s.name}.kitA` } };
     const cmd = `samtools view ${GENOME} | head`;
     expect(runShell(vfs, cmd, ctx).err.length).toBeGreaterThan(0);
@@ -683,7 +726,6 @@ describe("the FASTQ inspection computer: manuals and the pipe, no full commands 
   const station = () =>
     buildStation(
       Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, READ.repeat(3)], [`${s.name}_2`, READ.repeat(3)]])),
-      [],
       [],
       Object.fromEntries(SAMPLES.map((s) => [s.name, { read_pairs: 1000, bytes: [1, 1] as const }])),
     );

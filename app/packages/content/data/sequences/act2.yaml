@@ -302,17 +302,4 @@
             good bases remain, so the pair stays.
     # The question on why the report counts 39.6% "reads with adapters" was removed (instructor, 2026-11-25):
     # the guide's "Reading the real report" slide just before it gives the answer.
-    - type: decision
-      speaker: cutter
-      key: trim_quality
-      prompt: >-
-        Real numbers from the nf-core test data: a quality cutoff of 20
-        discarded 0.43% of read pairs as too short; a cutoff of 30 discarded
-        5.73%. Which cutoff would you choose for this good-quality run?
-      options:
-        - value: q20
-          text: 20 (Trim Galore's default)
-          feedback: Reasonable for high-quality reads — you keep almost all the data.
-        - value: q30
-          text: 30 (stricter)
-          feedback: Defensible for noisier runs, but here you would throw away about 13 times more read pairs for little gain.
+    # Cutter's choice between a quality cutoff of 20 and 30 was removed too (instructor's notes part 4, 2026-12-01).

@@ -4,6 +4,7 @@ import { ROOMS, SEQUENCES, SPEAKERS, stationsOf, uiText } from "../content";
 import { questionKey } from "../instructor";
 import { me, useStore } from "../store";
 import { CrawlContext, CrawlText } from "./crawl";
+import { plainText } from "./richText";
 import { Portrait } from "./Portrait";
 import type { Mood } from "../game/gfx/portraits";
 import { zone } from "../game/map";
@@ -52,6 +53,12 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
   const p = me(game);
   const already = !!(seq.completes && p?.checkpoints.includes(seq.completes));
   const canNext = !GATED.has(step.type) || done[i] || already;
+
+  // K-mer (ADR-0008) is told which page is open and which pages came before it at this station: ids only
+  useEffect(() => {
+    useStore.getState().setUi({ helperPage: { sequence: seq.id, step: i, passed: shown.slice(0, Math.max(0, pos)) } });
+  }, [seq.id, i, pos, shown]);
+  useEffect(() => () => useStore.getState().setUi({ helperPage: null }), []);
 
   // dialogue crawl: Next (or Space/Enter, or a click on the text) first completes the text
   const [skipToken, setSkipToken] = useState(0);
@@ -242,8 +249,8 @@ export function SequenceView({ sequenceId, play, part, onClose }: { sequenceId: 
 /** What a screen reader hears when a new page of dialogue opens. */
 function announce(step: Step): string {
   const who = "speaker" in step && step.speaker ? `${SPEAKERS.get(step.speaker)?.name ?? ""}: ` : "";
-  if (step.type === "info") return `${who}${step.title ? t(step.title) + ". " : ""}${t(step.body)}`;
-  if (step.type === "mcq" || step.type === "decision") return `${who}${t(step.prompt)}`;
+  if (step.type === "info") return `${who}${step.title ? t(step.title) + ". " : ""}${plainText(t(step.body))}`;
+  if (step.type === "mcq" || step.type === "decision") return `${who}${plainText(t(step.prompt))}`;
   return "";
 }
 

@@ -1,6 +1,17 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.30** (2026-11-27, ADR-0018's science review fixed: DESeq2 fits the Sieve's table and
+> Status: **v0.32** (2026-12-01, the trainees build Salmon's index (instructor's decision): F-IDX-009
+> (building Salmon's index) and F-IDX-010 (using it: selective alignment; for a read pair the score
+> threshold applies to each mate) added; F-IDX-006 (95 s) and F-IDX-008 updated; Srivastava_2020,
+> Almodaresi_2018, Khan_2021 and Pibiri_2022 added to `references.bib`; verification method [code]
+> added. Checked against the papers, Salmon 2.7.0's help and source, piscem-rs 0.10.0, the recorded
+> build and the course's toy build. Author's reading, not yet reviewed.)
+> v0.31 (2026-12-01, the Oracle's pages on sequencing depth and size factors: F-DE-016
+> (sequencing reads a sample of the library), F-DE-017 (the median of ratios), F-DE-018 (the design
+> formula) and F-DE-019 (reading `summary(res)`) added; Anders_2010 added to `references.bib`. Checked
+> against Anders_2010, Love_2014, the DESeq2 1.42.1 vignette and help pages, and a run of
+> `estimateSizeFactorsForMatrix`. Author's reading, not yet reviewed.)
+> v0.30 (2026-11-27, ADR-0018's science review fixed: DESeq2 fits the Sieve's table and
 > the enrichment's background is the Sieve's list. F-SIM-004 re-read from the regenerated packs
 > (14,006 genes, 2,694 at padj < 0.05); F-SIM-006 names the intro's own filter; F-ENRICH-002 and
 > F-DA-003 updated earlier the same day. Author's reading, not yet re-reviewed. v0.29 and v0.30 were
@@ -85,6 +96,7 @@
 > us (see linked research note); **[pipeline]** pinned nf-core/rnaseq 3.27.0
 > code/docs; **[help]** the tool's own `--help` text, read in the container
 > of the version the pipeline uses (for R packages: the installed help page);
+> **[code]** the tool's source code read at the tag of the version used;
 > **[pipeline-da]** nf-core/differentialabundance 2.0.0 docs and schema at its tag; **[data]** recomputed
 > from a public dataset; **[web]** a database or web lookup (an absence is dated). Anything marked [UNVERIFIED] must not ship to students.
 
@@ -1530,9 +1542,12 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the reference is far too slow: the human genome has about 3.1 billion
   letters and a sample has tens of millions of reads. Aligners therefore
   build an index of the reference once and then look each read up; the index
-  is reused for every sample aligned to the same reference. *Simplify:* "Like
-  the index at the back of a book: the slow work is done once." *Avoid:* "The
-  index is a compressed copy of the genome." The "3 years at a billion
+  is reused for every sample aligned to the same reference. *Simplify:* "The
+  slow work is done once; then each read is looked up." *Avoid:* "The index is
+  a compressed copy of the genome", and the index at the back of a book: a
+  book's index lists chosen words, STAR's lists every position of the genome
+  in sorted order (F-IDX-002; comparison removed from the game, instructor's
+  notes part 4, 2026-12-01). The "3 years at a billion
   comparisons per second" figure used in the game is an illustration, not a
   benchmark (3.1 × 10⁹ × 3 × 10⁷ comparisons). *Source:* Dobin_2012;
   Patro_2017. *Verified:* [lit] 2026-11-11.
@@ -1541,11 +1556,17 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (an uncompressed suffix array, file `SA`; the sequence itself is file
   `Genome`). A read is looked up by binary search: each step halves the
   candidates, so about 32 steps cover 3.1 billion positions (2³² ≈ 4.3
-  billion; the real array holds both strands, 5,897,255,510 entries, so 33
-  steps). A prefix table (`SAindex`, `--genomeSAindexNbases`, default 14)
-  replaces most of the first halvings. *Simplify:* "Sorted like a dictionary;
-  each step halves the list." *Source:* Dobin_2012; STAR 2.7.11b `--help`
-  (`genomeSAindexNbases`). *Verified:* [lit][help] 2026-11-11.
+  billion; the real array holds both strands: 5,897,255,510 genome entries,
+  6,175,964,710 with the annotated junctions of F-IDX-004, so 33 steps). A
+  prefix table (`SAindex`, 1.57 GB, `--genomeSAindexNbases`, default 14)
+  gives, for every possible first 14 letters, where that block of `SA`
+  starts, and replaces most of the first halvings; STAR needs all three files
+  (`Genome`, `SA`, `SAindex`) to align. *Simplify:* "Sorted like a dictionary;
+  each step halves the list"; "SAindex: shortcuts into SA". *Source:*
+  Dobin_2012; STAR 2.7.11b `--help` (`genomeSAindexNbases`); the game's index
+  (`SA` 25,475,854,432 bytes of 33-bit entries, `GstrandBit 32` in
+  `genomeParameters.txt`). *Verified:* [lit][help] 2026-11-11; entry count
+  with junctions [run] 2026-12-01 (instructor's question on `SAindex`).
 - **F-IDX-003 — STAR's search.** STAR finds the longest stretch from the
   start of the read that matches the genome exactly (maximal mappable prefix),
   starts a new search where the match ends, and stitches nearby pieces into
@@ -1558,13 +1579,28 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   (`--sjdbOverhang` letters on each side; default 100, "ideally = (mate_length
   - 1)"). The GTF gave the game's index (GRCh38 primary assembly + GENCODE v50, built by
   nf-core/rnaseq 3.27.0) 696,803 annotated junctions, of which STAR inserted
-  696,773 ("number of new junctions" in `Log.out`). Minimum overhang
-  for an alignment across an annotated junction: `--alignSJDBoverhangMin`,
-  STAR default 3, nf-core/rnaseq 1; for a new junction `--alignSJoverhangMin`
-  5. nf-core/rnaseq's `--twopassMode Basic` re-inserts junctions found in a
-  first pass. *Source:* STAR 2.7.11b `--help`; `Log.out` of the index build;
-  `conf/modules/align_star.config` (3.27.0). *Verified:* [help][pipeline]
-  2026-11-11; junction counts [run] 2026-11-13.
+  696,773 ("number of new junctions" in `Log.out`). **Where they go:** each
+  junction becomes one joined sequence (the last 100 letters of the upstream
+  exon + the first 100 of the downstream exon) appended after the last
+  chromosome in `Genome`, with one spacer letter after each: `Genome` is
+  3,278,439,341 bytes = 3,138,387,968 (the chromosomes with padding, last
+  line of `chrStart.txt`) + 696,773 × 201 = 140,051,373. Their positions are
+  sorted into `SA` with the genome's own: 696,773 × 200 × 2 strands =
+  278,709,200 extra entries (F-IDX-002). A read that matches a joined
+  sequence is reported back on the genome as a spliced alignment (`N` in the
+  CIGAR). Minimum overhang (letters of the read on the short side of the
+  junction) for an alignment across an annotated junction:
+  `--alignSJDBoverhangMin`, STAR default 3, nf-core/rnaseq 1; across a new
+  junction `--alignSJoverhangMin` 5 (to be listed in `SJ.out.tab`, a new
+  junction needs more: `--outSJfilterOverhangMin 30 12 12 12` by motif).
+  nf-core/rnaseq's `--twopassMode Basic` re-inserts junctions found in a
+  first pass. *Simplify:* "STAR adds each known junction to the index as a
+  joined sequence"; "at a junction not in the annotation, each piece of the
+  read needs at least 5 letters". *Source:* STAR 2.7.11b `--help`; `Log.out`,
+  `chrStart.txt`, `sjdbInfo.txt` and `genomeParameters.txt` of the index
+  build; `conf/modules/align_star.config` (3.27.0). *Verified:* [help][pipeline]
+  2026-11-11; junction counts [run] 2026-11-13; placement in `Genome` and
+  `SA` [run] 2026-12-01 (file-size arithmetic, exact).
 - **F-IDX-005 — Size and cost of the human STAR index (real).** GRCh38
   primary assembly + GENCODE v50, STAR 2.7.11b: `Genome` 3.28 GB, `SA`
   25.5 GB, `SAindex` 1.57 GB (about 30 GB in all, loaded into memory to
@@ -1580,12 +1616,13 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   contain it and where. A read's words are looked up exactly; the candidate
   placements are then scored by alignment (selective alignment). The game's
   index of the GENCODE v50 transcripts (Salmon 2.7.0, no decoys) holds
-  654,828 sequences after 15,842 exact duplicates were removed, took 93 s
-  with 8 threads and is 2.1 GB on disk. *Simplify:* "A dictionary of
+  654,828 sequences after 15,842 exact duplicates were removed, took 95 s
+  with 8 threads and is 2.1 GB on disk. How it is built and used: F-IDX-009,
+  F-IDX-010. *Simplify:* "A dictionary of
   31-letter words: one lookup says which transcripts contain the word."
   *Source:* Patro_2017; Salmon 2.7.0 `salmon index --help`;
   `manual_runs.json` (run `salmon.index`). *Verified:* [lit][help] 2026-11-11;
-  [run] 2026-11-13.
+  [run] 2026-11-13; time re-read 2026-12-01 from the current recording (95.1 s).
 - **F-IDX-007 — Salmon's index in nf-core/rnaseq.** When a genome FASTA is
   given, the pipeline's `SALMON_INDEX` adds the genome as decoys
   (`-d decoys.txt` on a transcripts + genome file): a read that fits the
@@ -1605,11 +1642,149 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   the reference files and the tool version, not on the samples, so it is
   built once and reused. nf-core/rnaseq accepts ready-made indexes
   (`star_index`, `salmon_index`) and builds them itself only when they are
-  missing. In the game the workstation holds ready indexes (`index/star`,
-  `index/salmon`: the recorded builds of F-IDX-005 and F-IDX-006); building
-  one by hand is an optional step. *Simplify:* "The index is like the index of
-  a book: made once, used by every reader." *Source:* pinned pipeline 3.27.0
-  parameters; F-IDX-005, F-IDX-006. *Verified:* [pipeline] 2026-11-12.
+  missing. In the game the trainees build both indexes themselves, each with a
+  command they are given whole. STAR's at the STAR station (`star_index/`,
+  played back from the recorded build of F-IDX-005; instructor's notes part 4,
+  2026-12-01). Salmon's at the Salmon console, as a required step:
+  `salmon index --transcripts genome/gencode.v50.transcripts.fa --index
+  salmon_index --kmerLen 31 --threads 8`, which writes `salmon_index/` and is
+  played back from the recorded build of F-IDX-006 (instructor's decision,
+  2026-12-01). The workstation has no ready-made `index/salmon`; the optional
+  library-type check uses `salmon_index`. Counting (`salmon quant` on STAR's
+  transcriptome BAM) uses no index (F-IDX-007).
+  *Simplify:* "Made once from the reference, then used for every sample."
+  *Source:* pinned pipeline 3.27.0 parameters; F-IDX-005, F-IDX-006;
+  `manual_runs.json` (run `salmon.index`). *Verified:* [pipeline] 2026-11-12;
+  game wording updated 2026-12-01.
+- **F-IDX-009 — Building Salmon's index.** What `salmon index` (Salmon 2.7.0,
+  `--kmerLen 31`) does with the transcripts:
+  - **Words.** It reads every k-letter word (k-mer, k = 31) of every
+    transcript, one starting at each letter: a transcript of L letters has
+    L − 30 words (none if L < 31). Each different word is kept once; a word
+    and its reverse complement count as one (canonical k-mers; `info.json`:
+    `"canonical": true`).
+  - **Stretches.** Words that always follow one another are joined into one
+    stretch (a unitig of the compacted de Bruijn graph, built with Cuttlefish's
+    method: `cf1_rs` in the build log). Salmon 2.7.0 also ends a stretch where
+    a transcript starts or ends, so every transcript is a series of whole
+    stretches. Neighbouring stretches overlap by k − 1 = 30 letters, so a
+    stretch of n letters holds n − 30 words.
+  - **Position table.** A table records where each stretch lies in each
+    transcript, and on which strand (the contig table, `index.ctab`). The
+    transcripts themselves are kept too (`refseq.bin`): the alignment step
+    compares the read with them (F-IDX-010).
+  - **The toy gene of the instructor's class** (three isoforms; letters
+    counted from 0): T1 2,000 letters, T2 1,800, T3 900 → 1,970 + 1,770 + 870
+    = 4,610 words, 1,999 different. 6 stretches: U1 400 letters (T1 at 0, T2
+    at 0), U2 259 (T1 370), U6 59 (T2 370), U3 31 (T1 599, T2 399), U4 900 (T1
+    600, T2 400, T3 0), U5 530 (T1 1,470, T2 1,270). They hold 2,179 letters
+    (1,999 + 30 × 6) instead of 4,700. U3 is a single word: it starts where T1
+    and T2 join again and ends because T3 starts at the next word; U4 ends
+    because T3 ends there.
+  - **Human, this game** (GENCODE v50, `genome/gencode.v50.transcripts.fa`):
+    670,670 transcripts, 1,480,179,158 letters, 1,460,059,760 words of 31
+    letters (65 transcripts are shorter than 31 letters). Salmon replaced
+    100,016 non-ACGT letters with random bases, clipped poly-A tails from
+    11,533 transcripts and removed 15,842 exact duplicates → 654,828
+    transcripts; 207,227,960 different (canonical) words; 2,977,206 stretches
+    holding 296,544,140 letters (= 207,227,960 + 30 × 2,977,206); a position
+    table of 48,030,464 entries. 2.13 GB on disk: `refseq.bin` 1.46 GB (the
+    transcript sequences), `index.ctab` 0.24 GB (the positions), `index.ssi`
+    0.20 GB (the stretches and the dictionary), `index.ectab` 0.13 GB (which
+    transcripts contain each stretch: 2,371,658 different sets),
+    `index.refinfo` 0.08 GB (transcript names and lengths), `index.ssi.mphf`
+    8 MB (the hash function, F-IDX-010) and small files. Built in 95 s with 8
+    threads (F-IDX-006).
+
+  *Simplify:* "Every 31-letter word kept once; words that always come together
+  stored once as a stretch, with where each stretch lies." *Avoid:* "The index
+  is a compressed copy of the reads" (it is made from the transcripts alone,
+  before any read is seen; F-IDX-008); "each word is stored once per
+  transcript" (a word shared by many transcripts is stored once; the position
+  table says where). *Source:* Almodaresi_2018 (compacted de Bruijn graph;
+  the table of where each unitig lies in the references, `utab` there); Khan_2021 (Cuttlefish); Pibiri_2022 (SSHash); Salmon 2.7.0
+  `salmon index --help`; `manual_runs.json` (run `salmon.index`: build log,
+  file sizes, `info.json`); the course's toy run built with Salmon 2.7.0
+  (`toy-run/out/salmon_index_cdbg/cdbg.cf_seg` and `cdbg.cf_seq`, outside the
+  repository); the transcripts file counted in Python. *Verified:* [run][lit]
+  2026-12-01.
+- **F-IDX-010 — Using Salmon's index (selective alignment).** How `salmon
+  quant` (Salmon 2.7.0, default settings) places a read with the index of
+  F-IDX-009:
+  - **Lookup by hashing.** Each 31-letter word of the read is looked up by
+    hashing, not by searching a sorted list (no halving as in STAR,
+    F-IDX-002). Salmon's dictionary (SSHash) hashes a 19-letter piece of the
+    word (its minimizer; `info.json`: `"m": 19`) with a minimal perfect hash
+    function, which gives each of the index's 27,864,707 minimizers its own
+    slot; the slot says where in the stored stretches to look, and the word is
+    confirmed there by comparing letters (94.8% of slots point to a single
+    place). A hit gives a stretch and a letter in it; the position table turns
+    that into places in every transcript that contains the stretch.
+  - **Walking the stretch.** After a hit, the next words are not looked up
+    again: Salmon jumps ahead along the same stretch and compares the read with
+    the stored stretch, and looks a word up only where they differ or the
+    stretch ends (piscem-rs "permissive" skipping, the default). Each hit is
+    extended to the longest exact match inside its stretch, a uni-MEM
+    (`--uniMEMs`, the default).
+  - **Words must match exactly.** A 100-letter read has 70 words. One
+    mismatch spoils the 31 words that cover it: at letter 50, 39 words are
+    left; two mismatches at 33 and 66 leave 8; three at 25, 50 and 75 leave 0:
+    no seed, so the read is not placed by this route (its mate may still be).
+  - **Scoring.** The exact matches on each transcript are chained; a
+    transcript whose best chain scores below 0.65 of the read's best chain is
+    dropped before alignment (`--consensusSlack` 0.35). Salmon then aligns the
+    read at each remaining place: match +2 (`--ma`), mismatch −4 (`--mp`), a
+    gap of n letters −(6 + 2n) (`--go` 6, `--ge` 2). A placement is kept if it
+    scores at least 0.65 of the perfect score, 2 × the read length
+    (`--minScoreFraction`; Salmon 2.7.0 requires a score above
+    ⌊0.65 × 2 × L⌋ computed in single precision: 130 or more for L = 100).
+    Example: 98 matches and 2 mismatches score 98 × 2 − 2 × 4 = 188 of 200
+    (94%); 12 mismatches score 128 and fail.
+  - **Paired reads: each mate is tested on its own.** The threshold applies to
+    each mate against its own perfect score: with 2 × 100 letters, each mate
+    must score at least 130 of 200 on the transcript. The pair is kept on that
+    transcript only if both mates pass, and its score is then the sum (out of
+    400). If only one mate passes, that mate alone is kept for the transcript
+    (an orphan), but a fragment's orphans are dropped as soon as it has a
+    proper pair on any transcript. So 270 = 200 + 70 is rejected as a pair
+    although 270 is more than 260 (0.65 × 400), and a pair totalling 210 is
+    always rejected (at least one mate is below 130).
+  - **Keeping the best.** Among a fragment's surviving placements, each is
+    weighted exp(−(best − score)) (`--scoreExp` 1) and dropped below
+    `--minAlnProb` 10⁻⁵, i.e. more than 11 points under the best: one extra
+    mismatch costs 6 points and is kept with a small weight, two cost 12 and
+    are dropped.
+  - **Then counting.** The transcripts that survive form the fragment's
+    equivalence class; fragments with the same class are counted together
+    (Salmon also splits classes by the placements' weights,
+    `--rangeFactorizationBins` 4) and the EM-style inference of F-QUANT-001
+    shares them out. Decoys: F-IDX-007.
+
+  *Simplify:* "Each word of the read is found in one step and the stretch says
+  where else it occurs; the read is then aligned at each candidate and kept if
+  it scores at least 65% of perfect; for a pair, each read must pass." *Avoid:*
+  "Salmon compares each read with every transcript"; "every word of the read
+  must match" (one exact word is enough to find a candidate; mismatches are
+  scored by the alignment); "a pair passes if its two scores add up to 65% of
+  the pair's perfect score" (each mate is tested on its own).
+  *Source:* Srivastava_2020 (selective alignment: uni-MEMs extended to the end
+  of a unitig, chaining, the 0.65 threshold, decoys; the paper does not say
+  whether the threshold is per mate, hence the code below); Almodaresi_2018
+  (uni-MEMs, the unitig position table); Pibiri_2022 (SSHash lookup through minimizers);
+  Patro_2017 (equivalence classes); Salmon 2.7.0 `salmon quant --help`
+  (`app/packages/helper/docs/sources/salmon_quant.help.txt`); Salmon source at
+  tag v2.7.0 (github.com/COMBINE-lab/salmon): `crates/salmon-map/src/align.rs`
+  l.124–131 and 202 (threshold per read), `crates/salmon-map/src/mapper.rs`
+  l.325–328 (both mates must pass), 347 (pair score = sum), 360–388 (one
+  passing mate kept as an orphan), 440–445 (orphans dropped when a proper pair
+  exists), `crates/salmon-map/src/score.rs` l.323–337 (weights,
+  `--minAlnProb`), `crates/salmon-map/src/collect.rs` l.66–73 (permissive
+  skipping, consensus 0.65); piscem-rs 0.10.0 (the version pinned in Salmon
+  2.7.0's `Cargo.lock`) `src/mapping/hit_searcher.rs` (skipping along
+  stretches); the same per-mate rule in C++ pufferfish `src/PuffAligner.cpp`
+  l.775–777, 815–816, 836–837 (commit e559576); minimizer count and slot
+  figure from the `salmon.index` build log. *Verified:* [lit][help][code]
+  2026-12-01.
 
 ## TOOL — running each tool by hand
 
@@ -1944,6 +2119,154 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   "shrinkage removes noisy genes". *Source:* Love_2014; Zhu_2018; DESeq2 1.42.1
   help page `?lfcShrink` (`formals(lfcShrink)$type`). *Verified:* [help]
   2026-11-27 (author; proposed by the science review of 2026-11-27).
+- **F-DE-016 — Sequencing reads a sample of the library: depth.** A library
+  is a pool of fragments; the sequencer reads a random sample of them, and how
+  many are read and counted on genes (the sequencing depth) differs between
+  samples. The expected count of gene *i* in sample *j* is a value
+  proportional to the concentration of the gene's fragments times a size
+  factor *s_j*, which "represents the coverage, or sampling depth, of library
+  j" (Anders_2010, Methods, Eq. 2). So an unchanged gene gets more reads in a
+  deeper sample, and one gene's raw counts cannot be compared directly between
+  samples. In the game's data (F-SIM-006), HM27_resistant_rep1 and
+  HM27_resistant_rep2 (24.1 M and 20.8 M read pairs counted on genes): PGK1
+  raw 39,961 and 36,262 (the first 10% higher), normalised 38,589 and 40,567
+  (the second about 5% higher): compared raw, the difference points the wrong
+  way. *Simplify:* "The sequencer reads a random handful of each library's
+  fragments; the handful is bigger in some samples than in others: that is
+  sequencing depth." *Avoid:* "More reads means the gene is more expressed";
+  "every sample is sequenced to the same depth". *Source:* Anders_2010
+  (Methods, Eq. 2 and the sentence after it); Love_2014 (Methods, "Model and
+  normalization": the size factor "accounts for differences in sequencing
+  depth between samples"); `dataset-intro.json` for the numbers.
+  *Verified:* [lit] 2026-12-01 (author; both papers re-read on the
+  publisher's page); numbers [run] (F-SIM-006).
+- **F-DE-017 — The median of ratios.** DESeq2's default size factors
+  (Anders_2010, Eq. 5; Love_2014, "median-of-ratios method"):
+  - for each gene, the geometric mean of its counts across all samples, "a
+    pseudo-reference sample obtained by taking the geometric mean across
+    samples";
+  - for each sample, the ratio of each gene's count to that geometric mean;
+  - the sample's size factor is the median of these ratios: "each size factor
+    estimate is computed as the median of the ratios of the j-th sample's
+    counts to those of the pseudo-reference". Genes with a geometric mean of
+    zero (a zero in any sample) are skipped (`?estimateSizeFactorsForMatrix`).
+    Normalised count = count ÷ size factor.
+  - Why it works: for a gene that is not differentially expressed, the ratio
+    of its expected counts in two samples equals the ratio of their size
+    factors (Anders_2010). While most genes do not change, their ratios fill
+    the middle of each sample's sorted list; the few genes that change move
+    only its ends, which the median ignores. The total count is not robust: "a
+    few highly and differentially expressed genes may have strong influence on
+    the total read count" (Anders_2010).
+  - The guide's example (`guide_deseq`) is invented: three genes, two samples
+    A/B, X 80/125, Y 160/250, Z 20/180; geometric means 100, 200 and 60;
+    ratios 0.80/1.25, 0.80/1.25 and 0.33/3.00. DESeq2 1.42.1's
+    `estimateSizeFactorsForMatrix` gives it size factors 0.80 and 1.25
+    (re-run 2026-12-01).
+
+  *Simplify:* "Each gene's average over the samples is a reference; a
+  sample's size factor is the middle (median) of its genes' ratios to that
+  reference. It works because most genes do not change." *Avoid:* "the size
+  factor is the sample's total reads"; "normalisation removes biological
+  differences" or "batch effects". *Source:* Anders_2010 (Methods, Eq. 5 and
+  the paragraph before it); Love_2014 (Methods, "Model and normalization");
+  DESeq2 1.42.1 `?estimateSizeFactorsForMatrix` and its code
+  (`exp(median(log(cnts) - loggeomeans))` over finite geometric means and
+  positive counts). *Verified:* [lit][help][run] 2026-12-01 (author).
+- **F-DE-018 — The design formula.** "The design formula expresses the
+  variables which will be used in modeling. The formula should be a tilde (~)
+  followed by the variables with plus signs between them"; "the design
+  formula is used to estimate the dispersions and to estimate the log2 fold
+  changes of the model" (DESeq2 1.42.1 vignette, "The DESeqDataSet"). The
+  variables are columns of the sample table (`colData`). "You should put the
+  variable of interest at the end of the formula"; then `results()` "will by
+  default pull the condition results unless contrast or name arguments are
+  specified" (vignette, "The DESeqDataSet" and "Multi-factor designs"). The
+  game's scripts name the comparison with `contrast`, so the condition goes
+  last by convention. *Simplify:* "After the ~, the columns of the sample
+  table that explain the counts, joined by +; the condition you test goes
+  last." *Avoid:* "the design changes the counts". *Source:* DESeq2 1.42.1
+  vignette (Bioconductor 3.18), sections "The DESeqDataSet" and
+  "Multi-factor designs"; `?results` (contrast). *Verified:* [help]
+  2026-12-01 (author; installed vignette `DESeq2.Rmd`).
+- **F-DE-019 — Reading summary(res).** `summary(res)` prints "basic
+  tallies" of a results table (vignette, "p-values and adjusted p-values"):
+  the genes "with nonzero total read count"; at the adjusted p-value cutoff
+  (the `alpha` given to `results()`, 0.05 in the game's script) the genes with
+  LFC > 0 (up) and LFC < 0 (down), the log2 fold change of the contrast
+  (group of interest over reference); then "outliers [1]" and "low counts
+  [2]". Outliers: a gene with a sample whose Cook's distance is above the
+  cutoff gets its p-value and adjusted p-value set to NA; low counts: a gene
+  removed by independent filtering for a low mean normalised count gets only
+  its adjusted p-value set to NA (vignette, "More information on results
+  columns"; `?results`, `cooksCutoff`). The tally applies no fold-change
+  cut-off. *Simplify:* "Up and down: genes significantly higher or lower in
+  the group of interest, at your alpha. Outliers and low counts: genes left
+  without an adjusted p-value." *Avoid:* "up and down are the genes that at
+  least doubled or halved"; "low counts are genes with no reads". *Source:*
+  DESeq2 1.42.1 vignette and `?results`; the recorded console output
+  (F-DE-012). *Verified:* [help][run] 2026-12-01 (author).
+- **F-DE-020 — One test per gene: the null hypothesis.** "DESeq2 performs
+  for each gene a hypothesis test to see whether evidence is sufficient to
+  decide against the null hypothesis that there is zero effect of the
+  treatment on the gene and that the observed difference between treatment
+  and control was merely caused by experimental variability (i.e., the type
+  of variability that you can expect between different samples in the same
+  treatment group)" (Love_2016, section "Building the results table"). In
+  `results()` the default `lfcThreshold = 0` corresponds "to a test that the
+  log2 fold changes are equal to zero" (DESeq2 1.42.1 `?results`). A null
+  hypothesis "represents, essentially, the scenario that we are not
+  interested in" (Noble_2009). *Simplify:* "Each test starts from the
+  assumption that the gene did not change between the two groups; any
+  difference would then come only from the variation between replicates."
+  *Avoid:* "DESeq2 assumes the gene changed and checks it"; "the test proves
+  that a gene changed". *Source:* Love_2016 (PMC4670015, the text of version 1
+  read); Noble_2009 (PMC2907892); DESeq2 1.42.1 `?results` (`lfcThreshold`,
+  `altHypothesis`). *Verified:* [lit][help] 2026-12-01 (author; Volcano
+  room, instructor's notes of 2026-12-01).
+- **F-DE-021 — What a p-value says.** "A p value indicates the probability
+  that a fold change as strong as the observed one, or even stronger, would
+  be seen under the situation described by the null hypothesis" (Love_2016);
+  "the probability that a score at least as large as the observed score would
+  occur in data drawn according to the null hypothesis—is called the p-value"
+  (Noble_2009). "P-values do not measure the probability that the studied
+  hypothesis is true, or the probability that the data were produced by
+  random chance alone" (ASA statement, principle 2; Wasserstein_2016). Under
+  the null hypothesis, "by the definition of the p value, we expect up to 5%
+  of the genes to have a p value below 0.05" (Love_2016; F-DE-004).
+  *Simplify:* "If the gene did not change, how often would replicate variation
+  alone give a difference at least this large? A small p-value means rarely:
+  evidence against the null hypothesis." *Avoid:* "p is the probability that
+  the gene did not change"; "1 − p is the probability that the gene changed".
+  *Source:* Love_2016; Noble_2009; Wasserstein_2016 (the six principles as
+  listed in the ASA's press release of 2016-03-07,
+  https://www.amstat.org/asa/files/pdfs/p-valuestatement.pdf; the journal
+  page could not be downloaded). *Verified:* [lit] 2026-12-01 (author).
+- **F-DE-022 — Fold change and log2 fold change.** The fold change of a gene
+  is its normalised expression in the group of interest divided by that in
+  the reference group (here resistant ÷ sensitive): above 1 up, below 1 down,
+  1 no change. On that plain scale up and down are not symmetric (doubling
+  2, halving 0.5; every decrease lies between 0 and 1). DESeq2 reports it "on
+  a logarithmic scale to base 2: for example, a log2 fold change of 1.5 means
+  that the gene's expression is increased by a multiplicative factor of
+  2^1.5 ≈ 2.82" (Love_2016); on that scale doubling is +1, halving −1, no
+  change 0. DESeq2's log2FoldChange is the estimate of its model, not the
+  log2 of the ratio of two group means: with `~ line + condition` it is the
+  condition's effect after the cell line. In the intro data (F-SIM-005) the
+  log2 of the ratio of the means is +3.78 (EGFR, 2,646 / 193 = 13.7), −0.03
+  (SDHB, 2,591 / 2,654 = 0.98) and −5.41 (PMEL, 114 / 4,833 = 0.024, 1/42);
+  DESeq2 gives +3.78, +0.03 and −5.12. The per-line log2 ratios of the means
+  (HM27, HM41) are +3.69 and +3.92 (EGFR), +0.10 and −0.08 (SDHB), −5.17 and
+  −5.04 (PMEL), whose averages (+3.80, +0.01, −5.10) are close to DESeq2's: the
+  pooled means mix the lines unevenly (two HM27 and one HM41 sensitive tube,
+  tube 6 left out), and PMEL's level differs about fourfold between the lines
+  in sensitive cells. *Simplify:* "Fold change = resistant ÷ sensitive;
+  log2 makes it symmetric: +1 doubled, −1 halved, 0 unchanged." *Avoid:*
+  "a log2 fold change of −2 means the expression fell by 2"; "the fold change
+  is resistant minus sensitive". *Source:* Love_2016 (section "Building the
+  results table"); `dataset-intro.json` (`build_intro.R`, F-SIM-005) for the
+  numbers. *Verified:* [lit][run] 2026-12-01 (author; the ratios computed
+  from `dataset-intro.json`).
 
 ## BATCH
 
@@ -2116,6 +2439,30 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `modules/nf-core/deseq2/differential/templates/deseq2_differential.R` at tag
   2.0.0 (commit `30ed7741`). *Verified:* [pipeline-da] 2026-11-25 (author;
   science review pending).
+
+- **F-DA-005 — Very few reads give little evidence of a difference.** Sampling
+  variability makes differences in very low counts hard to interpret. Low or
+  zero counts do not establish that a gene is inactive. *Simplify:* "With
+  only a few reads, a difference between the groups could be due to chance."
+  *Avoid:* "No reads means that the gene is switched off" or "the tube with
+  more reads proves a change." *Source:* DESeq2 1.42.1 vignette, sections
+  "Pre-filtering" (rows with very few reads have "no information for
+  differential expression") and "Independent filtering and multiple testing"
+  ("Genes with very low counts are not likely to see significant differences
+  typically due to high dispersion"). *Verified:* [lit] 2026-12-01 (author,
+  installed vignette; science review the same day: OK).
+- **F-DA-006 — The Sieve's count table excerpt.** The rows shown are rounded
+  Salmon estimates from the simulated study, drawn from the same input as
+  `de/gene_counts.tsv` for the chosen kit split. The display groups columns by
+  condition. In all 35 splits, NPY (`ENSG00000122585.10`) has counts 1, 2, 0
+  in the sensitive tubes and 0, 0, 0, 0 in the resistant tubes. *Simplify:*
+  Compare the two condition groups for one gene at a time. *Avoid:* Treating
+  raw counts as a test of expression or the simulated study as patient data.
+  *Source:* `app/tools/scenario-builder/build_sieve_examples.R` and the
+  recorded `salmon.merged.gene_counts.tsv.gz` of both kits.
+  *Verified:* [run] 2026-12-01 (author: regenerated against all 35 scenario
+  packs; science review the same day reproduced the rows from both Salmon
+  tables: OK).
 
 ## ENRICH
 

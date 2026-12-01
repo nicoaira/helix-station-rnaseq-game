@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { t, type GuidePage } from "@ttt/shared";
 import { GUIDES } from "../content";
+import { useStore } from "../store";
 import { MicroscopeStep, ParamChips } from "./steps/Microscope";
 
 export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () => void; onDone?: () => void }) {
@@ -20,6 +21,11 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
   useEffect(() => {
     if (last) onDone?.();
   }, [last, onDone]);
+  // K-mer (ADR-0008) is told which guide page is open (its text, never the picture, is in the helper's index)
+  useEffect(() => {
+    useStore.getState().setUi({ helperGuide: { guide: id, page: idx } });
+  }, [id, idx]);
+  useEffect(() => () => useStore.getState().setUi({ helperGuide: null }), []);
   if (!guide || pages.length === 0) return null;
   const page = pages[idx]!;
   const count = (

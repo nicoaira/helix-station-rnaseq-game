@@ -28,7 +28,7 @@ const ECHO_TEXT = Object.fromEntries(Object.entries(SHELL_TEXTS).map(([id, ps]) 
 
 /** The workstation once the reference files are downloaded and unpacked. */
 function station(): Vfs {
-  const vfs = buildStation(heads, [], [], libraries);
+  const vfs = buildStation(heads, [], libraries);
   for (const f of referenceFiles()) vfs.write(f.path, f.text ?? "", { size: f.size, note: f.note });
   vfs.write("samplesheet.csv", SAMPLESHEET_COMPLETE);
   return vfs;
@@ -42,6 +42,61 @@ describe("shell", () => {
     expect(runShell(vfs, "mkdir qc").err[0]).toBe("mkdir: cannot create directory ‘qc’: File exists");
     expect(runShell(vfs, "mkdir a/b").err[0]).toBe("mkdir: cannot create directory ‘a/b’: No such file or directory");
     expect(runShell(vfs, "mkdir -p a/b").err).toEqual([]);
+  });
+  it("deletes with rm and rmdir as GNU coreutils does, options before or after the names (instructor's notes part 4)", () => {
+    const vfs = station();
+    const sh = (line: string) => runShell(vfs, line, { text: ECHO_TEXT });
+    // the instructor's two examples: rmdir has no -r or -f, rm takes them after the name
+    expect(sh("mkdir raqqq").err).toEqual([]);
+    expect(sh("rmdir raqqq -rf").err).toEqual(["rmdir: invalid option -- 'r'", "Try 'rmdir --help' for more information."]);
+    expect(vfs.isDir("raqqq")).toBe(true);
+    expect(sh("rm raqqq").err).toEqual(["rm: cannot remove 'raqqq': Is a directory"]);
+    expect(sh("rm raqqq -rf")).toMatchObject({ out: [], err: [] });
+    expect(vfs.exists("raqqq")).toBe(false);
+    // rmdir removes empty directories only; -p also tries the parents, and -v says so before each try
+    sh("mkdir -p a/b/c");
+    vfs.write("a/b/note.txt", "x\n", { own: true }); // a new file saved from the editor
+    expect(sh("rmdir a/b").err).toEqual(["rmdir: failed to remove 'a/b': Directory not empty"]);
+    expect(sh("rmdir -pv a/b/c")).toMatchObject({
+      out: ["rmdir: removing directory, 'a/b/c'", "rmdir: removing directory, 'a/b'"],
+      err: ["rmdir: failed to remove directory 'a/b': Directory not empty"],
+    });
+    expect(sh("rm -d a").err).toEqual(["rm: cannot remove 'a': Directory not empty"]);
+    expect(sh("rm --rec -v a").out).toEqual(["removed 'a/b/note.txt'", "removed directory 'a/b'", "removed directory 'a'"]);
+    expect(vfs.exists("a")).toBe(false);
+    // rm's own messages, word for word
+    expect(sh("rm nothing").err).toEqual(["rm: cannot remove 'nothing': No such file or directory"]);
+    expect(sh("rm -f nothing").err).toEqual([]);
+    expect(sh("rm").err).toEqual(["rm: missing operand", "Try 'rm --help' for more information."]);
+    expect(sh("rm -x nothing").err).toEqual(["rm: invalid option -- 'x'", "Try 'rm --help' for more information."]);
+    expect(sh("rm --nothing x").err).toEqual(["rm: unrecognized option '--nothing'", "Try 'rm --help' for more information."]);
+    expect(sh("rm -r .").err).toEqual(["rm: refusing to remove '.' or '..' directory: skipping '.'"]);
+    expect(sh("rm -rf /").err).toEqual(["rm: it is dangerous to operate recursively on '/'", "rm: use --no-preserve-root to override this failsafe"]);
+    expect(sh("rm --help").out).toEqual(["shell_rm_help"]);
+    expect(sh("rm -i x").err.map(strip)).toEqual(["(shell_rm_interactive)"]);
+  });
+  it("never lets rm or rmdir delete a file the game or a tool put on the workstation (instructor's notes part 4)", () => {
+    const vfs = station();
+    const sh = (line: string) => runShell(vfs, line, { text: ECHO_TEXT });
+    sh("mkdir qc"); // FastQC needs its output directory made first; then its reports land in it
+    vfs.write("qc/HM27_sensitive_rep1_1_fastqc.html", "<html>\n");
+    const before = JSON.stringify(vfs.snapshot());
+    const denied = sh("rm -r qc");
+    expect(denied.err.map(strip)).toEqual(["rm: cannot remove 'qc/HM27_sensitive_rep1_1_fastqc.html': Permission denied", "(shell_rm_kept)"]);
+    expect(denied.err.at(-1)!.startsWith("\u001b[0m")).toBe(true); // the note is grey, not red
+    expect(sh("rm -f samplesheet.csv").err[0]).toBe("rm: cannot remove 'samplesheet.csv': Permission denied");
+    expect(sh("rm -rf fastq/").err[0]).toBe("rm: cannot remove 'fastq/': Permission denied");
+    expect(sh("rm fastq/*").err.filter((e) => e.endsWith("Permission denied")).length).toBe(16); // 8 samples x 2 files
+    expect(sh("rmdir fastq").err).toEqual(["rmdir: failed to remove 'fastq': Directory not empty"]);
+    // rm -rf * in the home: every top-level entry refused, nothing deleted
+    const all = sh("rm -rf *");
+    expect(all.err.filter((e) => e.includes("Permission denied")).length).toBe(vfs.list(".").length);
+    expect(JSON.stringify(vfs.snapshot())).toBe(before);
+    // an empty directory the game made is kept too; the trainee's own empty one goes
+    vfs.mkdirp("quant");
+    expect(sh("rmdir quant").err.map(strip)).toEqual(["rmdir: failed to remove 'quant': Permission denied", "(shell_rm_kept)"]);
+    sh("mkdir mine");
+    expect(sh("rmdir mine").err).toEqual([]);
   });
   it("hands tool commands and man pages to the console", () => {
     expect(runShell(station(), "fastqc --threads 2 x").effects).toEqual([{ type: "tool", argv: ["fastqc", "--threads", "2", "x"] }]);

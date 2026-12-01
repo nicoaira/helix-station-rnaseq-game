@@ -64,7 +64,10 @@ email and act.
    cannot be withdrawn from the panel, and the panel cannot reset or delete a
    student's data. The panel never shows or stores player positions
    (`AGENTS.md` §10). Account ids and emails travel in request bodies, never in
-   URLs, and the server does not log them.
+   URLs, and the server does not log them. *(2026-12-01: the panel can set a
+   student's count of questions to K-mer back to 0. That count is quota
+   bookkeeping, not student data; see
+   [ADR-0027](ADR-0027-kmer-limits-from-the-instructor-panel.md).)*
 
 **Who can see it.** Only the instructor account (`TTT_ADMIN_EMAIL`), through
 admin routes that check the session on the server (`students`, `class`,

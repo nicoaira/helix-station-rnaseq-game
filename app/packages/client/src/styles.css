@@ -345,6 +345,11 @@ img { image-rendering: pixelated; }
 .term-side > * { min-width: 0; }
 .term-side .task { padding: 8px 10px; }
 .term-side .task.done { box-shadow: inset 0 0 0 var(--px) var(--good); }
+/* task texts (ui/richText.tsx): **keywords** in bold, `commands` on their own line in monospace (notes part 4, 2026-12-01) */
+.term-side .task-item { font-size: 14px; }
+.term-side .kw { font-weight: 700; }
+.term-side .cmd-block { display: block; margin: 4px 0; padding: 3px 6px; text-indent: 0; font-family: var(--mono); font-size: 13px;
+  font-weight: 400; color: var(--text); background: var(--paper-2); box-shadow: inset var(--px) 0 0 0 var(--accent); overflow-wrap: anywhere; }
 .file-box { box-shadow: inset 0 0 0 var(--px) var(--accent); }
 .file-steps { margin: 6px 0 8px; padding-left: 18px; font-size: 14px; }
 .file-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -550,6 +555,9 @@ table.data .mono { font-size: 14px; }
 .req-steps .reqs li { margin: 3px 0; padding-left: 16px; text-indent: -16px; }
 .req-steps .reqs li.bad { color: var(--bad); }
 .req-steps .reqs li.ok { color: var(--good); }
+/* a command given whole (the STAR index build) and a task placed in the route (instructor's notes part 4) */
+.req-steps .given-command, .req-steps .route-task { margin: 4px 0 0; font-weight: 400; color: var(--text); }
+.req-steps .route-guide { margin-top: 6px; font-size: 13px; }
 .help-box .file-row, .file-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .file-tabs .btn { font-family: var(--mono); font-size: 13px; padding: 2px 8px; }
 .editor .box.doc-box { width: min(880px, 96vw); max-height: 92vh; display: flex; flex-direction: column; padding: 0; }
@@ -882,6 +890,9 @@ table.data.run-table td, table.data.run-table th { padding: 1px 8px; line-height
 .class-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0; }
 .class-row label { min-width: 240px; }
 .class-row .btn { margin: 0; }
+.class-row input.limit { width: 7em; font: inherit; padding: 2px 6px; }
+.class-row input.limit[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--bad); }
+.class-row .range { color: var(--muted); font-size: 0.9em; }
 .instructor-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin: 6px 0; background: var(--warn-l); }
 .instructor-confirm p { flex: 1 1 100%; margin: 0 !important; font-weight: 700; }
 .class-positions, .answer-card ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }

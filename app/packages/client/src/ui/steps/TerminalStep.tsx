@@ -26,11 +26,13 @@ import {
   executeTool,
   insertText,
   INVISIBLE,
+  pastedLine,
   isKeeperStep,
   KEEPER_CHANGED,
   KEEPER_OUT_DIR,
   keeperCommand,
   keeperRuns,
+  shownOutput,
   logCommand,
   MANUAL_OF,
   parseCsv,
@@ -61,6 +63,7 @@ import {
   type ManualRuns,
   type Sample,
   type ShellContext,
+  type TerminalConsole,
   type ToolConsoleId,
   type ToolStepText,
 } from "@ttt/shared";
@@ -70,7 +73,8 @@ import { deByHand, deFixture, prepareDeFiles, type DeConsole } from "../../deFix
 import { libraryKey } from "../../libraries";
 import { DEFAULT_DESIGN, DESIGNS } from "../../scenario";
 import { me, useStore } from "../../store";
-import { prepareUpTo, save, terminal } from "../../terminalState";
+import { prepareUpTo, save, savedTicks, terminal } from "../../terminalState";
+import { ansiRich, richText } from "../richText";
 import { TEST_API } from "../../testflag";
 import { GuideView } from "../Guide";
 import { ManualView } from "../Manual";
@@ -90,6 +94,16 @@ const shellCtx: ShellContext = {
   ...(MANUAL_RUNS?.samtools ? { samtools: { rec: MANUAL_RUNS.samtools, libraryOf: (s: Sample) => libraryKey(s) } } : {}),
 };
 const FORMULA: Record<DesignKey, string> = Object.fromEntries(DESIGNS.map((d) => [d.key, d.formula])) as Record<DesignKey, string>;
+
+/** A console task the station ticks off (it has a `match`). */
+type LookTask = Extract<TerminalConsole["tasks"][number], { match: string }>;
+/** One item of a tool console's numbered route: a command step, or a task placed after one (`after`). */
+type RouteItem = { kind: "step"; st: ToolStepText } | { kind: "task"; k: number; task: LookTask };
+/** The route in order: each main step, then the tasks placed after it (instructor's notes part 4, 2026-12-01). */
+function routeOf(spec: TerminalConsole | undefined, mainSteps: readonly ToolStepText[]): RouteItem[] {
+  const tasks = (spec?.tasks ?? []).flatMap((x, k) => (typeof x === "object" && "match" in x && x.after ? [{ k, task: x }] : []));
+  return mainSteps.flatMap((st): RouteItem[] => [{ kind: "step", st }, ...tasks.filter((x) => x.task.after === st.id).map((x) => ({ kind: "task" as const, ...x }))]);
+}
 
 const PROMPT_COLOR = "\u001b[1;32mtrainee@helix\u001b[0m:\u001b[1;34m";
 
@@ -153,7 +167,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   live.current = { fx, pack, design };
   /** Bumped whenever the workstation's files change, so the checklists re-read them. */
   const [, setFsTick] = useState(0);
-  const tasksDone = useRef(new Set<number>());
+  // The console's tasks ticked on an earlier visit are kept with the workstation (leaving the computer to talk to
+  // someone and coming back used to undo them: instructor's report, 2026-12-01).
+  const [ticksAtOpen] = useState(() => savedTicks(spec, terminal().tasks[consoleId]));
+  const tasksDone = useRef(ticksAtOpen);
   const [, setTaskTick] = useState(0);
   const reduced = useStore((s) => s.ui.reducedMotion);
   const reducedRef = useRef(reduced);
@@ -317,7 +334,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         // underscores of the file names (playtest 2026-11-26)
         const shown = keeperCommand(command, k.sample).replace(KEEPER_CHANGED, (m) => (m === PRACTICE.sample ? m : `\u001b[1;33m${m}\u001b[22;39m`));
         term.write(`\r\n${keeperPrompt}${shown}`);
-        const out = k.run!.output;
+        const out = shownOutput(step, k.run!.output);
         const wait = KEEPER_REPLAY_MS / Math.max(1, out.length);
         for (const l of out) {
           term.write(l.startsWith("\r") ? `\r\u001b[2K${l.slice(1)}` : `\r\n${l}`);
@@ -369,7 +386,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         return;
       }
       const res = executeTool(t.vfs, argv, live.current.fx, toolConsole);
-      const reqText = new Map((spec?.steps ?? []).flatMap((st) => st.requirements.map((r) => [r.id, tr(r.text)] as const)));
+      const reqText = new Map((spec?.steps ?? []).flatMap((st) => st.requirements.map((r) => [r.id, ansiRich(tr(r.text), "0")] as const)));
       if (res.problem?.kind === "wrong-console") {
         if (res.problem.tool.startsWith("Rscript ")) {
           station(uiText("term_wrong_station_script", { script: res.problem.tool.slice(8), files: (spec?.files ?? []).map(baseName).join(", ") }));
@@ -461,7 +478,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         if (isKeeperStep(res.step) && stepText?.keeper) await keepersRepeat(res.step, stepText.keeper, argv.join(" "));
         const wasDone = toolConsole ? consoleDone(t.vfs, toolConsole) : false;
         const stepIsDone = !!toolConsole && stepsOf(toolConsole).some((st) => st.id === res.step && stepDone(t.vfs, st));
-        if (stepIsDone && stepText?.done) term.write(`\r\n\u001b[1;32m◆ ${tr(stepText.done)}\u001b[0m`);
+        if (stepIsDone && stepText?.done) term.write(`\r\n\u001b[1;32m◆ ${ansiRich(tr(stepText.done), "1;32")}\u001b[0m`);
         if (res.note) term.write(`\r\n\u001b[2m◆ ${res.note}\u001b[0m`);
         if (res.step === "deseq.fit") {
           // one design (ADR-0024): it goes on to the volcano and the enrichment
@@ -496,22 +513,33 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
     };
 
     /** Tasks with a pattern (look into a file, count lines) are ticked off when a matching command runs without error. */
-    const lookTasks = (spec?.tasks ?? []).map((x, k) => ({ k, re: typeof x === "object" && "match" in x ? new RegExp(x.match) : null })).filter((x) => x.re !== null);
+    const lookTasks = (spec?.tasks ?? []).flatMap((x, k) => (typeof x === "object" && "match" in x ? [{ k, src: x.match, re: new RegExp(x.match) }] : []));
     const looksDone = () => lookTasks.every((x) => tasksDone.current.has(x.k));
     const noteTask = (cmd: string) => {
       const c = cmd.replace(/\s+/g, " ").trim();
       const before = tasksDone.current.size;
-      for (const x of lookTasks) if (x.re!.test(c)) tasksDone.current.add(x.k);
+      for (const x of lookTasks) if (x.re.test(c)) tasksDone.current.add(x.k);
       if (tasksDone.current.size === before) return;
+      t.tasks[consoleId] = lookTasks.filter((x) => tasksDone.current.has(x.k)).map((x) => x.src);
+      save();
       setTaskTick((n) => n + 1);
       if (!looksDone()) return;
-      const toolConsole = isToolConsole(consoleId) ? consoleId : null;
-      if (toolConsole ? consoleDone(t.vfs, toolConsole) : consoleId === "launch") {
-        station(uiText(toolConsole ? "term_requirements_met" : "term_launch_done"));
+      if (stationMet()) {
+        station(uiText(isToolConsole(consoleId) ? "term_requirements_met" : "term_launch_done"));
         setSuccess(true);
         onDone();
       }
     };
+    /** Every task ticked and, at a tool console, every command of the route done. */
+    const stationMet = () => {
+      const toolConsole = isToolConsole(consoleId) ? consoleId : null;
+      return looksDone() && (toolConsole ? consoleDone(t.vfs, toolConsole) : consoleId === "launch" && lookTasks.length > 0);
+    };
+    // Met on an earlier visit (the files and the saved ticks say so): the panel's Next opens again without redoing it.
+    if (stationMet()) {
+      setSuccess(true);
+      onDone();
+    }
 
     const execute = async (cmd: string) => {
       if (cmd.trim()) {
@@ -590,10 +618,11 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         ({ line, cursor } = insertText({ line, cursor, kill }, add));
         redraw();
       } else if (candidates.length > 1) {
-        // nothing more can be added: show the choices under the line, then the line again
+        // nothing more can be added: show the choices under the line, then the line again. One name per line (bash
+        // packs them in columns; long FASTQ names side by side are hard for a novice to read).
         const lay = cursorLayout(promptLen(), line.length, line.length, term.cols);
         const down = lay.endRow - cursorRow;
-        term.write((down > 0 ? `\u001b[${down}B` : "") + `\r\n${candidates.map((c) => c.split("/").filter(Boolean).pop() + (c.endsWith("/") ? "/" : "")).join("  ")}`);
+        term.write((down > 0 ? `\u001b[${down}B` : "") + `\r\n${candidates.map((c) => c.split("/").filter(Boolean).pop() + (c.endsWith("/") ? "/" : "")).join("\r\n")}`);
         prompt();
         redraw();
       }
@@ -648,7 +677,8 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
       }
       if (data.startsWith("\u001b")) return;
       // never let invisible control characters into the line (they would hide inside the command name)
-      const clean = data.replace(/[\r\n]+/g, " ").replace(INVISIBLE, "");
+      // a pasted " \" + line break continues the command, as in bash (the cheatsheet's long commands)
+      const clean = pastedLine(data).replace(INVISIBLE, "");
       if (!clean) return;
       ({ line, cursor } = insertText({ line, cursor, kill }, clean));
       redraw();
@@ -747,7 +777,9 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   /** Put a file into the workstation and check it, as nf-core/rnaseq would. */
   const applyFile = (path: string, text: string, how: "editor" | "computer") => {
     const t = terminal();
-    t.vfs.write(path, text.endsWith("\n") ? text : text + "\n");
+    // a new file is the trainee's own (rm may delete it); a station's file stays the station's after editing
+    const before = t.vfs.get(path);
+    t.vfs.write(path, text.endsWith("\n") ? text : text + "\n", { own: !before || before.own || undefined });
     save();
     const term = termRef.current;
     const name = path.split("/").pop();
@@ -867,7 +899,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const restoreFile = () => {
     if (opened.current === null || opened.current[target] === undefined) return;
     const t = terminal();
-    t.vfs.write(target, opened.current[target]);
+    t.vfs.write(target, opened.current[target], { own: t.vfs.get(target)?.own || undefined });
     save();
     setFileMsg(MANUAL_RUNS?.scripts?.[baseName(target)] ? `${baseName(target)} is back to the original script, with its blanks.` : `${baseName(target)} is back to how it was when you opened this console.`);
     setFsTick((n) => n + 1);
@@ -880,8 +912,18 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
   const isOptional = (id: string) => !!toolSteps.find((x) => x.id === id)?.optional;
   const mainSteps = (g?.steps ?? []).filter((st) => !isOptional(st.id));
   const extraSteps = (g?.steps ?? []).filter((st) => isOptional(st.id));
-  // hints belong to the command the player is working on; a new command starts a new ladder
-  const stepText = g?.steps.find((st) => st.id === (extra ?? nextStep?.id));
+  // the route: the steps, each followed by the tasks placed after it (`after`, instructor's notes part 4); the first
+  // item not done yet is the current one
+  const route = routeOf(g, mainSteps);
+  const itemDone = (it: RouteItem): boolean => {
+    if (it.kind === "task") return tasksDone.current.has(it.k);
+    const code = toolSteps.find((x) => x.id === it.st.id);
+    return !!code && stepDone(vfs, code);
+  };
+  const currentItem = route.find((it) => !itemDone(it));
+  // hints belong to the command the player is working on; a new command starts a new ladder (a route task gives
+  // its command whole: no ladder)
+  const stepText = extra ? g?.steps.find((st) => st.id === extra) : currentItem?.kind === "task" ? undefined : g?.steps.find((st) => st.id === nextStep?.id);
   const firstTool = isToolConsole(consoleId) ? TOOLS_OF[consoleId].find((x) => x !== "wget" && x !== "gunzip") : undefined;
   const ladder = stepText?.hints.length ? stepText.hints : (g?.hints ?? []);
   const ladderKey = stepText?.id ?? "console";
@@ -926,16 +968,39 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                 {success ? "Station requirements met" : "What this station needs"}
               </strong>
               <ol className="req-steps">
-                {mainSteps.map((st) => {
-                  const code = toolSteps.find((x) => x.id === st.id);
-                  const done = !!code && stepDone(vfs, code);
-                  const current = !done && nextStep?.id === st.id;
+                {route.map((it) => {
+                  const done = itemDone(it);
+                  const current = it === currentItem;
+                  if (it.kind === "task") {
+                    const { k, task } = it;
+                    return (
+                      <li key={`task-${k}`} className={done ? "done" : current ? "current" : "later"} data-testid={`route-task-${k}`}>
+                        <div className="goal">
+                          {done && <span className="mk-ok" aria-hidden />}
+                          {richText(tr(task.goal))}
+                        </div>
+                        {current && <div className="route-task">{richText(tr(task.text))}</div>}
+                        {task.guide && GUIDES.has(task.guide) && (current || done) && (
+                          <button className={`btn${current ? " primary" : ""} route-guide`} onClick={() => setDeeper(task.guide!)} data-testid={`route-guide-${task.guide}`}>
+                            {tr(GUIDES.get(task.guide)?.title)}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  }
+                  const { st } = it;
                   return (
                     <li key={st.id} className={done ? "done" : current ? "current" : "later"} data-testid={`req-step-${st.id}`}>
                       <div className="goal">
                         {done && <span className="mk-ok" aria-hidden />}
-                        {tr(st.goal)}
+                        {richText(tr(st.goal))}
                       </div>
+                      {current && st.command && (
+                        <div className="given-command" data-testid={`given-command-${st.id}`}>
+                          {uiText("term_type_command")}
+                          <code className="cmd-block">{st.command}</code>
+                        </div>
+                      )}
                       {(current || (attempt?.step === st.id && !done)) && (
                         <ul className="reqs">
                           {st.requirements.map((r) => {
@@ -944,7 +1009,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                             return (
                               <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
                                 <span className={failed ? "mk-bad" : met ? "mk-ok" : "mk-dot"} aria-hidden />
-                                {tr(r.text)}
+                                {richText(tr(r.text))}
                               </li>
                             );
                           })}
@@ -967,7 +1032,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                   <div key={st.id} className={`extra-step ${done ? "done" : ""}`} data-testid={`req-step-${st.id}`}>
                     <div className="goal">
                       {done && <span className="mk-ok" aria-hidden />}
-                      {tr(st.goal)}{" "}
+                      {richText(tr(st.goal))}{" "}
                       {!done && (
                         <button className="linklike" onClick={() => setExtra(extra === st.id ? null : st.id)} data-testid={`extra-toggle-${st.id}`}>
                           {open ? "hide" : "show what it needs"}
@@ -982,7 +1047,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                           return (
                             <li key={r.id} className={failed ? "bad" : met ? "ok" : ""} data-testid={`req-${r.id}`}>
                               <span className={failed ? "mk-bad" : met ? "mk-ok" : "mk-dot"} aria-hidden />
-                              {tr(r.text)}
+                              {richText(tr(r.text))}
                             </li>
                           );
                         })}
@@ -996,7 +1061,10 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
           {g &&
             [true, false].map((ticked) => {
               // tasks the station ticks off (look into a file, count lines), then plain suggestions
-              const list = g.tasks.map((x, k) => ({ k, text: tr(typeof x === "object" && "match" in x ? x.text : x), look: typeof x === "object" && "match" in x })).filter((x) => x.look === ticked);
+              // (route tasks, placed `after` a step, are in the numbered list above)
+              const list = g.tasks
+                .map((x, k) => ({ k, text: tr(typeof x === "object" && "match" in x ? x.text : x), look: typeof x === "object" && "match" in x, route: typeof x === "object" && "match" in x && !!x.after }))
+                .filter((x) => x.look === ticked && !x.route);
               if (list.length === 0) return null;
               // a console without command steps has one list that is the task itself (the Flow Engine: plain suggestions; the Launch Bay: things to look at)
               const main = !g.steps.length && (ticked || !g.tasks.some((x) => typeof x === "object" && "match" in x));
@@ -1009,9 +1077,9 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                   </strong>
                   <ol style={{ paddingLeft: 18, margin: "6px 0 0" }}>
                     {list.map((x) => (
-                      <li key={x.k} className="mono" style={{ fontSize: 12, marginBottom: 4, opacity: tasksDone.current.has(x.k) ? 0.6 : 1 }} data-testid={`task-${x.k}`}>
+                      <li key={x.k} className="task-item" style={{ marginBottom: 4, opacity: tasksDone.current.has(x.k) ? 0.6 : 1 }} data-testid={`task-${x.k}`}>
                         {tasksDone.current.has(x.k) && <span className="mk-ok" aria-hidden />}
-                        {x.text}
+                        {richText(x.text)}
                       </li>
                     ))}
                   </ol>
@@ -1187,7 +1255,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
         </div>
       )}
       {deeper && GUIDES.has(deeper) && (
-        <div className="editor" role="dialog" aria-label={uiText("term_going_deeper_label")} data-testid="deeper-viewer">
+        <div className="editor" role="dialog" aria-label={GUIDES.get(deeper)?.deeper ? uiText("term_going_deeper_label") : tr(GUIDES.get(deeper)?.title)} data-testid="deeper-viewer">
           <div className="box doc-box wide">
             <GuideView id={deeper} onClose={() => { setDeeper(null); setTimeout(() => termRef.current?.focus(), 30); }} />
           </div>
@@ -1204,7 +1272,7 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                 Close
               </button>
             </div>
-            <VolcanoPlot pack={pack} design={design ?? DEFAULT_DESIGN} genes={genes} />
+            <VolcanoPlot pack={pack} design={design ?? DEFAULT_DESIGN} genes={genes} named={false} />
             <div className="file-note">Drawn by the game from the numbers in de/deseq2_results.csv (real DESeq2), so that you can hover over genes. ggplot2 wrote a still image.</div>
           </div>
         </div>

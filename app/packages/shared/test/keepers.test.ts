@@ -20,7 +20,6 @@ import {
   keeperSamples,
   PRACTICE,
   PRACTICE_TUBE,
-  readyIndexFiles,
   replayUpTo,
   SAMPLES,
   TOOL_STEPS,
@@ -65,7 +64,7 @@ function fixture(withKeepers: boolean): ManualRuns {
 function station(fx: ManualRuns): Vfs {
   const heads = Object.fromEntries(SAMPLES.flatMap((s) => [[`${s.name}_1`, "@r\nACGT\n+\nIIII\n"], [`${s.name}_2`, "@r\nACGT\n+\nIIII\n"]]));
   const reads = [P.r1, P.r2].map((path) => ({ path, size: 10, text: "@r\nACGT\n+\nIIII\n", gz: true, lines: 800000 }));
-  return buildStation(heads, reads, readyIndexFiles(fx));
+  return buildStation(heads, reads);
 }
 
 /** The station's four per-sample commands as the class types them (the recordings' commands). */
@@ -73,7 +72,7 @@ const S = P.sample;
 const TRAINEE: Record<(typeof KEEPER_STEPS)[number], string> = {
   "fastqc.run": `fastqc --outdir qc raw_reads/${S}_1.fastq.gz raw_reads/${S}_2.fastq.gz`,
   "trimgalore.run": `trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/${S}_1.fastq.gz raw_reads/${S}_2.fastq.gz`,
-  "star.align": `STAR --genomeDir index/star --readFilesIn trimmed/${S}_1_val_1.fq.gz trimmed/${S}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/${S}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
+  "star.align": `STAR --genomeDir star_index --readFilesIn trimmed/${S}_1_val_1.fq.gz trimmed/${S}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/${S}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
   "salmon.quant": `salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/${S}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/${S}`,
 };
 
@@ -112,7 +111,7 @@ describe("the keepers repeat the trainee's command on the full files (ADR-0020, 
     const expected: Record<(typeof KEEPER_STEPS)[number], string> = {
       "fastqc.run": `fastqc --outdir full/qc fastq/${other.name}_1.fastq.gz fastq/${other.name}_2.fastq.gz`,
       "trimgalore.run": `trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir full/trimmed fastq/${other.name}_1.fastq.gz fastq/${other.name}_2.fastq.gz`,
-      "star.align": `STAR --genomeDir index/star --readFilesIn full/trimmed/${other.name}_1_val_1.fq.gz full/trimmed/${other.name}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/${other.name}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
+      "star.align": `STAR --genomeDir star_index --readFilesIn full/trimmed/${other.name}_1_val_1.fq.gz full/trimmed/${other.name}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/${other.name}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
       "salmon.quant": `salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/${other.name}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/${other.name}`,
     };
     for (const step of KEEPER_STEPS) {
@@ -133,7 +132,7 @@ describe("the keepers repeat the trainee's command on the full files (ADR-0020, 
     // a folder name inside a file name is not a folder
     expect(keeperCommand(`fastqc -o qc raw_reads/qc_${S}_1.fastq.gz`, keeperSamples()[1]!)).toBe(`fastqc -o full/qc fastq/qc_${t}_1.fastq.gz`);
     const star = keeperCommand(TRAINEE["star.align"], keeperSamples()[1]!);
-    expect(star).toContain("--genomeDir index/star ");
+    expect(star).toContain("--genomeDir star_index ");
     expect(keeperCommand(TRAINEE["salmon.quant"], keeperSamples()[1]!)).toContain("--targets genome/gencode.v50.transcripts.fa ");
   });
 

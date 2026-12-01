@@ -165,12 +165,24 @@ Set `ANTHROPIC_API_KEY` and, if needed for the key, `ANTHROPIC_WORKSPACE_ID`
 as encrypted secrets on the production and staging Workers. The deploy
 workflow preserves Worker secrets. The local `.env` and the secret values
 stay outside GitHub. Apply `0002_helper_quota.sql` on each D1 database
-before deploying the hosted helper for the first time.
+before deploying the hosted helper for the first time, and
+`0004_helper_limits.sql` (one new table, ADR-0027) before deploying the
+panel's K-mer limits. Until `0004` is applied, K-mer uses the defaults below
+and saving limits from the panel returns an error.
 
-Questions require a signed-in account. Each account can ask up to five
-questions per rolling hour. The production and staging limits are 100 and
-20 questions per rolling day, respectively. D1 keeps only the account ID
-and timestamp for quota checks. Entries stop counting after 24 hours and
+Questions require a signed-in account. By default each student can ask up
+to 30 questions per rolling hour, and the class 600 (production) or 100
+(staging) questions per rolling day (`HELPER_MAX_PER_STUDENT_PER_HOUR`,
+`HELPER_MAX_PER_DAY`). The instructor can change both limits in the
+instructor panel's Class tab (at most 500 per hour and 10,000 per day), and
+can set a student's count, or everyone's, back to 0. The instructor account
+has no limit, and its questions are not counted. D1 keeps only the account
+ID and timestamp for quota checks. Entries stop counting after 24 hours and
 are deleted on the next authenticated, valid question. Each model turn
 is capped at 2,048 output tokens. Questions, recent chat and relevant
 station context go to Anthropic to answer the request.
+
+K-mer can read character dialogue, guides and text descriptions of Microscope
+scenes from its index (`pnpm helper-docs`). The browser sends the current and
+earlier page IDs. K-mer uses the quiz prompts and options to give hints.
+The index excludes answer keys and quiz feedback.

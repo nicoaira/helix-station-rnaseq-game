@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-11-27 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-12-01 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -29,8 +29,8 @@ Stations are listed in the order of the path. Each one starts with a short expla
 | 5 | Sequencing by synthesis | The Lumen sequencer | Sequencing Core (Bench Deck) | `fastq` | 2 questions, your index pairs |
 | 6 | Your reads have landed | Dr. Vega | FASTQ Intake (Flow Deck) | `reads` | 1 question, console commands |
 | 7 | FastQC, by hand | Phred | QC Observatory (Flow Deck) | `qc` | 4 questions, console commands |
-| 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands, a decision |
-| 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 3 questions, console commands |
+| 8 | Trim Galore, by hand | Cutter | Trimming Mill (Flow Deck) | `trim` | 1 question, console commands |
+| 9 | STAR, by hand | Nav | Alignment Starfield (Flow Deck) | `align` | 2 questions, console commands |
 | 10 | Salmon, by hand | Salma | Salmon Run (Flow Deck) | `quant` | 1 question, console commands |
 | 11 | The Sieve, by hand | Tally | The Sieve (Observatory Deck) | `filter` | 2 questions, console commands |
 | 12 | DESeq2, by hand | The Oracle of Dispersion | Oracle of Dispersion (Observatory Deck) | `design` | 3 questions, console commands |
@@ -209,7 +209,8 @@ Where: **Phred** (who explains) and **QC Observatory console** (the computer), Q
     **Run FastQC on the practice slice.**
     ```bash
     mkdir qc
-    fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+    fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz \
+      raw_reads/HM27_sensitive_rep1_2.fastq.gz
     ```
     What the command has to do:
     - Check both read files of the practice slice (read 1 and read 2, in raw_reads/).
@@ -243,9 +244,11 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 
 4. **Console: Trimming Mill console.**
 
-    **Trim the practice slice with Trim Galore.**
+    **1. Trim the practice slice with Trim Galore.**
     ```bash
-    trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+    trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC \
+      --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz \
+      raw_reads/HM27_sensitive_rep1_2.fastq.gz
     ```
     What the command has to do:
     - Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.
@@ -255,15 +258,13 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
     - Use 4 cores (4 processor cores work at once: faster).
     - Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
 
-    **Also needed: a look at a file.**
-
-    Open the quality report of the trimmed read 1.
+    **2. Open the quality report of the trimmed read 1.**
     ```bash
     open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html
     ```
 
     Worth doing, not needed to finish:
-    - Read what was cut: cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt
+    - Read what was cut: `cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt`
 
     *Finish, then go back to **Cutter** for the questions about what you found.*
 
@@ -271,9 +272,6 @@ Where: **Cutter** (who explains) and **Trimming Mill console** (the computer), T
 6. **Question** (Cutter): A read from HM27_sensitive_rep1_1 (its first 63 of 100 bases): ACCGGAAGGTCTCAGACTTCATATTCCAGCATAAACACAGTGCTCCCCTCAGATCGGAAGAGC… Bases 51 to 63 are AGATCGGAAGAGC. What does Trim Galore do with it?
     - **Answer: It keeps the first 50 bases, and the read pair stays in the data.** (first of 3 options)
     - Why: Everything from the adapter start (base 51) on is cut. 50 bases is well above the 20-base minimum, so the pair is kept. The insert was shorter than the read, so the sequencer read on into the adapter.
-7. **Decision** (Cutter): Real numbers from the nf-core test data: a quality cutoff of 20 discarded 0.43% of read pairs as too short; a cutoff of 30 discarded 5.73%. Which cutoff would you choose for this good-quality run?
-    - **Suggested: 20 (Trim Galore's default)**
-    - Any option lets you go on: a decision is recorded in the Lab Notebook, not marked. A cutoff of 30 would discard about 13 times more read pairs of this good run, for little gain.
 
 ## Acts III–IV — Flow Deck and Observatory Deck
 
@@ -283,11 +281,11 @@ Alignment and counting by hand, then one pipeline run for all samples; after tha
 
 Where: **Nav** (who explains) and **Alignment Starfield console** (the computer), Alignment Starfield. Opens after checkpoint `trim`. Gives checkpoint `align`.
 
-> Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed reads with STAR, which splits a read across an intron when it spans two exons. The STAR index is ready-made. Nav then repeats the command on the other tubes.
+> Fetch the reference (the genome sequence and its annotation, from the same GENCODE release), then align the trimmed reads with STAR, which splits a read across an intron when it spans two exons. Students build STAR's index themselves with a given command, look at the annotation's first lines, align, then read Log.final.out and one BAM line (two short guides on the route). Nav then repeats the command on the other tubes.
 
 1. Read: "Every read finds its place".
 2. **Guide: STAR: find where each read came from.** Turn every page (Next page): Next waits for the last page.
-3. Read: "Fetch the reference, then align".
+3. Read: "Fetch the reference, build the index, align".
 
     *Finish, then go to **Alignment Starfield console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
@@ -295,7 +293,8 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
     **1. Download the gene annotation: a GTF file that says where each gene and exon lies on the genome.**
     ```bash
-    wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.annotation.gtf.gz
+    wget -P genome \
+      https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.annotation.gtf.gz
     ```
     What the command has to do:
     - Take it from GENCODE human release 50 (the page the button opens; check its title: "Release 50"). If GENCODE's home page shows a newer release, do not take that one.
@@ -304,7 +303,8 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
     **2. Download the genome sequence: a FASTA file with the DNA letters of every chromosome.**
     ```bash
-    wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/GRCh38.primary_assembly.genome.fa.gz
+    wget -P genome \
+      https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/GRCh38.primary_assembly.genome.fa.gz
     ```
     What the command has to do:
     - The same release as the annotation (release 50). Genome and annotation must match.
@@ -318,12 +318,34 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
     What the command has to do:
     - Unpack the two .gz files you downloaded into genome/. STAR's index builder cannot read .gz files, and you will look inside the files with head.
 
-    **4. Align the trimmed reads to the genome.**
+    **4. Look at the first lines of the annotation.**
     ```bash
-    STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
+    head -n 7 genome/gencode.v50.annotation.gtf
+    ```
+
+    **5. Build STAR's index of the genome.**
+    The console gives this command whole (box "Type this command:"):
+    ```bash
+    STAR --runMode genomeGenerate --genomeDir star_index \
+      --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
+      --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12
     ```
     What the command has to do:
-    - Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.
+    - --runMode genomeGenerate tells STAR to build an index instead of aligning reads.
+    - --genomeDir star_index is the folder the index is written into.
+    - --genomeFastaFiles is the genome sequence to index: the FASTA file in genome/.
+    - --sjdbGTFfile is the annotation: the known splice junctions go into the index.
+    - --runThreadN 12: 12 threads (12 processor cores work at once: faster).
+
+    **6. Align the trimmed reads to the genome.**
+    ```bash
+    STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz \
+      trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 \
+      --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted \
+      --quantMode TranscriptomeSAM
+    ```
+    What the command has to do:
+    - Use the index you built, in the folder star_index.
     - Align the two trimmed read files from trimmed/, read 1 first.
     - The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at FASTQ Intake).
     - Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.
@@ -331,23 +353,17 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
     - Also write the alignments translated to transcript positions. Salmon needs that file.
     - Use 12 threads (12 processor cores work at once: faster).
 
-    **Also needed: a look at a file.**
-
-    Look at the first lines of the annotation.
+    **7. Read STAR's summary of your run.**
     ```bash
-    head -n 7 genome/gencode.v50.annotation.gtf
+    cat aligned/HM27_sensitive_rep1.Log.final.out
     ```
+    Then open the guide under it, **Reading Log.final.out (the real practice run)**, and turn every page.
 
-    After aligning, look at the first alignments STAR wrote.
+    **8. Look at the first alignments STAR wrote.**
     ```bash
     samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head
     ```
-
-    Optional commands (for after class; the station is complete without them):
-    - Build a STAR index yourself.
-      ```bash
-      STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12
-      ```
+    Then open the guide under it, **Reading one alignment (line 5 of your BAM)**, and turn every page.
 
     *Finish, then go back to **Nav** for the questions about what you found.*
 
@@ -357,15 +373,12 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 6. **Question** (Nav): Line 7 of your BAM is my favourite kind of line. It is one read of a pair, and its CIGAR (column 6) is 76M137N23M: 76 bases aligned, then 137N, then 23 bases aligned. What is the 137N?
     - **Answer: 137 bases of the genome that the read jumps over, an intron spliced out of the mRNA.** (first of 3 options)
     - Why: A jump across an intron! STAR is splice-aware: it placed the read's two parts on two exons. Its mate, on line 8, jumps the same intron (35M137N53M). In your run STAR counted 890,621 such splits in reads that fit one place; SJ.out.tab lists the 109,987 different junctions.
-7. **Question** (Nav): A colleague offers a GTF made for an older genome build. Can you use it with GRCh38?
-    - **Answer: No — gene coordinates differ between builds.** (first of 3 options)
-    - Why: Always pair a FASTA and a GTF from the same build and compatible releases.
 
 ### 10. Salmon, by hand
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The counts (NumReads), not TPM, are what DESeq2 will need. Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the experiment: it goes into the full run) and hands over the pilot count table: seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the Pathway Gardens (ADR-0019).
+> A gene can have several transcripts (isoforms). Fetch the transcript sequences; students build Salmon's index themselves with a given command (as at STAR's console; counting from STAR's alignments does not use it, the optional library-type check does). Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes, sets tube 6 aside (out of the pilot, not out of the experiment: it goes into the full run) and hands over the pilot count table: seven tubes at the practice depth, joined per gene with tximport, labelled as a subsample (ADR-0020). The way down to the Observatory Deck opens in the floor of the MultiQC Room, whose screens stay dark until the first launch; there is no practice MultiQC report. The Launch Bay hatch at FASTQ Intake opens only after the Pathway Gardens (ADR-0019).
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
@@ -377,7 +390,8 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 
     **1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.**
     ```bash
-    wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
+    wget -P genome \
+      https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
     ```
     What the command has to do:
     - Take it from GENCODE human release 50 (the page the button opens; check its title: "Release 50").
@@ -391,9 +405,29 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
     What the command has to do:
     - Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
 
-    **3. Count reads per transcript, from STAR's alignments.**
+    **3. Look at the first lines of the transcript file.**
     ```bash
-    salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1
+    head -n 3 genome/gencode.v50.transcripts.fa
+    ```
+
+    **4. Build Salmon's index of the transcripts.**
+    The console gives this command whole (box "Type this command:"):
+    ```bash
+    salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index \
+      --kmerLen 31 --threads 8
+    ```
+    What the command has to do:
+    - salmon index is the sub-command that builds an index (salmon quant uses one).
+    - --transcripts is what to index: the transcript sequences you unpacked into genome/.
+    - --index salmon_index is the folder the index is written into.
+    - --kmerLen 31: the index lists every 31-letter word of the transcripts (31 is Salmon's default).
+    - --threads 8: 8 threads (8 processor cores work at once: faster).
+
+    **5. Count reads per transcript, from STAR's alignments.**
+    ```bash
+    salmon quant --targets genome/gencode.v50.transcripts.fa \
+      --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A \
+      --threads 8 --output quant/HM27_sensitive_rep1
     ```
     What the command has to do:
     - Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
@@ -402,28 +436,19 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
     - Write the result into quant/HM27_sensitive_rep1.
     - Use 8 threads (8 processor cores work at once: faster).
 
-    **Also needed: a look at a file.**
-
-    Look at the first lines of the transcript file.
-    ```bash
-    head -n 3 genome/gencode.v50.transcripts.fa
-    ```
-
     Optional commands (for after class; the station is complete without them):
     - Find out the library type yourself: which strand do the reads come from?
       ```bash
-      salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
-      ```
-    - Build a Salmon index yourself.
-      ```bash
-      salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --threads 8
+      salmon quant --index salmon_index --libType A \
+        --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz \
+        --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
       ```
 
     *Finish, then go back to **Salma** for the questions about what you found.*
 
-5. **Question** (Salma): Your quant.sf has a NumReads column and a TPM column. Which one will DESeq2 need to compare a gene between sensitive and resistant cells?
-    - **Answer: NumReads, the estimated number of reads.** (first of 3 options)
-    - Why: DESeq2 works on counts and corrects for depth itself (size factors). TPM is for comparing genes within one sample.
+5. **Question** (Salma): In the toy gene, a fragment lies entirely in exon E3, which T1, T2 and T3 all contain. What do I do with it?
+    - **Answer: Share it out between T1, T2 and T3, by how likely each one is to have made it.** (first of 3 options)
+    - Why: Its shares add up to one fragment, which is why NumReads in your quant.sf has decimals.
 6. Read: "Seven tubes, one table", "Tube 6 waits".
 
 ### 11. The Sieve, by hand
@@ -433,14 +458,15 @@ Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve.
 > Tally's low-count filter, by hand in R: keep a gene when at least 3 tubes (the smallest group) have at least 10 reads. The same rule as nf-core/differentialabundance's filtering_min_abundance and filtering_min_samples. The kept genes go to the Oracle, and later become the background at the Pathway Gardens.
 
 1. Read: "A tally of every gene".
-2. **Question** (Tally): One gene has 0, 0, 1, 0, 2, 0 and 0 reads in the seven tubes. What can a test say about whether it changed between the sensitive and the resistant cells?
-    - **Answer: Almost nothing. With so few reads, any difference could be chance.** (first of 3 options)
-    - Why: Three reads in seven tubes carry almost no information about change. The gene may be expressed a little; this experiment did not measure it well enough to say.
-3. Read: "The rule".
+2. Chart: a few real rows of the count table, sensitive and resistant tubes grouped (find NPY: 1, 2, 0 against 0, 0, 0, 0). Nothing to answer.
+3. **Question** (Tally): NPY has 1, 2 and 0 reads in the sensitive tubes and 0, 0, 0 and 0 in the resistant tubes. What can we conclude about expression between the groups?
+    - **Answer: There are too few reads to tell whether expression differs.** (first of 3 options)
+    - Why: With just three reads across both groups, the difference in counts could be due to chance.
+4. Read: "The rule".
 
     *Finish, then go to **Sieve console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-4. **Console: Sieve console (R).**
+5. **Console: Sieve console (R).**
 
     **Fill in the script, then keep the genes with enough reads to count as measured.**
     Open the script (`edit scripts/00_filter.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
@@ -457,32 +483,33 @@ Where: **Tally** (who explains) and **Sieve console** (the computer), The Sieve.
 
     *Finish, then go back to **Tally** for the questions about what you found.*
 
-5. **Question** (Tally): Your table has four resistant tubes and three sensitive ones. Why does the guide set the number of samples by the smallest group?
-    - **Answer: So that a gene on in only one group, in all of its tubes, still passes.** (first of 3 options)
-    - Why: A gene switched on only in the sensitive cells has reads in three tubes. Ask for four and you would throw out exactly the kind of gene you are looking for.
-6. Read: "Keep the list".
+6. **Question** (Tally): Your table has four resistant tubes and three sensitive ones. Why does the guide set the number of samples by the smallest group?
+    - **Answer: So that a gene with enough reads in only one group's tubes still passes.** (first of 3 options)
+    - Why: If each of the three sensitive tubes has at least 10 reads, the gene passes even with none in the four resistant tubes. Ask for four and you would throw out exactly the kind of gene you are looking for.
+7. Read: "Keep the list".
 
 ### 12. DESeq2, by hand
 
 Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the computer), Oracle of Dispersion. Opens after checkpoint `filter`. Gives checkpoint `design`.
 
-> DESeq2 by hand: an R script with three blanks. One design is accepted, the one that describes how the experiment was done: `~ line + batch + condition` (decision B8, ADR-0024). After the run the console shows the number of genes each design allowed by the sample table gives with the same counts; the question asks which one a scientist chooses.
+> First sequencing depth: each library is read to its own depth, so raw counts mislead (PGK1, unchanged, looks higher in the deeper culture). Then the median of ratios (size factors) and a question on a sample sequenced twice as deeply; then what TPM is for (longer genes give more reads; TPM compares genes within a sample) and which table goes into DESeq2 (the gene counts, not TPM). Then the design formula. DESeq2 by hand: an R script with three blanks (the design and the contrast's two levels). One design is accepted, the one that describes how the experiment was done: `~ line + batch + condition` (decision B8, ADR-0024). After the run the console shows the number of genes each design allowed by the sample table gives with the same counts; the Oracle explains how to read `summary(res)` (up, down, outliers, low counts), and the question asks which design a scientist chooses.
 
-1. Read: "What you carried down".
-2. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
+1. Read: "First, fair comparisons".
+2. **Magic Microscope: Sequencing depth** (5 steps). Press Step until the last one: Next waits for it.
+3. **Guide: DESeq2: the median of ratios.** Turn every page (Next page): Next waits for the last page.
+4. **Question** (The Oracle of Dispersion): Imagine two samples that differ only in sequencing depth: B was sequenced twice as deeply as A. Gene X has 100 read pairs in A and 200 in B. After normalisation, gene X is…
+    - **Answer: about equally expressed in A and B** (first of 3 options)
+    - Why: If depth is the only difference, correcting for it removes the twofold gap in counts.
+5. **Magic Microscope: Longer genes, more reads** (3 steps). Press Step until the last one: Next waits for it.
+6. **Question** (The Oracle of Dispersion): Which pipeline output should go into DESeq2 for differential expression?
     - **Answer: salmon.merged.gene_counts.tsv (estimated counts)** (first of 3 options)
     - Why: DESeq2 needs counts because it estimates its own size factors.
-3. Read: "First, fair comparisons".
-4. **Magic Microscope: Sequencing depth** (3 steps). Press Step until the last one: Next waits for it.
-5. **Question** (The Oracle of Dispersion): Sample B was sequenced twice as deeply as sample A. Gene X has 100 reads in A and 200 in B. After normalisation, gene X is…
-    - **Answer: about equally expressed in A and B** (first of 3 options)
-    - Why: Twice the depth gives twice the reads. Size factors remove that difference.
-6. **Guide: DESeq2: which genes changed?** Turn every page (Next page): Next waits for the last page.
-7. Read: "Ask the right question".
+7. **Guide: DESeq2: design and comparison.** Turn every page (Next page): Next waits for the last page.
+8. Read: "Ask the right question".
 
     *Finish, then go to **Oracle's console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-8. **Console: Oracle's console (R).**
+9. **Console: Oracle's console (R).**
 
     **Run DESeq2 with the design that describes how the experiment was done. (edit scripts/01_deseq2.R, then Rscript scripts/01_deseq2.R)**
     Open the script (`edit scripts/01_deseq2.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
@@ -502,7 +529,8 @@ Where: **The Oracle of Dispersion** (who explains) and **Oracle's console** (the
 
     *Finish, then go back to **The Oracle of Dispersion** for the questions about what you found.*
 
-9. **Question** (The Oracle of Dispersion): My station showed the same counts with every design the table allows: each gave a different number of genes. Which design should a scientist choose?
+10. Read: "Reading summary(res)", "Genes set aside".
+11. **Question** (The Oracle of Dispersion): My station fitted different designs to the same counts. The number of genes called changed can differ between designs. Which design should a scientist choose?
     - **Answer: The one that describes how the experiment was done, such as cell-line pairs and kits.** (first of 3 options)
     - Why: The design is decided from the experiment, before looking at the results: which cell line each tube came from, and which kit made its library.
 
@@ -512,21 +540,23 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
 
 > First the false discovery rate: one test per gene means many false discoveries at p < 0.05, so DESeq2 reports padj (Benjamini–Hochberg). Then the pipeline's two cut-offs (padj at most 0.05, at least a doubling or halving), and the results drawn as a volcano plot: log2 fold change from left to right, −log10 of padj upwards. It is the pilot's plot, not the final answer.
 
-1. **Question** (Dr. Vega): DESeq2 runs one test per gene. Imagine 20,000 genes, and suppose none of them truly changed. About how many would still have p < 0.05?
-    - **Answer: About 1,000.** (second of 4 options)
-    - Why: 5% of 20,000. Each one is a false discovery: it looks significant with nothing behind it. The Microscope shows what DESeq2 does about it.
-2. Read: "Thousands of tests at once".
-3. **Magic Microscope: Twenty thousand tests** (5 steps). Press Step until the last one: Next waits for it.
-4. **Question** (Dr. Vega): Suppose your list has 200 genes with padj < 0.05. What can you say about it?
-    - **Answer: About 10 of them or fewer are expected to be false; I cannot tell which.** (first of 3 options)
-    - Why: 5% of 200 is 10. padj controls the share of false discoveries in the whole list, on average. It does not point at them.
-5. Read: "Two cut-offs", "Effect size meets evidence".
-6. **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
-7. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
+1. Read: "One test per gene", "What a p-value says", "Thousands of tests at once".
+2. **Magic Microscope: Twenty thousand tests** (5 steps). Press Step until the last one: Next waits for it.
+3. **Question** (Dr. Vega): DESeq2 runs one test per gene. Imagine 10,000 genes, and suppose none of them truly changed. About how many would still have p < 0.05?
+    - **Answer: About 500.** (second of 4 options)
+    - Why: 5% of 10,000. Each one is a false discovery: it looks significant with nothing behind it. That is why DESeq2 also reports padj.
+4. **Question** (Dr. Vega): If you report genes with padj < 0.05, what does the cut-off control?
+    - **Answer: The proportion of reported genes that are false discoveries, at 5% or less on average.** (first of 3 options)
+    - Why: In a list of 200 genes, 5% would be 10 false discoveries. That illustrates the target, not a limit on the number in any one list. The adjustment does not tell you which genes are false.
+5. Read: "How much did it change?".
+6. **Magic Microscope: Fold change and log2** (6 steps). Press Step until the last one: Next waits for it.
+7. Read: "Two cut-offs", "Effect size meets evidence".
+8. **Magic Microscope: Building a volcano plot** (4 steps). Press Step until the last one: Next waits for it.
+9. **Guide: The volcano plot: effect and evidence.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Volcano console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
-8. **Console: Volcano console (R).**
+10. **Console: Volcano console (R).**
 
     **Fill in the script, then draw the volcano plot.**
     Open the script (`edit scripts/02_volcano.R`, or the button of the file box), replace each `____`, save, then run it. The lines with blanks become:
@@ -546,10 +576,10 @@ Where: **Dr. Vega** (who explains) and **Volcano console** (the computer), The V
 
     *Finish, then go back to **Dr. Vega** for the questions about what you found.*
 
-9. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
-    - **Answer: Example 1 changes about 8-fold (2³)** (first of 3 options)
-    - Why: The change in Example 2 is well supported and is about 15%. Significance and effect size are different questions.
-10. Read: "From a plot to a list".
+11. **Question** (Dr. Vega): Consider two example genes. Example 1 has log2 fold change 3 and padj 0.000001. Example 2 has log2 fold change 0.2 and padj 1e-30. Which gene changes more?
+    - **Answer: Example 1.** (first of 3 options)
+    - Why: A log2 fold change of 3 is 2³ = 8-fold. Example 2's change is well supported but small, about 1.15-fold (2^0.2). Significance and effect size are different questions.
+12. Read: "From a plot to a list".
 
 ### 14. Enrichment, by hand
 
@@ -699,7 +729,8 @@ Where: **Dr. Vega** (who explains) and **Flow Engine console (second pipeline)**
 
     Then launch:
     ```bash
-    nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml
+    nextflow run nf-core/differentialabundance -r 2.0.0 \
+      -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml
     ```
     - Why: the release is pinned again (`-r 2.0.0`); the profile `rnaseq_deseq2_gprofiler2` chooses DESeq2 for the statistics and g:Profiler for the enrichment. Without `-r` the console asks you to pin the release.
 

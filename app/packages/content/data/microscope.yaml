@@ -323,19 +323,39 @@
   facts:
   - F-SIM-006
   - F-DE-002
+  - F-DE-016
+  - F-DE-017
   lo:
   - LO14
   steps:
-  - caption: 'Two cultures of the same cells (HM27, resistant) were sequenced to different depths: 24.1 M and 20.8 M read pairs counted on genes.'
-  - caption: 'An unchanged gene has a raw count of 39,961 in one sample and 36,262 in the other. That is mostly depth, not biology.'
-  - caption: 'DESeq2 divides by each sample''s size factor (1.036, 0.894): about 38,589 and 40,567. The depth gap is gone; a small culture difference remains.'
-  simplifies: 'One icon stands for about a million read pairs. The libraries are HM27_resistant_rep1 and HM27_resistant_rep2 (Kit A). PGK1 was picked because it shows the effect clearly. After normalisation the second culture still has about 5% more PGK1: the simulation gave that culture slightly more. In one gene, such chance differences between cultures can be as large as this small depth difference. Depth scales every gene by the same factor, so DESeq2 estimates it from thousands of genes at once.'
+  - title: Before sequencing
+    caption: Each sample's library contains many DNA fragments ready to be read.
+  - title: Read a fraction
+    caption: The sequencer reads a fraction of each library's fragments at random. The fraction can differ between samples.
+  - title: Compare the depths
+    caption: Here we measure sequencing depth as read pairs counted on genes. These HM27 cultures gave 24.1 M and 20.8 M.
+  - title: Raw counts mislead
+    caption: PGK1 has no programmed change between conditions. Yet comparing 39,961 with 36,262 alone makes it look more expressed in the deeper sample.
+  - title: Adjust the counts
+    caption: After adjusting for depth, the counts are close. The deeper sample no longer looks higher. A small difference between cultures remains.
+  simplifies: >-
+    The fragment drawings are examples, not measured fractions or numbers of molecules.
+    The two Kit A libraries and the PGK1 counts are from dataset-intro.json
+    (simulated reads quantified by the real pipeline). DESeq2 divides by size
+    factors 1.036 and 0.894 to give about 38,589 and 40,567. The factor and
+    count are independently rounded. In this example the simulation gave the
+    second culture slightly more PGK1, though there is no imposed difference
+    between conditions. The guide's X/Y/Z counts and the 100-versus-200 read-pair
+    question are invented examples to explain this adjustment.
   labels:
-    reads: one icon ≈ 1 M read pairs counted on genes
-    stable: unchanged gene
-    reads_short: read pairs
-    raw: raw count
-    sf: DESeq2 divides each sample by its size factor
+    example: Illustration · not to scale
+    library: Fragments in the library
+    sequenced: Filled fragments were read
+    dataset: From the game's simulated libraries · Kit A
+    reads: Read pairs counted on genes
+    raw: Raw count
+    normalised: Normalised count
+    size_factor: Size factor
 - id: length
   title: Longer genes, more reads
   facts:
@@ -422,7 +442,7 @@
   - LO16
   steps:
   - title: 20,000 tests
-    caption: 'Imagine 20,000 genes with no real change: each dot here stands for 50 of them.'
+    caption: Imagine 20,000 genes, none of which truly changed. DESeq2 tests each one. Each dot here stands for 50 genes.
   - title: Passing by chance
     caption: At p < 0.05, about 5% pass by chance alone — around 1,000 false discoveries.
   - title: The adjustment
@@ -433,8 +453,11 @@
     caption: A few of the reported genes are false (dashed ring). padj < 0.05 keeps their share at 5% or less, on average.
   simplifies: Each dot stands for 50 genes, and the false-discovery rate is controlled on average, not in every single experiment. The numbers of the last two steps (40 dots that change, 25 reported, 1 false) are an example, not a result.
   labels:
-    t1: 400 dots × 50 genes = 20,000 tests
-    t1b: no gene truly changes
+    # instructor's notes (2026-12-01): "400 dots x 50 genes. What does this mean?" The first step says what a dot is.
+    # Steps 2–5 (the false positives) are unchanged at the instructor's request.
+    t1: 1 dot = 50 genes
+    t1b: 400 dots = 20,000 genes, one test each
+    t1c: no gene truly changes
     t2: 'p < 0.05 by chance: 20 dots'
     t2b: ≈ 1,000 genes, all false discoveries
     t3: 'after adjustment: padj < 0.05'

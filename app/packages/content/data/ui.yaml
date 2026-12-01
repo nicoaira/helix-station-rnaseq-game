@@ -256,6 +256,21 @@ instructor_confirm_act: "Let every student play through Act {act}? This cannot b
 instructor_confirm_room: "Unlock {room} for every student? This cannot be undone from the panel."
 instructor_confirm: Confirm
 instructor_cancel: Cancel
+# K-mer's question limits (instructor's notes part 4, ADR-0027)
+instructor_kmer_title: Questions to K-mer
+instructor_kmer_help: Limits for K-mer, the helper bot on the class website. Your own questions have no limit and are not counted. A count goes back to 0 when you reset it; otherwise each question stops counting after an hour (for a student) or a day (for the class).
+instructor_kmer_per_hour: Questions per student in an hour
+instructor_kmer_per_day: Questions for the whole class in a day
+instructor_kmer_range: "1 to {max}"
+instructor_kmer_save: Save limits
+instructor_kmer_day: "The class has asked {n} of its {max} questions in the last 24 hours."
+instructor_kmer_reset_all: Reset everyone to 0
+instructor_confirm_kmer_reset: "Set every student's count of questions to K-mer back to 0, and the class's count for the day?"
+instructor_kmer_none: Question counts are not available on this server yet.
+instructor_kmer_student: Questions to K-mer
+instructor_kmer_asked: "{n} of {max} in the last hour"
+instructor_kmer_reset: Reset to 0
+instructor_kmer_reset_for: "Reset the count of questions to K-mer of {student} to 0"
 instructor_where_title: Where the class is
 instructor_where_one: 1 student
 instructor_where_many: "{n} students"
@@ -321,6 +336,7 @@ shell_help: |-
     edit <file>           open the built-in editor (or use ⬇/⬆ to edit on your computer)
     open <report.html>    view an HTML report (e.g. results/fastqc/raw/…_fastqc.html)
     mkdir <dir>           make a directory      man <tool>    this station's manual page
+    rm <file> · rm -r <dir> · rmdir <dir>  delete what you made yourself (rm --help)
     wget <url> · gunzip <file.gz>          fetch and unpack the reference files (Alignment Starfield, Salmon Run)
     fastqc · trim_galore · STAR · salmon   the pipeline's tools, each at its own station
     samtools view <file.bam> | head        a BAM file's first alignments, as text (Alignment Starfield)
@@ -337,6 +353,20 @@ shell_samtools_missing: "samtools: not recorded in this build"
 shell_cut: "◆ Output cut after {max} of {total} lines: a real terminal would print them all, and you could not read them."
 shell_cut_samtools: "  To see the first lines, send them to head: {typed} | head   (the last ones: {typed} | tail)"
 shell_cut_file: "  To see part of a file use head -n 20 <file> or tail -n 20 <file>; to count its lines, wc -l <file>."
+# rm and rmdir (instructor's notes part 4, 2026-12-01): only what the trainee made can be deleted (Vfs.protectedIn)
+# the shell prints both notes in grey between brackets (dimNote): no brackets here
+shell_rm_kept: "The station's files, and every file your tools wrote, are kept: the next stations need them. You can delete only what you made yourself: directories from mkdir, new files from the editor."
+shell_rm_interactive: "This console cannot ask you to confirm each file: run the command again without -i or -I."
+shell_rm_help: |-
+  rm and rmdir on this workstation (options of GNU coreutils):
+    rm <file>...      delete files
+    rm -r <dir>...    delete a directory and everything in it (also -R, --recursive)
+    rm -f ...         no error for a name that does not exist (--force)
+    rm -d <dir>       delete an empty directory (--dir)
+    rm -v ...         say what is deleted (--verbose)
+    rmdir <dir>...    delete empty directories; rmdir -p a/b also deletes a when it is left empty
+  Options can be joined (rm -rf) and can come after the names (rm raqqq -rf).
+  Only what you made yourself can be deleted: directories from mkdir, new files saved from the editor.
 
 # --- the terminal's station messages (TerminalStep.tsx)
 term_loading_pack: "The station is still loading your class's count table. Try again in a moment."
@@ -383,3 +413,5 @@ term_requirements_met: "Every requirement of this station is met."
 term_launch_done: "You know what the reads look like. Take the data drive to the QC Observatory."
 term_going_deeper: "Going deeper (not needed in class)"
 term_going_deeper_label: "Going deeper"
+# a command given whole in a step of a tool console (the STAR index build; instructor's notes part 4, 2026-12-01)
+term_type_command: "Type this command:"

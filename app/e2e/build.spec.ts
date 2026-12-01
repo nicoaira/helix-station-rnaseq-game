@@ -52,21 +52,27 @@ test("production build (e2e mode): the DESeq2 station loads its recordings from 
   await page.evaluate(() => (window as any).__TTT__.ready());
   // the Oracle explains; after its last page the console opens its terminal (ADR-0013)
   await page.evaluate(() => (window as any).__TTT__.open("npc_oracle"));
-  await page.getByTestId("seq-next").click();
-  await page.getByTestId("option-0").click(); // counts, not TPM
-  await page.getByTestId("seq-next").click();
-  await page.getByTestId("seq-next").click(); // "First, fair comparisons", then the depth scene
   const step = page.getByTestId("microscope-next");
+  const readGuide = async () => {
+    for (let i = 0; i < 20; i++) {
+      const nx = page.getByTestId("guide-next");
+      if (await nx.isDisabled()) break;
+      await nx.click();
+    }
+  };
+  await page.getByTestId("seq-next").click(); // the depth scene
   for (let i = 0; i < 12 && (await step.isEnabled()); i++) await step.click();
+  await page.getByTestId("seq-next").click(); // guide_deseq: the median of ratios
+  await readGuide();
   await page.getByTestId("seq-next").click();
   await page.getByTestId("option-0").click(); // about equal after normalisation
+  await page.getByTestId("seq-next").click(); // what TPM is for (scene length)
+  for (let i = 0; i < 12 && (await step.isEnabled()); i++) await step.click();
   await page.getByTestId("seq-next").click();
-  for (let i = 0; i < 20; i++) {
-    const nx = page.getByTestId("guide-next");
-    if (await nx.isDisabled()) break;
-    await nx.click();
-  }
-  await page.getByTestId("seq-next").click();
+  await page.getByTestId("option-0").click(); // counts, not TPM
+  await page.getByTestId("seq-next").click(); // guide_deseq_model: the design formula
+  await readGuide();
+  await page.getByTestId("seq-next").click(); // "Ask the right question"
   await page.getByTestId("seq-finish").click();
   await page.evaluate(() => (window as any).__TTT__.open("oracle"));
   const rows = page.locator(".xterm-rows");

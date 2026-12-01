@@ -1,6 +1,6 @@
 {
  "source": "Real runs of the tools on the first 2,000,000 read pairs of the simulated library HM27_sensitive_rep1 (reads simulated with rnaseq-readsim, app/tools/dataset-sim), GRCh38 primary assembly + GENCODE v50, in the containers listed under versions.",
- "date": "2026-11-26",
+ "date": "2026-12-01",
  "generator": "app/tools/manual-capture/capture_manual.py",
  "sample": "HM27_sensitive_rep1",
  "read_pairs": 2000000,
@@ -263,73 +263,90 @@
     },
     {
      "path": "star_index/chrStart.txt",
-     "size": 2132
+     "size": 2132,
+     "text": "0\n249036800\n491257856\n689700864\n880017408\n1061683200\n1232601088\n1391984640\n1537212416\n1675624448\n1809580032\n1944846336\n2078277632\n2192834560\n2300051456\n2402287616\n2492727296\n2576089088\n2656567296\n2715287552\n2779774976\n2826698752\n2877554688\n3033792512\n3091202048\n3091464192\n3091726336\n3091988480\n3092250624\n3092512768\n3092774912\n3093037056\n3093299200\n3093561344\n3093823488\n3094085632\n3094347776\n3094609920\n3094872064\n3095134208\n3095396352\n3095658496\n3095920640\n3096182784\n3096444928\n3096707072\n3096969216\n3097231360\n3097493504\n3097755648\n3098017792\n3098279936\n3098542080\n3098804224\n3099066368\n3099328512\n3099590656\n3099852800\n3100114944\n3100377088\n3100639232\n3100901376\n3101163520\n3101425664\n3101687808\n3101949952\n3102212096\n3102474240\n3102736384\n3102998528\n3103260672\n3103522816\n3103784960\n3104047104\n3104309248\n3104571392\n3104833536\n3105095680\n3105357824\n3105619968\n3105882112\n3106144256\n3106406400\n3106668544\n3106930688\n3107192832\n3107454976\n3107717120\n3107979264\n3108241408\n3108503552\n3108765696\n3109027840\n3109289984\n3109552128\n3109814272\n3110076416\n3110338560\n3110600704\n3110862848\n3111124992\n3111387136\n3111649280\n3111911424\n3112173568\n3112697856\n3112960000\n3113222144\n3113484288\n3113746432\n3114008576\n3114270720\n3114532864\n3114795008\n3115057152\n3115319296\n3115581440\n3115843584\n3116105728\n3116367872\n3116630016\n3116892160\n3117154304\n3117416448\n3117678592\n3117940736\n3118202880\n3118465024\n3118727168\n3118989312\n3119251456\n3119513600\n3119775744\n3120037888\n3120300032\n3120562176\n3120824320\n3121086464\n3121348608\n3121610752\n3121872896\n3122135040\n3122397184\n3122659328\n3122921472\n3123183616\n3123445760\n3123707904\n3123970048\n3124232192\n3124494336\n3124756480\n3125018624\n3125280768\n3125542912\n3125805056\n3126067200\n3126329344\n3126591488\n3126853632\n3127115776\n3127377920\n3127640064\n3127902208\n3128426496\n3130523648\n3131047936\n3131310080\n3131572224\n3131834368\n3132096512\n3132358656\n3132620800\n3132882944\n3133145088\n3133407232\n3133669376\n3133931520\n3134193664\n3134455808\n3134717952\n3134980096\n3135242240\n3135504384\n3135766528\n3136028672\n3136290816\n3136552960\n3136815104\n3137077248\n3137339392\n3137601536\n3137863680\n3138125824\n3138387968\n"
     },
     {
      "path": "star_index/exonGeTrInfo.tab",
-     "size": 182492228
+     "size": 182492228,
+     "text": "5078384\n11120\t11210\t1\t0\t0\n11124\t11210\t1\t0\t1\n11409\t11670\t1\t0\t2\n11410\t11670\t1\t0\t3\n11425\t11670\t1\t0\t4\n11769\t11843\t1\t0\t5\n11818\t11843\t1\t0\t6\n11822\t11843\t1\t0\t7\n11823\t11843\t1\t0\t8\n11823\t11843\t1\t0\t9\n11823\t11843\t1\t0\t10\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 5,078,385 lines"
     },
     {
      "path": "star_index/exonInfo.tab",
-     "size": 76109279
+     "size": 76109279,
+     "text": "5078384\n0\t90\t0\n889\t1106\t91\n1492\t1600\t309\n2332\t3292\t418\n0\t86\t0\n885\t1102\t87\n1488\t1596\t305\n2278\t3280\t414\n0\t261\t0\n600\t817\t262\n1185\t1311\t480\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 5,078,385 lines"
     },
     {
      "path": "star_index/geneInfo.tab",
-     "size": 3297052
+     "size": 3297052,
+     "text": "78733\nENSG00000290825.2\tDDX11L16\tlncRNA\nENSG00000223972.6\tDDX11L1\ttranscribed_unprocessed_pseudogene\nENSG00000310526.1\tWASH7P\tlncRNA\nENSG00000227232.6\tWASH7P\ttranscribed_unprocessed_pseudogene\nENSG00000278267.1\tMIR6859-1\tmiRNA\nENSG00000243485.6\tMIR1302-2HG\tlncRNA\nENSG00000284332.1\tMIR1302-2\tmiRNA\nENSG00000237613.3\tFAM138A\tlncRNA\nENSG00000308361.1\tENSG00000308361\tlncRNA\nENSG00000290826.2\tENSG00000290826\tlncRNA\nENSG00000268020.3\tOR4G4P\ttranscribed_unprocessed_pseudogene\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 78,734 lines"
     },
     {
      "path": "star_index/genomeParameters.txt",
-     "size": 757
+     "size": 757,
+     "text": "### /opt/conda/bin/STAR-avx2   --runMode genomeGenerate      --runThreadN 16   --genomeDir star/   --genomeFastaFiles GRCh38.primary_assembly.genome.fa      --genomeSAindexNbases 14   --limitGenomeGenerateRAM 57882058496   --sjdbGTFfile gencode.v50.annotation.filtered.gtf\n### GstrandBit 32\nversionGenome\t2.7.4a\ngenomeType\tFull\ngenomeFastaFiles\tGRCh38.primary_assembly.genome.fa \ngenomeSAindexNbases\t14\ngenomeChrBinNbits\t18\ngenomeSAsparseD\t1\ngenomeTransformType\tNone\ngenomeTransformVCF\t-\nsjdbOverhang\t100\nsjdbFileChrStartEnd\t- \nsjdbGTFfile\tgencode.v50.annotation.filtered.gtf\nsjdbGTFchrPrefix\t-\nsjdbGTFfeatureExon\texon\nsjdbGTFtagExonParentTranscript\ttranscript_id\nsjdbGTFtagExonParentGene\tgene_id\nsjdbInsertSave\tBasic\ngenomeFileSizes\t3278439341 25475854432\n",
+     "note": "this index was not built by your command but by nf-core/rnaseq 3.27.0 (see the note of the run), so its first line records the pipeline's own command: its folder star/, 16 threads, a RAM limit, and its filtered copy of the GTF"
     },
     {
      "path": "star_index/sjdbInfo.txt",
-     "size": 20408219
+     "size": 20408219,
+     "text": "696773\t100\n11211\t12008\t1\t1\t3\t1\n11671\t12008\t1\t3\t3\t1\n11844\t12008\t1\t1\t2\t1\n12057\t12177\t0\t0\t0\t1\n12227\t12495\t1\t0\t2\t1\n12227\t12593\t1\t0\t1\t1\n12227\t12611\t1\t0\t2\t1\n12227\t12644\t1\t0\t0\t1\n12456\t12611\t1\t2\t3\t1\n12697\t12973\t1\t0\t0\t1\n12697\t13401\t1\t0\t0\t1\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 696,774 lines"
     },
     {
      "path": "star_index/sjdbList.fromGTF.out.tab",
-     "size": 22163602
+     "size": 22163602,
+     "text": "chr1\t11212\t12009\t+\t1\nchr1\t11672\t12009\t+\t1\nchr1\t11845\t12009\t+\t1\nchr1\t12058\t12178\t+\t2\nchr1\t12228\t12496\t+\t1\nchr1\t12228\t12594\t+\t1\nchr1\t12228\t12612\t+\t1,2\nchr1\t12228\t12645\t+\t1\nchr1\t12457\t12612\t+\t1\nchr1\t12698\t12974\t+\t2\nchr1\t12698\t13402\t+\t1\nchr1\t12698\t13452\t+\t1\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 696,803 lines"
     },
     {
      "path": "star_index/sjdbList.out.tab",
-     "size": 18011527
+     "size": 18011527,
+     "text": "chr1\t11212\t12009\t+\nchr1\t11672\t12009\t+\nchr1\t11845\t12009\t+\nchr1\t12058\t12178\t+\nchr1\t12228\t12496\t+\nchr1\t12228\t12594\t+\nchr1\t12228\t12612\t+\nchr1\t12228\t12645\t+\nchr1\t12457\t12612\t+\nchr1\t12698\t12974\t+\nchr1\t12698\t13402\t+\nchr1\t12698\t13452\t+\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 696,773 lines"
     },
     {
      "path": "star_index/transcriptInfo.tab",
-     "size": 43723815
+     "size": 43723815,
+     "text": "644292\nENST00000832824.1\t11120\t14412\t14412\t1\t4\t0\t0\nENST00000832825.1\t11124\t14404\t14412\t1\t4\t4\t0\nENST00000832826.1\t11409\t14412\t14412\t1\t4\t8\t0\nENST00000832827.1\t11410\t14412\t14412\t1\t4\t12\t0\nENST00000832828.1\t11425\t14408\t14412\t1\t4\t16\t0\nENST00000832829.1\t11769\t14415\t14412\t1\t4\t20\t0\nENST00000832830.1\t11818\t14412\t14415\t1\t4\t24\t0\nENST00000832837.1\t11822\t14405\t14415\t1\t4\t28\t0\nENST00000832836.1\t11823\t14408\t14415\t1\t3\t32\t0\nENST00000832832.1\t11823\t14412\t14415\t1\t4\t35\t0\nENST00000832833.1\t11823\t14412\t14415\t1\t4\t39\t0\n",
+     "note": "only the first 12 lines of this file are loaded in the game; the real file has 644,293 lines"
     }
    ],
    "note": "Not re-run for the game: file sizes and times are those of the same index built by nf-core/rnaseq 3.27.0 (STAR 2.7.11b, 16 threads, 33 min), with 696,803 annotated junctions from the GTF. The first line shows your command; the real build's own line had the pipeline's file names."
   },
   "star.align": {
-   "command": "STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+   "command": "STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
    "output": [
-    "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
-    "Nov 26 09:07:19 ..... started STAR run",
-    "Nov 26 09:07:19 ..... loading genome",
-    "Nov 26 09:07:59 ..... started mapping",
-    "Nov 26 09:08:42 ..... finished mapping",
-    "Nov 26 09:08:43 ..... finished successfully"
+    "Dec 01 12:36:24 ..... started STAR run",
+    "Dec 01 12:36:24 ..... loading genome",
+    "Dec 01 12:37:06 ..... started mapping",
+    "Dec 01 12:37:55 ..... finished mapping",
+    "Dec 01 12:37:57 ..... finished successfully"
    ],
-   "seconds": 85.1,
+   "seconds": 93.1,
    "files": [
     {
      "path": "aligned/HM27_sensitive_rep1.Aligned.out.bam",
-     "size": 428861181
+     "size": 428842417
     },
     {
      "path": "aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam",
-     "size": 1439213148
+     "size": 1439237192
     },
     {
      "path": "aligned/HM27_sensitive_rep1.Log.final.out",
      "size": 2016,
-     "text": "                                 Started job on |\tNov 26 09:07:19\n                             Started mapping on |\tNov 26 09:07:59\n                                    Finished on |\tNov 26 09:08:43\n       Mapping speed, Million of reads per hour |\t163.20\n\n                          Number of input reads |\t1994621\n                      Average input read length |\t181\n                                    UNIQUE READS:\n                   Uniquely mapped reads number |\t1646460\n                        Uniquely mapped reads % |\t82.55%\n                          Average mapped length |\t181.85\n                       Number of splices: Total |\t890621\n            Number of splices: Annotated (sjdb) |\t890501\n                       Number of splices: GT/AG |\t880349\n                       Number of splices: GC/AG |\t7254\n                       Number of splices: AT/AC |\t873\n               Number of splices: Non-canonical |\t2145\n                      Mismatch rate per base, % |\t0.28%\n                         Deletion rate per base |\t0.00%\n                        Deletion average length |\t1.16\n                        Insertion rate per base |\t0.00%\n                       Insertion average length |\t1.39\n                             MULTI-MAPPING READS:\n        Number of reads mapped to multiple loci |\t165282\n             % of reads mapped to multiple loci |\t8.29%\n        Number of reads mapped to too many loci |\t2496\n             % of reads mapped to too many loci |\t0.13%\n                                  UNMAPPED READS:\n  Number of reads unmapped: too many mismatches |\t0\n       % of reads unmapped: too many mismatches |\t0.00%\n            Number of reads unmapped: too short |\t179667\n                 % of reads unmapped: too short |\t9.01%\n                Number of reads unmapped: other |\t716\n                     % of reads unmapped: other |\t0.04%\n                                  CHIMERIC READS:\n                       Number of chimeric reads |\t0\n                            % of chimeric reads |\t0.00%\n"
+     "text": "                                 Started job on |\tDec 01 12:36:24\n                             Started mapping on |\tDec 01 12:37:06\n                                    Finished on |\tDec 01 12:37:57\n       Mapping speed, Million of reads per hour |\t140.80\n\n                          Number of input reads |\t1994621\n                      Average input read length |\t181\n                                    UNIQUE READS:\n                   Uniquely mapped reads number |\t1646460\n                        Uniquely mapped reads % |\t82.55%\n                          Average mapped length |\t181.85\n                       Number of splices: Total |\t890621\n            Number of splices: Annotated (sjdb) |\t890501\n                       Number of splices: GT/AG |\t880349\n                       Number of splices: GC/AG |\t7254\n                       Number of splices: AT/AC |\t873\n               Number of splices: Non-canonical |\t2145\n                      Mismatch rate per base, % |\t0.28%\n                         Deletion rate per base |\t0.00%\n                        Deletion average length |\t1.16\n                        Insertion rate per base |\t0.00%\n                       Insertion average length |\t1.39\n                             MULTI-MAPPING READS:\n        Number of reads mapped to multiple loci |\t165282\n             % of reads mapped to multiple loci |\t8.29%\n        Number of reads mapped to too many loci |\t2496\n             % of reads mapped to too many loci |\t0.13%\n                                  UNMAPPED READS:\n  Number of reads unmapped: too many mismatches |\t0\n       % of reads unmapped: too many mismatches |\t0.00%\n            Number of reads unmapped: too short |\t179667\n                 % of reads unmapped: too short |\t9.01%\n                Number of reads unmapped: other |\t716\n                     % of reads unmapped: other |\t0.04%\n                                  CHIMERIC READS:\n                       Number of chimeric reads |\t0\n                            % of chimeric reads |\t0.00%\n"
     },
     {
      "path": "aligned/HM27_sensitive_rep1.Log.out",
      "size": 12387,
-     "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 aligned/HM27_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             aligned/HM27_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n##### Final user re-defined parameters-----------------:\nrunThreadN                        12\ngenomeDir                         index/star\nreadFilesIn                       trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz   \nreadFilesCommand                  zcat   \noutFileNamePrefix                 aligned/HM27_sensitive_rep1.\noutSAMtype                        BAM   Unsorted   \nquantMode                         TranscriptomeSAM   \n\n-------------------------------\n##### Final effective command line:\n/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM   \n----------------------------------------\n\n",
+     "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 aligned/HM27_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             aligned/HM27_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n##### Final user re-defined parameters-----------------:\nrunThreadN                        12\ngenomeDir                         star_index\nreadFilesIn                       trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz   \nreadFilesCommand                  zcat   \noutFileNamePrefix                 aligned/HM27_sensitive_rep1.\noutSAMtype                        BAM   Unsorted   \nquantMode                         TranscriptomeSAM   \n\n-------------------------------\n##### Final effective command line:\n/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM   \n----------------------------------------\n\n",
      "note": "only the first 30 lines of this file are loaded in the game; the real file has 332 lines"
     },
     {
@@ -3660,9 +3677,9 @@
   },
   "star.align": {
    "HM27_resistant_rep1.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 20:31:34 ..... started STAR run",
      "Nov 25 20:31:34 ..... loading genome",
@@ -3690,7 +3707,7 @@
      {
       "path": "full/aligned/HM27_resistant_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3707,9 +3724,9 @@
     ]
    },
    "HM27_resistant_rep1.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 02:57:15 ..... started STAR run",
      "Nov 26 02:57:15 ..... loading genome",
@@ -3737,7 +3754,7 @@
      {
       "path": "full/aligned/HM27_resistant_rep1.Log.out",
       "size": 12493,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3754,9 +3771,9 @@
     ]
    },
    "HM27_resistant_rep2.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 21:49:22 ..... started STAR run",
      "Nov 25 21:49:22 ..... loading genome",
@@ -3784,7 +3801,7 @@
      {
       "path": "full/aligned/HM27_resistant_rep2.Log.out",
       "size": 12493,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3801,9 +3818,9 @@
     ]
    },
    "HM27_resistant_rep2.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 03:11:53 ..... started STAR run",
      "Nov 26 03:11:53 ..... loading genome",
@@ -3831,7 +3848,7 @@
      {
       "path": "full/aligned/HM27_resistant_rep2.Log.out",
       "size": 12493,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3848,9 +3865,9 @@
     ]
    },
    "HM27_sensitive_rep1.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 20:48:15 ..... started STAR run",
      "Nov 25 20:48:15 ..... loading genome",
@@ -3862,12 +3879,12 @@
     "files": [
      {
       "path": "full/aligned/HM27_sensitive_rep1.Aligned.out.bam",
-      "size": 5952750906,
+      "size": 5952490454,
       "note": "the size of this file is an estimate: the full run did not keep it, so it is the size of the same file made from 2,000,000 read pairs, scaled to the read pairs of the full file"
      },
      {
       "path": "full/aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam",
-      "size": 19976807764,
+      "size": 19977141503,
       "note": "the size of this file is an estimate: the full run did not keep it, so it is the size of the same file made from 2,000,000 read pairs, scaled to the read pairs of the full file"
      },
      {
@@ -3878,7 +3895,7 @@
      {
       "path": "full/aligned/HM27_sensitive_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3895,9 +3912,9 @@
     ]
    },
    "HM27_sensitive_rep2.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 21:05:26 ..... started STAR run",
      "Nov 25 21:05:26 ..... loading genome",
@@ -3925,7 +3942,7 @@
      {
       "path": "full/aligned/HM27_sensitive_rep2.Log.out",
       "size": 12493,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3942,9 +3959,9 @@
     ]
    },
    "HM27_sensitive_rep2.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 02:42:24 ..... started STAR run",
      "Nov 26 02:42:24 ..... loading genome",
@@ -3972,7 +3989,7 @@
      {
       "path": "full/aligned/HM27_sensitive_rep2.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM27_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM27_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -3989,9 +4006,9 @@
     ]
    },
    "HM41_resistant_rep1.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 21:32:46 ..... started STAR run",
      "Nov 25 21:32:46 ..... loading genome",
@@ -4019,7 +4036,7 @@
      {
       "path": "full/aligned/HM41_resistant_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4036,9 +4053,9 @@
     ]
    },
    "HM41_resistant_rep1.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 02:18:40 ..... started STAR run",
      "Nov 26 02:18:40 ..... loading genome",
@@ -4066,7 +4083,7 @@
      {
       "path": "full/aligned/HM41_resistant_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4083,9 +4100,9 @@
     ]
    },
    "HM41_resistant_rep2.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 20:13:40 ..... started STAR run",
      "Nov 25 20:13:40 ..... loading genome",
@@ -4113,7 +4130,7 @@
      {
       "path": "full/aligned/HM41_resistant_rep2.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4130,9 +4147,9 @@
     ]
    },
    "HM41_resistant_rep2.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 02:04:53 ..... started STAR run",
      "Nov 26 02:04:53 ..... loading genome",
@@ -4160,7 +4177,7 @@
      {
       "path": "full/aligned/HM41_resistant_rep2.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_resistant_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_resistant_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4177,9 +4194,9 @@
     ]
    },
    "HM41_sensitive_rep1.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 19:55:19 ..... started STAR run",
      "Nov 25 19:55:19 ..... loading genome",
@@ -4207,7 +4224,7 @@
      {
       "path": "full/aligned/HM41_sensitive_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4224,9 +4241,9 @@
     ]
    },
    "HM41_sensitive_rep1.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 01:48:10 ..... started STAR run",
      "Nov 26 01:48:10 ..... loading genome",
@@ -4254,7 +4271,7 @@
      {
       "path": "full/aligned/HM41_sensitive_rep1.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep1.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep1.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4271,9 +4288,9 @@
     ]
    },
    "HM41_sensitive_rep2.kitA": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 25 21:21:43 ..... started STAR run",
      "Nov 25 21:21:43 ..... loading genome",
@@ -4301,7 +4318,7 @@
      {
       "path": "full/aligned/HM41_sensitive_rep2.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -4318,9 +4335,9 @@
     ]
    },
    "HM41_sensitive_rep2.kitB": {
-    "command": "STAR --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    "command": "STAR --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "output": [
-     "\t/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+     "\t/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
      "\tSTAR version: 2.7.11b   compiled: 2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source",
      "Nov 26 02:33:07 ..... started STAR run",
      "Nov 26 02:33:07 ..... loading genome",
@@ -4348,7 +4365,7 @@
      {
       "path": "full/aligned/HM41_sensitive_rep2.Log.out",
       "size": 12492,
-      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     index/star     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
+      "text": "STAR version=2.7.11b\nSTAR compilation time,server,dir=2025-01-09T12:32:06+0000 :/opt/conda/conda-bld/star_1736425784849/work/source\n##### Command Line:\n/opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM\n##### Initial USER parameters from Command Line:\noutFileNamePrefix                 full/aligned/HM41_sensitive_rep2.\n###### All USER parameters from Command Line:\ngenomeDir                     star_index     ~RE-DEFINED\nreadFilesIn                   full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz        ~RE-DEFINED\nreadFilesCommand              zcat        ~RE-DEFINED\nrunThreadN                    12     ~RE-DEFINED\noutFileNamePrefix             full/aligned/HM41_sensitive_rep2.     ~RE-DEFINED\noutSAMtype                    BAM   Unsorted        ~RE-DEFINED\nquantMode                     TranscriptomeSAM        ~RE-DEFINED\n##### Finished reading parameters from all sources\n\n",
       "note": "only the first 16 lines of this file are loaded in the game; the real file has 332 lines"
      },
      {
@@ -6036,9 +6053,9 @@
    "genome": [
     "@HD\tVN:1.4",
     "{SQ}",
-    "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+    "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
     "{PG}",
-    "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+    "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
    ]
   },
   "keepers": {
@@ -6046,135 +6063,135 @@
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_resistant_rep1.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep1_1_val_1.fq.gz full/trimmed/HM27_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_resistant_rep2.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_resistant_rep2.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_resistant_rep2_1_val_1.fq.gz full/trimmed/HM27_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_sensitive_rep1.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_sensitive_rep2.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM27_sensitive_rep2.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM27_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM27_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM27_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM27_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_resistant_rep1.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_resistant_rep1.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep1_1_val_1.fq.gz full/trimmed/HM41_resistant_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_resistant_rep2.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_resistant_rep2.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz   full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_resistant_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_resistant_rep2_1_val_1.fq.gz full/trimmed/HM41_resistant_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_resistant_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_sensitive_rep1.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_sensitive_rep1.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep1.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep1_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_sensitive_rep2.kitA": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    },
    "HM41_sensitive_rep2.kitB": {
     "genome": [
      "@HD\tVN:1.4",
      "{SQ}",
-     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir index/star   --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
+     "@PG\tID:STAR\tPN:STAR\tVN:2.7.11b\tCL:/opt/conda/bin/STAR-avx2   --runThreadN 12   --genomeDir star_index   --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz   full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz      --readFilesCommand zcat      --outFileNamePrefix full/aligned/HM41_sensitive_rep2.   --outSAMtype BAM   Unsorted      --quantMode TranscriptomeSAM",
      "{PG}",
-     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir index/star --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
+     "@CO\tuser command line: /opt/conda/bin/STAR-avx2 --genomeDir star_index --readFilesIn full/trimmed/HM41_sensitive_rep2_1_val_1.fq.gz full/trimmed/HM41_sensitive_rep2_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/HM41_sensitive_rep2. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM"
     ]
    }
   },

@@ -41,9 +41,9 @@
     goal: Run FastQC on the practice slice.
     requirements:
     - id: fastqc.reads
-      text: Check both read files of the practice slice (read 1 and read 2, in raw_reads/).
+      text: Check **both read files** of the practice slice (read 1 and read 2, in **raw_reads/**).
     - id: fastqc.outdir
-      text: Put the reports in a folder called qc. FastQC does not create folders, so make it first.
+      text: Put the reports in a folder called **qc**. FastQC does not create folders, so make it first.
     # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
@@ -61,22 +61,22 @@
   guide: guide_trim
   steps:
   - id: trimgalore.run
-    goal: Trim the practice slice with Trim Galore.
+    goal: 1. Trim the practice slice with Trim Galore.
     requirements:
     - id: trim.paired
-      text: Trim read 1 and read 2 together as pairs, read 1 first, so each read keeps its partner.
+      text: Trim read 1 and read 2 together **as pairs**, read 1 first, so each read keeps its partner.
     - id: trim.adapter
-      text: 'Tell Trim Galore which adapter to cut: AGATCGGAAGAGC, the letters you saw where the read ran on into the adapter.'
+      text: 'Tell Trim Galore which **adapter** to cut: **AGATCGGAAGAGC**, the letters you saw where the read ran on into the adapter.'
     - id: trim.defaults
-      text: 'Add no quality or length option: the default settings (quality 20, length 20) are what we want.'
+      text: 'Add **no quality or length option**: the default settings (quality 20, length 20) are what we want.'
     - id: trim.outdir
-      text: Write the results into a folder called trimmed.
+      text: Write the results into a folder called **trimmed**.
     - id: trim.cores
-      text: 'Use 4 cores (4 processor cores work at once: faster).'
+      text: 'Use **4 cores** (4 processor cores work at once: faster).'
     - id: trim.fastqc
-      text: Ask Trim Galore to check the quality of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
+      text: Ask Trim Galore to **check the quality** of the trimmed reads when it has finished (a quality report in FastQC's format for each trimmed file).
     # _val_ = validated (F-TRIM-013, ADR-0021: the names stay as Trim Galore writes them)
-    done: 'Trimmed reads and their two quality reports are in trimmed/. The _val_ in the new names means validated: both reads of each pair are still at least 20 bases long (the length setting). Open the report of read 1 (see the list on the right).'
+    done: 'Trimmed reads and their two quality reports are in trimmed/. The _val_ in the new names means validated: both reads of each pair are still at least 20 bases long (the length setting). Open the report of read 1: the next item on the right.'
     # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
@@ -86,10 +86,13 @@
     - 'Default settings need no option at all: leave them out. Look in the manual for paired reads, the adapter, the output folder, the number of cores and the quality check of the trimmed reads.'
     - 'Shape of the command: trim_galore --paired --cores __ --fastqc --adapter __ --output_dir __ READ1 READ2'
     - trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
+  # a route task (`after`): opening the report is part of the route (instructor's notes part 4, 2026-12-01)
   tasks:
-  - text: 'Open the quality report of the trimmed read 1: open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html — in the list of verdicts, which module is red now? (Before trimming: open qc/HM27_sensitive_rep1_1_fastqc.html)'
+  - goal: 2. Open the quality report of the trimmed read 1.
+    text: 'Type `open trimmed/HM27_sensitive_rep1_1_val_1_fastqc.html` In the list of verdicts, which module is red now? The report from before trimming, to compare: `open qc/HM27_sensitive_rep1_1_fastqc.html`'
     match: '^open (\./)?trimmed/HM27_sensitive_rep1_1_val_1_fastqc\.html$'
-  - 'Read what was cut: cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt'
+    after: trimgalore.run
+  - 'Read what was cut: `cat trimmed/HM27_sensitive_rep1_1.fastq.gz_trimming_report.txt`'
   hints: []
 - id: star
   title: Alignment Starfield console
@@ -98,31 +101,43 @@
   - gunzip
   - star
   - samtools
+  # instructor's notes part 4 (2026-12-01): the reference and the index are explained in guide_star itself (the
+  # "going deeper" guides guide_refs and guide_star_index are gone); the trainees build the index with a given command
   guide: guide_star
-  deeper:
-  - guide_star_index
-  - guide_refs
   links:
   - label: GENCODE, human release 50
     url: https://www.gencodegenes.org/human/release_50.html
+  # Route tasks (`after`): listed in the numbered route, right after their step (instructor's notes part 4: "do not put
+  # these as also do"); the guides with Log.final.out and line 5 of the BAM come after the alignment.
   tasks:
-  - text: 'Look at the first lines of the annotation: head -n 7 genome/gencode.v50.annotation.gtf — the lines starting with ## describe the file: find the version. Each of the other lines places one feature (a gene, a transcript, an exon…) on a chromosome.'
+  - goal: 4. Look at the first lines of the annotation.
+    text: 'Type `head -n 7 genome/gencode.v50.annotation.gtf` The lines starting with ## describe the file: find the **version**. Each of the other lines places one feature (a gene, a transcript, an exon…) on a chromosome.'
     match: '^(head|less|cat) .*genome/gencode\.v\d+\.annotation\.gtf$'
+    after: star.unzip
+  # Nav's first question quotes this file (82.55%, 8.29%); the guide holds the worked reading of its main lines
+  - goal: 7. Read STAR's summary of your run.
+    text: 'Type `cat aligned/HM27_sensitive_rep1.Log.final.out` The guide below explains its main lines.'
+    match: '^(cat|less|more|head|tail)( -n ?\d+| -\d+)? (\./)?aligned/HM27_sensitive_rep1\.Log\.final\.out$'
+    after: star.align
+    guide: guide_star_log
   # ADR-0021: required; it can only succeed once star.align has written the BAM (F-TOOL-011, F-ALIGN-002, F-ALIGN-003)
-  # The columns are explained on guide_star's slide "Reading one alignment" (pedagogy review 2026-11-26: worked example first).
-  - text: 'After aligning, look at the first alignments STAR wrote: samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head. Each alignment is one long line: it wraps over several rows and starts with the read''s name, A00001:…. Find line 7 and its CIGAR (column 6): Nav will ask about it.'
+  # The columns are explained in guide_star_bam (pedagogy review 2026-11-26: worked example first).
+  - goal: 8. Look at the first alignments STAR wrote.
+    text: 'Type `samtools view aligned/HM27_sensitive_rep1.Aligned.out.bam | head` Each alignment is one long line: it wraps over several rows and starts with the read''s name, A00001:…. Find **line 7** and its **CIGAR** (column 6): Nav will ask about it.'
     match: '^samtools view (\./)?aligned/HM27_sensitive_rep1\.Aligned\.out\.bam \| head( -n ?\d+| -\d+)?$'
+    after: star.align
+    guide: guide_star_bam
   steps:
   - id: refs.gtf
     goal: '1. Download the gene annotation: a GTF file that says where each gene and exon lies on the genome.'
     requirements:
     - id: gtf.release
-      text: 'Take it from GENCODE human release 50 (the page the button opens; check its title: "Release 50"). If GENCODE''s home page shows a newer release, do not take that one.'
+      text: 'Take it from GENCODE human **release 50** (the page the button opens; check its title: "Release 50"). If GENCODE''s home page shows a newer release, do not take that one.'
     - id: gtf.file
-      text: 'In the table "GTF / GFF3 files", take "Comprehensive gene annotation", region CHR (the chromosomes), in GTF format.'
+      text: 'In the table "GTF / GFF3 files", take **"Comprehensive gene annotation"**, region **CHR** (the chromosomes), in **GTF** format.'
     - id: gtf.dir
-      text: Save it into a folder called genome (wget creates the folder).
-    done: 'The annotation is in genome/, still compressed (.gz): ls -l genome'
+      text: Save it into a folder called **genome** (wget creates the folder).
+    done: 'The annotation is in genome/, still compressed (.gz). See it with `ls -l genome`'
     hints:
     - 'Open the GENCODE page with the button "GENCODE, human release 50". In the first table, find the row "Comprehensive gene annotation", region CHR. Right-click the word GTF in that row and copy the link address (not the address of the page). The manual shows where the link goes in the command.'
     - 'wget -P __ LINK — the link starts with https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/ and ends with the file name.'
@@ -131,11 +146,11 @@
     goal: '2. Download the genome sequence: a FASTA file with the DNA letters of every chromosome.'
     requirements:
     - id: fasta.release
-      text: The same release as the annotation (release 50). Genome and annotation must match.
+      text: The same release as the annotation (**release 50**). Genome and annotation must match.
     - id: fasta.file
-      text: 'In the table "Fasta files", take "Genome sequence, primary assembly (GRCh38)", region PRI (primary assembly).'
+      text: 'In the table "Fasta files", take **"Genome sequence, primary assembly (GRCh38)"**, region **PRI** (primary assembly).'
     - id: fasta.dir
-      text: Save it into the folder genome.
+      text: Save it into the folder **genome**.
     done: 'The genome is in genome/, still compressed (.gz).'
     hints:
     - 'Same page, second table ("Fasta files"). The row to copy is "Genome sequence, primary assembly (GRCh38)". Not the first genome row: that one also holds alternative copies of some regions.'
@@ -145,30 +160,49 @@
     goal: 3. Unpack the two files.
     requirements:
     - id: unzip.star
-      text: Unpack the two .gz files you downloaded into genome/. STAR's index builder cannot read .gz files, and you will look inside the files with head.
-    done: 'Both files are unpacked. Look at the annotation: head -n 7 genome/gencode.v50.annotation.gtf'
+      text: Unpack the **two .gz files** you downloaded into genome/. STAR's index builder cannot read .gz files, and you will look inside the files with head.
+    done: Both files are unpacked.
     hints:
     - 'gunzip replaces FILE.gz by the unpacked FILE. See the names with: ls genome'
     - 'gunzip FILE1.gz FILE2.gz — or both at once with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
     - gunzip genome/*.gz
+  # Instructor's notes part 4 (2026-12-01): the trainees build the index themselves, with the command given whole; the
+  # requirements say what each part does. Played back from the recording (the build nf-core/rnaseq made: F-IDX-008).
+  - id: star.index
+    goal: 5. Build STAR's index of the genome.
+    command: STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12
+    requirements:
+    - id: star.mode
+      text: '**--runMode genomeGenerate** tells STAR to build an index instead of aligning reads.'
+    - id: star.dir
+      text: '**--genomeDir star_index** is the folder the index is written into.'
+    - id: star.fasta
+      text: '**--genomeFastaFiles** is the genome sequence to index: the FASTA file in genome/.'
+    - id: star.gtf
+      text: '**--sjdbGTFfile** is the annotation: the known splice junctions go into the index.'
+    - id: star.threads
+      text: '**--runThreadN 12**: 12 threads (12 processor cores work at once: faster).'
+    done: 'Your index is in star_index/. Built once, it serves every sample. See its files with `ls -l star_index`'
+    hints:
+    - 'Type the command in the box as it is, or select it, copy it (Ctrl+C) and paste it here (Ctrl+V). STAR''s options start with two dashes and are case-sensitive.'
   - id: star.align
-    goal: 4. Align the trimmed reads to the genome.
+    goal: 6. Align the trimmed reads to the genome.
     requirements:
     - id: align.index
-      text: Use the station's ready-made STAR index, in the folder index/star. It was built from the same two files you downloaded, so STAR does not ask for them here. The pipeline will ask for them later.
+      text: Use the index you built, in the folder **star_index**.
     - id: align.reads
-      text: Align the two trimmed read files from trimmed/, read 1 first.
+      text: Align the two trimmed read files from **trimmed/**, read 1 first.
     - id: align.zcat
       text: The read files stay compressed (.gz). Tell STAR which command prints them as text (you used it at FASTQ Intake).
     - id: align.prefix
-      text: Make every output file name start with aligned/HM27_sensitive_rep1. (with the final dot). STAR creates the folder aligned if it is missing.
+      text: Make every output file name start with **aligned/HM27_sensitive_rep1.** (with the final dot). STAR creates the folder aligned if it is missing.
     - id: align.bam
-      text: Write the alignments as a BAM file, unsorted.
+      text: Write the alignments as a **BAM** file, **unsorted**.
     - id: align.quant
-      text: Also write the alignments translated to transcript positions. Salmon needs that file.
+      text: Also write the alignments translated to **transcript positions**. Salmon needs that file.
     - id: align.threads
-      text: 'Use 12 threads (12 processor cores work at once: faster).'
-    done: 'Alignments written to aligned/. Read STAR''s summary: cat aligned/HM27_sensitive_rep1.Log.final.out — then look at the alignments themselves with samtools (the last task).'
+      text: 'Use **12 threads** (12 processor cores work at once: faster).'
+    done: Alignments written to aligned/.
     # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
@@ -177,26 +211,7 @@
     hints:
     - 'STAR''s options all start with two dashes and are case-sensitive (--runThreadN, not --runthreadn). Aligning needs --readFilesIn with the two trimmed files (see them with: ls trimmed). The STAR manual''s first example is this kind of command: copy it and change the names.'
     - STAR --genomeDir __ --readFilesIn __ __ --readFilesCommand __ --outFileNamePrefix __ --outSAMtype __ __ --quantMode __ --runThreadN __
-    - STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
-  - id: star.index
-    optional: true
-    goal: Build a STAR index yourself.
-    requirements:
-    - id: star.mode
-      text: Tell STAR to build an index instead of aligning reads.
-    - id: star.dir
-      text: Store your index in a folder called star_index.
-    - id: star.fasta
-      text: Index the genome sequence (the FASTA file in genome/).
-    - id: star.gtf
-      text: Give STAR the annotation (the GTF file in genome/), so known splice junctions are built into the index.
-    - id: star.threads
-      text: Use 12 threads.
-    done: 'Your own index is in star_index/ — compare it with the station''s: ls -l star_index index/star. It is the same index: built once, reused for every sample.'
-    hints:
-    - Building an index needs --runMode. The manual's second example is this kind of command.
-    - STAR --runMode genomeGenerate --genomeDir __ --genomeFastaFiles __ --sjdbGTFfile __ --runThreadN __
-    - STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12
+    - STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
   hints: []
 - id: salmon
   title: Salmon Run console
@@ -206,24 +221,27 @@
   - salmon
   guide: guide_salmon
   deeper:
+  - guide_salmon_em
   - guide_salmon_index
-  - guide_refs
   links:
   - label: GENCODE, human release 50
     url: https://www.gencodegenes.org/human/release_50.html
+  # a route task (`after`), like the annotation at the STAR console (instructor's notes part 4, 2026-12-01)
   tasks:
-  - text: 'Look at the first lines of the transcript file: head -n 3 genome/gencode.v50.transcripts.fa — a line starting with > names a transcript; the lines after it are its sequence.'
+  - goal: 3. Look at the first lines of the transcript file.
+    text: 'Type `head -n 3 genome/gencode.v50.transcripts.fa` A line starting with > names a transcript; the lines after it are its sequence.'
     match: '^(head|less|cat) .*genome/gencode\.v\d+\.transcripts\.fa$'
+    after: salmon.unzip
   steps:
   - id: refs.transcripts
     goal: '1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.'
     requirements:
     - id: transcripts.release
-      text: 'Take it from GENCODE human release 50 (the page the button opens; check its title: "Release 50").'
+      text: 'Take it from GENCODE human **release 50** (the page the button opens; check its title: "Release 50").'
     - id: transcripts.file
-      text: 'In the table "Fasta files", take "Transcript sequences": all transcripts, not only the protein-coding ones.'
+      text: 'In the table "Fasta files", take **"Transcript sequences"**: all transcripts, not only the protein-coding ones.'
     - id: transcripts.dir
-      text: Save it into the folder genome.
+      text: Save it into the folder **genome**.
     done: 'The transcript sequences are in genome/, still compressed (.gz).'
     hints:
     - 'On the GENCODE page, in the table "Fasta files", the row is "Transcript sequences". The row under it ("Protein-coding transcript sequences") is a smaller file: not that one.'
@@ -234,25 +252,45 @@
     requirements:
     - id: unzip.salmon
       text: Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
-    done: 'The transcript sequences are unpacked. Look at them: head -n 3 genome/gencode.v50.transcripts.fa'
+    done: The transcript sequences are unpacked.
     hints:
     - 'gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome'
     - 'gunzip FILE.gz — or with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
     - gunzip genome/*.gz
+  # Instructor, 2026-12-01: as at the STAR console, the trainees build the index themselves with the command given
+  # whole (the recorded build, F-IDX-009); how it is built is the going-deeper guide guide_salmon_index. The station no
+  # longer has a ready-made index/salmon.
+  - id: salmon.index
+    goal: 4. Build Salmon's index of the transcripts.
+    command: salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8
+    requirements:
+    - id: sidx.sub
+      text: '**salmon index** is the sub-command that builds an index (salmon quant uses one).'
+    - id: sidx.transcripts
+      text: '**--transcripts** is what to index: the transcript sequences you unpacked into genome/.'
+    - id: sidx.dir
+      text: '**--index salmon_index** is the folder the index is written into.'
+    - id: sidx.k
+      text: '**--kmerLen 31**: the index lists every 31-letter word of the transcripts (31 is Salmon''s default).'
+    - id: sidx.threads
+      text: '**--threads 8**: 8 threads (8 processor cores work at once: faster).'
+    done: 'Your index is in salmon_index/. Built once, it serves every sample. Compare its files with STAR''s: `ls -l salmon_index star_index`'
+    hints:
+    - 'Type the command in the box as it is, or select it, copy it (Ctrl+C) and paste it here (Ctrl+V). Salmon''s long options start with two dashes.'
   - id: salmon.quant
-    goal: 3. Count reads per transcript, from STAR's alignments.
+    goal: 5. Count reads per transcript, from STAR's alignments.
     requirements:
     - id: quant.bam
-      text: Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
+      text: Count from STAR's **transcript alignments** (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
     - id: quant.targets
       text: Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).
     - id: quant.libtype
-      text: 'Let Salmon find the library type itself: type A (automatic).'
+      text: 'Let Salmon find the library type itself: type **A** (automatic).'
     - id: quant.out
-      text: Write the result into quant/HM27_sensitive_rep1.
+      text: Write the result into **quant/HM27_sensitive_rep1**.
     - id: quant.threads
-      text: 'Use 8 threads (8 processor cores work at once: faster).'
-    done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: head quant/HM27_sensitive_rep1/quant.sf'
+      text: 'Use **8 threads** (8 processor cores work at once: faster).'
+    done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: `head quant/HM27_sensitive_rep1/quant.sf`'
     # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
@@ -267,7 +305,7 @@
     goal: 'Find out the library type yourself: which strand do the reads come from?'
     requirements:
     - id: strand.index
-      text: Use the station's ready-made Salmon index, in the folder index/salmon.
+      text: Use the index you built, in the folder **salmon_index**.
     - id: strand.reads
       text: Map the two trimmed read files (read 1 and read 2).
     - id: strand.auto
@@ -275,29 +313,12 @@
     - id: strand.skip
       text: Only map the reads and report the library type. Skip the counting.
     - id: strand.out
-      text: Write the result into a folder called strandcheck.
-    done: 'Read the result: cat strandcheck/lib_format_counts.json — compare ISF and ISR, and read expected_format.'
+      text: Write the result into a folder called **strandcheck**.
+    done: 'Read the result: `cat strandcheck/lib_format_counts.json` Compare ISF and ISR, and read expected_format.'
     hints:
     - 'Salmon has sub-commands. This step is salmon quant in reads mode: it reads the two trimmed FASTQ files. Look in the manual for the library type, and for the option that skips the counting.'
     - salmon quant --index __ --libType __ --mates1 __ --mates2 __ --output __ plus one option that skips the counting
-    - salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
-  - id: salmon.index
-    optional: true
-    goal: Build a Salmon index yourself.
-    requirements:
-    - id: sidx.transcripts
-      text: Index the transcript sequences (the transcripts FASTA file in genome/).
-    - id: sidx.dir
-      text: Store your index in a folder called salmon_index.
-    - id: sidx.k
-      text: 'Keep Salmon''s default word length (31 letters): no option is needed for it.'
-    - id: sidx.threads
-      text: Use 8 threads.
-    done: 'Your own index is in salmon_index/ (ls -l salmon_index). Compare its size with STAR''s: ls -l index/star'
-    hints:
-    - 'This is the sub-command salmon index; the manual''s last example shows it.'
-    - salmon index --transcripts __ --index __ --threads __
-    - salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --threads 8
+    - salmon quant --index salmon_index --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck
   hints: []
 - id: auto
   title: Flow Engine console
@@ -310,7 +331,7 @@
   tasks:
   - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. All eight tubes go in, the flagged one too. Set strandedness to auto on every row. Load the file back.'
   - 'params.yaml: replace each ____ with the files and tools of the earlier stations. Load the file back.'
-  - 'Launch: nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml'
+  - 'Launch: `nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml`'
   hints:
   - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Every tube needs a row, the one Phred flagged too.'
   - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2.'
@@ -344,7 +365,7 @@
   title: Oracle's console (R)
   manuals:
   - deseq2
-  guide: guide_deseq
+  guide: guide_deseq_model
   files:
   - scripts/01_deseq2.R
   # One design (instructor's decision B8, 2026-11-26; ADR-0024): the one that describes how the experiment was done.
@@ -357,7 +378,7 @@
       text: 'The design is a formula made of column names of de/samples.csv. Name each column that says how a tube was made (its cell line, and the kit of its library), then the condition, last.'
     - id: fit.contrast
       text: 'Compare the resistant cells (resistant) with the sensitive cells (sensitive): the group of interest first, the reference group last.'
-    done: 'DESeq2 wrote de/deseq2_results.csv: one row per gene. Look: head -n 4 de/deseq2_results.csv'
+    done: 'DESeq2 wrote de/deseq2_results.csv: one row per gene. Look: `head -n 4 de/deseq2_results.csv`'
     hints:
     - 'Open the script: edit scripts/01_deseq2.R (or the button in the file box). It has three blanks. The column names and their values are in the sample table: cat de/samples.csv'
     - 'design = ~ __ + __ + condition — a formula joins column names with a plus sign. The contrast names the column, then two of its values, in quotes: c("condition", "__", "__")'
@@ -382,7 +403,7 @@
       text: 'Left to right (x): how much the gene changes. Use the fold-change column of the results.'
     - id: vol.y
       text: 'Bottom to top (y): how sure we are. Use the adjusted p-value, not the raw one.'
-    done: 'The plot is saved. Look at it: open de/volcano.png'
+    done: 'The plot is saved. Look at it: `open de/volcano.png`'
     hints:
     - 'Open the script: edit scripts/02_volcano.R. The column names are in the first line of the results: head -n 1 de/deseq2_results.csv'
     - 'padj_cut <- 0.__    lfc_cut <- __    aes(x = a column name, y = -log10(a column name))'
@@ -422,7 +443,7 @@
   tasks:
   - 'contrasts.csv: one row says which groups to compare. Replace each ____ with the same choices you made in 01_deseq2.R (the design and the contrast). Load the file back.'
   - 'de_params.yaml: replace each ____: your contrasts file, the count table the first pipeline made, the annotation, and the two numbers of your Sieve rule (00_filter.R). Load the file back.'
-  - 'Launch: nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml'
+  - 'Launch: `nextflow run nf-core/differentialabundance -r 2.0.0 -profile rnaseq_deseq2_gprofiler2,docker -params-file de_params.yaml`'
   hints:
   - 'contrasts.csv: variable is the column of de/samples.csv that holds the condition; reference and target are two of its values; blocking lists the other columns of your design.'
   - 'Careful: here the reference group comes first and the target second. Several blocking columns are joined with a semicolon, for example line;batch. With no blocking column, leave the last field empty.'

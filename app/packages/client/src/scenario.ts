@@ -146,3 +146,19 @@ export const loadPack = (mask: number) => get<AllocationPack>(`alloc_${mask}.jso
 export const loadGenes = () => get<Genes>("genes.json");
 export const loadTruth = () => get<{ summary: DesignSummary; pca: Pca }>("truth.json");
 export const loadManifest = () => get<ScenarioManifest>("manifest.json");
+
+/**
+ * A few real rows of de/gene_counts.tsv for every tube split (tools/scenario-builder/build_sieve_examples.R): the
+ * table shown before Tally's question at the Sieve.
+ */
+export interface SieveExamples {
+  /** The table's columns after gene_id, in the file's order. */
+  samples: string[];
+  /** Genes in the table. */
+  n_table: number;
+  /** `line`: the gene's line in the file (the header is line 1). `few`: a gene with a few reads, the same in every split. */
+  genes: Array<{ id: string; name: string; line: number; few: boolean }>;
+  /** Tube split (mask) -> one row of counts per gene, in the order of `samples`. */
+  rows: Record<string, number[][]>;
+}
+export const loadSieveExamples = () => get<SieveExamples>("sieve_examples.json");

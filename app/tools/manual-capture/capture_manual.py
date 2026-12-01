@@ -119,7 +119,8 @@ PATH_EDITS = [
     (re.compile(r"(?<![\w-])(\./)?raw_reads/"), r"\1fastq/"),
     (re.compile(r"(?<![\w-])(\./)?(qc|trimmed|aligned|quant)/"), r"\1full/\2/"),
     (re.compile(r"(--outdir|--output_dir)(\s+|=)(qc|trimmed)(?![\w./-])"), r"\1\2full/\3"),
-    (re.compile(r"(?<![\w-])star_index(?![\w.-])"), "index/star"),  # the 2,000,000-pair keeper runs used the old folder name
+    # (until 2026-12-01 a fourth edit renamed star_index to index/star, the station's ready-made index; the trainees now
+    # build star_index themselves and align with it, instructor's notes part 4, so the 2,000,000-pair runs need no edit)
 ]
 
 
@@ -151,8 +152,9 @@ COMMANDS = {
     # trainees saw in the read-through scene; without --adapter Trim Galore detects the same one
     "trimgalore.run": f"trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed {R1} {R2}",
     "star.index": f"STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles {FA} --sjdbGTFfile {GTF} --runThreadN 12",
-    # index/star: the station's ready-made index (ADR-0021, How 7; the optional build writes star_index)
-    "star.align": f"STAR --genomeDir index/star --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
+    # star_index: the index the trainee builds with the command above (instructor's notes part 4, 2026-12-01; until then
+    # the station's ready-made index/star, ADR-0021 How 7), so Log.out and the BAM's @PG line show the folder they typed
+    "star.align": f"STAR --genomeDir star_index --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "salmon.index": f"salmon index --transcripts {TX} --index salmon_index --kmerLen 31 --threads 8",
     "salmon.strand": f"salmon quant --index salmon_index --libType A --mates1 {T1} --mates2 {T2} --skipQuant --output strandcheck",
     "salmon.quant": f"salmon quant --targets {TX} --alignments aligned/{SAMPLE}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/{SAMPLE}",
@@ -226,6 +228,15 @@ def clean(text: str) -> list[str]:
     return [ln.replace("/w/", HOME + "/") for ln in lines]
 
 
+def head_note(kept: int, data: str) -> str:
+    """The note of a text file loaded only in part. Lines are counted as a reader would: a last line without a
+    newline still counts (refseq_offsets.json is one long line with none, and was reported as having 0 lines)."""
+    total = data.count("\n") + (0 if data.endswith("\n") or not data else 1)
+    if total <= 1:
+        return "this file is one long line; only its start is loaded in the game"
+    return f"only the first {kept} lines of this file are loaded in the game; the real file has {total:,} lines"
+
+
 def manifest(work: Path, roots: list[str], head: dict[str, int] | None = None, text_limit: int = TEXT_LIMIT, head_bytes: int = HEAD_BYTES) -> list[dict]:
     """Files under the given directories/paths: name, real size, and text for small text files."""
     out = []
@@ -254,7 +265,7 @@ def manifest(work: Path, roots: list[str], head: dict[str, int] | None = None, t
                         break
                     kept.append(ln if len(ln) <= LINE_MAX else ln[:LINE_MAX] + " …")
                 entry["text"] = "\n".join(kept) + "\n"
-                entry["note"] = f"only the first {len(kept)} lines of this file are loaded in the game; the real file has {len(lines) - 1:,} lines"
+                entry["note"] = head_note(len(kept), data.decode("utf-8", "replace"))
         out.append(entry)
     return out
 
@@ -319,7 +330,7 @@ def text_entry(rel: str, data: str, size: int | None = None, head_n: int = HEAD_
             break
         kept.append(ln if len(ln) <= LINE_MAX else ln[:LINE_MAX] + " …")
     entry["text"] = "\n".join(kept) + "\n"
-    entry["note"] = f"only the first {len(kept)} lines of this file are loaded in the game; the real file has {len(lines) - 1:,} lines"
+    entry["note"] = head_note(len(kept), data)
     return entry
 
 
@@ -597,7 +608,7 @@ def main() -> None:
             shutil.copyfile(src, work / dst)
     pairs = count_reads(work / R1)
     assert pairs == count_reads(work / R2), "the two practice files must hold the same number of reads"
-    for d in ("genome", "star_index", "index/star"):  # mount points
+    for d in ("genome", "star_index"):  # mount points
         (work / d).mkdir(parents=True, exist_ok=True)
     ref_mounts = [(env["GTF"], GTF), (env["TRANSCRIPTS_FA"], TX)]
 
@@ -616,7 +627,7 @@ def main() -> None:
     plan = {
         "fastqc.run": dict(tool="fastqc", roots=["qc"], pre="mkdir qc", threads=2),
         "trimgalore.run": dict(tool="trim_galore", roots=["trimmed"], threads=8),
-        "star.align": dict(tool="STAR", roots=["aligned"], mounts=[(env["STAR_INDEX"], "index/star")], mem=args.mem, threads=12, head={"SJ.out.tab": 12}),
+        "star.align": dict(tool="STAR", roots=["aligned"], mounts=[(env["STAR_INDEX"], "star_index")], mem=args.mem, threads=12, head={"SJ.out.tab": 12}),
         "salmon.quant": dict(tool="salmon", roots=["quant"], mounts=ref_mounts, threads=8, head={"quant.sf": 25}),
     }
 
@@ -676,10 +687,24 @@ def main() -> None:
         t = [dt.datetime.strptime("2026 " + ln[:15], "%Y %b %d %H:%M:%S") for ln in lines if stamp.match(ln)]
         threads = re.search(r"--runThreadN\s+(\d+)", (index / "genomeParameters.txt").read_text())
         junctions = next((ln for ln in log if ln.startswith("Total junctions:")), "")
-        files = [{"path": f"star_index/{p.name}", "size": p.stat().st_size} for p in sorted(index.iterdir()) if p.is_file() and p.name != "Log.out"]
-        for name in ("chrName.txt", "chrLength.txt", "chrNameLength.txt"):
-            entry = next(f for f in files if f["path"].endswith("/" + name))
-            entry["text"] = (index / name).read_text()
+        # every file but Genome, SA and SAindex is a text table (instructor's notes part 4: `cat` must not call them
+        # binary); the small ones are kept whole, the big ones by their first lines, as manifest() does
+        files = []
+        for p in sorted(index.iterdir()):
+            if not p.is_file() or p.name == "Log.out":
+                continue
+            rel = f"star_index/{p.name}"
+            if not is_text(p):
+                files.append({"path": rel, "size": p.stat().st_size})
+                continue
+            entry = text_entry(rel, p.read_text(errors="replace"), size=p.stat().st_size, head_n=12, text_limit=TEXT_LIMIT, head_bytes=HEAD_BYTES)
+            if p.name == "genomeParameters.txt":
+                entry["note"] = (
+                    "this index was not built by your command but by nf-core/rnaseq 3.27.0 (see the note of the run), so its "
+                    "first line records the pipeline's own command: its folder star/, 16 threads, a RAM limit, and its "
+                    "filtered copy of the GTF"
+                )
+            files.append(entry)
         return {
             "command": COMMANDS["star.index"],
             "output": lines,
@@ -721,7 +746,7 @@ def main() -> None:
                 rel = f"{READS}/{s}_{mate}.fastq.gz"
                 if not (home / rel).exists() and subsample(libraries_dir / f"kit{kit}" / f"{s}_{mate}.fastq.gz", home / rel, pairs) != pairs:
                     sys.exit(f"{library}: fewer than {pairs:,} read pairs")
-            for d in ("genome", "star_index", "index/star"):  # mount points of the reference files and the index
+            for d in ("genome", "star_index"):  # mount points of the reference files and the index
                 (home / d).mkdir(parents=True, exist_ok=True)
             keeper = Runner(home, env, args.mem)
             for step in KEEPER_STEPS:

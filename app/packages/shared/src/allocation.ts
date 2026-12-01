@@ -7,7 +7,7 @@
  * get. Tube 1, the practice tube of the by-hand stations, is always made with
  * Kit A.
  */
-import { CELL_LINES, CONTRAST, PRACTICE_TUBE, SAMPLES, type Condition } from "./samples";
+import { CELL_LINES, CONTRAST, PRACTICE_TUBE, SAMPLES, type Condition } from "./samples.ts";
 
 export type Kit = "A" | "B";
 /** tube number (1..8) -> kit */

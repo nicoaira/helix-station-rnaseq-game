@@ -1,6 +1,6 @@
 /** The solo expedition state and its pure reducer. */
-import { allocationFromMask, allocationMask, CLASS_SPLIT_MASK, isComplete, isPlayable, type Allocation } from "./allocation";
-import { CHECKPOINT_IDS, checkpointIndex } from "./checkpoints";
+import { allocationFromMask, allocationMask, CLASS_SPLIT_MASK, isComplete, isPlayable, type Allocation } from "./allocation.ts";
+import { CHECKPOINT_IDS, checkpointIndex } from "./checkpoints.ts";
 
 export type ChoiceValue = string | number | boolean;
 

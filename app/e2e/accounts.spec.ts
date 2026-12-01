@@ -188,6 +188,62 @@ test("the instructor panel shows a student's profile and unlocks rooms (ADR-0025
   expect(urls.every((u) => !u.includes("example"))).toBe(true);
 });
 
+test("the instructor panel raises K-mer's limits and resets question counts (notes part 4, ADR-0027)", async ({ page }) => {
+  const sent: { route: string; body: unknown }[] = [];
+  const helper = { perHour: 30, perDay: 600, day: 41, max: { perHour: 500, perDay: 10000 } };
+  let asked = 30;
+  const student = () => ({ id: "example", email: "student@example.test", maxAct: 2, rooms: [], savedAt: null, progress: null, asked });
+  await page.route("**/api/account/**", async (route) => {
+    const request = route.request();
+    const endpoint = new URL(request.url()).pathname.split("/").at(-1)!;
+    const body = request.method() === "GET" ? undefined : request.postDataJSON();
+    if (body !== undefined) sent.push({ route: endpoint, body });
+    if (endpoint === "session") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [], save: null, version: null } });
+    if (endpoint === "access") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [] } });
+    if (endpoint === "students") return route.fulfill({ json: { access: { maxAct: 1, rooms: [] }, students: [student()], helper } });
+    if (endpoint === "profile") return route.fulfill({ json: { access: { maxAct: 1, rooms: [] }, student: { ...student(), terminal: { log: [], history: [] } } } });
+    if (endpoint === "helper") { Object.assign(helper, body); return route.fulfill({ json: {} }); }
+    if (endpoint === "helper-reset") { helper.day -= asked; asked = 0; if (body.all) helper.day = 0; return route.fulfill({ json: {} }); }
+    return route.fulfill({ status: 403, json: {} });
+  });
+  await page.goto(accountUrl!);
+  await page.getByTestId("btn-admin").click();
+  const panel = page.getByTestId("admin-panel");
+  // a student at the hourly limit: the profile shows it and resets it to 0
+  await panel.getByTestId("open-profile").click();
+  await expect(panel.getByTestId("profile-kmer")).toHaveText("30 of 30 in the last hour");
+  await panel.getByTestId("profile-kmer-reset").click();
+  await expect(panel.getByTestId("profile-kmer")).toHaveText("0 of 30 in the last hour");
+  await expect(panel.getByTestId("profile-kmer-reset")).toBeDisabled();
+  await panel.getByTestId("profile-back").click();
+  // the class's limits: an out-of-range value cannot be saved; a raised one can
+  await panel.getByTestId("instructor-tab-class").click();
+  const kmer = panel.getByTestId("class-kmer");
+  await expect(kmer.getByTestId("kmer-day")).toHaveText("The class has asked 11 of its 600 questions in the last 24 hours.");
+  await expect(kmer.getByTestId("kmer-save")).toBeDisabled();
+  await kmer.getByTestId("kmer-per-hour").fill("501");
+  await expect(kmer.getByTestId("kmer-per-hour")).toHaveAttribute("aria-invalid", "true");
+  await expect(kmer.getByTestId("kmer-save")).toBeDisabled();
+  await kmer.getByTestId("kmer-per-hour").fill("60");
+  await kmer.getByTestId("kmer-per-day").fill("1200");
+  await kmer.getByTestId("kmer-save").click();
+  await expect(kmer.getByTestId("kmer-day")).toHaveText("The class has asked 11 of its 1200 questions in the last 24 hours.");
+  await expect(kmer.getByTestId("kmer-save")).toBeDisabled();
+  // everyone back to 0, after a confirmation
+  await kmer.getByTestId("kmer-reset-all").click();
+  await expect(kmer.getByTestId("kmer-confirm")).toBeVisible();
+  await expect(kmer.getByTestId("kmer-cancel")).toBeFocused();
+  await kmer.getByTestId("kmer-confirm-apply").click();
+  await expect(kmer.getByTestId("kmer-day")).toHaveText("The class has asked 0 of its 1200 questions in the last 24 hours.");
+  await kmer.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "e2e/artifacts/instructor-kmer.png" });
+  expect(sent.filter((r) => r.route !== "profile")).toEqual([
+    { route: "helper-reset", body: { id: "example" } },
+    { route: "helper", body: { perHour: 60, perDay: 1200 } },
+    { route: "helper-reset", body: { all: true } },
+  ]);
+});
+
 test("instructor can unlock and jump stations in their saved expedition", async ({ page }) => {
   const saved = await mockAccount(page, "admin");
   await page.goto(accountUrl!);

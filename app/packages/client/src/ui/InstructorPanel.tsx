@@ -3,15 +3,15 @@ import { CHECKPOINTS, GRANTABLE_ROOMS, t, type Access } from "@ttt/shared";
 import { accountRequest } from "../account";
 import { uiText } from "../content";
 import {
-  answerSummary, classPositions, commandsByConsole, effectiveAccess, nextCheckpoint, otherChoices, parseProfile, parseRoster,
+  answerSummary, classPositions, commandsByConsole, effectiveAccess, limitInput, nextCheckpoint, otherChoices, parseProfile, parseRoster,
   roomAct, roomName, roomStates, savedAgo, studentAnswers, waitsForGrant,
-  type Progress, type Roster, type StudentProfile, type StudentSummary,
+  type HelperInfo, type Progress, type Roster, type StudentProfile, type StudentSummary,
 } from "../instructor";
 
 /**
- * The instructor panel (ADR-0023, ADR-0025): opened from the title screen by the
+ * The instructor panel (ADR-0023, ADR-0025, ADR-0027): opened from the title screen by the
  * admin only. The server checks admin access on every route; this view only shows
- * what it returns. Nothing here deletes or lowers a grant.
+ * what it returns. Nothing here deletes or lowers a grant; the only reset is K-mer's question count.
  */
 
 type Tab = "students" | "class" | "answers";
@@ -101,7 +101,7 @@ export function InstructorPanel({ onClose }: { onClose: () => void }) {
     requestAnimationFrame(() => dialog.current?.querySelector<HTMLElement>(`[data-profile-index='${index}']`)?.focus());
   }
 
-  const view = { name, savedText, busy, cls: roster?.access ?? { maxAct: 1, rooms: [] } };
+  const view = { name, savedText, busy, cls: roster?.access ?? { maxAct: 1, rooms: [] }, helper: roster?.helper ?? null };
   return (
     <dialog
       ref={dialog}
@@ -142,17 +142,26 @@ export function InstructorPanel({ onClose }: { onClose: () => void }) {
         {!roster && !error && <p role="status">{uiText("account_loading")}</p>}
         {roster && tab === "students" && (profileId
           ? profile
-            ? <ProfileView student={profile} {...view} onBack={closeProfile} onAct={(maxAct) => void change("students", { id: profile.id, maxAct })} onUnlock={(room) => void change("rooms", { id: profile.id, room })} />
+            ? <ProfileView student={profile} {...view} onBack={closeProfile} onAct={(maxAct) => void change("students", { id: profile.id, maxAct })} onUnlock={(room) => void change("rooms", { id: profile.id, room })} onReset={() => void change("helper-reset", { id: profile.id })} />
             : !error && <p role="status">{uiText("account_loading")}</p>
           : <StudentsTable students={students} {...view} onAct={(s, maxAct) => void change("students", { id: s.id, maxAct })} onOpen={(s) => void openProfile(s)} />)}
-        {roster && tab === "class" && <ClassView students={students} {...view} onAct={(maxAct) => void change("class", { maxAct })} onRoom={(room) => void change("class", { room })} />}
+        {roster && tab === "class" && (
+          <ClassView
+            students={students}
+            {...view}
+            onAct={(maxAct) => void change("class", { maxAct })}
+            onRoom={(room) => void change("class", { room })}
+            onLimits={(perHour, perDay) => void change("helper", { perHour, perDay })}
+            onResetAll={() => void change("helper-reset", { all: true })}
+          />
+        )}
         {roster && tab === "answers" && <AnswersView students={students} />}
       </div>
     </dialog>
   );
 }
 
-type View = { name: (s: StudentSummary) => string; savedText: (savedAt: number | null) => string; busy: boolean; cls: Access };
+type View = { name: (s: StudentSummary) => string; savedText: (savedAt: number | null) => string; busy: boolean; cls: Access; helper: HelperInfo | null };
 
 /** The last act a student (or the class) can play: raised only (ADR-0023), so acts below `floor` cannot be picked. */
 function ActSelect({ value, floor = value, label, id, disabled, onChange, testId }: {
@@ -224,8 +233,8 @@ function StudentsTable({ students, name, savedText, busy, cls, onAct, onOpen }: 
   );
 }
 
-function ProfileView({ student, name, savedText, busy, cls, onBack, onAct, onUnlock }: View & {
-  student: StudentProfile; onBack: () => void; onAct: (maxAct: number) => void; onUnlock: (room: string) => void;
+function ProfileView({ student, name, savedText, busy, cls, helper, onBack, onAct, onUnlock, onReset }: View & {
+  student: StudentProfile; onBack: () => void; onAct: (maxAct: number) => void; onUnlock: (room: string) => void; onReset: () => void;
 }) {
   const progress = student.progress;
   const answers = progress ? studentAnswers(progress) : [];
@@ -256,6 +265,17 @@ function ProfileView({ student, name, savedText, busy, cls, onBack, onAct, onUnl
             <dd><WorkingOn student={student} cls={cls} /></dd>
             <dt>{uiText("instructor_col_saved")}</dt>
             <dd>{savedText(student.savedAt)}</dd>
+            {helper && (
+              <>
+                <dt>{uiText("instructor_kmer_student")}</dt>
+                <dd>
+                  <span data-testid="profile-kmer">{uiText("instructor_kmer_asked", { n: student.asked, max: helper.perHour })}</span>{" "}
+                  <button className="btn" disabled={busy || student.asked === 0} onClick={onReset} aria-label={uiText("instructor_kmer_reset_for", { student: name(student) })} data-testid="profile-kmer-reset">
+                    {uiText("instructor_kmer_reset")}
+                  </button>
+                </dd>
+              </>
+            )}
           </dl>
           <h4>{uiText("instructor_rooms_title")}</h4>
           <p className="instructor-help">{uiText("instructor_rooms_help")}</p>
@@ -386,8 +406,71 @@ function ProfileView({ student, name, savedText, busy, cls, onBack, onAct, onUnl
 
 type Confirm = { kind: "act"; act: number } | { kind: "room"; room: string };
 
-function ClassView({ students, name, busy, cls, onAct, onRoom }: View & {
+/** K-mer's limits and the reset of every count (instructor's notes part 4, ADR-0027). */
+function KmerLimits({ helper, busy, onLimits, onResetAll }: {
+  helper: HelperInfo | null; busy: boolean; onLimits: (perHour: number, perDay: number) => void; onResetAll: () => void;
+}) {
+  const [perHour, setPerHour] = useState(String(helper?.perHour ?? ""));
+  const [perDay, setPerDay] = useState(String(helper?.perDay ?? ""));
+  const [confirm, setConfirm] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirm) cancelRef.current?.focus(); }, [confirm]);
+  // the server's values after each save or refresh
+  useEffect(() => {
+    if (!helper) return;
+    setPerHour(String(helper.perHour));
+    setPerDay(String(helper.perDay));
+  }, [helper?.perHour, helper?.perDay]);
+  if (!helper) {
+    return (
+      <section data-testid="class-kmer">
+        <h3>{uiText("instructor_kmer_title")}</h3>
+        <p>{uiText("instructor_kmer_none")}</p>
+      </section>
+    );
+  }
+  const hour = limitInput(perHour, helper.max.perHour);
+  const day = limitInput(perDay, helper.max.perDay);
+  const changed = hour !== helper.perHour || day !== helper.perDay;
+  return (
+    <section data-testid="class-kmer">
+      <h3>{uiText("instructor_kmer_title")}</h3>
+      <p className="instructor-help">{uiText("instructor_kmer_help")}</p>
+      <div className="class-row">
+        <label htmlFor="kmer-hour">{uiText("instructor_kmer_per_hour")}</label>
+        <input id="kmer-hour" className="limit" type="number" inputMode="numeric" min={1} max={helper.max.perHour} value={perHour}
+          aria-invalid={hour === undefined} aria-describedby="kmer-hour-range" disabled={busy || confirm} onChange={(e) => setPerHour(e.target.value)} data-testid="kmer-per-hour" />
+        <span id="kmer-hour-range" className="range">{uiText("instructor_kmer_range", { max: helper.max.perHour })}</span>
+      </div>
+      <div className="class-row">
+        <label htmlFor="kmer-day">{uiText("instructor_kmer_per_day")}</label>
+        <input id="kmer-day" className="limit" type="number" inputMode="numeric" min={1} max={helper.max.perDay} value={perDay}
+          aria-invalid={day === undefined} aria-describedby="kmer-day-range" disabled={busy || confirm} onChange={(e) => setPerDay(e.target.value)} data-testid="kmer-per-day" />
+        <span id="kmer-day-range" className="range">{uiText("instructor_kmer_range", { max: helper.max.perDay.toLocaleString("en") })}</span>
+      </div>
+      <div className="class-row">
+        <button className="btn" disabled={busy || confirm || hour === undefined || day === undefined || !changed} onClick={() => onLimits(hour!, day!)} data-testid="kmer-save">
+          {uiText("instructor_kmer_save")}
+        </button>
+      </div>
+      <p data-testid="kmer-day">{uiText("instructor_kmer_day", { n: helper.day, max: helper.perDay })}</p>
+      <div className="class-row">
+        <button className="btn" disabled={busy || confirm} onClick={() => setConfirm(true)} data-testid="kmer-reset-all">{uiText("instructor_kmer_reset_all")}</button>
+      </div>
+      {confirm && (
+        <div className="instructor-confirm" role="alert" data-testid="kmer-confirm">
+          <p>{uiText("instructor_confirm_kmer_reset")}</p>
+          <button ref={cancelRef} className="btn" onClick={() => setConfirm(false)} data-testid="kmer-cancel">{uiText("instructor_cancel")}</button>
+          <button className="btn warn" onClick={() => { setConfirm(false); onResetAll(); }} data-testid="kmer-confirm-apply">{uiText("instructor_confirm")}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ClassView({ students, name, busy, cls, helper, onAct, onRoom, onLimits, onResetAll }: View & {
   students: StudentSummary[]; onAct: (maxAct: number) => void; onRoom: (room: string) => void;
+  onLimits: (perHour: number, perDay: number) => void; onResetAll: () => void;
 }) {
   const [actPick, setActPick] = useState(cls.maxAct);
   const roomsLeft = GRANTABLE_ROOMS.filter((r) => roomAct(r) > cls.maxAct && !cls.rooms.includes(r));
@@ -448,6 +531,8 @@ function ClassView({ students, name, busy, cls, onAct, onRoom }: View & {
           </div>
         )}
       </section>
+
+      <KmerLimits helper={helper} busy={busy} onLimits={onLimits} onResetAll={onResetAll} />
 
       <section data-testid="class-positions">
         <h3>{uiText("instructor_where_title")}</h3>

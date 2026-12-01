@@ -8,6 +8,7 @@ import { LIBRARY_FILES, QC_METRICS } from "@ttt/content";
 import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND, SAMPLES } from "@ttt/shared";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
+import { CountTable } from "./CountTable";
 
 echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
 
@@ -45,7 +46,8 @@ export function useEChart(option: echarts.EChartsCoreOption | null, onClick?: (p
   return ref;
 }
 
-export function ChartStep({ chart, labels }: { chart: "pca" | "pca8" | "volcano" | "multiqc" | "enrichment"; labels?: Record<string, string> }) {
+export function ChartStep({ chart, labels }: { chart: "pca" | "pca8" | "volcano" | "multiqc" | "enrichment" | "counts"; labels?: Record<string, string> }) {
+  if (chart === "counts") return <CountTable labels={labels} />;
   if (chart === "multiqc") return <MultiqcTable labels={labels} />;
   if (chart === "pca") return <PcaChart />;
   if (chart === "pca8") return <PcaChart eight />;
@@ -226,7 +228,16 @@ function PcaChart({ eight = false }: { eight?: boolean }) {
 
 // ---------------------------------------------------------------- Volcano
 
-export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: AllocationPack; design: DesignKey; genes: Genes; highlight?: Set<string>; onPick?: (symbol: string) => void }) {
+/** The size cut-off, in log2 units, that 02_volcano.R's requirements check (vol.lfc). */
+const SCRIPT_LFC_CUT = 1;
+
+/**
+ * `named` false draws what the trainee's 02_volcano.R draws: unlabelled dots, each hovered as the Ensembl ID of
+ * de/deseq2_results.csv, coloured as the script's `change` column (padj < 0.05 and a log2 fold change beyond ±1,
+ * the two numbers its requirements check). The terminal's de/volcano.png uses it, because the genes get their names
+ * on the Command Deck (world bible §2); the Command Deck's plot names the genes to find.
+ */
+export function VolcanoPlot({ pack, design, genes, highlight, onPick, named = true }: { pack: AllocationPack; design: DesignKey; genes: Genes; highlight?: Set<string>; onPick?: (symbol: string) => void; named?: boolean }) {
   const res = pack.designs[design];
   const controls = useMemo(() => new Set<string>(GENES_TO_FIND.map((c) => c.symbol)), []);
   const option = useMemo(() => {
@@ -237,14 +248,15 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
     const ns: unknown[] = [];
     const ctrl: unknown[] = [];
     i.forEach((gi, k) => {
-      const sym = genes.symbols[gi] ?? genes.ids[gi]!;
+      const sym = named ? genes.symbols[gi] ?? genes.ids[gi]! : genes.ids[gi]!;
       const point = { value: [lfc[k], nlp[k]], name: sym };
-      if (controls.has(sym)) ctrl.push({ ...point, label: { show: true, formatter: sym, color: INK, fontWeight: 700, position: "top", backgroundColor: "rgba(255,244,220,.85)", padding: [1, 3] }, itemStyle: { color: highlight?.has(sym) ? "#3f9a4f" : "#f2c14e", borderColor: INK, borderWidth: 1.5 } });
-      else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) > 0) up.push(point);
-      else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) < 0) down.push(point);
+      if (named && controls.has(sym)) ctrl.push({ ...point, label: { show: true, formatter: sym, color: INK, fontWeight: 700, position: "top", backgroundColor: "rgba(255,244,220,.85)", padding: [1, 3] }, itemStyle: { color: highlight?.has(sym) ? "#3f9a4f" : "#f2c14e", borderColor: INK, borderWidth: 1.5 } });
+      else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) > (named ? 0 : SCRIPT_LFC_CUT)) up.push(point);
+      else if ((nlp[k] ?? 0) > 1.301 && (lfc[k] ?? 0) < (named ? 0 : -SCRIPT_LFC_CUT)) down.push(point);
       else ns.push(point);
     });
     const fmt = (p: { name: string; value: number[] }) => `<b>${p.name}</b><br/>log2 fold change: ${p.value[0]}<br/>padj: ${(10 ** -(p.value[1] ?? 0)).toExponential(2)}`;
+    const padjLine = { silent: true, symbol: "none", lineStyle: { color: "#8a5536", type: "dashed" }, label: { formatter: "padj = 0.05", color: LABEL, position: "insideEndTop" }, data: [{ yAxis: 1.301 }] };
     return {
       backgroundColor: "transparent",
       animation: false,
@@ -255,16 +267,16 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick }: { pack: 
       yAxis: { ...AXIS, type: "value", name: "−log10(padj)", nameLocation: "middle", nameGap: 36 },
       // Finish painting before the player can switch pages and dispose the canvas.
       series: [
-        { name: "not significant", type: "scatter", progressive: 0, symbolSize: 3, data: ns, itemStyle: { color: "#bfae98" } },
-        { name: "up (padj < 0.05)", type: "scatter", progressive: 0, symbolSize: 4, data: up, itemStyle: { color: "#d4483c" } },
-        { name: "down (padj < 0.05)", type: "scatter", progressive: 0, symbolSize: 4, data: down, itemStyle: { color: "#2f7fc1" } },
-        { name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e", borderColor: INK }, labelLayout: { moveOverlap: "shiftY" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a5536", type: "dashed" }, label: { formatter: "padj = 0.05", color: LABEL }, data: [{ yAxis: 1.301 }] } },
+        { name: named ? "not significant" : "no change", type: "scatter", progressive: 0, symbolSize: 3, data: ns, itemStyle: { color: "#bfae98" }, ...(named ? {} : { markLine: padjLine }) },
+        { name: named ? "up (padj < 0.05)" : "up", type: "scatter", progressive: 0, symbolSize: 4, data: up, itemStyle: { color: "#d4483c" } },
+        { name: named ? "down (padj < 0.05)" : "down", type: "scatter", progressive: 0, symbolSize: 4, data: down, itemStyle: { color: "#2f7fc1" } },
+        ...(named ? [{ name: "genes to find", type: "scatter", symbolSize: 11, data: ctrl, z: 10, itemStyle: { color: "#f2c14e", borderColor: INK }, labelLayout: { moveOverlap: "shiftY" }, markLine: padjLine }] : []),
       ],
     };
-  }, [res, genes, controls, highlight]);
+  }, [res, genes, controls, highlight, named]);
   const ref = useEChart(option, onPick ? (p) => onPick((p.data as { name: string }).name) : undefined);
   if (!res?.volcano) return <div className="errorbox">{res?.message ?? "No results for this design."}</div>;
-  return <div className="chart" ref={ref} data-testid="chart-volcano" />;
+  return <div className="chart" ref={ref} data-testid="chart-volcano" data-named={named} />;
 }
 
 function VolcanoChart() {
