@@ -753,7 +753,8 @@ function ReadRow({ x, y, sample, chipClass }: { x: number; y: number; sample: Sm
   );
 }
 
-const DX_TUBE = { x: 62, y: [50, 205], s: 1.4 };
+// x: the sample name under each tube (about 136 wide) starts inside the picture
+const DX_TUBE = { x: 74, y: [50, 205], s: 1.4 };
 const DX_LIB = { x: 150, y: [84, 239] };
 const DX_MINI = { x: 778, w: [60, 84, 46] };
 const POOL = { x: 230, y: 125 };

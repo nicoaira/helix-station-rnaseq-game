@@ -8,6 +8,10 @@
 # `lo` names the learning outcomes (docs/pedagogy/course-map.md) each scene
 # serves. expression and overview are orientation scenes with no LO yet
 # (instructor decision pending, AGENTS.md §9).
+# `handout` names the steps whose end picture becomes a class slide (Lab Notebook, ADR-0030);
+# each picture carries the captions of the steps since the previous one. A picture is kept
+# where the drawing changes in a way later pictures do not keep, with at most 120 words of
+# captions per slide. Check them on the dev page /stills.html?scene=<id>.
 
 - id: overview
   title: From cells to counts
@@ -17,6 +21,7 @@
   - F-SEQ-001
   - F-QUANT-002
   - F-DE-001
+  handout: [6]
   steps:
   - caption: Collect the cells and extract their RNA.
   - caption: Keep the messenger RNA, cut it into short pieces and copy them into DNA (cDNA).
@@ -51,6 +56,7 @@
   lo:
   - LO1
   - LO2
+  handout: [3, 5]
   steps:
   - title: Cells burst
     caption: "Lysis buffer breaks the cells open and their RNA spills out: mostly ribosomal RNA (grey, folded). Messenger RNAs end in a poly(A) tail."
@@ -88,6 +94,7 @@
   lo:
   - LO1
   - LO2
+  handout: [1, 3, 5]
   steps:
   - title: Cut the mRNA
     caption: Heat (94 °C) and metal ions cut each mRNA into short fragments.
@@ -125,8 +132,10 @@
   - F-LIB-009
   - F-LIB-014
   - F-LIB-015
+  - F-LIB-020
   lo:
   - LO2
+  handout: [4, 5]
   steps:
   - title: A meets T
     caption: Each cDNA fragment (green) has a single A overhang; each Y-shaped adapter has a single T overhang.
@@ -137,14 +146,14 @@
   - title: The index
     caption: The index is a short barcode that differs per sample, so many samples can share one sequencing run.
   - title: The finished molecule
-    caption: 'In this kit, after PCR every library molecule reads, in order: P5 · Read 1 site · insert · Read 2 site · index · P7.'
+    caption: 'After PCR each library molecule reads: P5 · index 2 · Read 1 site · insert · Read 2 site · index 1 · P7. Index 2 is not drawn.'
   simplifies: Adapters are drawn short; real ones are about 65 to 70 bases per strand. Only the adapter ends next to the insert pair (the "Y"); PCR later completes both strands. One index is drawn; our kits carry a second one, next to P5 (unique dual indexes).
   labels:
     p5: P5
     rd1: Read 1 primer site
     insert: insert (cDNA)
     rd2: Read 2 / index primer site
-    index: index
+    index: index 1
     p7: P7
     rd1_short: Read 1 site
     rd2_short: Read 2 site
@@ -161,6 +170,7 @@
   - F-SIM-005
   lo:
   - LO2
+  handout: [3, 4, 5]
   steps:
   - title: Strands separate
     caption: '98 °C: the two strands of each library molecule separate.'
@@ -205,6 +215,7 @@
   - F-SIM-007
   lo:
   - LO4
+  handout: [2, 4, 6, 7, 9]
   steps:
   - title: Strands land
     caption: Single library strands land on the flow cell, a glass slide coated with short DNA pieces (oligos). The P7 end pairs with a matching oligo.
@@ -256,6 +267,7 @@
   - F-LIB-015
   lo:
   - LO9
+  handout: [2, 4, 5, 7, 9, 10]
   steps:
   - title: The usual case
     caption: The sequencer reads 100 bases from every fragment. Most inserts (the cDNA between the adapters) are longer, so the read ends inside the insert.
@@ -327,6 +339,7 @@
   - F-DE-017
   lo:
   - LO14
+  handout: [2, 5]
   steps:
   - title: Before sequencing
     caption: Each sample's library contains many DNA fragments ready to be read.
@@ -363,6 +376,7 @@
   - F-DE-001
   lo:
   - LO12
+  handout: [3]
   steps:
   - caption: Two genes with four RNA copies each — but gene Y's transcript is three times longer.
   - caption: Cut into ~250-base fragments, gene Y gives three times more fragments, so three times more reads (48 vs 16).
@@ -385,6 +399,7 @@
   - F-SIM-001
   lo:
   - LO6
+  handout: [3]
   steps:
   - title: Four lines per read
     caption: This is the first read of HM27_sensitive_rep1_1 (simulated reads). A FASTQ file stores every read as four lines.
@@ -413,6 +428,7 @@
   lo:
   - LO10
   - LO11
+  handout: [4]
   steps:
   - title: Exons and introns
     caption: A gene in the genome has exons (green) and introns (grey). The mature mRNA contains only exons, so most reads do too.
@@ -440,6 +456,7 @@
   - F-DE-006
   lo:
   - LO16
+  handout: [3, 5]
   steps:
   - title: 20,000 tests
     caption: Imagine 20,000 genes, none of which truly changed. DESeq2 tests each one. Each dot here stands for 50 genes.
@@ -475,6 +492,7 @@
   - F-SIM-005
   lo:
   - LO16
+  handout: [4]
   steps:
   - title: Two numbers per gene
     caption: 'Each gene gets two numbers: how much it changes (log2 fold change, left–right) and how strong the evidence is (−log10 padj, up).'
@@ -504,6 +522,7 @@
   - F-BIO-009
   lo:
   - LO17
+  handout: [2, 5]
   steps:
   - title: The normal road
     caption: 'The normal road in these melanoma cells: BRAF V600E, stuck on, signals to MEK, MEK to ERK, and ERK tells the cell to divide.'
@@ -545,6 +564,7 @@
   - F-SIM-009
   lo:
   - LO8
+  handout: [3, 4, 5]
   steps:
   - title: One report per file
     caption: 'FastQC makes one report per file. It starts with a list of checks, called modules, each with a verdict: pass, warning or fail.'

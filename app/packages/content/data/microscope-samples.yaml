@@ -5,6 +5,7 @@
 # The indexes are those of the simulated libraries (UDI0001, UDI0002; F-SIM-007,
 # shared/src/samples.ts and tools/dataset-sim/indexes.tsv).
 # `{name}` inside a label is a placeholder filled in by the drawing code.
+# `handout`: the steps pictured on the class slides, as in microscope.yaml (ADR-0030).
 
 # BRAF, BRAF V600E and the drug: the first scene of the game, before the puzzle is told (drawing: scenes-braf.tsx).
 - id: braf
@@ -18,6 +19,7 @@
   - F-CLIN-001
   lo:
   - LO17
+  handout: [1, 3, 5, 6]
   steps:
   - title: A growth signal
     caption: 'A growth signal binds a receptor. RAS, BRAF and MEK relay the signal to ERK, which helps activate genes for cell division.'
@@ -66,6 +68,7 @@
   - F-RNA-003
   lo:
   - LO1
+  handout: [3, 6, 7]
   steps:
   - title: Two dishes
     caption: 'Melanoma cells of one line, in two dishes with HXS-6014. In one they stopped growing; in the other they grew again after weeks.'
@@ -129,6 +132,7 @@
   - F-SEQ-007
   lo:
   - LO4
+  handout: [2, 3, 5]
   steps:
   - title: One library per sample
     caption: 'Each sample became one library. Every molecule of a library carries the same two 8-letter indexes, one in each adapter: the sample''s own pair.'

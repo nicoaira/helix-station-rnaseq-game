@@ -80,7 +80,9 @@ Beside the route, for after class and never needed to finish a station:
   required step (ADR-0026 A).
 
 The Lab Notebook also replays the scenes and guides of finished stations, so
-a student can go over them at home, at their own pace.
+a student can go over them at home, at their own pace. Its class slides save
+the same explanations as a PDF to keep: the guide pages, a few pictures of each
+Microscope scene with its captions, and the tool manuals (ADR-0030).
 
 Nothing here assigns stations to class meetings (ADR-0017). The Director
 decides live where each meeting stops: with gates on, the GM console's

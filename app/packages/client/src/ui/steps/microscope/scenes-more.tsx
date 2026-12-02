@@ -252,7 +252,7 @@ const NY = 16; // 400 dots; each stands for 50 genes = 20,000 genes
 export const fdr: SceneDef = {
   render: (L) => {
     const r = rng(17);
-    const dots = Array.from({ length: NX * NY }, (_, k) => ({ x: 70 + (k % NX) * 22, y: 52 + Math.floor(k / NX) * 18, u: r() }));
+    const dots = Array.from({ length: NX * NY }, (_, k) => ({ x: 52 + (k % NX) * 22, y: 52 + Math.floor(k / NX) * 18, u: r() }));
     // 20 of 400 (5%) pass p < 0.05 by chance; with BH almost none survive. In the last step 40 real changes are
     // added: padj < 0.05 calls many of them but not all (power is limited, F-DE-006), and 1 false call among 25 (4%).
     const sorted = dots.map((d, k) => [d.u, k] as const).sort((a, b) => a[0] - b[0]);
@@ -261,7 +261,9 @@ export const fdr: SceneDef = {
     const realList = sorted.slice(380).map(([, k]) => k).concat(sorted.slice(340, 360).map(([, k]) => k));
     const real = new Set(realList);
     const called = new Set(realList.filter((_, i) => i % 5 < 3)); // 24 of 40
-    const TX = 646;
+    // the longest note ("1 false dot is reported too (dashed ring)") must end inside the 960-wide picture: the
+    // viewer is exactly that wide on large screens, and the class slides always are (ADR-0030)
+    const TX = 618;
     return (
       <>
         <Defs />
