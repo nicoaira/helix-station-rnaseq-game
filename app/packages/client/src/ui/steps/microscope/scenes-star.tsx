@@ -216,7 +216,7 @@ export const star_sa: SceneDef = {
 
 // ------------------------------------------------------------------ 2 · halving lookup
 
-const LK = { lx: 60, cw: 11, posX: 244, noteX: 390 };
+const LK = { lx: 60, cw: 11, posX: 244, noteX: 362, dividerX: 724, tableX: 841 };
 /** The read looked up: it fits one place only (instructor's notes part 4, 2026-12-01: "halve until found" with a
  *  unique read). */
 const LOOKUP_READ = "GATTC";
@@ -340,11 +340,11 @@ export const star_lookup: SceneDef = {
         </g>
 
         <g className="tbl" opacity={0}>
-          <line x1={660} y1={20} x2={660} y2={338} stroke={FRAME} strokeWidth={1.4} strokeDasharray="4 4" />
-          <Label x={806} y={40} size={14.5}>
+          <line x1={LK.dividerX} y1={20} x2={LK.dividerX} y2={338} stroke={FRAME} strokeWidth={1.4} strokeDasharray="4 4" />
+          <Label x={LK.tableX} y={40} size={14.5}>
             {L("halves", "each step halves the list")}
           </Label>
-          <Label x={862} y={72} anchor="end" size={11.5} color={MUTED}>
+          <Label x={874} y={72} anchor="end" size={11.5} color={MUTED}>
             {L("col_rows", "rows in the list")}
           </Label>
           <Label x={932} y={72} anchor="end" size={11.5} color={MUTED}>
@@ -355,7 +355,7 @@ export const star_lookup: SceneDef = {
           const last = i === table.length - 1;
           return (
             <g key={i} className="trow" opacity={0}>
-              <Label x={862} y={100 + i * 27} anchor="end" size={last ? 13.5 : 13} color={last ? OK : TEXT} weight={last ? 800 : 600}>
+              <Label x={874} y={100 + i * 27} anchor="end" size={last ? 13.5 : 13} color={last ? OK : TEXT} weight={last ? 800 : 600}>
                 {rows}
               </Label>
               <Label x={932} y={100 + i * 27} anchor="end" size={last ? 16 : 13.5} color={last ? OK : TEXT} weight={800}>
@@ -365,13 +365,13 @@ export const star_lookup: SceneDef = {
           );
         })}
         <g className="tfoot" opacity={0}>
-          <Label x={806} y={262} size={12} color={MUTED}>
+          <Label x={LK.tableX} y={262} size={12} color={MUTED}>
             {L("doubles", "the list doubles → one more step")}
           </Label>
-          <Label x={806} y={300} size={13.5}>
+          <Label x={LK.tableX} y={300} size={13.5}>
             {L("sum1", "about 32 steps,")}
           </Label>
-          <Label x={806} y={319} size={13.5}>
+          <Label x={LK.tableX} y={319} size={13.5}>
             {L("sum2", "not 3.1 billion comparisons")}
           </Label>
         </g>
