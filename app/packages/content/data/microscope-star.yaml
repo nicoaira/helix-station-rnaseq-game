@@ -6,11 +6,13 @@
 # data/manual/manual_runs.json (star.index, star.align).
 # `note` is shown to everyone under the caption; `params` link a step to the
 # real STAR option that sets it. Drawings: client/src/ui/steps/microscope/scenes-star.tsx.
+# `handout`: the steps pictured on the class slides, as in microscope.yaml (ADR-0030).
 
 - id: star_sa
   title: "Building STAR's index: sort every position"
   facts: [F-IDX-001, F-IDX-002, F-IDX-005, F-IDX-008, F-TOOL-003]
   lo: [LO10]
+  handout: [3, 5]
   steps:
     - caption: This toy genome has 14 letters. Every letter has a position, counted from 1.
       params:
@@ -52,6 +54,7 @@
   lo: [LO10]
   # Instructor's notes part 4 (2026-12-01): the read looked up is a unique one, GATTC; the multi-mapper (GATT, positions
   # 3 and 10) moved to the note of step 5.
+  handout: [4, 6]
   steps:
     - caption: The read is GATTC. To find where it fits, STAR looks it up in the sorted rows, like a word in a dictionary.
       params:
@@ -92,6 +95,7 @@
   title: How STAR finds a spliced read
   facts: [F-ALIGN-001, F-IDX-003]
   lo: [LO10]
+  handout: [3, 5]
   steps:
     - caption: This 100-letter read comes from a spliced mRNA. In the genome an intron separates its two parts, so it cannot match in one piece.
     - caption: "From the read's first letter, STAR finds the longest exact match in the genome: 51 letters, at the end of exon E2."
@@ -125,6 +129,7 @@
   title: Known junctions are built into the index
   facts: [F-IDX-004, F-ALIGN-001, F-TOOL-003]
   lo: [LO10]
+  handout: [1, 3, 5]
   steps:
     - caption: This read crosses a junction with only 3 letters in exon E2. Three letters match millions of places, so that piece cannot be placed.
     - caption: "The annotation (a GTF file) lists the exons of every known transcript, so STAR knows which exons are joined: here E2 to E3."
@@ -170,6 +175,7 @@
   title: From genome positions to transcripts
   facts: [F-TOOL-004, F-TOOL-003, F-ALIGN-001]
   lo: [LO10, LO11]
+  handout: [3, 5]
   steps:
     - caption: "STAR has aligned the read to the genome: it starts at position 2,150 and jumps the intron between exons E2 and E3."
     - caption: The annotation says transcript T1 is exons E1 to E4 joined end to end. T1 has no introns and is 2,000 letters long.

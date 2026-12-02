@@ -32,6 +32,7 @@ import {
   PRACTICE,
   PRACTICE_LIBRARY,
   runShell,
+  sceneStills,
   shownOutput,
   SAMPLES,
   SHELL_TEXTS,
@@ -152,6 +153,31 @@ describe("game content", () => {
     expect(crossCheck({ ...c, sequences: [{ ...table, after: "nobody" }] }, { checkpoints: CHECKPOINT_IDS })).toContain(
       "sequence briefing_allocation: after must name another sequence (nobody)",
     );
+  });
+
+  it("class slides (ADR-0030): each scene keeps a few chosen pictures, each with every caption since the one before", () => {
+    const en = (x: unknown) => (x === undefined ? "" : typeof x === "string" ? x : (x as { en: string }).en);
+    let stills = 0;
+    let steps = 0;
+    for (const m of c.microscope) {
+      expect(m.handout, `${m.id}: choose its pictures on /stills.html`).toBeDefined();
+      const kept = sceneStills(m);
+      // every caption once, in order, under the picture that ends its run of steps
+      expect(kept.flatMap((s) => s.steps), m.id).toEqual(m.steps.map((_, k) => k));
+      for (const s of kept) {
+        const text = s.steps.map((k) => [m.steps[k]!.title, m.steps[k]!.caption, m.steps[k]!.note].map(en).join(" ")).join(" ");
+        expect(words(text), `${m.id}: the slide of the picture after step ${s.at}`).toBeLessThanOrEqual(120); // AGENTS.md §3.5
+      }
+      stills += kept.length;
+      steps += m.steps.length;
+    }
+    expect(stills).toBeLessThan(steps / 2); // pictures, not every frame
+    const polya = c.microscope.find((m) => m.id === "polya")!;
+    expect(sceneStills({ steps: polya.steps }).map((s) => s.at)).toEqual([3, 5]); // left out: a picture every three steps
+    const check = (handout: number[]) => crossCheck({ ...c, microscope: [{ ...polya, handout }] }, { checkpoints: CHECKPOINT_IDS });
+    expect(check([3, 4])).toContain("microscope polya: handout must end with the last step (5), or its captions are left out");
+    expect(check([4, 3, 5])).toContain("microscope polya: handout steps must increase and stay within 1..5");
+    expect(check([3, 6])).toContain("microscope polya: handout steps must increase and stay within 1..5");
   });
 
   it("the Trim Galore recording is the real run of the command the station teaches, with the adapter named", () => {

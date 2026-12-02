@@ -166,7 +166,8 @@ and their pedagogical quality; find other points of improvement"). Decisions: AD
 - *Scenes:* `samples` (eight tubes, not four), `cdna` (redrawn), `pcr` (five steps), `fdr`
   (prediction first), `readthrough`, `align`, `bypass`, `volcano`, `demux`, `sbs`: see the
   table in ADR-0012 §5.
-- *Lab Notebook:* station map, Microscope shelf, decisions in plain words.
+- *Lab Notebook:* station map, Microscope shelf, decisions in plain words; class
+  slides of the finished stations, saved as a PDF from the print window (ADR-0030).
 - *Fixes:* the Launch Bay console called the reads real ("from ENA"); a title-screen option
   still said "donor"; the title screen did not fit 1280 × 720.
 

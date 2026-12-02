@@ -133,7 +133,8 @@ function FlowView({ flow }: { flow: NonNullable<Slide["flow"]> }) {
   );
 }
 
-function PageView({ page }: { page: Slide }) {
+/** A guide's slide page; also drawn, unchanged, on the class slides (ui/handout, ADR-0030). */
+export function PageView({ page }: { page: Slide }) {
   return (
     <section className="slide" data-testid="guide-slide">
       <h2>{t(page.title)}</h2>

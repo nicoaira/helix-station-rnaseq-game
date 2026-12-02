@@ -157,6 +157,27 @@ drive_hint_pocket: In your pocket, with your own copy of everything so far. The 
 notebook_index_pair: Index pair
 notebook_index_pair_hint: Index 1 + index 2, as written in the read headers
 
+# --- class slides (Lab Notebook, ADR-0030): the explanations as 16:9 slides, saved with the browser's print window
+notebook_slides_intro: "The explanations of the stations you have finished, as slides to keep: every guide page, a few pictures of each Microscope scene with its captions, and the tool manuals. Save them as a PDF to study after class."
+notebook_slides_none: Finish a station and its explanations appear here as slides to keep.
+notebook_slides_open: Open the class slides
+slides_title: Class slides
+slides_back: Back to the Notebook
+slides_pages: "{n} pages"
+slides_save: Save as PDF
+slides_save_hint: "In the print window, set Destination to “Save as PDF” (in Firefox: “Save to PDF”), then press Save."
+# the page title while the slides are open: the print window names the PDF after it
+slides_file_title: Helix Station class slides
+slides_scope_all: Every station of the course.
+slides_scope_some: "These slides cover {shown} of the {total} stations with explanations: the ones you have finished. Finish more stations, then save the slides again."
+slides_contents: Contents
+slides_cover_note: Each Magic Microscope picture is one moment of an animation; its captions cover every step since the previous picture. To see every step, replay the scene from the Lab Notebook.
+slides_still: "Magic Microscope · picture after step {at} of {of}"
+slides_manuals: Tool manuals
+slides_colour_key: Colour key
+# a long tool manual is on two slides
+slides_manual_part: "part {n} of {of}"
+
 # --- title screen provenance
 about_title: About this game.
 about_body: >-

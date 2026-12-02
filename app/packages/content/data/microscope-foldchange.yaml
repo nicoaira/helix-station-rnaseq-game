@@ -2,6 +2,7 @@
 # 2026-12-01: "an explanation with animations/slides showing what is the fold change and the log2FC … with the genes
 # A B and C presented at the beginning of the game"). Drawing: client/src/ui/steps/microscope/scenes-foldchange.tsx,
 # which computes every number on the stage from dataset-intro.json (F-SIM-005). Same conventions as microscope.yaml.
+# `handout`: the steps pictured on the class slides, as in microscope.yaml (ADR-0030).
 
 - id: foldchange
   title: Fold change and log2
@@ -11,6 +12,7 @@
   - F-DE-013
   lo:
   - LO16
+  handout: [2, 6]
   steps:
   - title: Three genes, two groups
     caption: Genes A, B and C from the first day. Each bar is the mean normalised count of one group of cells.

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CHECKPOINTS, classifyAllocation, LIBRARY_INDEXES, SAMPLES, t, type SceneId } from "@ttt/shared";
 import { CONTENT, GUIDES, MANUALS, SCENES, uiText } from "../content";
 import { me, useStore } from "../store";
 import { GuideView } from "./Guide";
+import { ClassSlides, useHandout } from "./handout/ClassSlides";
 import { ManualView } from "./Manual";
 import { MicroscopeStep } from "./steps/Microscope";
 
@@ -68,7 +69,8 @@ export function Notebook({ onClose }: { onClose: () => void }) {
   const p = me(game);
   const alloc = game?.allocation.locked;
   /** A guide, a manual or a Microscope scene opened from the Notebook (for study after class, or for the projector). */
-  const [doc, setDoc] = useState<{ kind: "guide" | "manual"; id: string } | { kind: "scene"; id: SceneId } | null>(null);
+  const [doc, setDoc] = useState<{ kind: "guide" | "manual"; id: string } | { kind: "scene"; id: SceneId } | { kind: "slides" } | null>(null);
+  const handout = useHandout();
   // Esc in a guide or manual closes only that page and goes back to the Notebook (the game's own Esc would close the Notebook too)
   useEffect(() => {
     if (!doc) return;
@@ -80,6 +82,18 @@ export function Notebook({ onClose }: { onClose: () => void }) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [doc]);
+  // back from a page, focus returns to the button that opened it (not to the Notebook's Close at the top)
+  const opener = useRef<string | null>(null);
+  useEffect(() => {
+    if (doc) {
+      opener.current = doc.kind === "slides" ? "notebook-slides" : doc.kind === "scene" ? `shelf-${doc.id}` : doc.kind === "guide" ? `library-${doc.id}` : `library-manual-${doc.id}`;
+      return;
+    }
+    if (opener.current === null) return;
+    document.querySelector<HTMLElement>(`[data-testid="${opener.current}"]`)?.focus();
+    opener.current = null;
+  }, [doc]);
+  if (doc?.kind === "slides") return <ClassSlides onClose={() => setDoc(null)} />;
   if (doc?.kind === "scene") {
     return (
       <div className="panel wide scene-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-testid="notebook-doc">
@@ -216,6 +230,13 @@ export function Notebook({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        <h3>{uiText("slides_title")}</h3>
+        <p style={{ color: "var(--muted)", marginTop: 0 }}>
+          {handout.sections.length > 0 ? uiText("notebook_slides_intro") : uiText("notebook_slides_none")}
+        </p>
+        <button className="btn" disabled={handout.sections.length === 0} onClick={() => setDoc({ kind: "slides" })} data-testid="notebook-slides">
+          {uiText("notebook_slides_open")}
+        </button>
       </div>
     </div>
   );

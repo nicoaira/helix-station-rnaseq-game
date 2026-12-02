@@ -1,0 +1,65 @@
+/* Class slides (ADR-0030): 16:9 pages of 297 × 167 mm (A4 landscape width), the same on screen and in the PDF.
+   Lengths are absolute (mm, px), so what fits on screen fits on paper; `fitSlides` shrinks a text block that does not. */
+
+.handout { position: fixed; inset: 0; z-index: 200; overflow: auto; background: #3a2e36; }
+.handout-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 8px 16px;
+  background: var(--paper); box-shadow: 0 var(--px) 0 var(--ink), 0 4px 12px rgba(0, 0, 0, .35); }
+.handout-bar-text { flex: 1; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.handout-hint { color: var(--muted); font-size: 14px; }
+.handout-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 8px 48px; }
+
+.hslide { page: handout; box-sizing: border-box; flex: none; width: 297mm; height: 167mm; display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; color: var(--text); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); contain: layout paint;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; border-top: 2mm solid var(--accent); }
+.hslide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6mm 11mm 2mm; }
+.hslide-foot { flex: none; display: flex; justify-content: space-between; padding: 1.5mm 11mm 3.5mm; font-size: 11px; color: var(--muted); }
+.hs-fit-box { flex: 1; min-height: 0; overflow: hidden; }
+
+.hs-kicker { flex: none; margin: 0 0 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.hs-kicker .lib-kind { text-transform: none; letter-spacing: 0; }
+
+/* a guide page: the game's own slide, without the room it keeps for the guide's buttons */
+.hslide .slide { padding: 4px 0 0; min-height: 0; }
+.hslide .manual .doc-head { padding: 2px 0 6px; }
+.hslide .manual .doc-body { padding: 8px 0 0; overflow: visible; }
+.hslide .manual .file-note { display: none; }
+
+/* a Microscope still: the picture on top, the captions of its steps under it in columns */
+.hs-title { flex: none; margin: 0 0 4px; font-size: 22px; display: flex; align-items: baseline; gap: 12px; }
+.hs-sub { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.hs-picture { flex: none; display: flex; justify-content: center; }
+.hs-picture svg { display: block; height: 84mm; aspect-ratio: 960 / 360; max-width: 100%;
+  background: radial-gradient(circle at 50% 45%, #1b2648 0%, #120f1c 78%); box-shadow: 0 0 0 var(--px) var(--ink); }
+.hs-legend { flex: none; justify-content: center; margin-top: 5px; font-size: 13px; }
+.hs-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px 18px; font-size: 15px; line-height: 1.4; }
+.hs-steps li { padding-left: 8px; border-left: 3px solid var(--line); }
+.hs-steps li.pictured { border-left-color: var(--accent-2); }
+.hs-step-no { color: var(--accent-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hs-note { display: block; margin-top: 3px; font-size: 13.5px; color: var(--muted); }
+.hs-steps .param-chips { font-size: 13px; margin-top: 4px; }
+
+/* the cover */
+.hslide-cover .hslide-body { padding-top: 12mm; }
+.hslide-cover h1 { flex: none; margin: 0; font-size: 40px; line-height: 1.1; }
+.hs-scope { flex: none; margin: 6px 0 10px; font-size: 17px; }
+.hs-date { margin-left: 8px; color: var(--muted); font-size: 15px; }
+.hslide-cover h2 { margin: 0 0 6px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.hs-contents { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 14mm; font-size: 15px; line-height: 1.55; }
+.hs-contents li { display: flex; gap: 6px; break-inside: avoid; }
+/* links to the sections: they stay links in the saved PDF */
+.hs-contents a { color: inherit; text-decoration: none; }
+.hs-contents a:hover, .hs-contents a:focus-visible { text-decoration: underline; }
+.hs-dots { flex: 1; border-bottom: 1.5px dotted var(--line); margin-bottom: .45em; }
+.hs-cover-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); max-width: 200mm; }
+
+@page handout { size: 297mm 167mm; margin: 0; }
+@media print {
+  html.printing-handout, html.printing-handout body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.printing-handout body > :not(.handout) { display: none !important; }
+  .handout { position: static; overflow: visible; background: none; }
+  .handout-bar { display: none; }
+  .handout-pages { display: block; padding: 0; }
+  .hslide { box-shadow: none; break-after: page; }
+  .hslide:last-child { break-after: auto; }
+}

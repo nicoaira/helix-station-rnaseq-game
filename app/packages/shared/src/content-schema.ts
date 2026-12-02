@@ -161,8 +161,32 @@ export const MicroscopeScene = z.object({
   simplifies: Text,
   /** Short labels drawn inside the scene (translatable), keyed by the scene's own label ids. */
   labels: z.record(z.string(), Text).optional(),
+  /**
+   * Class slides (Lab Notebook, ADR-0030): the steps (1-based) whose end picture becomes a slide, in order, ending with
+   * the last step. Each picture carries the captions of the steps since the previous one. Left out: see `sceneStills`.
+   */
+  handout: z.array(z.number().int().positive()).min(1).optional(),
 });
 export type MicroscopeScene = z.infer<typeof MicroscopeScene>;
+
+/** One still of a scene on the class slides: the picture at the end of step `at` (1-based) and the steps it explains (0-based). */
+export interface SceneStill {
+  at: number;
+  steps: number[];
+}
+
+/**
+ * The stills of a scene for the class slides (ADR-0030): its `handout` steps, or by default one picture every three
+ * steps (the last group may be shorter), so a 5-step scene gives 2 slides instead of 5.
+ */
+export function sceneStills(scene: Pick<MicroscopeScene, "steps" | "handout">): SceneStill[] {
+  const n = scene.steps.length;
+  const ats = scene.handout ?? Array.from({ length: Math.ceil(n / 3) }, (_, k) => Math.min(n, (k + 1) * 3));
+  return ats.map((at, k) => {
+    const from = k === 0 ? 0 : ats[k - 1]!;
+    return { at, steps: Array.from({ length: at - from }, (_, j) => from + j) };
+  });
+}
 
 /** One command the player must get right at a tool console, with its plain-language requirements. */
 export const ToolStepText = z.object({
@@ -379,5 +403,11 @@ export function crossCheck(c: ContentBundle, known: { checkpoints: readonly stri
   }
   if (known.facts) for (const m of c.manuals) for (const f of m.facts) if (!known.facts.has(f)) problems.push(`manual ${m.id}: unknown fact ${f}`);
   if (known.facts) for (const m of c.microscope) for (const f of m.facts) if (!known.facts.has(f)) problems.push(`microscope ${m.id}: unknown fact ${f}`);
+  for (const m of c.microscope) {
+    const h = m.handout;
+    if (!h) continue;
+    if (h.some((at, k) => at > m.steps.length || (k > 0 && at <= h[k - 1]!))) problems.push(`microscope ${m.id}: handout steps must increase and stay within 1..${m.steps.length}`);
+    else if (h[h.length - 1] !== m.steps.length) problems.push(`microscope ${m.id}: handout must end with the last step (${m.steps.length}), or its captions are left out`);
+  }
   return problems;
 }
