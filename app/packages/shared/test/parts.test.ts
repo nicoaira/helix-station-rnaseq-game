@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLastPart, nextPart, partKey, partsBefore, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts, waitingFor } from "../src";
+import { CHECKPOINT_IDS, isLastPart, nextPart, partKey, partsBefore, progressBefore, Sequence, sequenceDone, sequenceParts, stationForNextPart, stationUse, stepsOfParts, waitingFor } from "../src";
 
 /** A station with work at a computer: two pages of talk, the terminal, two questions. */
 const seq = Sequence.parse({
@@ -119,5 +119,36 @@ describe("a station that waits for another talk: the tubes wait for Dr. Vega (in
     expect(partsBefore(welcome, all)).toEqual([]);
     const jumped = { checkpoints: [], parts: partsBefore(tubes, all) };
     expect(waitingFor(tubes, jumped, all)).toBeNull();
+  });
+});
+
+describe("starting a station over (ADR-0029)", () => {
+  const welcome = Sequence.parse({ id: "welcome", title: "Welcome", steps: [{ type: "info", body: "Hello." }] });
+  const tubes = Sequence.parse({ id: "tubes", title: "The tubes", completes: "alloc", after: "welcome", steps: [{ type: "info", body: "Here." }] });
+  const align = Sequence.parse({
+    id: "align", title: "STAR", completes: "align", requires: "trim",
+    steps: [{ type: "info", body: "Build the index." }, { type: "terminal", console: "star" }, { type: "info", body: "Done." }],
+  });
+  const quant = Sequence.parse({ id: "quant", title: "Salmon", completes: "quant", requires: "align", steps: [{ type: "info", body: "Count." }] });
+  const side = Sequence.parse({ id: "side", title: "Aside", requires: "quant", steps: [{ type: "info", body: "By the way." }] });
+  const early = Sequence.parse({ id: "early", title: "Aside", requires: "qc", steps: [{ type: "info", body: "Meanwhile." }] });
+  const all = new Map([welcome, tubes, seq, align, quant, side, early].map((s) => [s.id, s]));
+  const before = (id: string) => CHECKPOINT_IDS.slice(0, CHECKPOINT_IDS.indexOf(id));
+  const done = {
+    checkpoints: before("auto"),
+    parts: ["welcome:brief", "tubes:brief", "qc:brief", "qc:work", "qc:debrief", "early:brief", "align:brief", "align:work", "align:debrief", "quant:brief", "side:brief", "retired:brief"],
+  };
+
+  it("keeps the checkpoints and parts before the station and drops the station's own and every later one", () => {
+    expect(progressBefore("align", done, all)).toEqual({
+      checkpoints: before("align"),
+      parts: ["welcome:brief", "tubes:brief", "qc:brief", "qc:work", "qc:debrief", "early:brief", "retired:brief"],
+    });
+  });
+
+  it("adds what a send to the station adds: the checkpoints before it and the talk that must come first", () => {
+    expect(progressBefore("alloc", { checkpoints: [], parts: [] }, all)).toEqual({ checkpoints: [], parts: ["welcome:brief"] });
+    expect(progressBefore("align", { checkpoints: [], parts: [] }, all)?.checkpoints).toEqual(before("align"));
+    expect(progressBefore("unknown", done, all)).toBeNull();
   });
 });

@@ -100,7 +100,7 @@ function addStudent(id: string) {
 
 const through = (id: string) => CHECKPOINTS.slice(0, CHECKPOINTS.findIndex((c) => c.id === id) + 1).map((c) => c.id);
 const access = async (session: string) => (await request("access", session)).json() as Promise<{
-  maxAct: number; rooms: string[]; jump?: { id: string; checkpoint: string };
+  maxAct: number; rooms: string[]; jump?: { id: string; checkpoint: string; reset: boolean };
 }>;
 
 it("queues a checkpoint jump only for the selected student and grants only the rooms they need", async () => {
@@ -132,6 +132,28 @@ it("queues a checkpoint jump only for the selected student and grants only the r
   expect((await request("save", "jump-target", { save, version, jumpId: newer!.id })).status).toBe(200);
   expect((await access("jump-target")).jump).toBeUndefined();
   expect((await access("jump-target")).rooms).toEqual(["launch", "qc", "trim"]);
+});
+
+it("marks a jump that starts the station over, until a later plain jump replaces it or the student's save acknowledges it", async () => {
+  addStudent("reset-target");
+  const body = { id: "reset-target", checkpoint: "align" };
+  expect((await request("jump", "teacher", { ...body, reset: "yes" })).status).toBe(400);
+  expect((await access("reset-target")).jump).toBeUndefined();
+  expect((await request("jump", "teacher", { ...body, reset: true })).status).toBe(200);
+  const reset = (await access("reset-target")).jump;
+  expect(reset).toMatchObject({ checkpoint: "align", reset: true });
+  expect(reset!.id.length).toBeLessThanOrEqual(64);
+  expect(await (await request("session", "reset-target")).json()).toMatchObject({ jump: reset });
+
+  expect((await request("jump", "teacher", { ...body, reset: false })).status).toBe(200);
+  expect((await access("reset-target")).jump).toMatchObject({ checkpoint: "align", reset: false });
+  expect((await request("jump", "teacher", { ...body, reset: true })).status).toBe(200);
+  const again = (await access("reset-target")).jump!;
+  expect(again.reset).toBe(true);
+  // the student's save after the reset has fewer checkpoints than before: the server accepts it and clears the order
+  const save = snapshot(through("trim"));
+  expect((await request("save", "reset-target", { save, version: null, jumpId: again.id })).status).toBe(200);
+  expect((await access("reset-target")).jump).toBeUndefined();
 });
 
 /** Save in turn as one account, keeping the version the server returns. */

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as Phaser from "phaser";
 import { CHECKPOINTS, stationUse, stepsOfParts, t, waitingFor, type Sequence } from "@ttt/shared";
 import { accountRequired, applyDirectorJump, canEarn, loadSession, refreshAccess, useAccount, warnUnsaved } from "./account";
-import { prepareStation } from "./stationJump";
+import { prepareStation, resetToStation } from "./stationJump";
 import { LandingPage } from "./ui/LandingPage";
 import { bus } from "./bus";
 import { ROOMS, SEQUENCES, STATIONS, stationsOf, uiText } from "./content";
@@ -78,7 +78,9 @@ function GameScreen() {
     // Let the trainee finish any open activity before moving them.
     if (!assignedJump || ui.panel) return;
     // The room banner names the room; this notice stays longer so it can be read beside it.
-    if (applyDirectorJump((id) => prepareStation(id, true))) toast(uiText("account_director_jump"), 8000);
+    const done = applyDirectorJump((jump) => (jump.reset ? resetToStation(jump.checkpoint) : prepareStation(jump.checkpoint, true)));
+    // The restart notice asks for an action, so it stays long enough for a slower reader (pedagogy review, 2026-12-02).
+    if (done) toast(uiText(done.reset ? "account_director_reset" : "account_director_jump"), done.reset ? 12000 : 8000);
   }, [assignedJump, ui.panel, toast]);
 
   // entering an area shows its name and what happens there for a few seconds (the HUD keeps the name)

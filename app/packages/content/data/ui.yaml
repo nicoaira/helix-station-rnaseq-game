@@ -224,7 +224,12 @@ instructor_jump_pick: Choose a station
 instructor_jump_review: Send to station
 instructor_jump_confirm: "Send {student} to {station}? Unfinished earlier checkpoints will be marked complete with no answers or commands. This cannot be undone from the panel."
 instructor_jump_sent: "Waiting for the student to move to {station}. A new jump replaces this one until they move. Use Refresh to see their current room."
+instructor_jump_reset: Start the chosen station over
+instructor_jump_reset_help: "Ticked: the student redoes the chosen station as if arriving there now. Their checkpoints from that station on are removed, so they must do it and every later station again. Their workstation is rebuilt: files they made there or later, and files left from older game versions, are deleted. Their quiz answers, decisions and command log stay in their record."
+instructor_jump_confirm_reset: "Send {student} to {station} and start it over? Their progress from {station} on will be removed, so they must redo {station} and every later station. Their workstation files will be rebuilt. Unfinished earlier checkpoints will be marked complete with no answers or commands. Their quiz answers, decisions and command log are kept. This cannot be undone from the panel."
+instructor_jump_sent_reset: "Waiting for the student to start {station} over. A new jump or restart replaces this one until it reaches them. Use Refresh to see their room and progress."
 account_director_jump: Your instructor moved you here. Unfinished earlier checkpoints were skipped. Your answers are kept.
+account_director_reset: Your instructor restarted this station for you. Do its tasks again from the start. Your earlier answers are kept.
 instructor_rooms_title: Rooms beyond the act
 instructor_rooms_help: Unlocking a room lets this student work there before its act opens. They still need the stations before it. A room cannot be locked again from here.
 instructor_room_act: "Act {act}"

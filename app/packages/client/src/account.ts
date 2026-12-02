@@ -3,7 +3,8 @@ import { checkpointAllowed, type Checkpoint } from "@ttt/shared";
 
 type Snapshot = { game: unknown; terminal: unknown };
 /** `rooms`: rooms unlocked beyond the act grant, for this student or the class (ADR-0025). */
-type Jump = { id: string; checkpoint: string };
+/** `reset`: start the station over (later progress and the workstation's files are cleared, ADR-0029). */
+export type Jump = { id: string; checkpoint: string; reset?: boolean };
 type Session = { admin: boolean; maxAct: number; rooms: readonly string[]; jump?: Jump };
 export const accountRequired = import.meta.env.MODE !== "e2e";
 export const useAccount = create<{
@@ -67,14 +68,14 @@ export async function refreshAccess() {
 }
 
 /** Deliver only to a running expedition. Acknowledge it with the same save as the move. */
-export function applyDirectorJump(apply: (checkpoint: string) => boolean): string | undefined {
+export function applyDirectorJump(apply: (jump: Jump) => boolean): Jump | undefined {
   const { session, saveConflict } = useAccount.getState();
   const jump = session?.jump;
-  if (!jump || session.admin || saveConflict || jump.id === lastJump || !apply(jump.checkpoint)) return;
+  if (!jump || session.admin || saveConflict || jump.id === lastJump || !apply(jump)) return;
   lastJump = jumpReceipt = jump.id;
   dirty = true;
   void syncSave();
-  return jump.checkpoint;
+  return jump;
 }
 
 /** Whether this account may earn the checkpoint now (act grant or unlocked room); without accounts (e2e mode) all are open. */

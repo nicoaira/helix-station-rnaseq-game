@@ -4,7 +4,7 @@
  */
 import { accountHasSave, accountRequired, canEarn, getAccountData, isPreview, setAccountData, useAccount } from "./account";
 import { create } from "zustand";
-import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, checkpointAllowed, createGame, partKey, reduce, routePrefix, type Action, type GameState, type PartId } from "@ttt/shared";
+import { allocationFromMask, CLASS_SPLIT_MASK, CHECKPOINTS, checkpointAllowed, createGame, partKey, reduce, routePrefix, type Action, type GameState, type PartId, type PlayerState } from "@ttt/shared";
 import { loadTextSpeed, type TextSpeed } from "./ui/prefs";
 
 import { DEFAULT_CUSTOM, isCustomAvatar } from "./game/gfx/characters";
@@ -44,6 +44,8 @@ interface Store {
   /** `ms`: how long the toast stays (default 4.5 s). */
   toast: (text: string, ms?: number) => void;
   loadSaved: () => boolean;
+  /** Replace the human player's progress and save it (the instructor's "Start this station over", ADR-0029). */
+  replacePlayer: (patch: Pick<PlayerState, "checkpoints" | "parts" | "room">) => void;
 }
 
 const currentSoloSave = { game: "ttt.solo.v4", terminal: "ttt.solo.terminal.v4" };
@@ -110,6 +112,14 @@ export const useStore = create<Store>((set, get) => ({
     set({ game, ui: { ...get().ui, screen: "game", avatar, panel: null, room: "docking", nearStation: null, toasts: [], helper: null, helperPage: null, helperGuide: null } });
     persist(game, true);
     return true;
+  },
+  replacePlayer: (patch) => {
+    const g = get().game;
+    const player = me(g);
+    if (!g || !player) return;
+    const next = { ...g, players: { ...g.players, [player.id]: { ...player, ...patch } } };
+    set({ game: next });
+    persist(next);
   },
   setUi: (patch) => set({ ui: { ...get().ui, ...patch } }),
   toast: (text, ms = 4500) => {

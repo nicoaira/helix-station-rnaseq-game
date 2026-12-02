@@ -62,6 +62,17 @@ export function resetTerminal(alloc?: Allocation): void {
   save();
 }
 
+/**
+ * Start the workstation over as a trainee arriving after these checkpoints has it (ADR-0029, "Start this station
+ * over"): a new filesystem with only the files those checkpoints bring, no Nextflow cache, no ticked console tasks.
+ * The command history and the instructor's command log are kept.
+ */
+export function rebuildWorkstation(checkpoints: readonly string[]): void {
+  const old = terminal();
+  ctx = { ...fresh(), history: old.history, log: old.log };
+  prepareUpTo(checkpoints);
+}
+
 /** The read previews and file sizes of this class's libraries, under the sample names the workstation shows. */
 function classLibraries(alloc = currentAllocation()): { heads: Record<string, string>; libraries: Record<string, { read_pairs: number; bytes: readonly [number, number] }> } {
   const heads: Record<string, string> = {};

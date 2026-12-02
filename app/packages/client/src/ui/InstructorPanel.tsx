@@ -149,7 +149,7 @@ export function InstructorPanel({ onClose }: { onClose: () => void }) {
                 onAct={(maxAct) => void change("students", { id: profile.id, maxAct })}
                 onUnlock={(room) => void change("rooms", { id: profile.id, room })}
                 onReset={() => void change("helper-reset", { id: profile.id })}
-                onJump={(checkpoint) => change("jump", { id: profile.id, checkpoint })} />
+                onJump={(checkpoint, reset) => change("jump", { id: profile.id, checkpoint, reset })} />
             : !error && <p role="status">{uiText("account_loading")}</p>
           : <StudentsTable students={students} {...view} onAct={(s, maxAct) => void change("students", { id: s.id, maxAct })} onOpen={(s) => void openProfile(s)} />)}
         {roster && tab === "class" && (
@@ -240,8 +240,9 @@ function StudentsTable({ students, name, savedText, busy, cls, onAct, onOpen }: 
   );
 }
 
-function StudentJump({ studentName, busy, onJump }: { studentName: string; busy: boolean; onJump: (checkpoint: string) => Promise<boolean> }) {
+function StudentJump({ studentName, busy, onJump }: { studentName: string; busy: boolean; onJump: (checkpoint: string, reset: boolean) => Promise<boolean> }) {
   const [checkpoint, setCheckpoint] = useState("");
+  const [reset, setReset] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [sent, setSent] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -260,18 +261,24 @@ function StudentJump({ studentName, busy, onJump }: { studentName: string; busy:
           {CHECKPOINTS.map((c) => <option key={c.id} value={c.id}>{checkpointName(c)}</option>)}
         </select>
       </label>{" "}
+      <label>
+        <input type="checkbox" checked={reset} disabled={busy} aria-describedby="student-jump-reset-help" data-testid="profile-jump-reset"
+          onChange={(e) => { setReset(e.target.checked); setConfirm(false); setSent(false); }} />{" "}
+        {uiText("instructor_jump_reset")}
+      </label>{" "}
       <button ref={review} className="btn" disabled={!target || busy || confirm} onClick={() => { setConfirm(true); setSent(false); }} data-testid="profile-jump-review">
         {uiText("instructor_jump_review")}
       </button>
+      <p className="instructor-help" id="student-jump-reset-help">{uiText("instructor_jump_reset_help")}</p>
       {confirm && target && (
         <div className="instructor-confirm" role="group" aria-labelledby="student-jump-confirmation">
-          <p id="student-jump-confirmation">{uiText("instructor_jump_confirm", { student: studentName, station: checkpointName(target) })}</p>
+          <p id="student-jump-confirmation">{uiText(reset ? "instructor_jump_confirm_reset" : "instructor_jump_confirm", { student: studentName, station: checkpointName(target) })}</p>
           <button ref={cancel} className="btn" disabled={busy} onClick={() => {
             setConfirm(false);
             requestAnimationFrame(() => review.current?.focus());
           }} data-testid="profile-jump-cancel">{uiText("instructor_cancel")}</button>
           <button className="btn primary" disabled={busy} onClick={async () => {
-            if (await onJump(target.id)) {
+            if (await onJump(target.id, reset)) {
               setConfirm(false);
               setSent(true);
               requestAnimationFrame(() => review.current?.focus());
@@ -279,14 +286,14 @@ function StudentJump({ studentName, busy, onJump }: { studentName: string; busy:
           }} data-testid="profile-jump-confirm">{uiText("instructor_confirm")}</button>
         </div>
       )}
-      {sent && target && <p className="feedback" role="status" data-testid="profile-jump-sent">{uiText("instructor_jump_sent", { station: checkpointName(target) })}</p>}
+      {sent && target && <p className="feedback" role="status" data-testid="profile-jump-sent">{uiText(reset ? "instructor_jump_sent_reset" : "instructor_jump_sent", { station: checkpointName(target) })}</p>}
     </section>
   );
 }
 
 function ProfileView({ student, name, savedText, busy, cls, helper, onBack, onAct, onUnlock, onReset, onJump }: View & {
   student: StudentProfile; onBack: () => void; onAct: (maxAct: number) => void; onUnlock: (room: string) => void;
-  onReset: () => void; onJump: (checkpoint: string) => Promise<boolean>;
+  onReset: () => void; onJump: (checkpoint: string, reset: boolean) => Promise<boolean>;
 }) {
   const progress = student.progress;
   const answers = progress ? studentAnswers(progress) : [];

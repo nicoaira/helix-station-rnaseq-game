@@ -13,6 +13,7 @@
  *
  * Pure: no DOM, no store.
  */
+import { CHECKPOINT_IDS, checkpointIndex } from "./checkpoints";
 import { isWorkStep, type Sequence, type Station } from "./content-schema";
 
 export type PartId = "brief" | "work" | "debrief";
@@ -78,6 +79,29 @@ export function partsBefore(seq: Sequence, sequences: ReadonlyMap<string, Sequen
   if (!first) return [];
   const parts = sequenceParts(first);
   return PART_IDS.filter((id) => parts[id].length > 0).map((id) => partKey(first.id, id));
+}
+
+/**
+ * The progress of a player the instructor starts over at a checkpoint's station (ADR-0029, "Start this station
+ * over"): every checkpoint before it and none after; the parts of every sequence before it, with the talk that must
+ * come first (`partsBefore`); nothing of the station's own sequence or of any later one. Parts of sequences that are
+ * not on the route (`sequences` does not hold them) are left as they are. Null for an unknown checkpoint.
+ */
+export function progressBefore(
+  checkpoint: string,
+  p: Progress,
+  sequences: ReadonlyMap<string, Sequence>,
+): { checkpoints: string[]; parts: string[] } | null {
+  const index = checkpointIndex(checkpoint);
+  if (index < 0) return null;
+  const later = (cp: string | undefined) => cp !== undefined && checkpointIndex(cp) >= index;
+  const target = [...sequences.values()].find((s) => s.completes === checkpoint);
+  const parts = (p.parts ?? []).filter((key) => {
+    const seq = sequences.get(key.slice(0, key.lastIndexOf(":")));
+    return !seq || !(later(seq.completes) || (!seq.completes && later(seq.requires)));
+  });
+  for (const key of target ? partsBefore(target, sequences) : []) if (!parts.includes(key)) parts.push(key);
+  return { checkpoints: CHECKPOINT_IDS.slice(0, index), parts };
 }
 
 /** True when finishing `part` finishes the sequence (so its checkpoint is reached). */

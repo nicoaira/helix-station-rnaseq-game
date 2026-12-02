@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { validSave } from "../packages/accounts/src/core";
+import { CHECKPOINTS } from "../packages/shared/src/checkpoints";
 import { dir, HOME, Vfs } from "../packages/shared/src/terminal/vfs";
 import { expect, test } from "./fixtures";
 
@@ -219,7 +220,7 @@ test("a confirmed jump moves one student after they close their activity, and sa
       if (endpoint === "students") return route.fulfill({ json: { access: cls, students: [student()] } });
       if (endpoint === "profile") return route.fulfill({ json: { access: cls, student: { ...student(), terminal: save.terminal } } });
       if (endpoint === "jump") {
-        expect(request.postDataJSON()).toEqual({ id: "example", checkpoint: "qc" });
+        expect(request.postDataJSON()).toEqual({ id: "example", checkpoint: "qc", reset: false });
         rooms = ["launch", "qc"];
         pending = { id: "order-1", checkpoint: "qc" };
         return route.fulfill({ json: {} });
@@ -278,6 +279,101 @@ test("a confirmed jump moves one student after they close their activity, and sa
     await pupil.reload();
     await pupil.getByTestId("btn-continue").click();
     await expect(pupil.getByTestId("room-banner")).toContainText("QC Observatory");
+    expect(errors).toEqual([]);
+    expect(acknowledged).toBe(1);
+  } finally {
+    await pupilContext.close();
+  }
+});
+
+test("starting a station over rebuilds the student's progress and workstation as a new arrival has them (ADR-0029)", async ({ page, browser }) => {
+  const cls = { maxAct: 1, rooms: [] };
+  const through = (id: string) => CHECKPOINTS.slice(0, CHECKPOINTS.findIndex((c) => c.id === id) + 1);
+  // a save from an older version: STAR done with a ready-made index, and the station's files and ticks kept
+  const rooms = [...new Set(through("align").map((c) => c.room))];
+  let pending: { id: string; checkpoint: string; reset?: boolean } | undefined;
+  let acknowledged = 0;
+  let version = "initial";
+  const trainee = {
+    id: "you", name: "You", room: "salmon", choices: { pca_guess: "kit" }, checkpoints: through("align").map((c) => c.id),
+    parts: ["docking_vega:brief", "trim_console:brief", "trim_console:work", "align_console:brief", "align_console:work", "align_console:debrief", "salmon_salma:brief"],
+    answers: { "pcr_polly#0": [1, 0] },
+  };
+  const fs = new Vfs(dir());
+  fs.mkdirp(HOME);
+  for (const stale of ["index/star/SA", "index/salmon/info.json", "aligned/HM27_sensitive_rep1.Aligned.out.bam"]) fs.write(`${HOME}/${stale}`, "old");
+  let save = {
+    game: { mode: "solo", seed: 10, humanId: "you", avatar: "custom-20000000001", players: { you: trainee } },
+    terminal: { fs: fs.snapshot(), history: ["STAR --genomeDir index/star"], log: [{ s: "star", c: "STAR --genomeDir index/star" }], tasks: { star: ["STAR"] } },
+  };
+  const student = () => ({ id: "example", email: "student@example.test", maxAct: 1, rooms, progress: save.game.players.you });
+  const pupilContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  try {
+    const pupil = await pupilContext.newPage();
+    const errors: string[] = [];
+    for (const p of [page, pupil]) p.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/api/account/**", async (route) => {
+      const request = route.request();
+      const endpoint = new URL(request.url()).pathname.split("/").at(-1);
+      if (endpoint === "session" || endpoint === "access") return route.fulfill({ json: { admin: true, maxAct: 4, rooms: [], save: null, version: null } });
+      if (endpoint === "students") return route.fulfill({ json: { access: cls, students: [student()] } });
+      if (endpoint === "profile") return route.fulfill({ json: { access: cls, student: { ...student(), terminal: save.terminal } } });
+      if (endpoint === "jump") {
+        expect(request.postDataJSON()).toEqual({ id: "example", checkpoint: "align", reset: true });
+        pending = { id: "reset-1", checkpoint: "align", reset: true };
+        return route.fulfill({ json: {} });
+      }
+      return route.fulfill({ status: 404 });
+    });
+    await pupil.route("**/api/account/**", async (route) => {
+      const endpoint = new URL(route.request().url()).pathname.split("/").at(-1);
+      const access = { admin: false, maxAct: 1, rooms, jump: pending };
+      if (endpoint === "session") return route.fulfill({ json: { ...access, save, version } });
+      if (endpoint === "access") return route.fulfill({ json: access });
+      if (endpoint === "save") {
+        const body = route.request().postDataJSON();
+        expect(body.version).toBe(version);
+        expect(validSave(body.save, 1, rooms)).toBe(true);
+        save = body.save;
+        version += "-next";
+        if (body.jumpId && body.jumpId === pending?.id) { pending = undefined; acknowledged++; }
+        return route.fulfill({ json: { version } });
+      }
+      return route.fulfill({ status: 404 });
+    });
+
+    await pupil.goto(accountUrl!);
+    await pupil.getByTestId("btn-continue").click();
+    await expect(pupil.locator("canvas")).toBeVisible();
+    await page.goto(accountUrl!);
+    await page.getByTestId("btn-admin").click();
+    await page.getByTestId("open-profile").click();
+    await page.getByTestId("profile-jump-select").selectOption("align");
+    await expect(page.getByTestId("profile-jump-reset")).not.toBeChecked();
+    await page.getByTestId("profile-jump-reset").check();
+    await page.getByTestId("profile-jump-review").click();
+    await expect(page.locator("#student-jump-confirmation")).toContainText("and start it over?");
+    await page.screenshot({ path: "e2e/artifacts/instructor-reset-confirm.png" });
+    await page.getByTestId("profile-jump-confirm").click();
+    await expect(page.getByTestId("profile-jump-sent")).toContainText("Waiting for the student to start");
+
+    await pupil.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(pupil.getByTestId("room-banner")).toContainText("Alignment Starfield");
+    await expect(pupil.getByText("Your instructor restarted this station for you. Do its tasks again from the start.")).toBeVisible();
+    await pupil.screenshot({ path: "e2e/artifacts/student-reset-arrival.png" });
+    await expect.poll(() => acknowledged).toBe(1);
+
+    const you = save.game.players.you;
+    expect(you).toMatchObject({ room: "align", checkpoints: through("trim").map((c) => c.id), answers: trainee.answers, choices: trainee.choices });
+    expect(you.parts).toEqual(["docking_vega:brief", "trim_console:brief", "trim_console:work"]);
+    const files = new Vfs(save.terminal.fs.root, save.terminal.fs.cwd);
+    for (const stale of ["index/star", "index/salmon", "aligned"]) expect(files.exists(`${HOME}/${stale}`), stale).toBe(false);
+    for (const made of ["qc/HM27_sensitive_rep1_1_fastqc.html", "trimmed/HM27_sensitive_rep1_1_val_1.fq.gz"]) expect(files.exists(`${HOME}/${made}`), made).toBe(true);
+    expect(save.terminal).toMatchObject({ history: ["STAR --genomeDir index/star"], log: [{ s: "star", c: "STAR --genomeDir index/star" }], tasks: {} });
+
+    await pupil.reload();
+    await pupil.getByTestId("btn-continue").click();
+    await expect(pupil.getByTestId("room-banner")).toContainText("Alignment Starfield");
     expect(errors).toEqual([]);
     expect(acknowledged).toBe(1);
   } finally {

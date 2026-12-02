@@ -24,6 +24,8 @@ type Account = { id: string; email: string; maxAct: number; save: string | null 
 
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const random = () => base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
+/** Marks an instructor's station jump that starts the station over (ADR-0029); the id stays within the 64 characters a save may acknowledge. */
+const RESET_PREFIX = "reset-";
 const utf8 = new TextEncoder();
 const hash = async (value: string) => base64url.encode(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(value))));
 const sessionAge = 60 * 60 * 24 * 7;
@@ -265,7 +267,8 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
       ), undefined);
       const target = jump && CHECKPOINTS.find((c) => c.id === jump.checkpoint);
       const ready = target && CHECKPOINTS.slice(0, CHECKPOINTS.indexOf(target) + 1).every((c) => checkpointAllowed(c, { maxAct, rooms }));
-      const access = { admin, maxAct, rooms, ...(ready ? { jump } : {}) };
+      // "Start this station over" travels in the instruction's id, so migration 0005 needs no new column.
+      const access = { admin, maxAct, rooms, ...(ready ? { jump: { ...jump, reset: jump.id.startsWith(RESET_PREFIX) } } : {}) };
       if (route === "access") return json(200, access);
       return json(200, { ...access, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
     }
@@ -345,6 +348,7 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
         if (!record(input) || typeof input.id !== "string") return json(400, { error: "Invalid student." });
         const index = CHECKPOINTS.findIndex((c) => c.id === input.checkpoint);
         if (index < 0) return json(400, { error: "Invalid checkpoint." });
+        if (input.reset !== undefined && typeof input.reset !== "boolean") return json(400, { error: "Invalid reset." });
         if (!await isStudent(input.id)) return json(404, { error: "Student not found." });
         // Check the migration before granting anything. Open only rooms on the route through the destination.
         await db.first("SELECT 1 FROM checkpoint_jumps LIMIT 1");
@@ -354,7 +358,8 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
           input.id, JSON.stringify(path),
         );
         await db.run(`INSERT INTO checkpoint_jumps (account, id, checkpoint) VALUES (?, ?, ?)
-          ON CONFLICT(account) DO UPDATE SET id = excluded.id, checkpoint = excluded.checkpoint`, input.id, random(), CHECKPOINTS[index]!.id);
+          ON CONFLICT(account) DO UPDATE SET id = excluded.id, checkpoint = excluded.checkpoint`,
+          input.id, (input.reset ? RESET_PREFIX : "") + random(), CHECKPOINTS[index]!.id);
         return json(200, {});
       }
       if (route === "rooms" && req.method === "PUT") {
