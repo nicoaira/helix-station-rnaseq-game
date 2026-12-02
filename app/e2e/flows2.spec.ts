@@ -713,6 +713,9 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   expect(download.suggestedFilename()).toBe("samplesheet.csv");
   const original = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
   expect(original.split("\n")[0]).toBe("sample,fastq_1,fastq_2,strandedness");
+  // the trainee writes the last row's two FASTQ files and adds the missing tube's row
+  expect(original.trimEnd().split("\n").at(-1)).toBe("HM41_resistant_rep1,,,");
+  expect(original).not.toContain("HM41_resistant_rep2");
   // a spreadsheet saved with semicolons (Spanish/Catalan locale) is rejected with an explanation
   await page.getByTestId("file-upload").setInputFiles({ name: "samplesheet.csv", mimeType: "text/csv", buffer: Buffer.from("\ufeff" + SHEET.replaceAll(",", ";").replaceAll("\n", "\r\n")) });
   await expect(page.locator(".xterm-rows")).toContainText("semicolons");

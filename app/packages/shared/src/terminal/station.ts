@@ -25,12 +25,14 @@ const GTF_HEAD = [
 const FASTA_HEAD = [">chr1 1", ...Array.from({ length: 12 }, () => "N".repeat(60))].join("\n");
 
 /**
- * What students start from (LO7 task): one row per tube except the last one, which they add. All eight tubes go
- * through the pipeline, the suspect one too (ADR-0015).
+ * What students start from (LO7 task): a full row for each of the first six tubes; the seventh row has only its
+ * sample name (they write its two FASTQ files) and the last tube has no row (they add it). All eight tubes go through
+ * the pipeline, the suspect one too (ADR-0015).
  */
 export const SAMPLESHEET_TEMPLATE = [
   "sample,fastq_1,fastq_2,strandedness",
-  ...SAMPLES.slice(0, -1).map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,`),
+  ...SAMPLES.slice(0, -2).map((s) => `${s.name},fastq/${s.name}_1.fastq.gz,fastq/${s.name}_2.fastq.gz,`),
+  `${SAMPLES[SAMPLES.length - 2]!.name},,,`,
   "",
 ].join("\n");
 
