@@ -152,7 +152,7 @@
     "id": "salmon.quant",
     "goal": "1. Count reads per transcript, from STAR's alignments.",
     "requirements": {
-     "quant.bam": "Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.",
+     "quant.bam": "Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits.",
      "quant.libtype": "Let Salmon find the library type itself: type A (automatic).",
      "quant.out": "Write the result into quant/HM27_sensitive_rep1.",
      "quant.threads": "Use 8 threads (8 processor cores work at once: faster)."

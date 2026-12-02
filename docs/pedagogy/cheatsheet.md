@@ -394,7 +394,7 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
       --libType A --threads 8 --output quant/HM27_sensitive_rep1
     ```
     What the command has to do:
-    - Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.
+    - Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits.
     - Let Salmon find the library type itself: type A (automatic).
     - Write the result into quant/HM27_sensitive_rep1.
     - Use 8 threads (8 processor cores work at once: faster).

@@ -235,7 +235,7 @@
     goal: 1. Count reads per transcript, from STAR's alignments.
     requirements:
     - id: quant.bam
-      text: 'Count from STAR''s **transcript alignments** alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.'
+      text: 'Count from STAR''s **transcript alignments** alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits.'
     - id: quant.libtype
       text: 'Let Salmon find the library type itself: type **A** (automatic).'
     - id: quant.out
