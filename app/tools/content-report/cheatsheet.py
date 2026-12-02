@@ -482,7 +482,8 @@ def r_terminal(step, seq_id: str) -> list[str]:
         out += ["    Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in "
                 "a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.",
                 "",
-                f"    `samplesheet.csv`: add the row of the missing tube ({ALL[-1]}) and write `auto` at the end of every row. All "
+                f"    `samplesheet.csv`: write the two FASTQ files of {ALL[-2]} (its row has only the sample name), add the row of "
+                f"the missing tube ({ALL[-1]}) and write `auto` at the end of every row. All "
                 f"eight tubes go in, the flagged one ({FAILED[0]}) too. The complete file:",
                 *code(samplesheet(), "csv"),
                 "    - Why: one row per sample tells the pipeline which two FASTQ files belong together. The flagged tube goes through "

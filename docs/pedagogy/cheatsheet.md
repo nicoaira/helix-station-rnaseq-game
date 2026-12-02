@@ -457,7 +457,7 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
 3. **Console: Flow Engine console.**
     Two files to complete, then one command. For each file: download it from the file box beside the terminal, change it in a plain text editor and load it back; or type `edit samplesheet.csv` (`edit params.yaml`) to change it in the built-in editor.
 
-    `samplesheet.csv`: add the row of the missing tube (HM41_resistant_rep2) and write `auto` at the end of every row. All eight tubes go in, the flagged one (HM41_sensitive_rep2) too. The complete file:
+    `samplesheet.csv`: write the two FASTQ files of HM41_resistant_rep1 (its row has only the sample name), add the row of the missing tube (HM41_resistant_rep2) and write `auto` at the end of every row. All eight tubes go in, the flagged one (HM41_sensitive_rep2) too. The complete file:
     ```csv
     sample,fastq_1,fastq_2,strandedness
     HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto

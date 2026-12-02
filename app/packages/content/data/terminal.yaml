@@ -333,12 +333,12 @@
   - samplesheet.csv
   - params.yaml
   tasks:
-  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. One tube is missing: add its row. All eight tubes go in, the flagged one too. Set strandedness to auto on every row. Load the file back.'
+  - 'samplesheet.csv: one row per sample tells the pipeline which FASTQ files belong together. The last row has no FASTQ files yet: write them in. One tube is missing: add its row. All eight tubes go in, the flagged one too. Set strandedness to auto on every row. Load the file back.'
   - 'params.yaml: replace each ____ with the files and tools of the earlier stations. Load the file back.'
   - 'Launch: `nextflow run nf-core/rnaseq -r 3.27.0 -profile docker -params-file params.yaml`'
   hints:
   - 'Samplesheet rows: sample name, read-1 file, read-2 file, strandedness — separated by commas. Look at the rows that are already there, and at the files with: ls fastq. Every tube needs a row, the one Phred flagged too.'
-  - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. The missing tube is HM41_resistant_rep2.'
+  - 'A complete row: HM27_sensitive_rep1,fastq/HM27_sensitive_rep1_1.fastq.gz,fastq/HM27_sensitive_rep1_2.fastq.gz,auto. HM41_resistant_rep1 needs its two files; the missing tube is HM41_resistant_rep2.'
   - 'params.yaml: input is the samplesheet; fasta and gtf are the genome and the annotation you downloaded into genome/; trimmer is trimgalore; aligner is star_salmon.'
   - 'Complete params.yaml: input: samplesheet.csv · outdir: results · fasta: genome/GRCh38.primary_assembly.genome.fa · gtf: genome/gencode.v50.annotation.gtf · trimmer: trimgalore · aligner: star_salmon (one per line).'
 # ---- Observatory Deck (ADR-0007 §7, ADR-0019): the same pattern for the statistics, in the order of

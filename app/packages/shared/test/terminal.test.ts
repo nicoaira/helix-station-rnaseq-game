@@ -9,6 +9,7 @@ import {
   runShell,
   SAMPLES,
   SAMPLESHEET_COMPLETE,
+  SAMPLESHEET_TEMPLATE,
   SHELL_TEXTS,
   starterParams,
   tokenize,
@@ -205,6 +206,14 @@ describe("nf-schema messages (verbatim formats from real 3.27.0 runs)", () => {
       "* --input (bad_sheet.csv): Validation of file failed:",
       "\t-> Entry 1: Error for field 'strandedness' (stranded): Expected any of [[forward, reverse, unstranded, auto]] (Strandedness must be provided and be one of 'auto', 'forward', 'reverse' or 'unstranded')",
     ]);
+  });
+  it("the samplesheet template leaves the last row's FASTQ files and the last tube to the trainee", () => {
+    const lines = SAMPLESHEET_TEMPLATE.trimEnd().split("\n");
+    expect(lines).toHaveLength(SAMPLES.length); // the header and seven tubes: the eighth is added
+    expect(lines.at(-1)).toBe(`${SAMPLES[SAMPLES.length - 2]!.name},,,`);
+    expect(SAMPLESHEET_TEMPLATE).not.toContain(SAMPLES[SAMPLES.length - 1]!.name);
+    const errs = validateSamplesheet("samplesheet.csv", SAMPLESHEET_TEMPLATE, exists);
+    expect(errs.filter((e) => e.includes("Entry 7") && e.includes("fastq_1"))).toHaveLength(1);
   });
 });
 
