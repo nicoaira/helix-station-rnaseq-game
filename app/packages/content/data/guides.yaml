@@ -296,12 +296,12 @@
     - type: slide
       title: "From idea to command"
       bullets:
-        - "One command counts from STAR's BAM file. It needs no index."
+        - "One command counts from STAR's BAM file. It needs no index and no other file: the BAM already says which transcripts each read fits."
         - "Salmon must also know the library type: for example, whether read 1 comes from the gene's own strand or the opposite one. --libType A lets Salmon work it out itself."
-      code: "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType A --output COUNTS"
+      # ADR-0026 H (instructor, 2026-12-02): no --targets; the pipeline's -t is explained in guide_salmon_em (F-TOOL-015)
+      code: "salmon quant --alignments ALIGNED.bam --libType A --output COUNTS"
       params:
-        - { flag: "--targets", note: "the transcript sequences the BAM refers to" }
-        - { flag: "--alignments", note: "count from STAR's transcript BAM" }
+        - { flag: "--alignments", note: "count from STAR's transcript BAM: all Salmon needs" }
         - { flag: "--libType A", note: "let Salmon detect the library type" }
 
 # How Salmon shares the reads (instructor's notes part 4, 2026-12-01: the full explanation, optional). The two details
@@ -310,7 +310,9 @@
   title: "Going deeper: how Salmon shares out the reads"
   deeper: true
   lo: [LO11]
-  facts: [F-QUANT-001, F-QUANT-005, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-TOOL-010]
+  facts: [F-QUANT-001, F-QUANT-005, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-010, F-TOOL-015]
+  # ADR-0026 H (2026-12-02): the course's command has no --targets, so the long-names warning (F-TOOL-009) is gone;
+  # the second detail is now what the pipeline's -t is for (F-TOOL-015).
   pages:
     - type: scene
       scene: salmon_em
@@ -318,8 +320,8 @@
       title: Two details of this run
       bullets:
         - "No alignment score: STAR's transcript BAM has no AS tag, so Salmon warns and weighs every placement of a read equally (practice run: 1,772,664 read pairs in 238,829 groups)."
-        - "Long names: GENCODE names each transcript ENST…|ENSG…|…, STAR's BAM only ENST…. Salmon warns; the counts stay the same."
-        - "Salmon prints these warnings as it runs. This console leaves them out: they change nothing in the counts."
+        - "No transcript file: we give Salmon only STAR's BAM. The pipeline adds the transcript FASTA (-t), used only for corrections that are off in both runs: same counts."
+        - "This console hides Salmon's warnings: they change nothing in the counts."
 
 - id: guide_salmon_index
   title: "Going deeper: Salmon's own index and the library type"
@@ -362,7 +364,7 @@
     - type: slide
       title: "The command: build the index"
       bullets:
-        - "At the console the whole command is given in the box \"Going deeper\", under the main steps."
+        - "At the console, in the box \"Going deeper\": download and unpack the transcript sequences, then type the given command."
         - "The run recorded for this game: Salmon 2.7.0, the GENCODE release 50 transcripts, 95 seconds on 8 threads."
         - "15,842 transcripts were exact copies of another one and were removed; 654,828 were kept."
         - "The words were joined into 2,977,206 stretches, each stored once: a stretch shared by several transcripts is not repeated."

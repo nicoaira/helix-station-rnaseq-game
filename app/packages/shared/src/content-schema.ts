@@ -236,6 +236,8 @@ export const TerminalConsole = z.object({
 });
 export type TerminalConsole = z.infer<typeof TerminalConsole>;
 
+const ManualOption = z.object({ flag: z.string(), arg: z.string().optional(), what: Text });
+
 /** Brief reference manual of one real tool: only how to run it and its essential options. */
 export const Manual = z.object({
   id: z.string(),
@@ -246,9 +248,22 @@ export const Manual = z.object({
   docs_label: z.string(),
   summary: Text,
   synopsis: z.array(z.string()).min(1),
-  options: z.array(z.object({ flag: z.string(), arg: z.string().optional(), what: Text })).min(1),
+  options: z.array(ManualOption).min(1),
   examples: z.array(z.string()).default([]),
   notes: z.array(Text).default([]),
+  /**
+   * Shown only in the manual's Advanced view, after the fields above (the Basic view, the default, shows only
+   * those: what the required task needs). For the options of the optional tasks ("Going deeper").
+   */
+  advanced: z
+    .object({
+      summary: Text.optional(),
+      synopsis: z.array(z.string()).default([]),
+      options: z.array(ManualOption).default([]),
+      examples: z.array(z.string()).default([]),
+      notes: z.array(Text).default([]),
+    })
+    .optional(),
   facts: Ids,
 });
 export type Manual = z.infer<typeof Manual>;

@@ -568,6 +568,9 @@ table.data .mono { font-size: 14px; }
 .doc-body { padding: 12px 14px; overflow: auto; min-height: 0; }
 .manual :is(h2, h4) { margin: 14px 0 6px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .manual-summary { margin: 0; font-size: 17px; }
+.manual-level { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.manual-level .btn { padding-inline: 10px; }
+.manual-level-note { font-size: 14px; color: var(--muted); }
 .manual-code { background: var(--screen); padding: 10px 12px; margin: 0; font-family: var(--mono); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--screen-text); box-shadow: 0 0 0 var(--px) var(--ink); }
 .manual-opts { width: 100%; border-collapse: collapse; font-size: 16px; }
 .manual-opts th { text-align: left; vertical-align: top; white-space: nowrap; padding: 5px 12px 5px 0; font-weight: 400; }

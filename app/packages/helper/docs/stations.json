@@ -146,13 +146,21 @@
  },
  "salmon": {
   "title": "Salmon Run console",
-  "tasks": [
-   "3. Look at the first lines of the transcript file. Type `head -n 3 genome/gencode.v50.transcripts.fa` A line starting with > names a transcript; the lines after it are its sequence."
-  ],
+  "tasks": [],
   "steps": [
    {
+    "id": "salmon.quant",
+    "goal": "1. Count reads per transcript, from STAR's alignments.",
+    "requirements": {
+     "quant.bam": "Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.",
+     "quant.libtype": "Let Salmon find the library type itself: type A (automatic).",
+     "quant.out": "Write the result into quant/HM27_sensitive_rep1.",
+     "quant.threads": "Use 8 threads (8 processor cores work at once: faster)."
+    }
+   },
+   {
     "id": "refs.transcripts",
-    "goal": "1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.",
+    "goal": "Download the transcript sequences, a FASTA file with the sequence of every annotated transcript: Salmon's own index is built from them.",
     "requirements": {
      "transcripts.release": "Take it from GENCODE human release 50 (the page the button opens; check its title: \"Release 50\").",
      "transcripts.file": "In the table \"Fasta files\", take \"Transcript sequences\": all transcripts, not only the protein-coding ones.",
@@ -161,25 +169,14 @@
    },
    {
     "id": "salmon.unzip",
-    "goal": "2. Unpack the file.",
+    "goal": "Unpack the transcript sequences.",
     "requirements": {
      "unzip.salmon": "Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file."
     }
    },
    {
-    "id": "salmon.quant",
-    "goal": "4. Count reads per transcript, from STAR's alignments.",
-    "requirements": {
-     "quant.bam": "Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.",
-     "quant.targets": "Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).",
-     "quant.libtype": "Let Salmon find the library type itself: type A (automatic).",
-     "quant.out": "Write the result into quant/HM27_sensitive_rep1.",
-     "quant.threads": "Use 8 threads (8 processor cores work at once: faster)."
-    }
-   },
-   {
     "id": "salmon.index",
-    "goal": "Build Salmon's own index of the transcripts: the check below needs it.",
+    "goal": "Build Salmon's own index from the transcript sequences you unpacked above: the check below needs it.",
     "requirements": {
      "sidx.sub": "salmon index is the sub-command that builds an index. Salmon needs one only when it places the reads itself, as in the check below; counting from STAR's alignments needs none.",
      "sidx.transcripts": "--transcripts is what to index: the transcript sequences you unpacked into genome/.",
@@ -201,19 +198,19 @@
    }
   ],
   "hints": [
+   "This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR's BAM file (ls aligned). The manual's first example is this kind of command: copy it and change the names.",
+   "salmon quant --alignments __ --libType A --threads __ --output __",
    "On the GENCODE page, in the table \"Fasta files\", the row is \"Transcript sequences\". The row under it (\"Protein-coding transcript sequences\") is a smaller file: not that one.",
    "wget -P genome LINK — the file name is gencode.v50.transcripts.fa.gz",
    "gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome",
    "gunzip FILE.gz — or with a star: genome/*.gz means \"every file in genome whose name ends in .gz\".",
-   "This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR's BAM file (ls aligned). The manual's first example is this kind of command: copy it and change the names.",
-   "salmon quant --targets __ --alignments __ --libType A --threads __ --output __",
    "Salmon has sub-commands. This step is salmon quant in reads mode: it reads the two trimmed FASTQ files. Look in the manual for the library type, and for the option that skips the counting.",
    "salmon quant --index __ --libType __ --mates1 __ --mates2 __ --output __ plus one option that skips the counting"
   ],
   "manuals": [
+   "salmon",
    "wget",
-   "gunzip",
-   "salmon"
+   "gunzip"
   ]
  },
  "auto": {

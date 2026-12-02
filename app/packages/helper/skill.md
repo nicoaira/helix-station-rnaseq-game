@@ -76,7 +76,9 @@ to have already answered. The quiz context contains the prompt and choices.
   introns. Options are case-sensitive and start with two dashes.
 - Salmon 2.7.0 (`salmon quant`, `salmon index`): estimates read counts per
   transcript; detects the library type. At the Salmon console it counts from
-  STAR's transcript alignments (`--alignments`), which needs no Salmon index.
+  STAR's transcript alignments alone (`--alignments`): no Salmon index and no
+  transcript file. (nf-core/rnaseq also passes the transcript FASTA with
+  `-t`; with the pipeline's default options it changes nothing in the counts.)
   Salmon needs its own index only when it places reads itself (reads mode):
   the optional library-type check, nf-core/rnaseq's `pseudo_aligner: salmon`,
   and nf-core/rnaseq's strandedness check for samples marked `auto` (so the
@@ -90,7 +92,8 @@ to have already answered. The quiz context contains the prompt and choices.
   (`star_index`) with a command given whole: a required step. Building Salmon's
   index (`salmon_index`), also given whole, is an optional step in the box
   "Going deeper (not needed in class)", used only by the optional
-  library-type check.
+  library-type check. The transcript sequences are downloaded and unpacked
+  only for that index, as the first steps of the same box.
 - R scripts (`Rscript scripts/NAME.R`): DESeq2 1.42.1 (`01_deseq2.R`: design
   formula, contrast, alpha), ggplot2 (`02_volcano.R`: two thresholds, two
   axes) and clusterProfiler 4.10.1 (`03_enrichment.R`: gene list, background,

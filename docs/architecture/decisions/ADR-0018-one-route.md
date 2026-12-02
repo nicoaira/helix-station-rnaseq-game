@@ -20,6 +20,8 @@
   "Advanced detail". A scene step can still carry a `note`, shown to everyone; only the scenes of the
   "Going deeper" guides use it.
 - Closes the number reserved in ADR-0019, ADR-0020 and ADR-0021.
+- **Amendment A** (instructor's request, 2026-12-02) is **ACCEPTED**: tool manuals may have a Basic /
+  Advanced view (section "Amendment A", after the Consequences).
 
 ## Context
 
@@ -40,7 +42,8 @@ instructor to keep it out, bring it in, or take a middle way.
 ### Asked by the instructor (worksheet v0.6, 2026-11-27)
 
 1. **One route.** Every student sees every step, guide page, manual option and Microscope caption.
-   There is no Simple / Advanced switch.
+   There is no Simple / Advanced switch. *Changed 2026-12-02 by Amendment A (below): a tool manual
+   may have a Basic / Advanced view; the route itself still has no switch.*
 2. **Per station**, as ticked in the worksheet:
 
    | Item | Station | Choice | What changed |
@@ -124,6 +127,27 @@ instructor to keep it out, bring it in, or take a middle way.
     last digits (size factor 1.036 → 1.035; normalised 38,589 → 38,594 and 40,567 → 40,570).
 - **Reviews:** pedagogy and science (below, fixes applied), lore (below, fixes applied); the client
   needs the playtester.
+
+## Amendment A — a Basic / Advanced view for tool manuals (instructor, 2026-12-02)
+
+The instructor asked: "I want to simplify the salmon manual. I want an option basic/advanced that in
+basic will show only the required options for the required task. Then the advance can show also the
+options used for the optional tasks."
+
+1. **What changes.** A manual in `manuals.yaml` may carry one `advanced:` block (summary, synopsis,
+   options, examples, notes). The **Basic** view, the default, shows only the manual's main fields:
+   what the required task needs. The **Advanced** view adds the block, its options in a second
+   table ("More options"). Two buttons at the top of such a manual switch the view; the choice is
+   kept in the browser (`ttt.manualLevel`). A manual without the block has no buttons.
+2. **Salmon first.** Basic: `--alignments`, `--libType`, `--threads`, `--output` (the recorded
+   count, ADR-0026 H). Advanced adds the options of the optional tasks (`--transcripts`, `--index`,
+   `--kmerLen`, `--mates1 / --mates2`, `--skipQuant`) and the three that only the pipeline uses
+   (`--targets`, `--decoys`, `--geneMap`). A content test keeps Basic equal to the recorded count's
+   options and checks that every option of the optional steps' commands is in the manual.
+3. **What stays.** The route is still one route: every student gets the same steps, guide pages,
+   Microscope scenes and manuals, and no step or guide depends on the view. The content test still
+   refuses `advanced:` on steps, guide pages, scene steps and single manual options. The helper
+   bot's index holds the whole manual.
 
 ## Pedagogy review (2026-11-27)
 

@@ -216,9 +216,9 @@
 - id: salmon
   title: Salmon Run console
   manuals:
+  - salmon
   - wget
   - gunzip
-  - salmon
   guide: guide_salmon
   deeper:
   - guide_salmon_em
@@ -226,44 +226,16 @@
   links:
   - label: GENCODE, human release 50
     url: https://www.gencodegenes.org/human/release_50.html
-  # a route task (`after`), like the annotation at the STAR console (instructor's notes part 4, 2026-12-01)
-  tasks:
-  - goal: 3. Look at the first lines of the transcript file.
-    text: 'Type `head -n 3 genome/gencode.v50.transcripts.fa` A line starting with > names a transcript; the lines after it are its sequence.'
-    match: '^(head|less|cat) .*genome/gencode\.v\d+\.transcripts\.fa$'
-    after: salmon.unzip
+  # Instructor, 2026-12-02 (ADR-0026 H): the route is one command, counting from STAR's BAM with nothing else
+  # (F-TOOL-015). The transcript sequences are fetched only for the optional steps that use them (Salmon's own index,
+  # then the library-type check), so their download, unpacking and first look are in the "Going deeper" box; the look
+  # is a suggestion in the unpacking step's `done` (a task with `match` would be required to finish the station).
   steps:
-  - id: refs.transcripts
-    goal: '1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.'
-    requirements:
-    - id: transcripts.release
-      text: 'Take it from GENCODE human **release 50** (the page the button opens; check its title: "Release 50").'
-    - id: transcripts.file
-      text: 'In the table "Fasta files", take **"Transcript sequences"**: all transcripts, not only the protein-coding ones.'
-    - id: transcripts.dir
-      text: Save it into the folder **genome**.
-    done: 'The transcript sequences are in genome/, still compressed (.gz).'
-    hints:
-    - 'On the GENCODE page, in the table "Fasta files", the row is "Transcript sequences". The row under it ("Protein-coding transcript sequences") is a smaller file: not that one.'
-    - 'wget -P genome LINK — the file name is gencode.v50.transcripts.fa.gz'
-    - wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
-  - id: salmon.unzip
-    goal: 2. Unpack the file.
-    requirements:
-    - id: unzip.salmon
-      text: Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
-    done: The transcript sequences are unpacked.
-    hints:
-    - 'gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome'
-    - 'gunzip FILE.gz — or with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
-    - gunzip genome/*.gz
   - id: salmon.quant
-    goal: 4. Count reads per transcript, from STAR's alignments.
+    goal: 1. Count reads per transcript, from STAR's alignments.
     requirements:
     - id: quant.bam
-      text: Count from STAR's **transcript alignments** (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
-    - id: quant.targets
-      text: Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).
+      text: 'Count from STAR''s **transcript alignments** alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.'
     - id: quant.libtype
       text: 'Let Salmon find the library type itself: type **A** (automatic).'
     - id: quant.out
@@ -280,15 +252,42 @@
       line: 'Every tube gets the same fair hearing: your command, on the full files of all eight tubes. My counts go to full/quant.'
     hints:
     - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual''s first example is this kind of command: copy it and change the names.'
-    - salmon quant --targets __ --alignments __ --libType A --threads __ --output __
-    - salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1
-  # Instructor, 2026-12-02 (ADR-0026 amendment): counting from STAR's alignments uses no index (F-IDX-007), so building
-  # Salmon's index is optional, in the "Going deeper" box, before the library-type check that uses it. The command is
-  # given whole (the recorded build, F-IDX-009); how the index works is the going-deeper guide guide_salmon_index. The
-  # station has no ready-made index/salmon.
+    - salmon quant --alignments __ --libType A --threads __ --output __
+    - salmon quant --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1
+  # Optional ("Going deeper" box), in this order: fetch and unpack the transcript sequences, build Salmon's index from
+  # them, then the library-type check that uses the index (ADR-0026 G and H).
+  - id: refs.transcripts
+    optional: true
+    goal: 'Download the transcript sequences, a FASTA file with the sequence of every annotated transcript: Salmon''s own index is built from them.'
+    requirements:
+    - id: transcripts.release
+      text: 'Take it from GENCODE human **release 50** (the page the button opens; check its title: "Release 50").'
+    - id: transcripts.file
+      text: 'In the table "Fasta files", take **"Transcript sequences"**: all transcripts, not only the protein-coding ones.'
+    - id: transcripts.dir
+      text: Save it into the folder **genome**.
+    done: 'The transcript sequences are in genome/, still compressed (.gz).'
+    hints:
+    - 'On the GENCODE page, in the table "Fasta files", the row is "Transcript sequences". The row under it ("Protein-coding transcript sequences") is a smaller file: not that one.'
+    - 'wget -P genome LINK — the file name is gencode.v50.transcripts.fa.gz'
+    - wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
+  - id: salmon.unzip
+    optional: true
+    goal: Unpack the transcript sequences.
+    requirements:
+    - id: unzip.salmon
+      text: Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
+    done: 'The transcript sequences are unpacked. Look at the first lines: `head -n 3 genome/gencode.v50.transcripts.fa` A line starting with > names a transcript; the lines after it are its sequence.'
+    hints:
+    - 'gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome'
+    - 'gunzip FILE.gz — or with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
+    - gunzip genome/*.gz
+  # Counting from STAR's alignments uses no index (F-IDX-007), so building Salmon's index is optional (ADR-0026 G),
+  # before the library-type check that uses it. The command is given whole (the recorded build, F-IDX-009); how the
+  # index works is the going-deeper guide guide_salmon_index. The station has no ready-made index/salmon.
   - id: salmon.index
     optional: true
-    goal: 'Build Salmon''s own index of the transcripts: the check below needs it.'
+    goal: 'Build Salmon''s own index from the transcript sequences you unpacked above: the check below needs it.'
     command: salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8
     requirements:
     - id: sidx.sub

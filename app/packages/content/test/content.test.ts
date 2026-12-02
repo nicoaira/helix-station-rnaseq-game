@@ -201,13 +201,15 @@ describe("game content", () => {
   });
 
   it("has one route (ADR-0018): no step, page, scene line or manual option is marked for an Advanced view", () => {
-    // the schema would drop these keys without a word, so the YAML itself is read
+    // the schema would drop these keys without a word, so the YAML itself is read. The one exception: a whole
+    // manual's advanced block, its Advanced view (ADR-0018 Amendment A, instructor 2026-12-02)
     const dir = new URL("../data/", import.meta.url);
     const found: string[] = [];
     for (const f of readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith(".yaml")))
       readFileSync(new URL(f, dir), "utf8")
         .split("\n")
         .forEach((line, i) => {
+          if (f === "manuals.yaml" && line === "  advanced:") return;
           if (/^\s*(- )?(advanced|detail):/.test(line)) found.push(`${f}:${i + 1}: ${line.trim()}`);
         });
     expect(found).toEqual([]);
@@ -580,6 +582,23 @@ describe("manual tool stations (ADR-0007)", () => {
     for (const t of c.terminal) for (const g of t.deeper) expect(c.guides.find((x) => x.id === g)?.deeper, g).toBe(true);
     for (const m of c.manuals) expect(m.docs_url).toMatch(/^https:\/\//);
   });
+
+  it("splits the Salmon manual: Basic holds the required count's options, Advanced adds the optional tasks' (instructor, 2026-12-02)", () => {
+    const m = c.manuals.find((x) => x.id === "salmon")!;
+    const flagsOf = (cmd: string) => cmd.split(/\s+/).filter((w) => w.startsWith("--"));
+    const listed = (opts: { flag: string }[]) => opts.flatMap((o) => o.flag.split(" / "));
+    const basic = listed(m.options);
+    const all = [...basic, ...listed(m.advanced?.options ?? [])];
+    // Basic: exactly the options of the recorded count, nothing else
+    expect([...basic].sort()).toEqual(flagsOf(MANUAL_RUNS!.runs["salmon.quant"]!.command).sort());
+    // Advanced: every option of the optional steps' commands (given whole, or the last hint)
+    const salmon = consoles.find((t) => t.id === "salmon")!;
+    for (const s of salmon.steps.filter((x) => x.optional)) {
+      const last = s.hints.map((h) => (typeof h === "string" ? h : h.en)).at(-1) ?? "";
+      for (const cmd of (s.command ? [s.command] : last.split(" — then: ")).filter((x) => x.startsWith("salmon ")))
+        for (const f of flagsOf(cmd)) expect(all, `${s.id}: ${f}`).toContain(f);
+    }
+  });
 });
 
 describe("the keepers' runs are the full run's outputs, edited to the typed command (ADR-0021, F-SIM-013)", () => {
@@ -618,7 +637,9 @@ describe("the keepers' runs are the full run's outputs, edited to the typed comm
     for (const [library, run] of Object.entries(R.keepers!["salmon.quant"]!)) {
       const info = JSON.parse(text(run, "/cmd_info.json")) as Record<string, string>;
       const opt = (name: string) => run.command.split(/\s+/)[run.command.split(/\s+/).indexOf(name) + 1];
-      expect(info, library).toMatchObject({ targets: opt("--targets"), alignments: opt("--alignments"), libType: opt("--libType"), output: opt("--output") });
+      expect(info, library).toMatchObject({ alignments: opt("--alignments"), libType: opt("--libType"), output: opt("--output") });
+      // the course counts from the BAM alone (ADR-0026 H): Salmon records no transcript file
+      expect(info.targets || "", library).toBe("");
     }
   });
 

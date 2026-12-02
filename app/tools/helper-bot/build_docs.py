@@ -247,9 +247,14 @@ def main() -> None:
     # ---- the game's own manuals, guides, scene captions
     for m in yaml.safe_load((DATA / "manuals.yaml").read_text()):
         tool = {"trimgalore": "trim_galore", "star": "STAR", "deseq2": "R", "ggplot2": "R", "clusterprofiler": "R", "differentialabundance": "nextflow"}.get(m["id"], m["id"])
-        lines = [t(m["summary"]), "", "How to run it:", *m["synopsis"], "", "Options:"]
+        # the bot gets the whole manual: the Basic view's fields, then the Advanced view's block (optional tasks)
+        adv = m.get("advanced") or {}
+        lines = [t(m["summary"]), *([t(adv["summary"])] if adv.get("summary") else []), "", "How to run it:", *m["synopsis"], *adv.get("synopsis", []), "", "Options:"]
         lines += [f"  {o['flag']} {o.get('arg', '')}: {t(o['what'])}" for o in m["options"]]
-        lines += ["", *[f"Example: {e}" for e in m.get("examples", [])], *[t(n) for n in m.get("notes", [])]]
+        if adv.get("options"):
+            lines += ["Options of the optional tasks (the manual's Advanced view):"]
+            lines += [f"  {o['flag']} {o.get('arg', '')}: {t(o['what'])}" for o in adv["options"]]
+        lines += ["", *[f"Example: {e}" for e in m.get("examples", []) + adv.get("examples", [])], *[t(n) for n in m.get("notes", []) + adv.get("notes", [])]]
         add(tool, f"Game manual: {m['name']} {m['version']}", "\n".join(lines))
     scenes = {}
     for f in sorted(DATA.glob("microscope*.yaml")):

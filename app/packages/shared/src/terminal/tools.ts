@@ -13,8 +13,8 @@
  * The same engine serves two other kinds of hand-run step:
  * - reference files are fetched with `wget` from GENCODE and unpacked with
  *   `gunzip` at the station that first needs them (genome and annotation at
- *   the STAR console, transcripts at the Salmon console; recordings of the
- *   real downloads);
+ *   the STAR console; the transcripts at the Salmon console, for its optional
+ *   index only; recordings of the real downloads);
  * - `deseq`, `volcano`, `enrich`: R scripts with blanks, run with `Rscript`
  *   (recordings of the same scripts run with real DESeq2, ggplot2 and
  *   clusterProfiler on the class's own counts; tools/scenario-builder).
@@ -626,36 +626,38 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: P.txBam,
     recorded: { genomeDir: null, readFilesIn: null, readFilesCommand: null, runThreadN: null, outFileNamePrefix: null, outSAMtype: null, quantMode: null },
   },
-  // Salmon counts against the transcript sequences: fetched here
-  downloadStep("salmon", "refs.transcripts", "transcripts", () => true),
-  unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]),
+  // Instructor, 2026-12-02 (ADR-0026 H): the station's required path is one command, counting from STAR's transcript
+  // BAM and nothing else. Salmon 2.7.0 makes --targets optional in alignment mode; it would only feed options the
+  // command does not use (bias correction, --errorModel), and the counts are the same without it (F-TOOL-015).
   {
     id: "salmon.quant",
     console: "salmon",
     tool: "salmon",
     // instructor, 2026-12-01: Salmon's WARN lines are not shown (on the trainee's run and on the keeper's); they are
-    // about this run's set-up (no AS tag in STAR's BAM, long GENCODE names, -l A with alignments), not about reading
-    // the output. The going-deeper guide guide_salmon_em explains the two that matter.
+    // about this run's set-up (no AS tag in STAR's BAM, -l A with alignments), not about reading the output. The
+    // going-deeper guide guide_salmon_em explains the one that matters.
     hide: /^\S+\s+WARN salmon_align\b/,
     match: (a) => a.sub === "quant" && has(a, "--alignments"),
     checks: {
-      "quant.bam": (a, vfs) => samePath(vfs, one(a, "--alignments"), P.txBam) && !has(a, "--mates1") && !has(a, "--index"),
-      "quant.targets": (a, vfs) => samePath(vfs, one(a, "--targets"), P.transcripts),
+      // STAR's alignments alone: no reads (--mates1), no index, and no transcript sequences (--targets, the pipeline's
+      // -t), since STAR has already placed every read
+      "quant.bam": (a, vfs) => samePath(vfs, one(a, "--alignments"), P.txBam) && !has(a, "--mates1") && !has(a, "--index") && !has(a, "--targets"),
       "quant.libtype": (a) => one(a, "--libType") === "A", // the recorded run; Salmon reports ISR
       "quant.out": (a, vfs) => samePath(vfs, one(a, "--output"), P.quantDir),
       "quant.threads": (a) => num(one(a, "--threads")) === 8,
     },
-    needs: (a) => [
-      { path: one(a, "--alignments") ?? "", error: "salmon.nofile" },
-      { path: one(a, "--targets") ?? "", error: "salmon.nofile" },
-    ],
+    needs: (a) => [{ path: one(a, "--alignments") ?? "", error: "salmon.nofile" }],
     doneFile: `${P.quantDir}/quant.sf`,
-    recorded: { "--targets": null, "--alignments": null, "--libType": null, "--threads": null, "--output": null },
+    recorded: { "--alignments": null, "--libType": null, "--threads": null, "--output": null },
   },
-  // Instructor, 2026-12-02 (ADR-0026 amendment): the station's required path is counting only. Counting from STAR's
-  // alignments uses no index (F-IDX-007); Salmon needs one only when it maps reads itself, as in the library-type check
-  // below. So building it (with the command given whole, from the recorded build, F-IDX-009) is an optional step,
-  // listed before the check that uses it. There is no ready-made index/salmon, and a jump does not build this one.
+  // Optional ("Going deeper"): the transcript sequences, fetched and unpacked here only for Salmon's own index below
+  // (ADR-0026 H). A jump past the station fetches none (replayUpTo skips optional steps).
+  { ...downloadStep("salmon", "refs.transcripts", "transcripts", () => true), optional: true },
+  { ...unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]), optional: true },
+  // Instructor, 2026-12-02 (ADR-0026 G): counting from STAR's alignments uses no index (F-IDX-007); Salmon needs one
+  // only when it maps reads itself, as in the library-type check below. So building it (with the command given whole,
+  // from the recorded build, F-IDX-009) is an optional step, listed before the check that uses it. There is no
+  // ready-made index/salmon, and a jump does not build this one.
   {
     id: "salmon.index",
     console: "salmon",

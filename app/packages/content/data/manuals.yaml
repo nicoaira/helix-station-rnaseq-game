@@ -1,7 +1,10 @@
 # Brief manuals of the real tools: only how to run them and what their
 # essential options do (option names and defaults from each tool's own --help,
-# in the versions nf-core/rnaseq 3.27.0 uses). Everyone sees every option (one
-# route, ADR-0018), so each list holds only what the game's tasks use.
+# in the versions nf-core/rnaseq 3.27.0 uses). Everyone gets the same manuals (one
+# route, ADR-0018), so each list holds only what the game's tasks use. A manual
+# may add an `advanced:` block: the Basic view (the default) shows only what the
+# required task needs; the Advanced view adds the block (the optional tasks'
+# options). Instructor, 2026-12-02; Salmon first.
 - id: fastqc
   name: FastQC
   version: "0.12.1"
@@ -168,60 +171,71 @@
   version: "2.7.0"
   docs_url: https://github.com/COMBINE-lab/salmon
   docs_label: Salmon repository and documentation (GitHub)
-  facts: [F-TOOL-005, F-IDX-006, F-IDX-007, F-QUANT-001, F-QUANT-008]
+  facts: [F-TOOL-005, F-IDX-006, F-IDX-007, F-QUANT-001, F-QUANT-008, F-TOOL-015]
+  # Basic view (instructor, 2026-12-02): only the required count from STAR's BAM. The advanced block adds the
+  # optional tasks (salmon index, the strand check) and what nf-core/rnaseq adds.
+  # ADR-0026 H (instructor, 2026-12-02): the course counts without --targets; the option stays listed (it is real)
   summary: >-
     Salmon estimates how many reads came from each transcript, sharing reads
-    that fit several transcripts. Two of its sub-commands are used here: salmon
-    quant counts; salmon index builds the index that salmon quant needs only
-    when it places the reads itself (reads mode).
+    that fit several transcripts. Here its sub-command salmon quant counts
+    from STAR's alignments (alignment mode).
   synopsis:
-    - "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output FOLDER   (alignment mode: no index)"
-    - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER   (reads mode)"
-    - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: optional here)"
+    - "salmon quant --alignments ALIGNED.bam --libType TYPE --output FOLDER   (alignment mode: no index)"
   options:
-    - flag: "--transcripts"
-      arg: FILE
-      what: "salmon index: the transcript sequences (FASTA) to index. Short form: -t"
-    - flag: "--index"
-      arg: FOLDER
-      what: "salmon index: the folder the index is written into. salmon quant, reads mode only: the index to place the reads with (alignment mode needs none). Short form: -i"
-    - flag: "--kmerLen"
-      arg: K
-      what: "salmon index: length of the words in the index. Default: 31. Short form: -k"
-    - flag: "--threads"
-      arg: N
-      what: "Number of threads. Short form: -p"
-    - flag: "--libType"
-      arg: TYPE
-      what: "Library type: A lets Salmon detect it (default: A); IU = paired-end, unstranded; ISR / ISF = paired-end, stranded (reverse / forward). Short form: -l"
-    - flag: "--mates1 / --mates2"
-      arg: FILE
-      what: "Reads mode: the read-1 and read-2 FASTQ files. Short forms: -1 and -2"
-    - flag: "--skipQuant"
-      what: "Only map the reads and report the library type; do not count."
     - flag: "--alignments"
       arg: BAM
       what: "Alignment mode: count from a BAM of reads already aligned to the transcripts (STAR's toTranscriptome file). Short form: -a"
-    - flag: "--targets"
-      arg: FILE
-      what: "Alignment mode: the transcript sequences the BAM refers to. Short form: -t"
+    - flag: "--libType"
+      arg: TYPE
+      what: "Library type: A lets Salmon detect it (default: A); IU = paired-end, unstranded; ISR / ISF = paired-end, stranded (reverse / forward). Short form: -l"
+    - flag: "--threads"
+      arg: N
+      what: "Number of threads. Short form: -p"
     - flag: "--output"
       arg: FOLDER
       what: "Folder for the results (quant.sf and run information). Short form: -o"
-    - flag: "--decoys"
-      arg: FILE
-      what: "salmon index: names of extra sequences (the genome) that compete with the transcripts; reads that fit them better are dropped. nf-core/rnaseq adds them."
-    - flag: "--geneMap"
-      arg: FILE
-      what: "A GTF that says which transcripts belong to which gene; also writes gene-level estimates. Passed by nf-core/rnaseq."
   examples:
-    - "salmon quant --targets transcripts.fa --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output counts/sampleA"
-    - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
-    - "salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8"
+    - "salmon quant --alignments out/sampleA.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output counts/sampleA"
   notes:
     - "quant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads."
-    - "The library type is in lib_format_counts.json (expected_format)."
-    - "In nf-core/rnaseq: SALMON_QUANT counts; SALMON_INDEX builds Salmon's index only when one is needed and none is given (samples marked strandedness auto, or pseudo_aligner: salmon)."
+    - "In nf-core/rnaseq this is the process SALMON_QUANT."
+  advanced:
+    summary: >-
+      A second sub-command, salmon index, builds an index: salmon quant needs
+      one only when it places the reads itself (reads mode).
+    synopsis:
+      - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: optional here)"
+      - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER   (reads mode)"
+    options:
+      - flag: "--transcripts"
+        arg: FILE
+        what: "salmon index: the transcript sequences (FASTA) to index. Short form: -t"
+      - flag: "--index"
+        arg: FOLDER
+        what: "salmon index: the folder the index is written into. salmon quant, reads mode only: the index to place the reads with (alignment mode needs none). Short form: -i"
+      - flag: "--kmerLen"
+        arg: K
+        what: "salmon index: length of the words in the index. Default: 31. Short form: -k"
+      - flag: "--mates1 / --mates2"
+        arg: FILE
+        what: "Reads mode: the read-1 and read-2 FASTQ files. Short forms: -1 and -2"
+      - flag: "--skipQuant"
+        what: "Only map the reads and report the library type; do not count."
+      - flag: "--targets"
+        arg: FILE
+        what: "Alignment mode, optional: the transcript sequences (FASTA), used only for extra corrections that are off by default. nf-core/rnaseq passes it; this course leaves it out, and the counts are the same. Short form: -t"
+      - flag: "--decoys"
+        arg: FILE
+        what: "salmon index: names of extra sequences (the genome) that compete with the transcripts; reads that fit them better are dropped. nf-core/rnaseq adds them."
+      - flag: "--geneMap"
+        arg: FILE
+        what: "A GTF that says which transcripts belong to which gene; also writes gene-level estimates. Passed by nf-core/rnaseq."
+    examples:
+      - "salmon index --transcripts transcripts.fa --index my_salmon_index --threads 8"
+      - "salmon quant --index my_salmon_index --libType A --mates1 sampleA_1.fq.gz --mates2 sampleA_2.fq.gz --skipQuant --output check/sampleA"
+    notes:
+      - "The library type is in lib_format_counts.json (expected_format)."
+      - "In nf-core/rnaseq, SALMON_INDEX builds Salmon's index only when one is needed and none is given (samples marked strandedness auto, or pseudo_aligner: salmon)."
 
 - id: wget
   name: wget
