@@ -380,7 +380,7 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 
 > A gene can have several transcripts (isoforms). One command counts: Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments alone, with no Salmon index and no transcript file; the pipeline then adds them up per gene (tximport). Downloading and unpacking the transcript sequences, building Salmon's index (a given command) and the library-type check that uses it are optional steps in the box "Going deeper (not needed in class)" (ADR-0026 G and H, 2026-12-02). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene), then two routes to Salmon's counts (STAR's alignments, this course; or Salmon placing the reads itself, with its own index: the counting is the same), just before the command; how Salmon shares the reads (EM, effective length) and its index with the library-type check are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
 
-1. Read: "Sharing the ambiguous reads".
+1. Read: "What comes after mapping?".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
 3. Read: "One command".
 
@@ -425,7 +425,7 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
 
 5. **Question** (Salma): In the toy gene, a fragment lies entirely in exon E3, which T1, T2 and T3 all contain. What do I do with it?
     - **Answer: Share it out between T1, T2 and T3, by how likely each one is to have made it.** (first of 3 options)
-    - Why: Its shares add up to one fragment, which is why NumReads in your quant.sf has decimals.
+    - Why: Each transcript can get a fraction of that fragment, and the shares still add up to one.
 6. Read: "From transcripts to genes", "Up to the Launch Bay".
 
 ### 11. Teach the Flow Engine
@@ -434,7 +434,7 @@ Where: **Dr. Vega** (who explains) and **Launch Bay workstation** (the computer)
 
 > Right after Salmon Run (ADR-0028). Everything done by hand is written down once: a samplesheet (which FASTQ files belong to which sample) and a params file (which reference files and tools). One `nextflow run` then processes all eight samples, the flagged tube 6 too. It reads only the raw reads and the reference from the data drive and makes its own counts; after it the drive goes into the pocket and the courier cart carries the data.
 
-1. Read: "Every tool by hand. Eight samples to run.".
+1. Read: "One run for eight samples".
 2. **Guide: Nextflow: the same commands, for every sample.** Turn every page (Next page): Next waits for the last page.
 
     *Finish, then go to **Launch Bay workstation** (the gold marker shows it). It was locked until now; it opens its screen at once.*
