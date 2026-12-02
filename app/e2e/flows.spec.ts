@@ -644,6 +644,13 @@ test("Act IV: enrichment by hand opens the Launch Bay hatch", async ({ page }) =
   await jumpTo(page, "enrich");
   await api(page, "window.__TTT__.open('npc_vega_pathways')");
   await next(page);
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("guide-slide")).toContainText(/breaking down fatty acids/i);
+  await expect(page.getByTestId("guide-slide")).toContainText("Genes with higher RNA levels");
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("guide-slide")).toContainText("RNA evidence, not pathway activity");
+  await expect(page.getByTestId("guide-slide")).toContainText("signaling pathway");
+  await shot(page, "52a-enrichment-pathway-example");
   await readGuide(page);
   await next(page);
   const script = "scripts/03_enrichment.R";
@@ -673,8 +680,9 @@ test("Act IV: enrichment by hand opens the Launch Bay hatch", async ({ page }) =
   await page.getByTestId("option-0").click(); // Process A: many genes, a clear excess and strong evidence
   await page.getByTestId("seq-finish").click();
   await page.waitForTimeout(300);
-  // every step has been run by hand: the next stop is the Launch Bay (ADR-0019)
-  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*enrich next=auto\b/);
+  // every step has been run by hand: the next stop is the Launch Bay's automated
+  // differential analysis (ADR-0019; `auto` now comes right after Salmon Run, ADR-0028)
+  expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=.*enrich next=autode\b/);
   expect(errors).toEqual([]);
 });
 

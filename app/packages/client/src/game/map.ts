@@ -273,9 +273,8 @@ export const PROPS: PropPlace[] = [
   { kind: "control_desk", tx: 36, ty: 36 },
   // ---- Observatory Deck (ADR-0019). The consoles stand on each room's top row, like the Flow Deck's, so that
   // the Observatory line runs below them through the middle of every door.
-  // the Sieve: Tally's filing cabinets, the tally of every gene in every tube
+  // the Sieve: Tally's filing cabinet, the tally of every gene in every tube
   { kind: "filing", tx: 35, ty: 42 },
-  { kind: "filing", tx: 37, ty: 42 },
   // the Oracle of Dispersion
   { kind: "pillar", tx: 14, ty: 42 },
   { kind: "pillar", tx: 25, ty: 42 },

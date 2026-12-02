@@ -97,20 +97,20 @@
   steps:
     - type: info
       speaker: salma
-      title: Sharing the ambiguous reads
+      title: What comes after mapping?
       body: >-
-        Some reads fit several transcripts of the same gene equally well. I
-        share them out in proportion to how likely each transcript is. The
-        pipeline then sums the transcripts of each gene.
+        Your reads are mapped. Now let's quantify the transcripts: estimate
+        how many sequenced fragments came from each one. When a fragment fits
+        several transcripts, Salmon shares it out based on how likely each
+        transcript is to be its source.
     - type: guide
       guide: guide_salmon
     - type: info
       speaker: salma
       title: One more file, then one command
       body: >-
-        Plug in your drive: STAR's alignments are on it. First fetch the
-        transcript sequences, as you did for the genome. Then one run counts
-        the reads of each transcript.
+        Plug in your drive and download the transcript sequences for the same
+        reference release you used for STAR. Then run Salmon at the console.
     - type: terminal
       console: salmon
     # Replaces the question "NumReads or TPM?" (instructor's notes part 4, 2026-12-01): TPM is now explained with
@@ -120,13 +120,13 @@
       prompt: >-
         In the toy gene, a fragment lies entirely in exon E3, which T1, T2
         and T3 all contain. What do I do with it?
-      facts: [F-QUANT-001, F-QUANT-004, F-QUANT-006]
+      facts: [F-QUANT-001, F-QUANT-006]
       options:
         - text: Share it out between T1, T2 and T3, by how likely each one is to have made it.
           correct: true
           feedback: >-
-            Yes. Its shares add up to one fragment, which is why NumReads in
-            your quant.sf has decimals.
+            Yes. Each transcript can get a fraction of that fragment, and
+            the shares still add up to one.
         - text: Throw it away, because nobody can tell which transcript it came from.
           misconception: multimappers-discarded
           feedback: >-
@@ -143,19 +143,17 @@
     # in the going-deeper guide guide_salmon_index, with the optional index build and library-type check.
     # ADR-0028: Salma no longer hands over a count table. The pipeline, launched next, joins the samples (tximport) and
     # makes the table the Observatory Deck uses; the keepers' runs (full/) are the full run's per-sample outputs
-    # (F-SIM-013). Two pages, one concept each (pedagogy review of 2026-11-26).
+    # (F-SIM-013). The guide explains how the transcript and gene tables differ.
     - type: info
       speaker: salma
       title: From transcripts to genes
-      # facts: F-NF-006, F-QUANT-003, F-QUANT-006, F-QUANT-007, F-SIM-013 (listed on the sequence; info steps carry no facts field)
+      # facts: F-NF-006, F-QUANT-003, F-QUANT-007, F-SIM-013 (listed on the sequence; info steps carry no facts field)
       body: >-
         Phred, Cutter, Nav and I ran your commands on the full files of all
-        eight tubes; our results are in full/. Each quant.sf holds one
-        sample's estimated reads per transcript. DESeq2 needs something else:
-        one table, with a count for each gene in every sample. nf-core/rnaseq,
-        the pipeline you launch next, makes it. After Salmon it runs tximport,
-        an R package, once over all the samples: it adds up each gene's
-        transcripts and puts the samples side by side.
+        eight tubes; look in the full/ folder for our results. In your next
+        run, nf-core/rnaseq uses an R package called tximport to add up each
+        gene's transcripts and put all the samples in one gene-count table
+        for DESeq2.
     - type: info
       speaker: salma
       title: Up to the Launch Bay
@@ -179,16 +177,13 @@
   steps:
     - type: info
       speaker: vega
-      title: Every tool by hand. Eight samples to run.
+      title: One run for eight samples
       # Recap of the hand runs left to guide_nextflow's first slide and Salma's page (pedagogy review, 2026-12-01).
       body: >-
-        Now set up one run that repeats every tool, FastQC to Salmon, for all
-        eight samples, flagged tube 6 included. The Flow Engine runs Nextflow
-        with nf-core/rnaseq. From your drive it takes only the raw reads and
-        the reference. It does not use your counts: it makes its own for
-        every sample. It also adds checks you did not run, and some of them
-        test tube 6. Watch the left panel on the wall during the run; its
-        report waits in the MultiQC Room.
+        Set up one nf-core/rnaseq run in Nextflow. It starts from the raw reads
+        and reference, runs the same tools for all eight samples, and adds
+        more quality checks. It makes new counts instead of using your
+        practice counts.
     - type: guide
       guide: guide_nextflow
     - type: terminal

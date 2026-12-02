@@ -33,6 +33,8 @@ export const length: SceneDef = {
               <Tag x={g.x + (g.kb * PX_PER_KB) / 2} y={30} text={`${gi ? L("b", "gene B") : L("a", "gene A")} · ${g.kb} kb · ${COPIES} ${L("copies", "copies")}`} color={g.color} size={12} />
               {Array.from({ length: COPIES }, (_, c) => (
                 <g key={c}>
+                  {/* step 1: each RNA copy is one whole molecule; step 2 cuts it into the fragments below */}
+                  <rect className="whole" x={g.x} y={54 + c * 18} width={n * fragW - 1.5} height={8} rx={2} fill={g.color} />
                   {Array.from({ length: n }, (_, f) => (
                     <rect
                       key={f}
@@ -45,6 +47,7 @@ export const length: SceneDef = {
                       height={8}
                       rx={2}
                       fill={g.color}
+                      opacity={0}
                     />
                   ))}
                 </g>
@@ -72,13 +75,16 @@ export const length: SceneDef = {
   },
   build: (tl, q) => {
     tl.addLabel("s0");
-    tl.from(q(".fr"), { opacity: 0, duration: 0.4 }, "s0");
+    tl.from(q(".whole"), { opacity: 0, duration: 0.4 }, "s0");
     tl.addLabel("s1");
-    tl.to(q(".frag-l"), { opacity: 1, duration: 0.3 }, "s1");
-    tl.to(q(".fr"), { x: (i: number, el: Element) => Number(el.getAttribute("data-f")) * 3, duration: 0.6 }, "s1");
-    tl.to(q(".rdl0"), { opacity: 1, duration: 0.05, stagger: 0.04 }, "s1+=0.7");
-    tl.to(q(".rdl1"), { opacity: 1, duration: 0.05, stagger: 0.025 }, "s1+=0.7");
-    tl.to(q(".cnt"), { opacity: 1, duration: 0.4 }, "s1+=2.0");
+    // the whole molecules are cut: the fragments replace them, then move apart
+    tl.to(q(".whole"), { opacity: 0, duration: 0.2 }, "s1");
+    tl.to(q(".fr"), { opacity: 1, duration: 0.2 }, "s1");
+    tl.to(q(".frag-l"), { opacity: 1, duration: 0.3 }, "s1+=0.2");
+    tl.to(q(".fr"), { x: (i: number, el: Element) => Number(el.getAttribute("data-f")) * 3, duration: 0.6 }, "s1+=0.3");
+    tl.to(q(".rdl0"), { opacity: 1, duration: 0.05, stagger: 0.04 }, "s1+=1.0");
+    tl.to(q(".rdl1"), { opacity: 1, duration: 0.05, stagger: 0.025 }, "s1+=1.0");
+    tl.to(q(".cnt"), { opacity: 1, duration: 0.4 }, "s1+=2.3");
     tl.addLabel("s2");
     tl.to(q(".tpm"), { opacity: 1, duration: 0.5, stagger: 0.3 }, "s2");
   },

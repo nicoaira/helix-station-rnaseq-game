@@ -41,6 +41,8 @@ test("K-mer: start new conversations, switch between them, delete one; only the 
     await input.press("Enter");
   };
   await page.getByTestId("helper-toggle").click();
+  await expect(panel).toContainText("Do not write names or personal information.");
+  await expect(panel).not.toContainText("The AI can be wrong");
   await expect(toggleList).toHaveText("Conversations (0)");
   await expect(page.getByTestId("helper-new")).toBeDisabled(); // already a new, empty conversation
 
