@@ -4006,39 +4006,33 @@
 {
 "id": "guide:guide_salmon/1",
 "tool": "salmon",
-"title": "Game guide slide: Isoforms: one gene, several transcripts (guide \"Salmon: from alignments to counts\", page 1 of 6)",
+"title": "Game guide slide: Isoforms: one gene, several transcripts (guide \"Salmon: from alignments to counts\", page 1 of 5)",
 "text": "Isoforms: one gene, several transcripts\n- A gene's exons can be joined in different ways (alternative splicing), and its transcripts can start or end at different places. Each version is one transcript, also called an isoform.\n- The toy gene in the next scene has three isoforms, T1–T3. They share some exons; one exon is only in T1.\n- A read from a shared exon fits several isoforms; a read from T1's own exon fits T1 only."
 },
 {
 "id": "guide:guide_salmon/2",
 "tool": "salmon",
-"title": "Game guide: Microscope scene \"From fragments to transcripts to a gene\" (guide \"Salmon: from alignments to counts\", page 2 of 6)",
+"title": "Game guide: Microscope scene \"From fragments to transcripts to a gene\" (guide \"Salmon: from alignments to counts\", page 2 of 5)",
 "text": "The student watches the Magic Microscope scene \"From fragments to transcripts to a gene\" (scene:salmon_isoforms).",
 "see": "scene:salmon_isoforms"
 },
 {
 "id": "guide:guide_salmon/3",
 "tool": "salmon",
-"title": "Game guide slide: Transcript counts or gene counts (guide \"Salmon: from alignments to counts\", page 3 of 6)",
+"title": "Game guide slide: Transcript counts or gene counts (guide \"Salmon: from alignments to counts\", page 3 of 5)",
 "text": "Transcript counts or gene counts\n- quant.sf has one row per transcript (isoform).\n- For all samples, nf-core/rnaseq joins these into one table, and also adds up the transcripts of each gene into gene counts.\n- This course compares genes, so DESeq2 gets the gene counts. The transcript counts stay available for questions about isoforms.\nTable from nf-core/rnaseq | One row per\nresults/star_salmon/salmon.merged.transcript_counts.tsv | transcript\nresults/star_salmon/salmon.merged.gene_counts.tsv | gene"
 },
 {
 "id": "guide:guide_salmon/4",
 "tool": "salmon",
-"title": "Game guide slide: Two routes to Salmon's counts (guide \"Salmon: from alignments to counts\", page 4 of 6)",
+"title": "Game guide slide: Two routes to Salmon's counts (guide \"Salmon: from alignments to counts\", page 4 of 5)",
 "text": "Two routes to Salmon's counts\n- First, something must decide which transcripts each read fits. Only that step differs.\n- In this course STAR decides, so counting needs no Salmon index.\nRoute This course (aligner: star_salmon): Reads (FASTQ) → STAR aligns them to the genome → STAR also places them on the transcripts: a second BAM (The default. Quality checks also use the genome alignments.)\nRoute Salmon alone (pseudo_aligner: salmon; skip_alignment: true): Reads (FASTQ) → Salmon places them on the transcripts itself, with its own index (selective alignment) (Faster, but the genome-alignment checks are skipped.)\nAll routes end in: The same counting: Salmon shares out reads that fit several transcripts → quant.sf"
 },
 {
 "id": "guide:guide_salmon/5",
 "tool": "salmon",
-"title": "Game guide slide: From idea to command (guide \"Salmon: from alignments to counts\", page 5 of 6)",
+"title": "Game guide slide: From idea to command (guide \"Salmon: from alignments to counts\", page 5 of 5)",
 "text": "From idea to command\n- One command counts from STAR's BAM file. It needs no index and no other file: the BAM already says which transcripts each read fits.\n- Salmon must also know the library type: for example, whether read 1 comes from the gene's own strand or the opposite one. --libType A lets Salmon work it out itself.\nsalmon quant --alignments ALIGNED.bam --libType A --output COUNTS\n--alignments: count from STAR's transcript BAM: all Salmon needs\n--libType A: let Salmon detect the library type"
-},
-{
-"id": "guide:guide_salmon/6",
-"tool": "salmon",
-"title": "Game guide slide: What Salmon writes (guide \"Salmon: from alignments to counts\", page 6 of 6)",
-"text": "What Salmon writes\n- quant.sf: one row per transcript.\n- NumReads is the estimated number of read pairs. It has decimals, because shared reads are split.\n- EffectiveLength is explained in the going-deeper guide on sharing; TPM in the Oracle of Dispersion, with normalisation.\nName | Length | EffectiveLength | TPM | NumReads\ntranscript ID | letters | going-deeper guide | Oracle of Dispersion | estimated read pairs"
 },
 {
 "id": "guide:guide_salmon_em/1",
@@ -4241,31 +4235,37 @@
 {
 "id": "guide:guide_enrich/1",
 "tool": "R",
-"title": "Game guide slide: The job (guide \"Enrichment: from a gene list to biology\", page 1 of 5)",
+"title": "Game guide slide: The job (guide \"Enrichment: from a gene list to biology\", page 1 of 6)",
 "text": "The job\n- A list of hundreds of genes is not an answer.\n- Gene Ontology groups genes by biological process. An over-representation test asks: does my list hold more genes of this process than chance would give?"
 },
 {
 "id": "guide:guide_enrich/2",
 "tool": "R",
-"title": "Game guide slide: Counting, with an example (guide \"Enrichment: from a gene list to biology\", page 2 of 5)",
-"text": "Counting, with an example\n- Fold enrichment = share in your list divided by share in the background. Here: 6% / 2% = 3 times more than expected.\n | Genes in the process | All genes | Share\nYour list (up) | 30 | 500 | 6%\nBackground (tested) | 300 | 15,000 | 2%"
+"title": "Game guide slide: Counting: fatty-acid breakdown (guide \"Enrichment: from a gene list to biology\", page 2 of 6)",
+"text": "Counting: fatty-acid breakdown\n- Imagine testing a set of genes involved in breaking down fatty acids. These numbers are made up, not from your experiment.\n- Fold enrichment = share in the list divided by share in the background. Here: 6% / 2% = 3. Genes in this set are three times as common in the list of genes with higher RNA levels as in the background.\n | Genes in the process | All genes | Share\nGenes with higher RNA levels | 30 | 500 | 6%\nBackground (tested) | 300 | 15,000 | 2%"
 },
 {
 "id": "guide:guide_enrich/3",
 "tool": "R",
-"title": "Game guide slide: Four rules (guide \"Enrichment: from a gene list to biology\", page 3 of 5)",
-"text": "Four rules\n- Background = the genes your experiment tested, not all human genes.\n- Up and down separately.\n- Adjusted p-values: thousands of processes are tested.\n- Report the size of the enrichment, not only p."
+"title": "Game guide slide: RNA evidence, not pathway activity (guide \"Enrichment: from a gene list to biology\", page 3 of 6)",
+"text": "RNA evidence, not pathway activity\n- A pathway is a chain of steps in a cell. In a signaling pathway, molecules pass a signal along.\n- Made-up example: signaling-pathway genes are more common than expected among genes with higher RNA levels. On its own, this does not show that the pathway's proteins are more active.\n- Likewise, the fatty-acid example does not show more fatty-acid breakdown. Enrichment points to what to test next with another experiment."
 },
 {
 "id": "guide:guide_enrich/4",
 "tool": "R",
-"title": "Game guide slide: From idea to code (guide \"Enrichment: from a gene list to biology\", page 4 of 5)",
-"text": "From idea to code\nego <- enrichGO(gene = up, universe = tested, pAdjustMethod = \"BH\", OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\")\ngene =: the list to test: one direction at a time\nuniverse =: the background: the tested genes\npAdjustMethod =: how to adjust for many tests (BH)"
+"title": "Game guide slide: Four rules (guide \"Enrichment: from a gene list to biology\", page 4 of 6)",
+"text": "Four rules\n- Background = the genes your experiment tested, not all human genes.\n- Up and down separately.\n- Adjusted p-values: thousands of processes are tested.\n- Report the size of the enrichment, not only p."
 },
 {
 "id": "guide:guide_enrich/5",
 "tool": "R",
-"title": "Game guide slide: Reading the result with care (guide \"Enrichment: from a gene list to biology\", page 5 of 5)",
+"title": "Game guide slide: From idea to code (guide \"Enrichment: from a gene list to biology\", page 5 of 6)",
+"text": "From idea to code\nego <- enrichGO(gene = up, universe = tested, pAdjustMethod = \"BH\", OrgDb = org.Hs.eg.db, keyType = \"ENSEMBL\", ont = \"BP\")\ngene =: the list to test: one direction at a time\nuniverse =: the background: the tested genes\npAdjustMethod =: how to adjust for many tests (BH)"
+},
+{
+"id": "guide:guide_enrich/6",
+"tool": "R",
+"title": "Game guide slide: Reading the result with care (guide \"Enrichment: from a gene list to biology\", page 6 of 6)",
 "text": "Reading the result with care\n- Processes overlap: ten top terms can share thirty genes.\n- Three genes can give a large fold enrichment by chance; the script lists terms with at least 10 of your genes.\n- A name such as hair follicle development mentions a tissue; its genes work elsewhere too. Here it only says they changed.\n- Methods that rank every gene (GSEA, gene set enrichment analysis) need no cut-off. All give hypotheses, not proof."
 },
 {
@@ -4994,14 +4994,14 @@
 {
 "id": "seq:salmon_salma/1",
 "tool": "dialogue",
-"title": "Salmon, by hand, page 1 of 7: Salma, \"Sharing the ambiguous reads\"",
-"text": "Salma (Salmon Run guide) says:\n[Sharing the ambiguous reads]\nSome reads fit several transcripts of the same gene equally well. I share them out in proportion to how likely each transcript is. The pipeline then sums the transcripts of each gene."
+"title": "Salmon, by hand, page 1 of 7: Salma, \"What comes after mapping?\"",
+"text": "Salma (Salmon Run guide) says:\n[What comes after mapping?]\nYour reads are mapped. Now let's quantify the transcripts: estimate how many sequenced fragments came from each one. When a fragment fits several transcripts, Salmon shares it out based on how likely each transcript is to be its source."
 },
 {
 "id": "seq:salmon_salma/2",
 "tool": "dialogue",
 "title": "Salmon, by hand, page 2 of 7: guide \"Salmon: from alignments to counts\"",
-"text": "The student reads the illustrated guide \"Salmon: from alignments to counts\", page by page:\n- guide:guide_salmon/1: Isoforms: one gene, several transcripts\n- guide:guide_salmon/2: Microscope scene \"From fragments to transcripts to a gene\"\n- guide:guide_salmon/3: Transcript counts or gene counts\n- guide:guide_salmon/4: Two routes to Salmon's counts\n- guide:guide_salmon/5: From idea to command\n- guide:guide_salmon/6: What Salmon writes"
+"text": "The student reads the illustrated guide \"Salmon: from alignments to counts\", page by page:\n- guide:guide_salmon/1: Isoforms: one gene, several transcripts\n- guide:guide_salmon/2: Microscope scene \"From fragments to transcripts to a gene\"\n- guide:guide_salmon/3: Transcript counts or gene counts\n- guide:guide_salmon/4: Two routes to Salmon's counts\n- guide:guide_salmon/5: From idea to command"
 },
 {
 "id": "seq:salmon_salma/3",
@@ -5025,7 +5025,7 @@
 "id": "seq:salmon_salma/6",
 "tool": "dialogue",
 "title": "Salmon, by hand, page 6 of 7: Salma, \"From transcripts to genes\"",
-"text": "Salma (Salmon Run guide) says:\n[From transcripts to genes]\nPhred, Cutter, Nav and I ran your commands on the full files of all eight tubes; our results are in full/. Each quant.sf holds one sample's estimated reads per transcript. DESeq2 needs something else: one table, with a count for each gene in every sample. nf-core/rnaseq, the pipeline you launch next, makes it. After Salmon it runs tximport, an R package, once over all the samples: it adds up each gene's transcripts and puts the samples side by side."
+"text": "Salma (Salmon Run guide) says:\n[From transcripts to genes]\nPhred, Cutter, Nav and I ran your commands on the full files of all eight tubes; look in the full/ folder for our results. In your next run, nf-core/rnaseq uses an R package called tximport to add up each gene's transcripts and put all the samples in one gene-count table for DESeq2."
 },
 {
 "id": "seq:salmon_salma/7",
@@ -5036,8 +5036,8 @@
 {
 "id": "seq:flow_engine/1",
 "tool": "dialogue",
-"title": "Teach the Flow Engine, page 1 of 4: Dr. Vega, \"Every tool by hand. Eight samples to run.\"",
-"text": "Dr. Vega (Station Director) says:\n[Every tool by hand. Eight samples to run.]\nNow set up one run that repeats every tool, FastQC to Salmon, for all eight samples, flagged tube 6 included. The Flow Engine runs Nextflow with nf-core/rnaseq. From your drive it takes only the raw reads and the reference. It does not use your counts: it makes its own for every sample. It also adds checks you did not run, and some of them test tube 6. Watch the left panel on the wall during the run; its report waits in the MultiQC Room."
+"title": "Teach the Flow Engine, page 1 of 4: Dr. Vega, \"One run for eight samples\"",
+"text": "Dr. Vega (Station Director) says:\n[One run for eight samples]\nSet up one nf-core/rnaseq run in Nextflow. It starts from the raw reads and reference, runs the same tools for all eight samples, and adds more quality checks. It makes new counts instead of using your practice counts."
 },
 {
 "id": "seq:flow_engine/2",
@@ -5354,7 +5354,7 @@
 "id": "seq:pathway_gardens/2",
 "tool": "dialogue",
 "title": "Enrichment, by hand, page 2 of 7: guide \"Enrichment: from a gene list to biology\"",
-"text": "The student reads the illustrated guide \"Enrichment: from a gene list to biology\", page by page:\n- guide:guide_enrich/1: The job\n- guide:guide_enrich/2: Counting, with an example\n- guide:guide_enrich/3: Four rules\n- guide:guide_enrich/4: From idea to code\n- guide:guide_enrich/5: Reading the result with care"
+"text": "The student reads the illustrated guide \"Enrichment: from a gene list to biology\", page by page:\n- guide:guide_enrich/1: The job\n- guide:guide_enrich/2: Counting: fatty-acid breakdown\n- guide:guide_enrich/3: RNA evidence, not pathway activity\n- guide:guide_enrich/4: Four rules\n- guide:guide_enrich/5: From idea to code\n- guide:guide_enrich/6: Reading the result with care"
 },
 {
 "id": "seq:pathway_gardens/3",
