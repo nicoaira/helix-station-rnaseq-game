@@ -273,7 +273,7 @@ test("Trimming Mill: Trim Galore by hand, then read the real report", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("Alignment Starfield and Salmon Run: fetch the reference at the console, build STAR's and Salmon's indexes with the given commands, align, the strand check and the counting", async ({ page }) => {
+test("Alignment Starfield and Salmon Run: fetch the reference at the console, build STAR's index with the given command, align, count with no Salmon index, then Salmon's optional index and strand check", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await trackErrors(page);
   const BASE = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human";
@@ -382,6 +382,21 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, bu
   await api(page, "window.__TTT__.goto('salmon')");
   await api(page, "window.__TTT__.open('npc_salma')");
   await next(page);
+  await expect(page.getByTestId("guide-guide_salmon")).toBeVisible();
+  // the main guide's fourth page, after the isoforms scene and the gene counts, just before the command: two routes to
+  // Salmon's counts (ADR-0026 G), in params-file form; the course's own lane is marked. It fits 1280×720 unscrolled.
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("microscope-salmon_isoforms")).toBeVisible();
+  await page.getByTestId("guide-next").click();
+  await page.getByTestId("guide-next").click();
+  const flow = page.getByTestId("guide-flow");
+  await expect(flow).toContainText("aligner: star_salmon");
+  await expect(flow).toContainText("pseudo_aligner: salmon");
+  await expect(flow).toContainText("skip_alignment: true");
+  await expect(flow.locator(".flow-lane.ours")).toContainText("This course");
+  await expect(flow).toContainText("quant.sf");
+  await expect(page.getByTestId("guide-next")).toBeInViewport({ ratio: 1 });
+  await shot(page, "34-salmon-two-routes");
   await readGuide(page);
   await next(page, 2);
   await term(page, `wget -P genome ${BASE}/release_50/gencode.v50.pc_transcripts.fa.gz`); // protein-coding only
@@ -392,24 +407,29 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, bu
   await term(page, "clear");
   await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
   await expect(page.locator(".xterm-rows")).toContainText(">ENST");
-  // Salmon's index: built with the command the console gives, as at STAR's (instructor, 2026-12-01)
-  const salmonGiven = page.getByTestId("given-command-salmon.index");
-  await expect(salmonGiven).toContainText("salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8");
-  await term(page, "clear");
-  await term(page, (await salmonGiven.locator("code").textContent())!);
-  await expect(page.getByTestId("req-step-salmon.index")).toHaveClass(/done/, { timeout: 20000 });
-  await expect(page.locator(".xterm-rows")).toContainText("654828 references");
-  await shot(page, "34a-salmon-index-built");
-  // the done text's comparison of the two indexes
-  await term(page, "clear");
-  await term(page, "ls -l salmon_index star_index");
-  for (const f of ["refseq.bin", "info.json", "SAindex"]) await expect(page.locator(".xterm-rows")).toContainText(f);
-  // class route: one counting command; Salmon finds the library type itself (A)
+  // class route: one counting command, with no Salmon index (ADR-0026 G, 2026-12-02); Salmon finds the library type
+  // itself (A). Building the index is an optional step: its command is hidden until its box is opened.
+  await expect(page.getByTestId("req-step-salmon.quant")).toHaveClass(/current/);
+  await expect(page.getByTestId("given-command-salmon.index")).toHaveCount(0);
   const quant = "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --threads 8 --output quant/HM27_sensitive_rep1";
   await term(page, `${quant} --libType ISR`);
   await expect(page.getByTestId("req-quant.libtype")).toHaveClass(/bad/);
   await term(page, `${quant} --libType A`);
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
+  await shot(page, "34a-salmon-counted-no-index");
+  // going deeper, in order: Salmon's index, built with the command the box gives, then the check that uses it
+  await page.getByTestId("extra-toggle-salmon.index").click();
+  const salmonGiven = page.getByTestId("given-command-salmon.index");
+  await expect(salmonGiven).toContainText("salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8");
+  await shot(page, "34b-salmon-index-optional");
+  await term(page, "clear");
+  await term(page, (await salmonGiven.locator("code").textContent())!);
+  await expect(page.getByTestId("req-step-salmon.index")).toHaveClass(/done/, { timeout: 20000 });
+  await expect(page.locator(".xterm-rows")).toContainText("654828 references");
+  // the done text's comparison of the two indexes
+  await term(page, "clear");
+  await term(page, "ls -l salmon_index star_index");
+  for (const f of ["refseq.bin", "info.json", "SAindex"]) await expect(page.locator(".xterm-rows")).toContainText(f);
   // the strand check is an optional extra: with the index the trainee built, it reports a reverse-stranded library
   await page.getByTestId("extra-toggle-salmon.strand").click();
   await term(page, `salmon quant --index salmon_index --libType A --mates1 ${T1} --mates2 ${T2} --skipQuant --output strandcheck`);
@@ -582,8 +602,7 @@ test("A checkpoint granted by the Director brings the files of the skipped stati
   await term(page, "wget -P genome https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz");
   await term(page, "gunzip genome/*.gz");
   await term(page, "head -n 3 genome/gencode.v50.transcripts.fa");
-  await term(page, "salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8");
-  await expect(page.getByTestId("req-step-salmon.index")).toHaveClass(/done/, { timeout: 20000 });
+  // no index: counting from STAR's alignments needs none (ADR-0026 G)
   await term(page, "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1");
   await expect(page.getByTestId("terminal-task")).toContainText("requirements met", { timeout: 20000 });
   // a later grant: the Flow Engine's run is on the workstation of whoever opens a console after it

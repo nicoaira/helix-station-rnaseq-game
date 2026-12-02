@@ -262,6 +262,18 @@ export const GuidePage = z.discriminatedUnion("type", [
     /** Command or file excerpt shown in monospace. */
     code: z.string().optional(),
     table: z.object({ head: z.array(z.string()), rows: z.array(z.array(z.string())) }).optional(),
+    /**
+     * A small route diagram: lanes side by side (each a column of boxes, top to bottom) that end in one shared box.
+     * `code` is the real option that picks the lane (monospace); `note` is a short line under the lane; `ours` marks
+     * the lane this course takes.
+     */
+    flow: z
+      .object({
+        lanes: z.array(z.object({ label: Text, code: z.string().optional(), steps: z.array(Text).min(1), note: Text.optional(), ours: z.boolean().default(false) })).min(2),
+        join: Text,
+        out: z.string().optional(),
+      })
+      .optional(),
     params: z.array(ParamLink).default([]),
   }),
   z.object({ type: z.literal("scene"), scene: SceneId }),

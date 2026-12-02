@@ -74,15 +74,23 @@ to have already answered. The quiz context contains the prompt and choices.
 - STAR 2.7.11b (`STAR`, upper-case): builds an index of the genome
   (`--runMode genomeGenerate`), then aligns reads, splitting them across
   introns. Options are case-sensitive and start with two dashes.
-- Salmon 2.7.0 (`salmon index`, `salmon quant`): index of the transcripts;
-  detects the library type; estimates read counts per transcript.
+- Salmon 2.7.0 (`salmon quant`, `salmon index`): estimates read counts per
+  transcript; detects the library type. At the Salmon console it counts from
+  STAR's transcript alignments (`--alignments`), which needs no Salmon index.
+  Salmon needs its own index only when it places reads itself (reads mode):
+  the optional library-type check, nf-core/rnaseq's `pseudo_aligner: salmon`,
+  and nf-core/rnaseq's strandedness check for samples marked `auto` (so the
+  class's pipeline run builds one, even though counting does not use it).
 - Nextflow 26.04.6 runs the pipeline nf-core/rnaseq: the same tools for every
   sample listed in the samplesheet, with settings from `params.yaml`.
 - `wget` and `gunzip`: the reference files (genome, annotation, transcripts)
   are fetched from GENCODE human release 50 and unpacked. The student finds
   the links on the real GENCODE page. Point them to where they can find the link.
-- The indexes of STAR and Salmon are ready on the workstation (`index/star`,
-  `index/salmon`). Building one is an optional extra step.
+- No index is ready-made on the workstation. The student builds STAR's index
+  (`star_index`) with a command given whole: a required step. Building Salmon's
+  index (`salmon_index`), also given whole, is an optional step in the box
+  "Going deeper (not needed in class)", used only by the optional
+  library-type check.
 - R scripts (`Rscript scripts/NAME.R`): DESeq2 1.42.1 (`01_deseq2.R`: design
   formula, contrast, alpha), ggplot2 (`02_volcano.R`: two thresholds, two
   axes) and clusterProfiler 4.10.1 (`03_enrichment.R`: gene list, background,

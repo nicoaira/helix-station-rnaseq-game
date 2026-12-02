@@ -274,6 +274,15 @@ def main() -> None:
                         body.append(p["code"])
                     if p.get("table"):
                         body += [" | ".join(p["table"]["head"]), *[" | ".join(r) for r in p["table"]["rows"]]]
+                    if p.get("flow"):
+                        # a route diagram: each lane as one line of boxes, then the box they all end in
+                        for lane in p["flow"]["lanes"]:
+                            # a lane's code may be a two-line params-file snippet: one line here
+                            code = "; ".join(lane.get("code", "").splitlines())
+                            head = t(lane["label"]) + (f" ({code})" if code else "")
+                            note = f" ({t(lane['note'])})" if lane.get("note") else ""
+                            body.append(f"Route {head}: " + " → ".join(t(s) for s in lane["steps"]) + note)
+                        body.append("All routes end in: " + t(p["flow"]["join"]) + (f" → {p['flow']['out']}" if p["flow"].get("out") else ""))
                     body += [f"{x['flag']}: {t(x['note'])}" for x in p.get("params", [])]
                     page(f"guide:{g['id']}/{k}", tool, f"Game guide slide: {t(p['title'])} ({where})", "\n".join(body))
                 else:

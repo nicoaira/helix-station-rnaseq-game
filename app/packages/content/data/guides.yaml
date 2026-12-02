@@ -236,10 +236,13 @@
 # Instructor's notes part 4 (2026-12-01): the main guide shows the job without the how (scene salmon_isoforms), then
 # the gene level; the sharing itself (EM, effective length) is the going-deeper guide guide_salmon_em, and TPM is
 # explained with normalisation, in the Oracle's sequence (scene length).
+# Instructor's decision (2026-12-02, ADR-0026 amendment): the main guide is about counting only. The two routes (the
+# lecture's slide 43) replace "The job"; Salmon's index, the strand scene and the library-type check moved to the
+# going-deeper guide guide_salmon_index, as their console steps moved to the "Going deeper" box.
 - id: guide_salmon
   title: "Salmon: from alignments to counts"
   lo: [LO11, LO12]
-  facts: [F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-NF-004, F-IDX-006, F-IDX-007, F-IDX-008]
+  facts: [F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-QUANT-008, F-IDX-007, F-IDX-010, F-NF-006, F-ALIGN-001, F-LIB-004]
   pages:
     - type: slide
       title: "Isoforms: one gene, several transcripts"
@@ -247,11 +250,6 @@
         - "A gene's exons can be joined in different ways (alternative splicing), and its transcripts can start or end at different places. Each version is one transcript, also called an isoform."
         - "The toy gene in the next scene has three isoforms, T1–T3. They share some exons; one exon is only in T1."
         - "A read from a shared exon fits several isoforms; a read from T1's own exon fits T1 only."
-    - type: slide
-      title: The job
-      bullets:
-        - "Salmon estimates how many reads came from each transcript."
-        - "STAR has already placed the reads on the transcripts: Salmon counts from STAR's alignments."
     - type: scene
       scene: salmon_isoforms
     - type: slide
@@ -265,43 +263,46 @@
         rows:
           - ["results/star_salmon/salmon.merged.transcript_counts.tsv", "transcript"]
           - ["results/star_salmon/salmon.merged.gene_counts.tsv", "gene"]
-    - type: scene
-      scene: salmon_strand
-    # Instructor's decision (2026-12-01): as with STAR, the trainees build Salmon's index at the console with the
-    # command given whole; the console's order is index, then counting. Numbers: the recorded build (manual_runs.json,
-    # salmon.index: 2.13 GB, 95 s on 8 threads).
+    # The two routes (instructor, 2026-12-02, ADR-0026 G; the lecture's slide 43), after the scene that shows Salmon's job
+    # and just before the command (pedagogy review). facts: F-QUANT-008 (the two routes, the default, QC from genome
+    # alignments, the faster route), F-IDX-007 (no index in star_salmon), F-QUANT-001 (the shared inference), F-ALIGN-001,
+    # F-IDX-010 (selective alignment). Not "counting engine": the Flow Engine is Nextflow (lore review). The settings are in
+    # params-file form, as trainees write them at the Flow Engine: Nextflow 26.04 rejects a boolean such as
+    # --skip_alignment typed on the command line (nfcore-rnaseq-reference §2). The third box of each lane is the step that
+    # differs; the long arrow in "Salmon alone" is the step it skips.
     - type: slide
-      title: "The command: build the index"
+      title: Two routes to Salmon's counts
       bullets:
-        - "Salmon can also place reads itself, with its own index: every 31-letter word of the transcripts and where it occurs."
-        - "Used by the library-type check and by nf-core/rnaseq for strandedness auto; not by counting from STAR's alignments."
-        - "Built once, reused for every sample. Human index: 2.1 GB, built in about a minute and a half on 8 threads."
-        - "The console gives the whole command. How it works: the going-deeper guide."
-      code: "salmon index --transcripts TRANSCRIPTS.fa --index INDEX --kmerLen 31 --threads N"
-      params:
-        - { flag: "--transcripts", note: "the transcript sequences to cut into words" }
-        - { flag: "--index", note: "the folder where the index is written" }
-        - { flag: "--kmerLen 31", note: "the word length: 31 letters (the default)" }
-        - { flag: "--threads N", note: "number of threads working at the same time" }
+        - "First, something must decide which transcripts each read fits. Only that step differs."
+        - "In this course STAR decides, so counting needs no Salmon index."
+      flow:
+        lanes:
+          - label: This course
+            code: "aligner: star_salmon"
+            ours: true
+            steps:
+              - "Reads (FASTQ)"
+              - "STAR aligns them to the genome"
+              - "STAR also places them on the transcripts: a second BAM"
+            note: "The default. Quality checks also use the genome alignments."
+          - label: Salmon alone
+            code: "pseudo_aligner: salmon\nskip_alignment: true"
+            steps:
+              - "Reads (FASTQ)"
+              - "Salmon places them on the transcripts itself, with its own index (selective alignment)"
+            note: "Faster, but the genome-alignment checks are skipped."
+        join: "The same counting: Salmon shares out reads that fit several transcripts"
+        out: quant.sf
     - type: slide
       title: "From idea to command"
       bullets:
-        - "One command counts from STAR's BAM file."
-        - "Salmon must be told what kind of library it reads (the library type). --libType A lets it work this out itself, as in the strand scene."
+        - "One command counts from STAR's BAM file. It needs no index."
+        - "Salmon must also know the library type: for example, whether read 1 comes from the gene's own strand or the opposite one. --libType A lets Salmon work it out itself."
       code: "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType A --output COUNTS"
       params:
         - { flag: "--targets", note: "the transcript sequences the BAM refers to" }
         - { flag: "--alignments", note: "count from STAR's transcript BAM" }
         - { flag: "--libType A", note: "let Salmon detect the library type" }
-    - type: slide
-      title: "Checking the library type yourself"
-      bullets:
-        - "With the index you built, Salmon maps the reads itself and reports the library type without counting."
-        - "In the practice run 1,743,939 fragments had read 1 on the opposite strand and 91,479 on the sense strand: reverse-stranded (ISR)."
-      code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
-      params:
-        - { flag: "--index", note: "the index you built (here: salmon_index)" }
-        - { flag: "--skipQuant", note: "map and report the type only" }
     - type: slide
       title: What Salmon writes
       bullets:
@@ -331,20 +332,22 @@
         - "Salmon prints these warnings as it runs. This console leaves them out: they change nothing in the counts."
 
 - id: guide_salmon_index
-  title: "Going deeper: Salmon's index, a dictionary of words"
+  title: "Going deeper: Salmon's own index and the library type"
   deeper: true
   lo: [LO11]
-  facts: [F-IDX-001, F-IDX-005, F-IDX-006, F-IDX-007, F-IDX-008, F-IDX-009, F-IDX-010, F-TOOL-005, F-NF-004]
-  # Instructor's decision (2026-12-01), from the lecture's slides 31–38: the trainees build the index at the console;
-  # the scenes show the dictionary, how it is built, how a read is looked up and how candidates are scored. Numbers:
-  # the recorded build (manual_runs.json, salmon.index).
+  facts: [F-IDX-001, F-IDX-005, F-IDX-006, F-IDX-007, F-IDX-008, F-IDX-009, F-IDX-010, F-QUANT-008, F-TOOL-005, F-TOOL-006, F-LIB-004, F-NF-004]
+  # From the lecture's slides 31–38: the scenes show the dictionary, how it is built, how a read is looked up and how
+  # candidates are scored. Numbers: the recorded build (manual_runs.json, salmon.index). Instructor's decision
+  # (2026-12-02, ADR-0026 amendment): building the index and the library-type check are optional console steps (the
+  # "Going deeper" box), so their pages are here: the build command, then the strand scene and the check, which uses
+  # the index.
   pages:
     - type: slide
       title: When Salmon needs an index
       bullets:
-        - "At the console you built Salmon's index. Counting from STAR's alignments did not use it: STAR had already placed the reads."
-        - "Salmon needs its index when it maps reads itself: in the library-type check, and in nf-core/rnaseq for samples marked strandedness auto."
-        - "The next scenes show how the index is built, and how a read is looked up and scored."
+        - "Counting from STAR's alignments needs no Salmon index: STAR has already placed the reads."
+        - "Salmon needs its own index when it places the reads itself: on the route \"Salmon alone\", in the library-type check, and in nf-core/rnaseq for samples marked strandedness auto."
+        - "Building it at the console is optional. The next scenes show how it is built and used; the last pages check the library type with it."
     - type: scene
       scene: salmon_words
     # how the index is built, then used to place and score a read (instructor's deck, slides 32–38; F-IDX-009/010)
@@ -365,9 +368,11 @@
           - [Introns, "must be found", "not needed: transcripts are already spliced"]
           - ["Size (human, this game)", "30 GB", "2.1 GB"]
           - ["Most of the space", "SA, the sorted positions: 25.5 GB", "the transcript sequences, kept for aligning: 1.46 GB"]
+          - ["Used in this course for", "aligning the reads (required)", "the library-type check only (optional)"]
     - type: slide
       title: "The command: build the index"
       bullets:
+        - "At the console the whole command is given in the box \"Going deeper\", under the main steps."
         - "The run recorded for this game: Salmon 2.7.0, the GENCODE release 50 transcripts, 95 seconds on 8 threads."
         - "15,842 transcripts were exact copies of another one and were removed; 654,828 were kept."
         - "The words were joined into 2,977,206 stretches, each stored once: a stretch shared by several transcripts is not repeated."
@@ -377,17 +382,30 @@
         - { flag: "--index", note: "the folder where the index is written" }
         - { flag: "--kmerLen 31", note: "the word length: 31 letters (the default)" }
         - { flag: "--threads N", note: "number of threads working at the same time" }
+    # moved from the main guide (2026-12-02): the strand is not a learning outcome (ADR-0009 decision 6); in class
+    # Salmon finds the library type itself (--libType A). The numbers are the recorded check (lib_format_counts.json).
+    - type: scene
+      scene: salmon_strand
+    - type: slide
+      title: "Checking the library type yourself"
+      bullets:
+        - "With its own index (the optional step at the console), Salmon places the reads itself and reports the library type without counting."
+        - "In the practice run 1,743,939 fragments had read 1 on the opposite strand and 91,479 on the sense strand: reverse-stranded (ISR)."
+      code: "salmon quant --index INDEX --libType A --mates1 READ1 --mates2 READ2 --skipQuant --output CHECK"
+      params:
+        - { flag: "--index", note: "the index from the optional step (here: salmon_index)" }
+        - { flag: "--skipQuant", note: "place the reads and report the type only" }
 
 - id: guide_nextflow
   title: "Nextflow: the same commands, for every sample"
   lo: [LO7, LO18]
-  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006]
+  facts: [F-NF-001, F-NF-002, F-NF-003, F-NF-004, F-NF-006, F-IDX-005, F-IDX-007, F-IDX-008]
   pages:
     - type: slide
       title: Why automate
       bullets:
         - "By hand you ran each tool once, on a slice of tube 1. The keepers then ran the four per-sample commands on the full files of all eight tubes, changing the sample name and folders."
-        - "Eight samples: 32 commands, each typed without a mistake. And the two indexes must exist first."
+        - "Eight samples: 32 commands, each typed without a mistake. And STAR's index must be built first."
         - "A pipeline runs the same chain of tools on every sample and writes down exactly what it did."
     - type: slide
       title: Your commands, inside the pipeline
@@ -396,10 +414,11 @@
         rows:
           - ["fastqc", "FASTQC", "on by default"]
           - ["trim_galore --paired", "TRIMGALORE", "trimmer: trimgalore"]
-          - ["salmon quant --skipQuant", "SALMON_QUANT (strand check)", "samplesheet: strandedness auto"]
+          - ["salmon quant --skipQuant (optional step)", "SALMON_QUANT (strand check)", "samplesheet: strandedness auto"]
           - ["STAR --readFilesIn", "STAR_ALIGN", "aligner: star_salmon"]
           - ["salmon quant --alignments", "SALMON_QUANT", "aligner: star_salmon"]
-          - ["(the ready indexes)", "STAR_GENOMEGENERATE, SALMON_INDEX", "built from fasta: and gtf: when no index is given"]
+          - ["STAR --runMode genomeGenerate", "STAR_GENOMEGENERATE", "built from fasta: and gtf: when no star_index: is given"]
+          - ["salmon index (optional step)", "SALMON_INDEX (strand check)", "samplesheet: strandedness auto"]
     - type: slide
       title: "File 1: the samplesheet"
       bullets:

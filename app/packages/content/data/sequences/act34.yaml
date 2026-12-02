@@ -138,8 +138,9 @@
             Then one fragment would be counted three times, and the gene would
             seem to have more fragments than were sequenced. Its shares add up
             to one.
-    # The strand scene stays; its question was removed (instructor, 2026-11-25): no learning outcome covers
-    # strandedness, and the question tested the slide's 20% rule rather than reasoning.
+    # The strand scene's question was removed (instructor, 2026-11-25): no learning outcome covers strandedness, and
+    # the question tested the slide's 20% rule rather than reasoning. Since 2026-12-02 (ADR-0026 amendment) the scene is
+    # in the going-deeper guide guide_salmon_index, with the optional index build and library-type check.
     # ADR-0028: Salma no longer hands over a count table. The pipeline, launched next, joins the samples (tximport) and
     # makes the table the Observatory Deck uses; the keepers' runs (full/) are the full run's per-sample outputs
     # (F-SIM-013). Two pages, one concept each (pedagogy review of 2026-11-26).

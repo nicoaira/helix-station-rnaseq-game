@@ -13,7 +13,9 @@
 - Supersedes in part [ADR-0009](ADR-0009-simulated-dataset.md): "Salmon on the class route" made
   the strand scene an Advanced page. The scene is now in the Salmon guide for everyone, shown and not
   assessed (instructor, 2026-11-25); the strand-check command stays optional. Salmon still counts
-  with `--libType A`.
+  with `--libType A`. *Changed 2026-12-02 by [ADR-0026](ADR-0026-trainees-build-stars-index-salmon-what-before-how.md)
+  G: the scene moved to the going-deeper guide on Salmon's own index (still for everyone, not on
+  the required path).*
 - Supersedes in part [ADR-0012](ADR-0012-world-and-explanations-pass.md): the Microscope viewer's
   "Advanced detail". A scene step can still carry a `note`, shown to everyone; only the scenes of the
   "Going deeper" guides use it.
@@ -65,7 +67,9 @@ instructor to keep it out, bring it in, or take a middle way.
   and used, and Salmon's index. They are offered at the STAR and Salmon consoles and in the Lab
   Notebook's Library.
 - The optional console steps (`optional: true`): `star.index`, `salmon.strand`, `salmon.index`. A
-  station is complete without them.
+  station is complete without them. *(Since ADR-0026 A, 2026-12-01, `star.index` is required and
+  the reference and STAR-index guides are pages of STAR's main guide. Since ADR-0026 G,
+  2026-12-02, the optional steps are `salmon.index` then `salmon.strand`.)*
 - The Lab Notebook replays the Microscope scenes and guides of finished stations.
 
 ### How (PROPOSED)

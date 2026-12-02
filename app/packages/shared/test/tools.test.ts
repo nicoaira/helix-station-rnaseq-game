@@ -366,11 +366,22 @@ describe("STAR console", () => {
 });
 
 describe("Salmon console", () => {
-  it("builds the index with the given command, counts with library type A; the strand check uses the trainee's index", () => {
+  it("counts with library type A and no index; the optional index build and strand check use the trainee's index", () => {
     const vfs = station();
     replayUpTo(vfs, FX, ["trimgalore", "star"]);
+    // counting from STAR's alignments is the station's only required step: no Salmon index (ADR-0026 G, 2026-12-02)
+    const counted = station();
+    replayUpTo(counted, FX, ["trimgalore", "star"]);
+    apply(counted, run(counted, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon"));
+    expect(counted.exists(P.salmonIndex)).toBe(false);
+    expect(consoleDone(counted, "salmon")).toBe(true);
+    // a jump past the station builds no Salmon index: both index steps are optional
+    const jumped = station();
+    replayUpTo(jumped, FX, ["trimgalore", "star", "salmon"]);
+    expect(jumped.exists(P.salmonIndex)).toBe(false);
+    expect(consoleDone(jumped, "salmon")).toBe(true);
     const check = (index: string, extra = "") => `salmon quant -i ${index} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant${extra} -o strandcheck`;
-    // no index yet, and no ready-made one any more (instructor, 2026-12-01)
+    // no index yet, and no ready-made one (instructor, 2026-12-01)
     expect(run(vfs, check(P.salmonIndex), "salmon").unmet).toEqual(["strand.index"]);
     expect(run(vfs, check("index/salmon"), "salmon").unmet).toEqual(["strand.index"]);
     // the given command; the same run with the short options and the default word length left out; another k is not
@@ -380,7 +391,7 @@ describe("Salmon console", () => {
     const idx = run(vfs, given, "salmon");
     expect(idx).toMatchObject({ ok: true, step: "salmon.index" });
     apply(vfs, idx);
-    expect(consoleDone(vfs, "salmon")).toBe(false); // the counting is still to do
+    expect(consoleDone(vfs, "salmon")).toBe(false); // the counting is still to do: the index does not count
     // A is Salmon's default library type: leaving it out is the same run
     expect(run(vfs, `salmon quant -i ${P.salmonIndex} -1 ${P.t1} -2 ${P.t2} --skipQuant -o strandcheck`, "salmon").ok).toBe(true);
     expect(run(vfs, check(P.salmonIndex, " --gcBias"), "salmon").problem).toEqual({ kind: "not-recorded", option: "--gcBias" });
@@ -397,7 +408,9 @@ describe("Salmon console", () => {
   it("lists every step's requirement ids exactly once", () => {
     const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.index", "salmon.quant", "salmon.strand"]);
+    // counting is the route; the index build comes before the check that uses it, both optional (ADR-0026 G)
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.quant", "salmon.index", "salmon.strand"]);
+    expect(stepsOf("salmon").filter((s) => s.optional).map((s) => s.id)).toEqual(["salmon.index", "salmon.strand"]);
   });
 });
 

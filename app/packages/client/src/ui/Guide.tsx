@@ -4,7 +4,7 @@
  * ADR-0018). Every page can name the real command-line options that control
  * what it explains.
  */
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { t, type GuidePage } from "@ttt/shared";
 import { GUIDES } from "../content";
 import { useStore } from "../store";
@@ -99,7 +99,41 @@ export function GuideView({ id, onClose, onDone }: { id: string; onClose?: () =>
   );
 }
 
-function PageView({ page }: { page: Exclude<GuidePage, { type: "scene" }> }) {
+type Slide = Exclude<GuidePage, { type: "scene" }>;
+
+/** Lanes side by side, each a column of boxes, joined into one shared box (e.g. two routes to Salmon's counts). */
+function FlowView({ flow }: { flow: NonNullable<Slide["flow"]> }) {
+  return (
+    <figure className="slide-flow" data-testid="guide-flow">
+      <div className="flow-lanes" style={{ gridTemplateColumns: `repeat(${flow.lanes.length}, minmax(0, 1fr))` }}>
+        {flow.lanes.map((lane, k) => (
+          <section key={k} className={`flow-lane${lane.ours ? " ours" : ""}`} aria-label={t(lane.label)}>
+            <header className="flow-label">
+              <span>{t(lane.label)}</span>
+              {lane.code && <code>{lane.code}</code>}
+            </header>
+            {/* the arrows stretch: a lane with fewer boxes gets longer arrows, so the lanes end level */}
+            <div className="flow-steps">
+              {lane.steps.map((s, j) => (
+                <Fragment key={j}>
+                  {j > 0 && <span className="flow-arrow" aria-hidden />}
+                  <div className="flow-box">{t(s)}</div>
+                </Fragment>
+              ))}
+            </div>
+            {lane.note && <p className="flow-note">{t(lane.note)}</p>}
+          </section>
+        ))}
+      </div>
+      <div className="flow-join">
+        <span>{t(flow.join)}</span>
+        {flow.out && <code className="flow-out">{flow.out}</code>}
+      </div>
+    </figure>
+  );
+}
+
+function PageView({ page }: { page: Slide }) {
   return (
     <section className="slide" data-testid="guide-slide">
       <h2>{t(page.title)}</h2>
@@ -110,6 +144,7 @@ function PageView({ page }: { page: Exclude<GuidePage, { type: "scene" }> }) {
           ))}
         </ul>
       )}
+      {page.flow && <FlowView flow={page.flow} />}
       {page.code && <pre className="manual-code">{page.code}</pre>}
       {page.table && (
         <table className="slide-table">

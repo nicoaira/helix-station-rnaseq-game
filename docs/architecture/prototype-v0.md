@@ -439,7 +439,9 @@ in `docs/pedagogy/course-map.md` §4.
   consoles; the index animations moved to two guides offered beside the
   console (🔭). STAR is one command in class, Salmon two. *(Changed 2026-12-01 by
   ADR-0026: the trainees build STAR's index with a given command, explained in STAR's
-  main guide; Salmon's index stays ready-made.)*
+  main guide; Salmon's index stays ready-made. Changed 2026-12-02 by ADR-0026 G: no
+  ready-made `index/salmon`; building `salmon_index` is an optional step, for the optional
+  library-type check only.)*
 - **Reference Vault (Archivist, Launch Bay).** A new station before the QC
   Observatory: the trainee opens the real GENCODE page in a new tab, finds
   release 48 (the site shows release 50 first), copies three links, runs

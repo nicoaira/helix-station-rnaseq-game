@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-12-01 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-12-02 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -378,7 +378,7 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> A gene can have several transcripts (isoforms). Fetch the transcript sequences; students build Salmon's index themselves with a given command (as at STAR's console; counting from STAR's alignments does not use it, the optional library-type check does). Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments; the pipeline then adds them up per gene (tximport). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene); how Salmon shares the reads (EM, effective length) and how its index is built and used are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
+> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then count: Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments, with no Salmon index; the pipeline then adds them up per gene (tximport). Building Salmon's index (a given command) and the library-type check that uses it are optional steps in the box "Going deeper (not needed in class)" (ADR-0026 G, 2026-12-02). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene), then two routes to Salmon's counts (STAR's alignments, this course; or Salmon placing the reads itself, with its own index: the counting is the same), just before the command; how Salmon shares the reads (EM, effective length) and its index with the library-type check are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
@@ -410,20 +410,7 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
     head -n 3 genome/gencode.v50.transcripts.fa
     ```
 
-    **4. Build Salmon's index of the transcripts.**
-    The console gives this command whole (box "Type this command:"):
-    ```bash
-    salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index \
-      --kmerLen 31 --threads 8
-    ```
-    What the command has to do:
-    - salmon index is the sub-command that builds an index (salmon quant uses one).
-    - --transcripts is what to index: the transcript sequences you unpacked into genome/.
-    - --index salmon_index is the folder the index is written into.
-    - --kmerLen 31: the index lists every 31-letter word of the transcripts (31 is Salmon's default).
-    - --threads 8: 8 threads (8 processor cores work at once: faster).
-
-    **5. Count reads per transcript, from STAR's alignments.**
+    **4. Count reads per transcript, from STAR's alignments.**
     ```bash
     salmon quant --targets genome/gencode.v50.transcripts.fa \
       --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A \
@@ -437,6 +424,11 @@ Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmo
     - Use 8 threads (8 processor cores work at once: faster).
 
     Optional commands (for after class; the station is complete without them):
+    - Build Salmon's own index of the transcripts: the check below needs it.
+      ```bash
+      salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index \
+        --kmerLen 31 --threads 8
+      ```
     - Find out the library type yourself: which strand do the reads come from?
       ```bash
       salmon quant --index salmon_index --libType A \
@@ -777,3 +769,4 @@ They are not part of the path: the Director sends them to the whole class from t
 - **Which matrix goes into DESeq2?** → Gene counts. Raw (estimated) counts; DESeq2 does its own normalisation. TPM is for within-sample comparisons and plots.
 - **padj < 0.05 means…** → On average, at most about 5% of my significant genes are false discoveries. It keeps the expected proportion of false discoveries among the genes you call significant at or below 5%.
 - **What mainly drives the duplication rate of an RNA-seq library?** → Input amount and sequencing depth. Library complexity (input amount) relative to sequencing depth; highly expressed genes also produce natural duplicates.
+- **Another lab runs nf-core/rnaseq with Salmon alone (pseudo_aligner: salmon, skip_alignment: true) instead of this course's star_salmon. What changes?** → Salmon places the reads on the transcripts itself, with its own index, then shares them out in the same way.. Only the step that decides which transcripts each read fits changes: Salmon places the reads itself, with its own index, instead of counting from STAR's alignments. Salmon then shares out the reads in the same way. With no genome alignments, the quality checks on them are skipped.

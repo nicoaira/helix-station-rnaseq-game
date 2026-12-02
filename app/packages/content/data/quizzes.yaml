@@ -39,3 +39,24 @@
     - { text: Input amount and sequencing depth, correct: true, feedback: Correct. }
     - { text: The number of PCR cycles, misconception: pcr-causes-duplicates, feedback: Cycle number has a minor effect. }
     - { text: The read length, feedback: Read length is not the main driver. }
+# Exit-ticket item for the routes half of LO11 (instructor's OK, 2026-12-02; proposed by the pedagogy review of ADR-0026 G).
+# facts: F-QUANT-008 (the two routes, the same counting, estimates close but not identical, no genome-alignment QC
+# with skip_alignment), F-IDX-007 (no Salmon index in star_salmon), F-QUANT-001. The settings are in params-file form,
+# as on the two-routes slide of guide_salmon.
+- id: q_salmon_routes
+  prompt: "Another lab runs nf-core/rnaseq with Salmon alone (pseudo_aligner: salmon, skip_alignment: true) instead of this course's star_salmon. What changes?"
+  lo: [LO11]
+  explain: "Only the step that decides which transcripts each read fits changes: Salmon places the reads itself, with its own index, instead of counting from STAR's alignments. Salmon then shares out the reads in the same way. With no genome alignments, the quality checks on them are skipped."
+  options:
+    - text: "Salmon places the reads on the transcripts itself, with its own index, then shares them out in the same way."
+      correct: true
+      feedback: "Correct. Only the step that decides which transcripts each read fits changes, so the counts are close, though not identical. The route is faster, but the checks on genome alignments are skipped."
+    - text: "Salmon counts in a different way, so the counts mean something else."
+      misconception: routes-count-differently
+      feedback: "Both routes end in the same counting: Salmon shares out reads that fit several transcripts and writes quant.sf. Only who places the reads differs."
+    - text: "Nothing changes: Salmon never needs an index."
+      misconception: salmon-never-needs-index
+      feedback: "Without STAR, nothing has placed the reads yet. Salmon places them itself, and for that it needs its own index. In this course STAR placed them, so counting needed no Salmon index."
+    - text: "The pipeline still runs its quality checks on genome alignments."
+      misconception: salmon-alone-has-genome-qc
+      feedback: "With skip_alignment: true no reads are aligned to the genome, so those checks cannot run. That is the price of the faster route."

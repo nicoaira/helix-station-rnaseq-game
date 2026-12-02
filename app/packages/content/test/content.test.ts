@@ -236,12 +236,18 @@ describe("game content", () => {
     }
   });
 
-  it("keeps guide slides short (≤ 70 words of bullets per slide)", () => {
+  it("keeps guide slides short (≤ 70 words of bullets per slide; ≤ 120 with a route diagram's boxes)", () => {
+    const w = (x: string | { en: string }) => words(typeof x === "string" ? x : x.en);
     for (const g of c.guides)
       for (const p of g.pages)
         if (p.type === "slide") {
-          const n = p.bullets.reduce((sum, b) => sum + words(typeof b === "string" ? b : b.en), 0);
-          expect(n, `${g.id}: ${typeof p.title === "string" ? p.title : p.title.en}`).toBeLessThanOrEqual(70);
+          const name = `${g.id}: ${typeof p.title === "string" ? p.title : p.title.en}`;
+          const n = p.bullets.reduce((sum, b) => sum + w(b), 0);
+          expect(n, name).toBeLessThanOrEqual(70);
+          if (p.flow) {
+            const boxes = p.flow.lanes.reduce((sum, l) => sum + w(l.label) + l.steps.reduce((s, x) => s + w(x), 0) + (l.note ? w(l.note) : 0), 0) + w(p.flow.join);
+            expect(n + boxes, `${name} (with the diagram)`).toBeLessThanOrEqual(120);
+          }
         }
   });
 });
@@ -375,7 +381,8 @@ describe("manual tool stations (ADR-0007)", () => {
     const strandScene = scene("salmon_strand");
     expect(strandScene.labels).toMatchObject({ n_sense: fmt(strand.ISF), n_anti: fmt(strand.ISR) });
     expect(json(strandScene)).toContain(`${((100 * strand.ISF) / (strand.ISF + strand.ISR)).toFixed(1)}% of fragments have read 1 on the sense strand`);
-    expect(guide("guide_salmon")).toContain(`${fmt(strand.ISR)} fragments had read 1 on the opposite strand and ${fmt(strand.ISF)} on the sense strand`);
+    // the check is a going-deeper page since ADR-0026 G (2026-12-02)
+    expect(guide("guide_salmon_index")).toContain(`${fmt(strand.ISR)} fragments had read 1 on the opposite strand and ${fmt(strand.ISF)} on the sense strand`);
     const quant = R.runs["salmon.quant"]!.output.join("\n");
     const [frags, classes] = [int(num(quant, /(\d+) fragments from intermediate RAD/)), int(num(quant, /(\d+) equivalence classes/))];
     expect(guide("guide_salmon_em")).toContain(`practice run: ${fmt(frags)} read pairs in ${fmt(classes)} groups`); // the going-deeper guide (notes part 4)
@@ -384,7 +391,8 @@ describe("manual tool stations (ADR-0007)", () => {
 
   it("the commands that were run for real meet the game's requirements", () => {
     // as they were recorded: each index was built in its own folder first; STAR aligned with star_index and Salmon's
-    // strand check used salmon_index: the indexes the class builds (instructor's notes part 4; instructor, 2026-12-01)
+    // strand check used salmon_index: the folders the class builds (instructor's notes part 4; instructor, 2026-12-01;
+    // salmon_index in the optional steps since ADR-0026 G)
     const vfs = buildStation(FASTQ_HEADS, MANUAL_RUNS!.inputs);
     // within a station: the downloads, then the index build, then the rest
     const rank = (x: (typeof RECORDED)[number]) => (x.tool === "wget" || x.tool === "gunzip" ? 0 : x.id.endsWith(".index") ? 1 : 2);

@@ -140,6 +140,7 @@ export function buildStation(
         : "only the first lines of this file are loaded in the game";
     if (f.text !== undefined || !vfs.exists(f.path)) vfs.write(f.path, f.text ?? "(binary data)\n", { size: f.size, gz: f.gz, lines: f.lines, note });
   }
-  // no ready-made indexes: the trainees build star_index and salmon_index themselves (instructor, 2026-12-01)
+  // no ready-made indexes: the trainees build star_index themselves (instructor, 2026-12-01); salmon_index only in the
+  // Salmon console's optional steps, for the library-type check (instructor, 2026-12-02; ADR-0026 amendment)
   return vfs;
 }

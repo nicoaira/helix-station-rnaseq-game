@@ -1039,6 +1039,13 @@ export function TerminalStep({ console: consoleId, onDone }: { console: ConsoleI
                         </button>
                       )}
                     </div>
+                    {/* an optional step can also be given whole (Salmon's index: ADR-0026 amendment of 2026-12-02) */}
+                    {open && st.command && (
+                      <div className="given-command" data-testid={`given-command-${st.id}`}>
+                        {uiText("term_type_command")}
+                        <code className="cmd-block">{st.command}</code>
+                      </div>
+                    )}
                     {open && (
                       <ul className="reqs">
                         {st.requirements.map((r) => {

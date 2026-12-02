@@ -168,14 +168,15 @@
   version: "2.7.0"
   docs_url: https://github.com/COMBINE-lab/salmon
   docs_label: Salmon repository and documentation (GitHub)
-  facts: [F-TOOL-005, F-IDX-006, F-IDX-007, F-QUANT-001]
+  facts: [F-TOOL-005, F-IDX-006, F-IDX-007, F-QUANT-001, F-QUANT-008]
   summary: >-
     Salmon estimates how many reads came from each transcript, sharing reads
-    that fit several transcripts. It has two sub-commands: salmon index builds
-    an index of the transcripts; salmon quant counts.
+    that fit several transcripts. Two of its sub-commands are used here: salmon
+    quant counts; salmon index builds the index that salmon quant needs only
+    when it places the reads itself (reads mode).
   synopsis:
-    - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER"
-    - "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output FOLDER"
+    - "salmon quant --targets TRANSCRIPTS.fa --alignments ALIGNED.bam --libType TYPE --output FOLDER   (alignment mode: no index)"
+    - "salmon quant --index INDEX --libType TYPE --mates1 READ1 --mates2 READ2 --output FOLDER   (reads mode)"
     - "salmon index --transcripts TRANSCRIPTS.fa --index INDEX   (builds an index: optional here)"
   options:
     - flag: "--transcripts"
@@ -183,7 +184,7 @@
       what: "salmon index: the transcript sequences (FASTA) to index. Short form: -t"
     - flag: "--index"
       arg: FOLDER
-      what: "The index folder: written by salmon index, read by salmon quant. Short form: -i"
+      what: "salmon index: the folder the index is written into. salmon quant, reads mode only: the index to place the reads with (alignment mode needs none). Short form: -i"
     - flag: "--kmerLen"
       arg: K
       what: "salmon index: length of the words in the index. Default: 31. Short form: -k"
@@ -220,7 +221,7 @@
   notes:
     - "quant.sf has one row per transcript: Name, Length, EffectiveLength, TPM, NumReads."
     - "The library type is in lib_format_counts.json (expected_format)."
-    - "In nf-core/rnaseq these are the processes SALMON_INDEX and SALMON_QUANT."
+    - "In nf-core/rnaseq: SALMON_QUANT counts; SALMON_INDEX builds Salmon's index only when one is needed and none is given (samples marked strandedness auto, or pseudo_aligner: salmon)."
 
 - id: wget
   name: wget

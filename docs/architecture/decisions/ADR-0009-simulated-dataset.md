@@ -10,7 +10,10 @@
   on simulated reads*, with the simulation labelled wherever students meet it.
 - Superseded in part by [ADR-0018](ADR-0018-one-route.md) (2026-11-27): there is one route; the
   strand scene is in the Salmon guide for everyone, shown and not assessed ("Salmon on the class
-  route" below). The strand-check command stays optional.
+  route" below). The strand-check command stays optional. *Changed 2026-12-02 by
+  [ADR-0026](ADR-0026-trainees-build-stars-index-salmon-what-before-how.md) G: the strand scene is
+  in the going-deeper guide on Salmon's own index, and the check follows the optional index build
+  in the console's "Going deeper" box.*
 - Tool: `app/tools/dataset-sim/` (its README holds the real / idealised table).
 
 ## Context

@@ -200,20 +200,20 @@ mkdir qc
 fastqc --outdir qc raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz
 trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/HM27_sensitive_rep1_1.fastq.gz raw_reads/HM27_sensitive_rep1_2.fastq.gz   # the pipeline's TRIMGALORE leaves --adapter out: Trim Galore detects the same adapter (F-TOOL-002)
 STAR --runMode genomeGenerate --genomeDir star_index --genomeFastaFiles genome/GRCh38.primary_assembly.genome.fa \
-     --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12        # optional step; the listing is the pipeline's own build
-STAR --genomeDir index/star --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz \
+     --sjdbGTFfile genome/gencode.v50.annotation.gtf --runThreadN 12        # required, given whole (ADR-0026 A)
+STAR --genomeDir star_index --readFilesIn trimmed/HM27_sensitive_rep1_1_val_1.fq.gz trimmed/HM27_sensitive_rep1_2_val_2.fq.gz \
      --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/HM27_sensitive_rep1. \
      --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM
-salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --threads 8   # optional step
 salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam \
-     --libType A --threads 8 --output quant/HM27_sensitive_rep1
-salmon quant --index index/salmon --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz \
-     --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009)
+     --libType A --threads 8 --output quant/HM27_sensitive_rep1   # required: counts from STAR's BAM, no index (F-QUANT-008)
+salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8   # optional step, given whole (ADR-0026 G)
+salmon quant --index salmon_index --libType A --mates1 trimmed/HM27_sensitive_rep1_1_val_1.fq.gz \
+     --mates2 trimmed/HM27_sensitive_rep1_2_val_2.fq.gz --skipQuant --output strandcheck   # optional step (ADR-0009, ADR-0026 G)
 ```
 
 The practice reads are the first 2,000,000 read pairs of the simulated library
-`HM27_sensitive_rep1` (tube 1, Kit A, ADR-0010). The station's ready indexes are `index/star` and
-`index/salmon`. Differences from what the pipeline runs (stated in the
+`HM27_sensitive_rep1` (tube 1, Kit A, ADR-0010). No index is ready-made: the trainees build
+`star_index` (required) and, if they choose, `salmon_index` (ADR-0026 A and G). Differences from what the pipeline runs (stated in the
 game's manuals and guides): the pipeline adds `--gzip` to Trim Galore and
 asks for its quality check with `--fastqc_args '-t N'` (the game: `--fastqc`);
 many extra STAR options (`--twopassMode Basic`, `--outFilterMultimapNmax 20`,

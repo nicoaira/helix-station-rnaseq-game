@@ -1,6 +1,6 @@
 # Evidence base, design principles & misconceptions
 
-> Status: **DRAFT v1.4** (2026-11-26: spliced and multi-mapping reads row, ADR-0021). v1.3 (2026-11-23: debrief uses reports and scenes, ADR-0013). v1.2 (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
+> Status: **DRAFT v1.5** (2026-12-02: the strandedness row follows ADR-0026 G). v1.4 (2026-11-26: spliced and multi-mapping reads row, ADR-0021). v1.3 (2026-11-23: debrief uses reports and scenes, ADR-0013). v1.2 (2026-11-13: replicates row for ADR-0010). v1.1 (2026-11-13: rows adapted to the simulated dataset,
 > ADR-0009 — cell lines as replicates, strandedness on the detailed route,
 > the qPCR side-quest example). v1.0 2026-11-08. Citations are keys in
 > `docs/science/references.bib` (DOIs verified via Crossref). Used by the
@@ -74,7 +74,7 @@ canonical wording rules are in
 | No need to correct 20,000 tests | ~1,000 false hits at p < 0.05 (Noble_2009; Bennett_2009) | FDR Gate |
 | Duplicates = too many PCR cycles; always remove them | Input/depth drive duplication (Fu_2018); removal can hurt (Parekh_2016) | Cold Room; QC Observatory (duplication warning); Control Room |
 | Any red FastQC flag = bad data | Random-hexamer bias makes per-base content "fail" for RNA-seq (Hansen_2010) | QC Observatory |
-| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Shown, not assessed (ADR-0009, ADR-0018): the strand scene in the Salmon guide; the optional strand-check command at Salmon Run; the samplesheet's `auto` |
+| Strandedness is cosmetic | Wrong setting distorts counts (Signal_2022; Zhao_2015) | Shown, not assessed (ADR-0009, ADR-0018, ADR-0026 G): the strand scene in the going-deeper guide on Salmon's own index; the optional strand-check command, after the optional index build, in the Salmon console's "Going deeper" box; in class, `--libType A` and the samplesheet's `auto` |
 | Alignment is a "search" that should map 100% | Placement on a reference incl. splicing; ~70–90% typical (Conesa_2016) | Alignment Starfield |
 | Reads that span an intron fail to align and are lost; multi-mapping reads are thrown away | A splice-aware aligner places the read's parts on two exons and writes the intron as `N` in the CIGAR; a read that fits several places gets one line per place (Dobin_2012; F-ALIGN-001, F-ALIGN-002, F-ALIGN-003, F-TOOL-006; wording in `simplification-rules.md`) | Alignment Starfield: Nav's questions on line 7 and lines 1–4 of the trainee's own BAM (ADR-0021) |
 | Batch correction can rescue any design | Confounding is fatal (Leek_2010); corrections can inflate confidence (Nygaard_2015) | Council Chamber |

@@ -167,19 +167,8 @@
     }
    },
    {
-    "id": "salmon.index",
-    "goal": "4. Build Salmon's index of the transcripts.",
-    "requirements": {
-     "sidx.sub": "salmon index is the sub-command that builds an index (salmon quant uses one).",
-     "sidx.transcripts": "--transcripts is what to index: the transcript sequences you unpacked into genome/.",
-     "sidx.dir": "--index salmon_index is the folder the index is written into.",
-     "sidx.k": "--kmerLen 31: the index lists every 31-letter word of the transcripts (31 is Salmon's default).",
-     "sidx.threads": "--threads 8: 8 threads (8 processor cores work at once: faster)."
-    }
-   },
-   {
     "id": "salmon.quant",
-    "goal": "5. Count reads per transcript, from STAR's alignments.",
+    "goal": "4. Count reads per transcript, from STAR's alignments.",
     "requirements": {
      "quant.bam": "Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.",
      "quant.targets": "Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).",
@@ -189,10 +178,21 @@
     }
    },
    {
+    "id": "salmon.index",
+    "goal": "Build Salmon's own index of the transcripts: the check below needs it.",
+    "requirements": {
+     "sidx.sub": "salmon index is the sub-command that builds an index. Salmon needs one only when it places the reads itself, as in the check below; counting from STAR's alignments needs none.",
+     "sidx.transcripts": "--transcripts is what to index: the transcript sequences you unpacked into genome/.",
+     "sidx.dir": "--index salmon_index is the folder the index is written into.",
+     "sidx.k": "--kmerLen 31: the index lists every 31-letter word of the transcripts (31 is Salmon's default).",
+     "sidx.threads": "--threads 8: 8 threads (8 processor cores work at once: faster)."
+    }
+   },
+   {
     "id": "salmon.strand",
     "goal": "Find out the library type yourself: which strand do the reads come from?",
     "requirements": {
-     "strand.index": "Use the index you built, in the folder salmon_index.",
+     "strand.index": "Use the index you built in the step above, in the folder salmon_index.",
      "strand.reads": "Map the two trimmed read files (read 1 and read 2).",
      "strand.auto": "Let Salmon detect the library type automatically (its default behaviour).",
      "strand.skip": "Only map the reads and report the library type. Skip the counting.",

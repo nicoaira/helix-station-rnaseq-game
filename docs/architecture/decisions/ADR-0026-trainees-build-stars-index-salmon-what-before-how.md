@@ -2,6 +2,7 @@
 
 Status: **ACCEPTED** (instructor's notes part 4, 2026-12-01), except **E**, which is
 **PROPOSED** (the notes say "maybe") and waits for the instructor's confirmation.
+**G** (instructor's decision, 2026-12-02) is **ACCEPTED** and amends the Salmon part of A.
 
 The instructor's notes part 4 (`RNAseq notes part 4.pdf`, 2026-12-01, and the messages of
 the same day) change how the STAR and Salmon stations teach indexes and quantification. This
@@ -18,6 +19,9 @@ monospace block) and the step is required. The build is played back from the rec
 (F-IDX-005), like every other tool. The trainee then aligns with `--genomeDir star_index`.
 The workstation's README no longer lists `index/star`. Salmon's index stays ready-made
 (`index/salmon`); building one by hand (`salmon_index/`) stays optional.
+*Changed the same day (instructor, 2026-12-01, recorded in code comments only): `index/salmon` was
+removed and building `salmon_index/` became a required step. Changed again by G (2026-12-02):
+building it is optional, and there is still no ready-made `index/salmon`.*
 
 **B. The reference and the index are explained in STAR's main guide.** The "going deeper"
 guides `guide_refs` and `guide_star_index` are gone; their scenes and slides are pages of
@@ -51,9 +55,49 @@ F-TOOL-009) and says that the console leaves them out. A content test pins that 
 keeps them and that neither console shows them.
 This is the only place where the console shows less than the recording.
 
+**G. Salmon Run: counting is the route; Salmon's index and the library-type check go deeper
+(instructor, 2026-12-02; amends A for Salmon and D).** In the default `star_salmon` route Salmon
+counts from STAR's transcriptome BAM and uses no index (F-IDX-007, F-QUANT-008); a required index
+build taught the opposite. So:
+
+1. **Console.** The required steps are: fetch the transcripts, unpack them, look at the first
+   lines, count (`salmon quant --alignments …`, now step 4). Building the index (`salmon.index`,
+   the command still given whole) and the library-type check (`salmon.strand`, which uses
+   `salmon_index`) are both `optional: true` and appear in that order in the "Going deeper" box.
+   An optional step with a `command` shows it in the box when opened. A jump past the station
+   builds neither (`replayUpTo` skips optional steps); nothing later reads `salmon_index`.
+2. **Main guide `guide_salmon`.** "The job" is replaced by a slide "Two routes to Salmon's
+   counts" (the lecture's slide 43; content and style left to the author by the instructor),
+   drawn with the new slide field `flow`. It comes after the isoforms scene and "Transcript
+   counts or gene counts", just before "From idea to command" (pedagogy review). The two routes
+   are shown in params-file form, as trainees write them at the Flow Engine (Nextflow 26.04
+   rejects a boolean typed on the command line): `aligner: star_salmon` (this course: STAR
+   places the reads, no Salmon index) and `pseudo_aligner: salmon` with `skip_alignment: true`
+   (Salmon places them itself, with its own index). Both end in the same counting step
+   (F-QUANT-008). "From idea to command" says what the library type is and keeps `--libType A`.
+   The strand scene, the index-build slide and the check slide move out. The slide fits the
+   guide at 1280×720 without scrolling (the e2e flow checks it). It is not called "one counting
+   engine": in the lore the Flow Engine is Nextflow.
+3. **Going-deeper guide `guide_salmon_index`** ("Salmon's own index and the library type") opens
+   with when Salmon needs an index. Then come the index scenes and the two-indexes table, with a
+   new row "Used in this course for". Then the build command, the strand scene and the check.
+4. Text that called the index required, or said `salmon quant` uses one, is corrected. This covers
+   the manual's `--index`, `guide_nextflow`, the console's texts, the helper bot's notes and the
+   cheatsheet, and in the docs the world bible (v0.21, its canon lines to be confirmed by the
+   instructor), the course map, `evidence-and-misconceptions.md`, the facts ledger (F-QUANT-008,
+   F-IDX-008, F-TOOL-005) and §6 of `nfcore-rnaseq-reference.md`.
+5. **Other ADRs.** G also amends the placement of the strand scene set by
+   [ADR-0018](ADR-0018-one-route.md) (in the Salmon guide for everyone) and
+   [ADR-0009](ADR-0009-simulated-dataset.md) ("Salmon on the class route"): the scene is now in
+   the going-deeper guide `guide_salmon_index`, still open to everyone, not on the required path.
+   Both ADRs carry a note.
+
 ## Consequences
 
 - Class time at the STAR station grows by the index step: the build is played back, so it
   costs the time of reading and running one given command, not the 33 minutes of the real build.
 - F-IDX-001 and F-IDX-008 in the facts ledger are updated to match A and B.
 - `docs/architecture/prototype-v0.md` (Indexes) points here.
+- G: class time at the Salmon console shrinks by the index step. F-IDX-008 is updated, and
+  F-QUANT-008 (the two routes) is new. Strandedness stays outside the learning outcomes
+  (ADR-0009 decision 6).

@@ -257,28 +257,8 @@
     - 'gunzip replaces FILE.gz by the unpacked FILE. See the name with: ls genome'
     - 'gunzip FILE.gz — or with a star: genome/*.gz means "every file in genome whose name ends in .gz".'
     - gunzip genome/*.gz
-  # Instructor, 2026-12-01: as at the STAR console, the trainees build the index themselves with the command given
-  # whole (the recorded build, F-IDX-009); how it is built is the going-deeper guide guide_salmon_index. The station no
-  # longer has a ready-made index/salmon.
-  - id: salmon.index
-    goal: 4. Build Salmon's index of the transcripts.
-    command: salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8
-    requirements:
-    - id: sidx.sub
-      text: '**salmon index** is the sub-command that builds an index (salmon quant uses one).'
-    - id: sidx.transcripts
-      text: '**--transcripts** is what to index: the transcript sequences you unpacked into genome/.'
-    - id: sidx.dir
-      text: '**--index salmon_index** is the folder the index is written into.'
-    - id: sidx.k
-      text: '**--kmerLen 31**: the index lists every 31-letter word of the transcripts (31 is Salmon''s default).'
-    - id: sidx.threads
-      text: '**--threads 8**: 8 threads (8 processor cores work at once: faster).'
-    done: 'Your index is in salmon_index/. Built once, it serves every sample. Compare its files with STAR''s: `ls -l salmon_index star_index`'
-    hints:
-    - 'Type the command in the box as it is, or select it, copy it (Ctrl+C) and paste it here (Ctrl+V). Salmon''s long options start with two dashes.'
   - id: salmon.quant
-    goal: 5. Count reads per transcript, from STAR's alignments.
+    goal: 4. Count reads per transcript, from STAR's alignments.
     requirements:
     - id: quant.bam
       text: Count from STAR's **transcript alignments** (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
@@ -290,7 +270,9 @@
       text: Write the result into **quant/HM27_sensitive_rep1**.
     - id: quant.threads
       text: 'Use **8 threads** (8 processor cores work at once: faster).'
-    done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon printed a few warnings (WARN): always read them. They are notes, not errors: two change nothing here, and the one about missing alignment scores also appears in the pipeline''s own runs. Look at the first rows: `head quant/HM27_sensitive_rep1/quant.sf`'
+    # ADR-0026 F: the console hides Salmon's WARN salmon_align lines, so this text no longer asks the trainee to read them
+    # (science review, 2026-12-02); guide_salmon_em says what they report.
+    done: 'Counts are in quant/HM27_sensitive_rep1/quant.sf. Salmon also prints a few warnings; this console leaves them out (the going-deeper guide on how Salmon shares out the reads explains them). Look at the first rows: `head quant/HM27_sensitive_rep1/quant.sf`'
     # ADR-0020, ADR-0021: the keeper repeats the command on the full files of all eight tubes (fastq/ in, full/ out);
     # what it shows is the full run's outputs, edited to the typed command (F-SIM-013).
     keeper:
@@ -300,12 +282,34 @@
     - 'This step is salmon quant in alignment mode: instead of FASTQ files it reads STAR''s BAM file (ls aligned). The manual''s first example is this kind of command: copy it and change the names.'
     - salmon quant --targets __ --alignments __ --libType A --threads __ --output __
     - salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1
+  # Instructor, 2026-12-02 (ADR-0026 amendment): counting from STAR's alignments uses no index (F-IDX-007), so building
+  # Salmon's index is optional, in the "Going deeper" box, before the library-type check that uses it. The command is
+  # given whole (the recorded build, F-IDX-009); how the index works is the going-deeper guide guide_salmon_index. The
+  # station has no ready-made index/salmon.
+  - id: salmon.index
+    optional: true
+    goal: 'Build Salmon''s own index of the transcripts: the check below needs it.'
+    command: salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index --kmerLen 31 --threads 8
+    requirements:
+    - id: sidx.sub
+      text: '**salmon index** is the sub-command that builds an index. Salmon needs one only when it places the reads itself, as in the check below; counting from STAR''s alignments needs none.'
+    - id: sidx.transcripts
+      text: '**--transcripts** is what to index: the transcript sequences you unpacked into genome/.'
+    - id: sidx.dir
+      text: '**--index salmon_index** is the folder the index is written into.'
+    - id: sidx.k
+      text: '**--kmerLen 31**: the index lists every 31-letter word of the transcripts (31 is Salmon''s default).'
+    - id: sidx.threads
+      text: '**--threads 8**: 8 threads (8 processor cores work at once: faster).'
+    done: 'Your index is in salmon_index/: the library-type check uses it. Compare its files and their sizes with STAR''s: `ls -l salmon_index star_index`'
+    hints:
+    - 'Type the command in the box as it is, or select it, copy it (Ctrl+C) and paste it here (Ctrl+V). Salmon''s long options start with two dashes.'
   - id: salmon.strand
     optional: true
     goal: 'Find out the library type yourself: which strand do the reads come from?'
     requirements:
     - id: strand.index
-      text: Use the index you built, in the folder **salmon_index**.
+      text: Use the index you built in the step above, in the folder **salmon_index**.
     - id: strand.reads
       text: Map the two trimmed read files (read 1 and read 2).
     - id: strand.auto

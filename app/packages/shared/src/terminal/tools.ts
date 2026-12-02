@@ -629,25 +629,6 @@ export const TOOL_STEPS: readonly ToolStep[] = [
   // Salmon counts against the transcript sequences: fetched here
   downloadStep("salmon", "refs.transcripts", "transcripts", () => true),
   unzipStep("salmon", "salmon.unzip", "unzip.salmon", ["transcripts"]),
-  // the trainee builds Salmon's index with the command given whole, as at the STAR console (instructor, 2026-12-01);
-  // the station has no ready-made index/salmon any more. Counting from STAR's alignments does not use it; the
-  // library-type check (salmon.strand) does.
-  {
-    id: "salmon.index",
-    console: "salmon",
-    tool: "salmon",
-    match: (a) => a.sub === "index",
-    checks: {
-      "sidx.sub": (a) => a.sub === "index",
-      "sidx.transcripts": (a, vfs) => samePath(vfs, one(a, "--transcripts"), P.transcripts),
-      "sidx.dir": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex),
-      "sidx.k": (a) => defaultOr(a, "--kmerLen", 31),
-      "sidx.threads": (a) => num(one(a, "--threads")) === 8,
-    },
-    needs: (a) => [{ path: one(a, "--transcripts") ?? "", error: "salmon.nofile" }],
-    doneFile: `${P.salmonIndex}/info.json`,
-    recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
-  },
   {
     id: "salmon.quant",
     console: "salmon",
@@ -671,6 +652,27 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     doneFile: `${P.quantDir}/quant.sf`,
     recorded: { "--targets": null, "--alignments": null, "--libType": null, "--threads": null, "--output": null },
   },
+  // Instructor, 2026-12-02 (ADR-0026 amendment): the station's required path is counting only. Counting from STAR's
+  // alignments uses no index (F-IDX-007); Salmon needs one only when it maps reads itself, as in the library-type check
+  // below. So building it (with the command given whole, from the recorded build, F-IDX-009) is an optional step,
+  // listed before the check that uses it. There is no ready-made index/salmon, and a jump does not build this one.
+  {
+    id: "salmon.index",
+    console: "salmon",
+    tool: "salmon",
+    optional: true,
+    match: (a) => a.sub === "index",
+    checks: {
+      "sidx.sub": (a) => a.sub === "index",
+      "sidx.transcripts": (a, vfs) => samePath(vfs, one(a, "--transcripts"), P.transcripts),
+      "sidx.dir": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex),
+      "sidx.k": (a) => defaultOr(a, "--kmerLen", 31),
+      "sidx.threads": (a) => num(one(a, "--threads")) === 8,
+    },
+    needs: (a) => [{ path: one(a, "--transcripts") ?? "", error: "salmon.nofile" }],
+    doneFile: `${P.salmonIndex}/info.json`,
+    recorded: { "--transcripts": null, "--index": null, "--kmerLen": "31", "--threads": null },
+  },
   {
     id: "salmon.strand",
     console: "salmon",
@@ -678,7 +680,7 @@ export const TOOL_STEPS: readonly ToolStep[] = [
     optional: true, // the library type in detail is for after class: in class Salmon finds it itself (type A)
     match: (a) => a.sub === "quant" && !has(a, "--alignments"),
     checks: {
-      // the index the trainee built in step 4
+      // the index the trainee built in the optional step above
       "strand.index": (a, vfs) => samePath(vfs, one(a, "--index"), P.salmonIndex) && vfs.exists(`${P.salmonIndex}/info.json`),
       "strand.reads": (a, vfs) => samePath(vfs, one(a, "--mates1"), P.t1) && samePath(vfs, one(a, "--mates2"), P.t2),
       "strand.auto": (a) => !has(a, "--libType") || one(a, "--libType") === "A", // A is Salmon's default
