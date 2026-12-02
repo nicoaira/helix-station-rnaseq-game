@@ -1,94 +1,94 @@
-# Graph Report - rnaseq-game-class-slides  (2026-12-02)
+# Graph Report - rnaseq-game-dev  (2026-12-02)
 
 ## Corpus Check
-- 321 files · ~655,111 words
+- 321 files · ~655,486 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .css 5, .toml 5, (none) 4)
 
 ## Summary
-- 4022 nodes · 8836 edges · 222 communities (171 shown, 51 thin omitted)
+- 4023 nodes · 8846 edges · 225 communities (172 shown, 53 thin omitted)
 - Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 688 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8aa8295d`
+- Built from commit: `d53c8065`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- scenes-star.tsx
+- TerminalStep.tsx
 - props.ts
-- microscope/index.ts
+- gallery.ts
 - .px
 - chambers.ts
 - build_scenarios.R
-- ADR-0002 — Multiplayer & hosting: Cloudflare Workers + Durable Objects
-- portraits.ts
-- deploy-cloudflare.mjs
-- core.ts
-- Manual.tsx
+- ADR-0022-solo-expeditions.md
+- helper-worker.test.ts
+- ref_node_fs
+- Pix
+- Microscope.tsx
 - Facts ledger — scientific ground truth for all content
 - scenes-samples.tsx
 - check_dataset.R
 - scenes-library.tsx
-- samples.ts
+- game.ts
 - client/package.json
-- scenario.ts
-- TerminalStep.tsx
+- countTable.ts
+- pilotCharacters.ts
 - content/src/index.ts
 - check_pilot.R
 - batch_effect_spike.R
 - build_intro.R
 - de-pipeline.ts
-- helper.test.ts
+- helper.ts
 - shell.ts
 - characters.ts
 - WorldScene
 - tools.ts
 - cheatsheet.py
-- .syncDoors
+- textures.ts
 - InstructorPanel.tsx
 - scenes-index.tsx
 - store.ts
 - scenes-seq.tsx
 - content-schema.ts
-- kit.tsx
-- shared/package.json
+- useStore
+- TerminalStep.tsx
 - panels.ts
 - Acts III–IV — Flow Deck and Observatory Deck
-- worker.ts
-- tools.test.ts
-- fixtures.ts
+- AccountParam
+- instructor.ts
+- terminal-fit.spec.ts
 - terminal.yaml
-- InstructorPanel
-- Consequences
+- instructor.ts
+- ADR-0020 — The keepers repeat the trainee's command on every tube; no practice MultiQC report
 - Agentic development environment — investigation & architecture
 - steps
 - re
 - 03_enrichment.R
-- DESeq2
+- 01_deseq2.R
 - portraits.ts
 - one
 - README.md
 - render_ansi.py
 - flows.spec.ts
-- @playwright/test
-- Terminal simulation
+- scenes-qc.tsx
+- accounts.ts
 - HelperBot.tsx
 - compilerOptions
 - 02_volcano.R
-- Pix
+- parts.ts
 - ADR-0012 — Moving by click, rooms that follow the canon, a Microscope that waits for you
-- import-pilot-characters.py
+- samtools.test.ts
 - Prototype v0 — what to try, what is real, what is missing
 - AGENTS.md — rnaseq-game ("Tube to Truth")
 - flows2.spec.ts
-- Act IV — Observatory Deck: the statistics by hand
-- avatar.ts
-- gallery.ts
+- advanced_route.py
+- simulate_dataset.py
+- Pix
 - FQ_LINT
 - FQ_LINT
-- samtools.ts
+- useStore
 - World Bible — *Helix Station*
 - Course Map
 - Engine & technical stack evaluation
@@ -96,18 +96,18 @@
 - hooks
 - SequenceView.tsx
 - capture_manual.py
-- json
+- capture_refs.py
 - System overview & roadmap
 - build_sieve_examples.R
 - ADR-0009 — A simulated dataset with a fictitious drug replaces the airway data
-- @playwright/test
-- run_pipeline.sh
-- ADR-0018 — One route for everyone: the Simple / Advanced switch is retired
+- class-slides.spec.ts
+- characters.ts
+- terminalState.ts
 - dataset-sim — the game's simulated RNA-seq dataset
-- lineedit.ts
+- TerminalStep.tsx
 - Lore review — 2026-11-12
 - Classroom rehearsal & live-ops
-- shared/src/index.ts
+- ClassSlides.tsx
 - check_basis.R
 - ADR-0013 — Characters explain, computers open their work; theory in pictures, not bench exercises
 - Evidence base, design principles & misconceptions
@@ -119,31 +119,31 @@
 - Scenario builder
 - Visual QA for a canvas game
 - app/AGENTS.md — engineering conventions
-- helper-worker.ts
+- worker.ts
 - ADR-0001 — Client stack: Phaser 4 + TypeScript + Vite + React DOM overlay
 - ADR-0003 — Scientific data comes from precomputed scenario packs
 - ADR-0004 — Pipeline simulation: schema-validated terminal + replayed real runs
 - ADR-0006 — World art: procedural 3/4 illustration, one open-plan Act I lab
-- single-route-review.md
+- ADR-0016-command-deck-and-multiqc.md
 - Lore check
 - Pedagogy check
 - tximport_merge.R
 - pilot_depths.sh
-- Reports.tsx
+- vitest
 - docs/AGENTS.md — documentation conventions
 - playwright
 - ADR-0005 — Agentic environment: one instruction file, portable skills, thin wrappers
-- .update
+- account.ts
 - ADR-0010 — The kit effect in the reads, replicates, and a tube that fails QC
-- App.tsx
+- shared/src/index.ts
 - STAR_ALIGN
 - STAR_ALIGN
-- ADR-0024 — One design: `~ line + batch + condition`, by hand and in nf-core/differentialabundance
+- ADR-0023 — Account saves and act access
 - Charts.tsx
 - A. Choices made while building ADR-0021 (already applied, can be undone)
-- class-slides.spec.ts
-- helperWhere.ts
-- Classroom Model — roles, squads, and the batch-effect mechanic
+- shared/src/index.ts
+- Download.tsx
+- ADR-0024 — One design: `~ line + batch + condition`, by hand and in nf-core/differentialabundance
 - DESEQ2_QC_BAM_SALMON
 - Workflow
 - DESEQ2_QC_BAM_SALMON
@@ -153,24 +153,24 @@
 - ADR-0007 — Every tool by hand first, then the pipeline (the Conduit)
 - terminalState.ts
 - ADR-0019 — Differential abundance as a second hand-run line; both launches on the Command Deck
-- scripts
-- ADR-0030 — Class slides: the Lab Notebook's explanations as a PDF to keep
+- game-loop.test.ts
+- Pixel art (art bible)
 - format-changed.sh
 - guard-paths.sh
 - session-context.sh
 - verify-on-stop.sh
 - simplification-rules.md
-- deFixture.ts
+- pipeline_files
 - data/README.md
 - pnpm-workspace.yaml
 - pilot_quant.sh
-- content/package.json
-- vitest
+- Charts.tsx
+- station.ts
 - kitA/software_versions.yml
-- checkpoints.ts
+- K-mer — the Helix Station helper bot
 - EAUTILS_GTF2BED
 - FASTQC
-- scripts
+- app/package.json
 - FQ_SUBSAMPLE
 - MAKE_TRANSCRIPTS_FASTA
 - PICARD_MARKDUPLICATES
@@ -188,48 +188,50 @@
 - TXIMETA_TXIMPORT
 - RUSTQC
 - SAMTOOLS_STATS
-- build_qc_assets.py
+- main
 - kitB/software_versions.yml
-- ref_node_fs
+- @playwright/test
 - EAUTILS_GTF2BED
 - FASTQC
 - scripts
 - FQ_SUBSAMPLE
 - MAKE_TRANSCRIPTS_FASTA
 - PICARD_MARKDUPLICATES
-- Game Design — *Tube to Truth*
+- sys
 - SALMON_QUANT
 - SAMTOOLS_FAIDX
 - SAMTOOLS_FLAGSTAT
 - SAMTOOLS_IDXSTATS
 - SAMTOOLS_INDEX
 - SAMTOOLS_SORT
-- helper-worker.ts
+- K-mer — the Helix Station helper bot
 - SE_TRANSCRIPT_UNIFIED
 - nf-core/rnaseq reference — pinned to release 3.27.0
 - TRIMGALORE
 - TXIMETA_TXIMPORT
-- Third and fourth rounds (2026-11-11, at the instructor's request)
+- pilot-conduit.ts
 - 00_filter.R
 - ADR-0017 — No session plan: the Director sets live how far teams may go
 - capture_de.sh
-- content.test.ts
+- parts.test.ts
 - Prototype v0 — overnight build plan & progress log
 - map.ts
-- ADR-0014-fixed-tube-split-no-batch-at-the-start.md
-- next
-- ADR-0011 — Pixel art: small sprites, talking portraits, a cosy pixel UI
-- Tag
+- Pixel art (art bible)
+- fixtures.ts
+- pcr-amplification.tsx
+- uiText
 - Proposed agent configuration — review, then install
-- addPix
-- Rng
-- helperWhere.ts
-- keep-options.test.ts
+- textures.ts
+- InstructorPanel
+- ADR-0023 — Account saves and act access
+- react
 - ADR-0016 — Launch Bay on a separate Command Deck
 - trim.ts
-- instructor.ts
-- Third-party assets
+- instructor.test.ts
+- samtools.test.ts
 - accounts.test.ts
+- doorCells
+- helper-chats.spec.ts
 - ADR-0015 — Tube 6: flagged at the QC Observatory, confirmed and left out at the Control Room
 - Part A — Decided and applied (items 1–9)
 - Label
@@ -238,7 +240,7 @@
 1. `Pix` - 94 edges
 2. `col()` - 94 edges
 3. `WorldScene` - 63 edges
-4. `uiText()` - 57 edges
+4. `uiText()` - 59 edges
 5. `useStore` - 57 edges
 6. `ramp()` - 55 edges
 7. `c()` - 52 edges
@@ -262,51 +264,51 @@
 - 2-file cycle: `app/packages/client/src/store.ts -> app/packages/client/src/terminalState.ts -> app/packages/client/src/store.ts`
 - 3-file cycle: `app/packages/client/src/libraries.ts -> app/packages/client/src/store.ts -> app/packages/client/src/terminalState.ts -> app/packages/client/src/libraries.ts`
 
-## Communities (222 total, 51 thin omitted)
+## Communities (225 total, 53 thin omitted)
 
-### Community 0 - "scenes-star.tsx"
+### Community 0 - "TerminalStep.tsx"
 Cohesion: 0.08
 Nodes (24): Badge(), before(), Bracket(), EXON, exonX(), FILES, GENE, gx() (+16 more)
 
 ### Community 1 - "props.ts"
-Cohesion: 0.11
-Nodes (90): rng(), shift(), A, BAYER, beaker(), bench(), BenchItem, benchPcr() (+82 more)
+Cohesion: 0.09
+Nodes (101): BENCH_ART, BOTTLES_ART, CENTRIFUGE_ART, MICROSCOPE_ART, PIPETTES_ART, SCOPE_BOTTLES_ART, THERMOCYCLER_ART, TIP_BOX_ART (+93 more)
 
-### Community 2 - "microscope/index.ts"
+### Community 2 - "gallery.ts"
 Cohesion: 0.05
 Nodes (43): Defs(), GENE_ROLE, INK, REGION, BOX, bypass, P, Protein() (+35 more)
 
 ### Community 3 - ".px"
-Cohesion: 0.09
-Nodes (86): Master palette (bases; derive every tone with `ramp`), Sizes (art pixels), Engine notes (ADR-0001), show(), accessories(), heldItem(), oracle(), polly() (+78 more)
+Cohesion: 0.11
+Nodes (80): Sizes (art pixels), accessories(), heldItem(), oracle(), polly(), countCartridge(), arrow(), beacon() (+72 more)
 
 ### Community 4 - "chambers.ts"
 Cohesion: 0.05
-Nodes (61): hashString(), ChamberId, CHAMBERS, ChamberSpec, CONSOLE(), diffKeys(), executeNextflow(), NextflowContext (+53 more)
+Nodes (62): hashString(), Rng, ChamberId, CHAMBERS, ChamberSpec, CONSOLE(), diffKeys(), executeNextflow() (+54 more)
 
 ### Community 5 - "build_scenarios.R"
 Cohesion: 0.03
 Nodes (59): ANALYSED, args, bad, bad_mask, bare_ids, cd0, CONTRAST, control_up (+51 more)
 
-### Community 6 - "ADR-0002 — Multiplayer & hosting: Cloudflare Workers + Durable Objects"
+### Community 6 - "ADR-0022-solo-expeditions.md"
 Cohesion: 0.25
 Nodes (7): ADR-0002 — Multiplayer & hosting: Cloudflare Workers + Durable Objects, Consequences, Context, Decision, Fallbacks (in order), Guardrails for agents (also in AGENTS.md), Spain-specific risk: LaLiga matchday IP blocking
 
-### Community 7 - "portraits.ts"
-Cohesion: 0.08
+### Community 7 - "helper-worker.test.ts"
+Cohesion: 0.09
 Nodes (10): alloc, file(), fixture(), keeperRun(), libraryOf(), TRAINEE, ADR-0019, ADR-0020 (+2 more)
 
-### Community 8 - "deploy-cloudflare.mjs"
-Cohesion: 0.18
-Nodes (7): app, args, client, command, deploymentEnv, dry, names
+### Community 8 - "ref_node_fs"
+Cohesion: 0.09
+Nodes (16): app, files(), hits, ADR-0009, roots, app, args, client (+8 more)
 
-### Community 9 - "core.ts"
-Cohesion: 0.11
-Nodes (33): mockAccount(), ADR-0028, Account, accountRequest(), AccountStore, classAccess(), cookie(), googleKeys (+25 more)
+### Community 9 - "Pix"
+Cohesion: 0.12
+Nodes (30): Account, accountRequest(), AccountStore, classAccess(), cookie(), googleKeys, headers(), inRouteOrder() (+22 more)
 
-### Community 10 - "Manual.tsx"
-Cohesion: 0.07
-Nodes (30): react-dom@19.3.1, MANUALS, params, scene, ids, only, params, ADR-0030 (+22 more)
+### Community 10 - "Microscope.tsx"
+Cohesion: 0.13
+Nodes (17): SCENES, params, scene, ids, only, params, Sheet(), ADR-0030 (+9 more)
 
 ### Community 11 - "Facts ledger — scientific ground truth for all content"
 Cohesion: 0.14
@@ -324,21 +326,21 @@ Nodes (40): a, bare, cd0, counts_file, cts_all, cts_raw, delta, depth (+32 more)
 Cohesion: 0.05
 Nodes (41): DNA_BACKBONE, Region, RNA_BACKBONE, RRNA, ADAPTER_TAGS, Arm(), armRegionMid(), BaseLetter() (+33 more)
 
-### Community 15 - "samples.ts"
+### Community 15 - "game.ts"
 Cohesion: 0.07
-Nodes (42): currentAllocation(), ADR-0010, Allocation, allocationFromMask(), allocationMask(), allValidMasks(), BLOCKED_REFERENCE_MASK, CLASS_SPLIT_MASK (+34 more)
+Nodes (44): ADR-0010, Allocation, allocationMask(), allValidMasks(), BLOCKED_REFERENCE_MASK, CLASS_SPLIT_MASK, classifyAllocation(), DesignClass (+36 more)
 
 ### Community 16 - "client/package.json"
-Cohesion: 0.07
-Nodes (38): dependencies, echarts@6.1.0, @fontsource/pixelify-sans@5.3.0, gsap@3.15.1, phaser@4.2.1, react@19.3.1, @ttt/content@workspace:*, @ttt/shared@workspace:* (+30 more)
+Cohesion: 0.06
+Nodes (41): dependencies, echarts@6.1.0, @fontsource/pixelify-sans@5.3.0, gsap@3.15.1, phaser@4.2.1, react@19.3.1, react-dom@19.3.1, @ttt/content@workspace:* (+33 more)
 
-### Community 17 - "scenario.ts"
-Cohesion: 0.08
-Nodes (24): CountGroup, CountRow, CountTableModel, countTableModel(), cache, DesignConsole, DesignResult, DESIGNS (+16 more)
+### Community 17 - "countTable.ts"
+Cohesion: 0.18
+Nodes (9): CountGroup, CountRow, CountTableModel, countTableModel(), loadSieveExamples(), SieveExamples, CountTable(), tubeName() (+1 more)
 
-### Community 18 - "TerminalStep.tsx"
-Cohesion: 0.07
-Nodes (17): baseName(), chamberOf(), DE_CONSOLES, FORMULA, isToolConsole(), LookTask, normaliseText(), replayMs() (+9 more)
+### Community 18 - "pilotCharacters.ts"
+Cohesion: 0.06
+Nodes (18): TEST_API, baseName(), chamberOf(), DE_CONSOLES, FORMULA, isToolConsole(), LookTask, normaliseText() (+10 more)
 
 ### Community 19 - "content/src/index.ts"
 Cohesion: 0.06
@@ -360,59 +362,59 @@ Nodes (36): ANALYSED, args, bare, calm, cd, CONTRAST, cts, dds (+28 more)
 Cohesion: 0.07
 Nodes (35): BANNER, BLOCK_NAMES, blockingOf(), checkContrasts(), CONSOLE(), ContrastCheck, contrastsComplete(), DE_BY_HAND_FILES (+27 more)
 
-### Community 24 - "helper.test.ts"
+### Community 24 - "helper.ts"
 Cohesion: 0.07
 Nodes (32): hostedHelper(), DOC_TOOLS, DocChunk, DocIndex, DocTool, PAGE_ID, renderHits(), renderPassage() (+24 more)
 
 ### Community 25 - "shell.ts"
-Cohesion: 0.10
-Nodes (32): capScreen(), colourName(), COMMANDS, dimNote(), Effect, expandGlobs(), gnuOptions(), greyNote() (+24 more)
+Cohesion: 0.09
+Nodes (36): writeKeeperRun(), capScreen(), colourName(), COMMANDS, dimNote(), Effect, expandGlobs(), gnuOptions() (+28 more)
 
 ### Community 26 - "characters.ts"
 Cohesion: 0.04
-Nodes (100): Light, colour, outline, AH, AW, CARRY_ROW, CARRY_TOP, CharSpec, COLS_IDLE, COLS_NPC (+92 more)
+Nodes (106): AH, AW, CARRY_ROW, CARRY_TOP, COLS_IDLE, COLS_NPC, COLS_WALKER, CUSTOM_FIELDS (+98 more)
 
 ### Community 27 - "WorldScene"
-Cohesion: 0.09
-Nodes (13): buildGrid(), CellType, ConduitNode, doorCells(), findPath(), hatchAt(), mapFloorAt(), propTexture() (+5 more)
+Cohesion: 0.07
+Nodes (19): cartCradleRise(), CellType, findPath(), hatchAt(), hatchToward(), mapFloorAt(), roomCenter(), Tile (+11 more)
 
 ### Community 28 - "tools.ts"
 Cohesion: 0.06
-Nodes (53): SamtoolsRecording, basename(), blank(), blanksOf(), Check, consoleDone(), contrastOk(), defaultOr() (+45 more)
+Nodes (51): SamtoolsRecording, basename(), blank(), Check, consoleDone(), contrastOk(), defaultOr(), DESIGN_TERMS (+43 more)
 
 ### Community 29 - "cheatsheet.py"
 Cohesion: 0.10
 Nodes (27): code(), fill_script(), from_hint(), hint_commands(), kits(), last_hint(), launch_command(), look_command() (+19 more)
 
-### Community 30 - ".syncDoors"
-Cohesion: 0.04
-Nodes (90): cart(), CART_H, CART_VIEWS, CART_W, CART_WHEEL_Y, CartView, COUNT_CARTRIDGE_H, COUNT_CARTRIDGE_W (+82 more)
+### Community 30 - "textures.ts"
+Cohesion: 0.05
+Nodes (54): CART_H, CART_VIEWS, CART_W, CART_WHEEL_Y, CartView, COUNT_CARTRIDGE_H, COUNT_CARTRIDGE_W, DRIVE_H (+46 more)
 
 ### Community 31 - "InstructorPanel.tsx"
-Cohesion: 0.12
-Nodes (30): classPositions(), effectiveAccess(), limitInput(), nextCheckpoint(), otherChoices(), roomAct(), roomName(), roomStates() (+22 more)
+Cohesion: 0.11
+Nodes (32): classPositions(), commandsByConsole(), effectiveAccess(), HelperInfo, limitInput(), nextCheckpoint(), otherChoices(), roomAct() (+24 more)
 
 ### Community 32 - "scenes-index.tsx"
 Cohesion: 0.03
 Nodes (63): BARY, BCOL, BOXX, BROW, BUCKETS, CEX, CHAIN, COL (+55 more)
 
 ### Community 33 - "store.ts"
-Cohesion: 0.08
-Nodes (31): accountHasSave(), setAccountData(), setPreview(), partsBeforeCheckpoint(), currentSoloSave, hasSave(), movedSequences, persist() (+23 more)
+Cohesion: 0.09
+Nodes (17): getAccountData(), setAccountData(), currentSoloSave, movedSequences, persist(), prefersReducedMotion(), previousSoloSave, soloTerminalKey() (+9 more)
 
 ### Community 34 - "scenes-seq.tsx"
 Cohesion: 0.04
 Nodes (57): BaseBox(), SingleBar(), BASES, bendPaths(), CL_X, Copy, COPY_LEFT, COPY_RIGHT (+49 more)
 
 ### Community 35 - "content-schema.ts"
-Cohesion: 0.09
-Nodes (25): SPEAKERS, ConsoleId, ContentBundle, Guide, GuidePage, Ids, Lang, Manual (+17 more)
+Cohesion: 0.06
+Nodes (29): ConsoleId, ContentBundle, crossCheck(), Guide, GuidePage, Ids, isWorkStep(), Lang (+21 more)
 
-### Community 36 - "kit.tsx"
+### Community 36 - "useStore"
 Cohesion: 0.10
 Nodes (39): BASE, Bead(), complement(), DishCell(), DrugMol(), Duplex(), Enzyme(), Glow() (+31 more)
 
-### Community 37 - "shared/package.json"
+### Community 37 - "TerminalStep.tsx"
 Cohesion: 0.25
 Nodes (8): dependencies, zod@4.6.7, main, name, private, type, types, zod
 
@@ -424,15 +426,11 @@ Nodes (20): WALL_DECOR, CARTRIDGE_TRIP_MS, METRO_NODES, MetroLine, metroPort(), 
 Cohesion: 0.07
 Nodes (26): 10. Salmon, by hand, 11. Teach the Flow Engine, 12. The whole experiment at once, 13. The Sieve, by hand, 14. DESeq2, by hand, 15. The cut-offs and the volcano plot, by hand, 16. Enrichment, by hand, 17. Teach the Flow Engine, again (+18 more)
 
-### Community 40 - "worker.ts"
-Cohesion: 0.23
-Nodes (6): AccountEnv, AccountParam, HelperLimitEnv, HostedHelperEnv, D1Statement, Env
-
-### Community 41 - "tools.test.ts"
+### Community 41 - "instructor.ts"
 Cohesion: 0.05
-Nodes (8): ECHO_TEXT, heads, libraries, FX, heads, ready(), station(), ADR-0026
+Nodes (15): courseMap, FACTS, ledger, LOS, NO_LO_YET, Pack, Pipeline, ADR-0018 (+7 more)
 
-### Community 42 - "fixtures.ts"
+### Community 42 - "terminal-fit.spec.ts"
 Cohesion: 0.10
 Nodes (14): follow(), test, ADR-0013, ADR-0020, ADR-0021, useStation(), ADR-0013, Box (+6 more)
 
@@ -440,11 +438,11 @@ Nodes (14): follow(), test, ADR-0013, ADR-0020, ADR-0021, useStation(), ADR-0013
 Cohesion: 0.06
 Nodes (30): deeper, files, guide, hints, id, line, speaker, links (+22 more)
 
-### Community 44 - "InstructorPanel"
-Cohesion: 0.23
-Nodes (17): act(), count(), parseAccess(), parseHelper(), parseProfile(), parseProgress(), parseRoster(), parseStudent() (+9 more)
+### Community 44 - "instructor.ts"
+Cohesion: 0.22
+Nodes (19): act(), count(), parseAccess(), parseHelper(), parseProfile(), parseProgress(), parseRoster(), parseStudent() (+11 more)
 
-### Community 45 - "Consequences"
+### Community 45 - "ADR-0020 — The keepers repeat the trainee's command on every tube; no practice MultiQC report"
 Cohesion: 0.20
 Nodes (10): ADR-0020 — The keepers repeat the trainee's command on every tube; no practice MultiQC report, Asked by the instructor (2026-11-26), Consequences, Context, Data work (after `run_v4b`, together with ADR-0019's), Decision, Feasibility test (2026-11-26): *N* = 2,000,000 read pairs, How (author's choices, to approve) (+2 more)
 
@@ -464,13 +462,13 @@ Nodes (11): add(), blanks(), help_dash(), help_star(), main(), markdown(), page(
 Cohesion: 0.11
 Nodes (13): down, ego, full, res, tab, tested, up, con (+5 more)
 
-### Community 50 - "DESeq2"
+### Community 50 - "01_deseq2.R"
 Cohesion: 0.33
 Nodes (4): counts, dds, res, samples
 
 ### Community 51 - "portraits.ts"
-Cohesion: 0.08
-Nodes (32): Animation and moods, Characters and portraits, Checks (do all before saying art is done), Non-negotiables, Pixel art (art bible), Readability (gameplay first), HairStyle, Look (+24 more)
+Cohesion: 0.14
+Nodes (20): HairStyle, NPC_LOOKS, cache, EYES, faceMask(), fringe(), HairShape, hairShape() (+12 more)
 
 ### Community 52 - "one"
 Cohesion: 0.15
@@ -484,17 +482,17 @@ Nodes (7): docs/ — non-code assets, Source-of-truth hierarchy (when documents 
 Cohesion: 0.11
 Nodes (15): api(), editFile(), expectToastClearOfPanel(), jumpTo(), PACK, shot(), term(), ADR-0013 (+7 more)
 
-### Community 56 - "@playwright/test"
+### Community 56 - "scenes-qc.tsx"
 Cohesion: 0.11
 Nodes (13): AN, AN_BOX, AN_PARTS, BANDS, PAGE, PLOT, qc_report, SAMPLE (+5 more)
 
-### Community 57 - "Terminal simulation"
-Cohesion: 0.10
-Nodes (15): accountHandler(), schema, accounts, build, dbFile, mime, port, server (+7 more)
+### Community 57 - "accounts.ts"
+Cohesion: 0.16
+Nodes (10): accountHandler(), schema, accounts, build, dbFile, mime, port, server (+2 more)
 
 ### Community 58 - "HelperBot.tsx"
-Cohesion: 0.21
-Nodes (22): clientId(), HelperBot(), Rich(), ADR-0008, activeChat(), addQuestion(), addReply(), Chat (+14 more)
+Cohesion: 0.14
+Nodes (29): clientId(), HelperBot(), Rich(), ADR-0008, activeChat(), addQuestion(), addReply(), Chat (+21 more)
 
 ### Community 59 - "compilerOptions"
 Cohesion: 0.13
@@ -504,15 +502,15 @@ Nodes (14): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, l
 Cohesion: 0.33
 Nodes (4): lfc_cut, p, padj_cut, res
 
-### Community 61 - "Pix"
-Cohesion: 0.11
-Nodes (25): crossCheck(), isWorkStep(), isLastPart(), nextPart(), PART_IDS, PartId, partKey(), partsBefore() (+17 more)
+### Community 61 - "parts.ts"
+Cohesion: 0.16
+Nodes (20): Station, isLastPart(), nextPart(), PART_IDS, PartId, partKey(), partsBefore(), Progress (+12 more)
 
 ### Community 62 - "ADR-0012 — Moving by click, rooms that follow the canon, a Microscope that waits for you"
 Cohesion: 0.15
 Nodes (13): 1. Movement, 2. Rooms and path, 2b. Characters, 3. The Magic Microscope viewer, 4. Conventions for every scene (from the review; the `microscope-storyboard` skill has them), 5. Scenes changed (content and drawing), ADR-0012 — Moving by click, rooms that follow the canon, a Microscope that waits for you, Alternatives considered (+5 more)
 
-### Community 63 - "import-pilot-characters.py"
+### Community 63 - "samtools.test.ts"
 Cohesion: 0.23
 Nodes (10): fixed(), head_material(), imported_npc(), load_rig(), main(), material(), open_png(), pack() (+2 more)
 
@@ -528,19 +526,19 @@ Nodes (13): 10. Classroom-critical guardrails, 11. Tool-specific notes, 1. What 
 Cohesion: 0.11
 Nodes (15): api(), editFile(), jumpTo(), PARAMS, RUNS, SAMPLES, SHEET, term() (+7 more)
 
-### Community 67 - "Act IV — Observatory Deck: the statistics by hand"
+### Community 67 - "advanced_route.py"
 Cohesion: 0.22
 Nodes (9): 10. The Sieve: which genes count as measured? (LO14, LO17) — new, 11. The Oracle: teach normalisation before running the script (LO12, LO14, LO15) — was item 10, 12. The Volcano: the FDR, the cut-offs and the plot (LO16) — was item 11, 13. Pathway Gardens: choose the background and weigh evidence (LO17) — was item 12, 14. The second launch and the full results (LO15–LO18) — was item 13, 15. Final scene: how much signalling detail? (LO17) — was item 14, Act IV — Command Deck: the second launch and the ending, Act IV — Observatory Deck: the statistics by hand (+1 more)
 
-### Community 68 - "avatar.ts"
-Cohesion: 0.14
-Nodes (11): convert(), main(), main(), read_env(), read_fpkm(), read_gtf(), read_signature(), read_table() (+3 more)
+### Community 68 - "simulate_dataset.py"
+Cohesion: 0.20
+Nodes (8): convert(), main(), main(), read_env(), read_fpkm(), read_gtf(), read_signature(), read_table()
 
-### Community 69 - "gallery.ts"
-Cohesion: 0.08
-Nodes (23): an, cd, commandWall(), dc, decalList, decor, dl, fl (+15 more)
+### Community 69 - "Pix"
+Cohesion: 0.06
+Nodes (36): Engine notes (ADR-0001), Third-party assets, an, cd, commandWall(), dc, decalList, decor (+28 more)
 
-### Community 72 - "samtools.ts"
+### Community 72 - "useStore"
 Cohesion: 0.22
 Nodes (12): LibraryOf, Bam, bamAt(), dim(), FLAGS, header(), note(), runSamtools() (+4 more)
 
@@ -565,16 +563,16 @@ Cohesion: 0.20
 Nodes (9): hooks, PostToolUse, PreToolUse, SessionStart, Stop, permissions, allow, deny (+1 more)
 
 ### Community 78 - "SequenceView.tsx"
-Cohesion: 0.08
-Nodes (37): fill(), drive(), Mood, portrait(), PortraitFrames, portraitFrames(), CrawlText(), useCrawl() (+29 more)
+Cohesion: 0.11
+Nodes (32): SPEAKERS, Mood, PortraitFrames, me(), useStore, CrawlText(), useCrawl(), GuideView() (+24 more)
 
 ### Community 79 - "capture_manual.py"
 Cohesion: 0.07
-Nodes (27): clean(), count_reads(), edit_paths(), estimated(), fastq_head(), fastqc_summary(), full_keeper_runs(), head_note() (+19 more)
+Nodes (20): clean(), edit_paths(), estimated(), fastqc_summary(), full_keeper_runs(), head_note(), is_text(), samtools_rec() (+12 more)
 
-### Community 80 - "json"
-Cohesion: 0.35
-Nodes (3): main(), parse_log(), run_wget()
+### Community 80 - "capture_refs.py"
+Cohesion: 0.24
+Nodes (4): main(), parse_log(), run_wget(), find()
 
 ### Community 81 - "System overview & roadmap"
 Cohesion: 0.25
@@ -588,15 +586,11 @@ Nodes (16): args, FEW, HEAD, here, masks, out, out_dir, packs (+8 more)
 Cohesion: 0.25
 Nodes (8): ADR-0009 — A simulated dataset with a fictitious drug replaces the airway data, Consequences, Context, Decision (the instructor's, 2026-11-12), Review fixes (2026-11-13), Second version of the data (2026-11-13), Stations re-recorded (2026-11-13), Story decisions of 2026-11-13 (the instructor's)
 
-### Community 84 - "@playwright/test"
-Cohesion: 0.11
-Nodes (5): ADR-0030, Sent, port, ADR-0008, @playwright/test
-
-### Community 85 - "run_pipeline.sh"
+### Community 85 - "characters.ts"
 Cohesion: 0.50
 Nodes (4): ADR-0022 — Solo expeditions, Consequences, Context, Decision
 
-### Community 86 - "ADR-0018 — One route for everyone: the Simple / Advanced switch is retired"
+### Community 86 - "terminalState.ts"
 Cohesion: 0.18
 Nodes (11): ADR-0018 — One route for everyone: the Simple / Advanced switch is retired, Amendment A — a Basic / Advanced view for tool manuals (instructor, 2026-12-02), Asked by the instructor (worksheet v0.6, 2026-11-27), Consequences, Context, Decision, How (PROPOSED), Lore review (2026-11-27) (+3 more)
 
@@ -604,7 +598,7 @@ Nodes (11): ADR-0018 — One route for everyone: the Simple / Advanced switch is
 Cohesion: 0.25
 Nodes (7): dataset-sim — the game's simulated RNA-seq dataset, Names the game uses (single source for code, content and recordings), Steps, The story the data serve (fictitious), Tuning (2026-11-13), What is real and what is not, What the game uses (2026-11-26)
 
-### Community 88 - "lineedit.ts"
+### Community 88 - "TerminalStep.tsx"
 Cohesion: 0.20
 Nodes (9): ACTION, applyKey(), blankWordLeft(), CursorLayout, isWordChar(), KEYS, LineState, wordLeft() (+1 more)
 
@@ -616,9 +610,9 @@ Nodes (7): 1. Contradictions, 2. Tone and plain English, 3. Naming, 4. Canon add
 Cohesion: 0.29
 Nodes (6): After the session, Classroom rehearsal & live-ops, In class: incident runbook, Never, T−1 day: freeze and rehearse, T−7 days: on-site network check (do it on the real campus Wi-Fi)
 
-### Community 91 - "shared/src/index.ts"
-Cohesion: 0.11
-Nodes (37): CONTENT, GUIDES, SCENES, uiText(), Sheet(), FlowView(), GuideView(), PageView() (+29 more)
+### Community 91 - "ClassSlides.tsx"
+Cohesion: 0.09
+Nodes (29): GUIDES, FlowView(), PageView(), Slide, ADR-0018, ADR-0030, ClassSlides(), Cover() (+21 more)
 
 ### Community 92 - "check_basis.R"
 Cohesion: 0.29
@@ -664,9 +658,9 @@ Nodes (6): Contract the client must provide (dev server and e2e builds only), Le
 Cohesion: 0.33
 Nodes (5): app/AGENTS.md — engineering conventions, Assets, Code rules, Module boundaries, Tests
 
-### Community 103 - "helper-worker.ts"
-Cohesion: 0.14
-Nodes (18): defaultLimits(), DEFAULTS, HELPER_LIMIT_MAX, HelperLimits, helperLimits(), helperUsage(), QuotaRefusal, reserveHelperQuestion() (+10 more)
+### Community 103 - "worker.ts"
+Cohesion: 0.16
+Nodes (15): defaultLimits(), DEFAULTS, HELPER_LIMIT_MAX, HelperLimits, helperLimits(), helperUsage(), QuotaRefusal, reserveHelperQuestion() (+7 more)
 
 ### Community 104 - "ADR-0001 — Client stack: Phaser 4 + TypeScript + Vite + React DOM overlay"
 Cohesion: 0.33
@@ -684,7 +678,7 @@ Nodes (5): ADR-0004 — Pipeline simulation: schema-validated terminal + replaye
 Cohesion: 0.33
 Nodes (5): ADR-0006 — World art: procedural 3/4 illustration, one open-plan Act I lab, Alternatives considered, Consequences, Context, Decision
 
-### Community 108 - "single-route-review.md"
+### Community 108 - "ADR-0016-command-deck-and-multiqc.md"
 Cohesion: 0.20
 Nodes (5): ADR-0026 — Trainees build STAR's index; Salmon's guide shows the what, the how goes deeper, Consequences, Already collapsed in dev (before this worksheet), Noticed while updating (not choices: tick to have them fixed), One route: what should students see?
 
@@ -704,7 +698,7 @@ Nodes (10): args, con, dirs, extra, fns, gi, info, out (+2 more)
 Cohesion: 0.28
 Nodes (8): make_reads.sh script, align(), log(), prep(), quant(), run(), pilot_depths.sh script, run_pipeline.sh script
 
-### Community 113 - "Reports.tsx"
+### Community 113 - "vitest"
 Cohesion: 0.28
 Nodes (15): kitOf(), libraryKey(), runMillions(), FastqcReport(), FastqcReportsStep(), isManual(), isManualReport, knownReport() (+7 more)
 
@@ -720,17 +714,17 @@ Nodes (4): chrome-devtools, playwright, npx, @playwright/mcp
 Cohesion: 0.40
 Nodes (4): ADR-0005 — Agentic environment: one instruction file, portable skills, thin wrappers, Consequences, Context, Decision
 
-### Community 117 - ".update"
-Cohesion: 0.13
-Nodes (9): cartCradleRise(), getRes(), hatchToward(), inRect(), roomAt(), kmerTexture(), dirFrom(), doorId() (+1 more)
+### Community 117 - "account.ts"
+Cohesion: 0.09
+Nodes (31): accountHasSave(), accountRequest(), accountRequired, applyDirectorJump(), Jump, loadSession(), previewSnapshot, refreshAccess() (+23 more)
 
 ### Community 118 - "ADR-0010 — The kit effect in the reads, replicates, and a tube that fails QC"
 Cohesion: 0.40
 Nodes (4): ADR-0010 — The kit effect in the reads, replicates, and a tube that fails QC, Consequences, Context, Decision
 
-### Community 119 - "App.tsx"
-Cohesion: 0.07
-Nodes (55): zustand@5.1.0, accountRequest(), accountRequired, applyDirectorJump(), canEarn(), isPreview(), Jump, loadSession() (+47 more)
+### Community 119 - "shared/src/index.ts"
+Cohesion: 0.12
+Nodes (30): canEarn(), isPreview(), GameScreen(), openStation(), talkerOf(), ADR-0013, Bus, bus (+22 more)
 
 ### Community 120 - "STAR_ALIGN"
 Cohesion: 0.50
@@ -740,27 +734,27 @@ Nodes (4): STAR_ALIGN, gawk, samtools, star
 Cohesion: 0.50
 Nodes (4): STAR_ALIGN, gawk, samtools, star
 
-### Community 122 - "ADR-0024 — One design: `~ line + batch + condition`, by hand and in nf-core/differentialabundance"
+### Community 122 - "ADR-0023 — Account saves and act access"
 Cohesion: 0.67
 Nodes (3): ADR-0024 — One design: `~ line + batch + condition`, by hand and in nf-core/differentialabundance, Consequences, Context
 
 ### Community 123 - "Charts.tsx"
-Cohesion: 0.10
-Nodes (30): DEFAULT_DESIGN, loadGenes(), loadManifest(), AXIS, ChartStep(), ColourBy, EnrichmentBars(), EnrichmentChart() (+22 more)
+Cohesion: 0.06
+Nodes (42): cache, DEFAULT_DESIGN, DesignConsole, DesignResult, DESIGNS, DesignSummary, EnrichmentRun, EnrichmentTerm (+34 more)
 
 ### Community 124 - "A. Choices made while building ADR-0021 (already applied, can be undone)"
 Cohesion: 0.10
 Nodes (21): A1. Nav's question on line 7 of the student's own BAM, A2. Where `_val_` is explained, A3. Dr. Vega says what the keepers show, A4. The keepers' "done" line, A5. Phred's line before the repeat, A6. The "Reading one alignment" slide, A7. Time for the Alignment Starfield, A8. Dr. Vega's sentence about an EGFR blocker (flag: this sentence predates ADR-0021) (+13 more)
 
-### Community 125 - "class-slides.spec.ts"
+### Community 125 - "shared/src/index.ts"
 Cohesion: 0.10
 Nodes (17): Addendum 2026-11-12 (instructor request; first live use), Addendum 2026-12-02 (instructor's decision): no "can be wrong" line, ADR-0008 — Optional LLM helper bot ("K-mer"), Consequences, Decision, ADR-0025 — Instructor panel: student profiles, room grants and class-wide grants, Consequences, Context (+9 more)
 
-### Community 126 - "helperWhere.ts"
-Cohesion: 0.35
-Nodes (8): SEQUENCES, askBody(), guidePageId(), PageState, quizSuggestion(), seqPageId(), whereOf(), indexIds
+### Community 126 - "Download.tsx"
+Cohesion: 0.15
+Nodes (19): fill(), drive(), currentAllocation(), fresh(), prepareUpTo(), rebuildWorkstation(), resetTerminal(), save() (+11 more)
 
-### Community 127 - "Classroom Model — roles, squads, and the batch-effect mechanic"
+### Community 127 - "ADR-0024 — One design: `~ line + batch + condition`, by hand and in nf-core/differentialabundance"
 Cohesion: 0.20
 Nodes (9): 1. Recommendation in one paragraph, 2. Options compared, 3. Roles, 4. The allocation decision (Briefing Room), 5. How choices propagate (data model), 6. GM console — required functions, 7. Pacing & differentiation, 8. Resilience requirements (drive ADR-0002) (+1 more)
 
@@ -782,85 +776,85 @@ Nodes (3): Workflow, Nextflow, nf-core/rnaseq
 
 ### Community 133 - "keepers.test.ts"
 Cohesion: 0.10
-Nodes (25): Architecture (client, `packages/client/src/terminal/`; pure logic in `shared`), Behaviour added 2026-11-09 (instructor requests), Behaviour added 2026-11-11 (ADR-0007: every tool by hand first), Realism rules, Terminal simulation, Tests, Sample, isKeeperStep() (+17 more)
+Nodes (23): Architecture (client, `packages/client/src/terminal/`; pure logic in `shared`), Behaviour added 2026-11-09 (instructor requests), Behaviour added 2026-11-11 (ADR-0007: every tool by hand first), Realism rules, Terminal simulation, Tests, Sample, isKeeperStep() (+15 more)
 
 ### Community 134 - "ADR-0007 — Every tool by hand first, then the pipeline (the Conduit)"
 Cohesion: 0.40
 Nodes (5): Addendum 2026-11-12 (instructor requests), ADR-0007 — Every tool by hand first, then the pipeline (the Conduit), Consequences, Context, Decision
 
 ### Community 135 - "terminalState.ts"
-Cohesion: 0.10
-Nodes (17): getAccountData(), CONSOLES, soloTerminalKey(), classLibraries(), fresh(), prepareUpTo(), rebuildWorkstation(), resetTerminal() (+9 more)
+Cohesion: 0.05
+Nodes (11): classLibraries(), restoreTasks(), savedTicks(), TerminalContext, ADR-0020, ADR-0025, ADR-0029, ECHO_TEXT (+3 more)
 
 ### Community 136 - "ADR-0019 — Differential abundance as a second hand-run line; both launches on the Command Deck"
 Cohesion: 0.17
 Nodes (12): ADR-0019 — Differential abundance as a second hand-run line; both launches on the Command Deck, Amendment (2026-11-26), Appendix A — course map changes (`docs/pedagogy/course-map.md`, draft for approval), Appendix B — world bible changes (`docs/lore/world-bible.md`, canon: draft for approval), Asked by the instructor (2026-11-25), Consequences, Context, Data work (only after ADR acceptance and after `run_v4b` has finished both kits) (+4 more)
 
-### Community 137 - "scripts"
-Cohesion: 0.16
+### Community 137 - "game-loop.test.ts"
+Cohesion: 0.17
 Nodes (6): LOOP_FPS, require, run(), startLoop(), TimeStep, TimeStepClass
 
-### Community 138 - "ADR-0030 — Class slides: the Lab Notebook's explanations as a PDF to keep"
-Cohesion: 0.17
-Nodes (10): 1. Pillars, 2. Loops, 3. Interaction types, 4. Act I on the Bench Deck, 5. Acts II–III on the Flow Deck, 6. Act IV: the Observatory Deck, 7. Data provenance (what is real, what is simulated), 8. Content model (for agents and authors) (+2 more)
+### Community 138 - "Pixel art (art bible)"
+Cohesion: 0.12
+Nodes (15): Animation and moods, Characters and portraits, Checks (do all before saying art is done), Light, colour, outline, Master palette (bases; derive every tone with `ramp`), Non-negotiables, Pixel art (art bible), Readability (gameplay first) (+7 more)
 
-### Community 144 - "deFixture.ts"
-Cohesion: 0.14
-Nodes (19): countsFile(), deByHand(), DeConsole, deFixture(), filterFiles(), prepareDeFiles(), resultsFile(), samplesCsv() (+11 more)
+### Community 144 - "pipeline_files"
+Cohesion: 0.15
+Nodes (18): countsFile(), deByHand(), DeConsole, deFixture(), filterFiles(), prepareDeFiles(), resultsFile(), samplesCsv() (+10 more)
 
-### Community 148 - "content/package.json"
+### Community 148 - "Charts.tsx"
 Cohesion: 0.22
 Nodes (10): dependencies, @ttt/shared@workspace:*, yaml@2.9.1, @ttt/shared, main, name, private, type (+2 more)
 
-### Community 149 - "vitest"
-Cohesion: 0.06
-Nodes (34): eachHasBothConditions(), CONDUIT, SAMPLES, autoParamsComplete(), MAX_SCREEN_LINES, SHELL_TEXTS, buildStation(), FASTA_HEAD (+26 more)
+### Community 149 - "station.ts"
+Cohesion: 0.09
+Nodes (27): mockAccount(), ADR-0028, eachHasBothConditions(), CONDUIT, autoParamsComplete(), buildStation(), FASTA_HEAD, GTF_HEAD (+19 more)
 
 ### Community 150 - "kitA/software_versions.yml"
 Cohesion: 0.22
 Nodes (8): CUSTOM_GTFFILTER, python, CUSTOM_TX2GENE, python, FQ_LINT_AFTER_TRIMMING, fq, SE_GENE_UNIFIED, bioconductor-summarizedexperiment
 
-### Community 151 - "checkpoints.ts"
-Cohesion: 0.13
-Nodes (16): Roster, Access, actOf(), Checkpoint, CHECKPOINT_IDS, checkpointIndex(), DriveContent, GRANTABLE_ROOMS (+8 more)
+### Community 151 - "K-mer — the Helix Station helper bot"
+Cohesion: 0.15
+Nodes (14): actOf(), Checkpoint, checkpointIndex(), CHECKPOINTS, DriveContent, GRANTABLE_ROOMS, OBSERVATORY_LINE, progressIndex() (+6 more)
 
-### Community 154 - "scripts"
+### Community 154 - "app/package.json"
 Cohesion: 0.13
 Nodes (18): dependencies, jose@6.2.18, devDependencies, cf@1.0.0-rc.6, @playwright/test@1.65.0, @types/node@24, typescript@7.0.2, vite@8.3.6 (+10 more)
 
 ### Community 158 - "WorldScene.ts"
 Cohesion: 0.06
-Nodes (37): FEET, FH, HEAD_TOP, G, makeCanvas(), ADR-0011, hasPilotNpc(), PX (+29 more)
+Nodes (34): FEET, FH, HEAD_TOP, G, getRes(), makeCanvas(), ADR-0011, hasPilotNpc() (+26 more)
 
-### Community 172 - "build_qc_assets.py"
-Cohesion: 0.29
-Nodes (6): fastqc_summary(), first_records(), main(), multiqc_general_stats(), quartiles(), read_env()
+### Community 172 - "main"
+Cohesion: 0.13
+Nodes (16): count_reads(), fastq_head(), main(), cached(), run_step(), read_env(), subsample(), timeline_seconds() (+8 more)
 
 ### Community 173 - "kitB/software_versions.yml"
 Cohesion: 0.22
 Nodes (8): CUSTOM_GTFFILTER, python, CUSTOM_TX2GENE, python, FQ_LINT_AFTER_TRIMMING, fq, SE_GENE_UNIFIED, bioconductor-summarizedexperiment
 
-### Community 174 - "ref_node_fs"
-Cohesion: 0.18
-Nodes (7): ADR-0013, ADR-0014, ADR-0024, errors, motion, next, [port, scene, out, ...flags]
+### Community 174 - "@playwright/test"
+Cohesion: 0.20
+Nodes (5): ADR-0013, ADR-0014, ADR-0024, port, @playwright/test
 
 ### Community 177 - "scripts"
 Cohesion: 0.12
 Nodes (17): scripts, build, build:e2e, deploy:cloudflare, dev, e2e, helper-docs, intro-data (+9 more)
 
-### Community 181 - "Game Design — *Tube to Truth*"
+### Community 181 - "sys"
 Cohesion: 0.33
 Nodes (6): ADR-0028 — Launch nf-core/rnaseq right after Salmon Run; the statistics by hand follow its report, Asked by the instructor (2026-12-01), Consequences, Context, Decision, Verification
 
-### Community 188 - "helper-worker.ts"
-Cohesion: 0.12
-Nodes (15): readJson(), RequestError, HelperEngine, object(), parseQuestion(), REFUSED, stations, ADR-0027 (+7 more)
+### Community 188 - "K-mer — the Helix Station helper bot"
+Cohesion: 0.14
+Nodes (16): AccountEnv, readJson(), RequestError, HelperLimitEnv, HelperEngine, helperRequest(), HostedHelperEnv, object() (+8 more)
 
 ### Community 190 - "nf-core/rnaseq reference — pinned to release 3.27.0"
-Cohesion: 0.17
-Nodes (13): star_index(), IDX — indexes (why and how aligners look reads up), 1. The game's world uses these exact versions, 2. Command shape (what students build up), 3. Parameters students will plausibly touch (schema 3.27.0), 4. Samplesheet, 5. Default path — process names as they appear in the log, 6. Log formats (replay these, verbatim) (+5 more)
+Cohesion: 0.05
+Nodes (36): How to help, K-mer — the Helix Station helper bot, Looking things up, Safety, The tools of this course (nf-core/rnaseq 3.27.0), Where the student is, star_index(), ADR-0021 — The keepers show the full run; the statistics by hand use the full count table; samtools shows a BAM's first alignments (+28 more)
 
-### Community 193 - "Third and fourth rounds (2026-11-11, at the instructor's request)"
+### Community 193 - "pilot-conduit.ts"
 Cohesion: 0.22
 Nodes (9): Act I: the question, teams, tubes and bench work, Added 2026-11-12 (instructor request), Fifth round (2026-11-12): three sessions, reference download, differential abundance by hand, Flow Deck: every tool by hand, then Nextflow, Helper bot (off by default), Not done in these rounds, Reviews of these rounds (2026-11-11), Sixth round (2026-11-12): the instructor's notes (+1 more)
 
@@ -876,49 +870,53 @@ Nodes (7): ADR-0017 — No session plan: the Director sets live how far teams ma
 Cohesion: 0.83
 Nodes (3): nf(), san(), capture_de.sh script
 
-### Community 197 - "content.test.ts"
-Cohesion: 0.05
-Nodes (17): courseMap, FACTS, ledger, LOS, NO_LO_YET, Pack, Pipeline, ADR-0018 (+9 more)
+### Community 197 - "parts.test.ts"
+Cohesion: 0.11
+Nodes (5): seq, talk, talkOnly, whole, work
 
 ### Community 198 - "Prototype v0 — overnight build plan & progress log"
 Cohesion: 0.22
 Nodes (8): playbackDelay(), 2026-11-09 — graphics update (instructor feedback), 2026-11-09 — theory, real files, real QC (instructor feedback, second round), Milestones, Progress log, Prototype v0 — overnight build plan & progress log, Scope: one shallow golden path through all four acts, v0 deviations from the ADRs (deliberate, documented)
 
 ### Community 199 - "map.ts"
-Cohesion: 0.05
-Nodes (53): Cell, CONDUIT_NODES, Decal, DecalKind, DECALS, DOORS, EXTRAS, FloorKind (+45 more)
+Cohesion: 0.06
+Nodes (46): Cell, CONDUIT_NODES, Decal, DOORS, EXTRAS, HATCHES, inRect(), LAUNCH_EXIT (+38 more)
 
-### Community 200 - "ADR-0014-fixed-tube-split-no-batch-at-the-start.md"
+### Community 200 - "Pixel art (art bible)"
 Cohesion: 0.33
 Nodes (6): ADR-0014 — A fixed tube split; no batch effect and no RIN question at the start of the game, Asked by the instructor, Consequences, Context, Decision, How (author's choices)
 
-### Community 201 - "next"
+### Community 201 - "fixtures.ts"
 Cohesion: 0.43
 Nodes (5): next(), watch(), oracleBrief(), readGuide(), openLaunchTerminal()
 
-### Community 202 - "ADR-0011 — Pixel art: small sprites, talking portraits, a cosy pixel UI"
-Cohesion: 0.29
-Nodes (7): ADR-0021 — The keepers show the full run; the statistics by hand use the full count table; samtools shows a BAM's first alignments, Asked by the instructor (2026-11-26), Consequences, Context, Decision, How (author's choices, to approve), Verification
+### Community 202 - "pcr-amplification.tsx"
+Cohesion: 0.14
+Nodes (15): animatePcrAmplification(), animatePcrProportions(), Box, CONDITION_EXAMPLES, MINI_BOTTOM, MINI_TOP, MiniMolecule(), PcrAmplification() (+7 more)
 
-### Community 203 - "Tag"
-Cohesion: 0.24
-Nodes (9): Accuracy checklist by scene (all must hold; cite the fact IDs), Implementation pattern, Magic Microscope storyboards, Storyboard (content: `packages/content/microscope/<scene-id>.yaml`), The viewer and the conventions of every scene (ADR-0012, 2026-11-22), Tag(), tagWidth(), textSize() (+1 more)
+### Community 203 - "uiText"
+Cohesion: 0.25
+Nodes (12): MANUALS, uiText(), manualId, ManualPage(), ManualView(), OptionsTable(), loadManualLevel(), loadTextSpeed() (+4 more)
 
 ### Community 204 - "Proposed agent configuration — review, then install"
 Cohesion: 0.40
 Nodes (4): Install (from the repository root), Keeping the two tools in sync, Optional add-ons (decide per need), Proposed agent configuration — review, then install
 
-### Community 206 - "addPix"
-Cohesion: 0.50
-Nodes (4): addPix(), decalTexture(), metroTexture(), tableTexture()
+### Community 206 - "textures.ts"
+Cohesion: 0.11
+Nodes (26): CharSpec, tubeRack(), tubeTable(), drawPropFrame(), PROP_ANIM, propSize(), DecalKind, FloorKind (+18 more)
 
-### Community 208 - "helperWhere.ts"
+### Community 207 - "InstructorPanel"
+Cohesion: 0.23
+Nodes (11): answerSummary(), picksOf(), savedAgo(), studentAnswers(), AnswersView(), InstructorPanel(), change(), load() (+3 more)
+
+### Community 208 - "ADR-0023 — Account saves and act access"
 Cohesion: 0.50
 Nodes (4): ADR-0023 — Account saves and act access, Consequences, Context, Decision
 
-### Community 209 - "keep-options.test.ts"
-Cohesion: 0.83
-Nodes (3): kept(), parts(), text()
+### Community 209 - "react"
+Cohesion: 0.16
+Nodes (16): CrawlContext, CrawlControl, keepOptions(), TEXT_SPEEDS, ansiRich(), MarkupPart, parseMarkup(), partNode() (+8 more)
 
 ### Community 210 - "ADR-0016 — Launch Bay on a separate Command Deck"
 Cohesion: 0.50
@@ -928,13 +926,21 @@ Nodes (4): ADR-0016 — Launch Bay on a separate Command Deck, Consequences, Con
 Cohesion: 0.24
 Nodes (9): TR_ROWS, qualityCut(), TRIM_EXAMPLES, TRIM_GALORE_DEFAULTS, TrimOptions, trimRead(), TrimResult, TrimRule (+1 more)
 
-### Community 212 - "instructor.ts"
-Cohesion: 0.10
-Nodes (28): AnswerSummary, answerSummary(), commandsByConsole(), HelperInfo, picksOf(), Progress, Question, questionKey() (+20 more)
+### Community 212 - "instructor.test.ts"
+Cohesion: 0.14
+Nodes (15): CONSOLES, AnswerSummary, Progress, questionKey(), QUESTIONS, StudentProfile, StudentSummary, noClass (+7 more)
+
+### Community 213 - "samtools.test.ts"
+Cohesion: 0.18
+Nodes (8): MAX_SCREEN_LINES, SHELL_TEXTS, PRACTICE, alloc, ctx, rec, text, ADR-0021
 
 ### Community 214 - "accounts.test.ts"
 Cohesion: 0.11
 Nodes (13): access(), config, dbPath, dir, handler, request(), saver(), server (+5 more)
+
+### Community 215 - "doorCells"
+Cohesion: 0.22
+Nodes (3): buildGrid(), ConduitNode, doorCells()
 
 ### Community 286 - "ADR-0015 — Tube 6: flagged at the QC Observatory, confirmed and left out at the Control Room"
 Cohesion: 0.33
@@ -945,28 +951,28 @@ Cohesion: 0.14
 Nodes (14): 1. Welcome: make the simulated study explicit, 2. Liga: stranded preparation and second-strand chemistry (LO2), 3. Lumen: what a cluster and the indexes represent (LO4), 4. Phred: how much of the real FastQC report? (LO7, LO8), 5. Cutter: trim the reads or interpret the whole report? (LO9), 6. STAR: how far inside the aligner? (LO10, LO11), 7. Salmon: strandedness, ambiguous reads, and length (LO11), 8. Flow Engine: extra processes and `-resume` (LO7, LO18) (+6 more)
 
 ### Community 291 - "Label"
-Cohesion: 0.07
-Nodes (42): Arrow(), FileIcon(), Label(), Thermo(), animatePcrAmplification(), animatePcrProportions(), Box, CONDITION_EXAMPLES (+34 more)
+Cohesion: 0.08
+Nodes (37): Accuracy checklist by scene (all must hold; cite the fact IDs), Implementation pattern, Magic Microscope storyboards, Storyboard (content: `packages/content/microscope/<scene-id>.yaml`), The viewer and the conventions of every scene (ADR-0012, 2026-11-22), Arrow(), FileIcon(), Label() (+29 more)
 
 ## Knowledge Gaps
-- **173 isolated node(s):** `ADR-0030`, `ADR-0030`, `ADR-0018`, `ADR-0030`, `ADR-0030` (+168 more)
+- **172 isolated node(s):** `ADR-0020`, `ADR-0015`, `ADR-0021`, `ADR-0018`, `ADR-0028` (+167 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1932 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **51 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **53 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Facts ledger — scientific ground truth for all content` connect `Facts ledger — scientific ground truth for all content` to `single-route-review.md`, `trim.ts`, `one`, `shell.ts`, `nf-core/rnaseq reference — pinned to release 3.27.0`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+- **Why does `Facts ledger — scientific ground truth for all content` connect `Facts ledger — scientific ground truth for all content` to `ADR-0016-command-deck-and-multiqc.md`, `trim.ts`, `one`, `shell.ts`, `nf-core/rnaseq reference — pinned to release 3.27.0`?**
+  _High betweenness centrality (0.133) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `Pix` (e.g. with `Non-negotiables` and `Engine notes (ADR-0001)`) actually correct?**
   _`Pix` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ADR-0030`, `ADR-0030`, `ADR-0018` to the rest of the system?**
-  _173 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `scenes-star.tsx` be split into smaller, more focused modules?**
+- **What connects `ADR-0020`, `ADR-0015`, `ADR-0021` to the rest of the system?**
+  _172 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `TerminalStep.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.07816091954022988 - nodes in this community are weakly interconnected._
 - **Why does `QC` connect `one` to `Facts ledger — scientific ground truth for all content`, `trim.ts`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Should `props.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10892940626460963 - nodes in this community are weakly interconnected._
-- **Why does `Recording (decision 5, 2026-11-26)` connect `deFixture.ts` to `one`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+  _Cohesion score 0.0880503144654088 - nodes in this community are weakly interconnected._
+- **Why does `vitest` connect `terminalState.ts` to `helper-worker.test.ts`, `game-loop.test.ts`, `game.ts`, `countTable.ts`, `station.ts`, `helper.ts`, `characters.ts`, `app/package.json`, `textures.ts`, `scenes-index.tsx`, `panels.ts`, `instructor.ts`, `HelperBot.tsx`, `parts.test.ts`, `map.ts`, `react`, `instructor.test.ts`, `samtools.test.ts`, `accounts.test.ts`, `ClassSlides.tsx`, `worker.ts`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._

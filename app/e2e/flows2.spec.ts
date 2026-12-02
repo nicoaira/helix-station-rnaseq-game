@@ -802,6 +802,26 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   // tube 6 stands apart: far more duplicates and a 5'-3' bias near 0.5 (the healthy libraries are near 1)
   expect(Number(six[4])).toBeGreaterThan(50);
   expect(Number(six[6])).toBeLessThan(0.6);
+  for (const kit of ["A", "B"]) {
+    const file = `multiqc-kit-${kit.toLowerCase()}.html`;
+    const [report] = await Promise.all([
+      page.waitForEvent("popup"),
+      table.getByTestId(`multiqc-open-${kit}`).press("Enter"),
+    ]);
+    await expect(report).toHaveURL(new RegExp(`/data/multiqc/${file}$`));
+    await expect(report).toHaveTitle("MultiQC Report");
+    await expect(report.locator("#general_stats_table_table")).toContainText("HM41_sensitive_rep2");
+    await expect(report.locator("#general_stats_table_table")).toBeVisible();
+    await report.close();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      table.getByTestId(`multiqc-download-${kit}`).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(file);
+    const html = Buffer.concat(await (await download.createReadStream()).toArray()).toString("utf8");
+    expect(html).toContain("<title>MultiQC Report</title>");
+    expect(html).not.toContain("<dt>userName</dt>");
+  }
   await shot(page, "43-control-room-multiqc");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("5'-3' bias near 0.5");

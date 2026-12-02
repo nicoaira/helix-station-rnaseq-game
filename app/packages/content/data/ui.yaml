@@ -115,6 +115,11 @@ toast_next_same_room: " Next: {room} — follow the gold marker."
 toast_next_door: " Next: {room}, through the open blast door."
 footer_work_done: "Finished here — press Finish, then go back to {talker}."
 
+# --- original HTML reports at the MultiQC Wall
+multiqc_report_note: The table uses the kit selected for each tube. Each full report shows the original run for one kit.
+multiqc_report_open: "Open Kit {kit} report in new tab"
+multiqc_report_download: "Download Kit {kit} HTML"
+
 # --- tool manual beside the terminal or in its own browser tab
 terminal_sidebar: Terminal sidebar
 terminal_task_tab: Task

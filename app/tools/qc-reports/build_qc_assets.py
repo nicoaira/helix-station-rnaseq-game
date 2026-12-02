@@ -25,9 +25,12 @@ picks, tube by tube, the library of the kit the players chose.
 5. What the pipeline's MultiQC reports per library (general statistics: reads,
    uniquely mapped %, duplication %, GC % ...), in
    packages/content/data/fastq/qc_metrics.json.
+6. The two full MultiQC HTML reports in packages/client/public/data/multiqc/,
+   with local runner metadata removed and network requests disabled.
 
 Usage (from app/):
     python3 -I tools/qc-reports/build_qc_assets.py [--env tools/dataset-sim/local.env] [--app DIR]
+    python3 -I tools/qc-reports/build_qc_assets.py --multiqc-only RUN [--app DIR]
 The env file gives OUT (simulated FASTQ files and design.json) and RUN (the
 pipeline run). Outputs are generated files: never edit them by hand.
 """
@@ -37,6 +40,7 @@ import argparse
 import datetime as dt
 import gzip
 import json
+import re
 import shutil
 import statistics
 import sys
@@ -117,16 +121,48 @@ def multiqc_general_stats(results: Path, sample: str) -> dict[str, float | str]:
     return out
 
 
+def bundle_multiqc_reports(app: Path, run_root: Path) -> None:
+    reports = {}
+    for kit in ("A", "B"):
+        source = run_root / f"kit{kit}/results/multiqc/star_salmon/multiqc_report.html"
+        report = source.read_text(encoding="utf-8")
+        if "<head>" not in report or "<title>MultiQC Report</title>" not in report:
+            sys.exit(f"expected the original MultiQC HTML report for Kit {kit}")
+        # MultiQC includes Nextflow config paths and the account that ran the capture.
+        report = re.sub(r"<dt>userName</dt>\s*<dd><samp>[^<]*</samp></dd>", "", report)
+        report = re.sub(r"/(?:home|mnt|Users|root|tmp)/[^\s<>,\"']+", "[local path]", report)
+        runner = Path.home().name
+        if runner and len(runner) > 3 and re.search(rf"\b{re.escape(runner)}\b", report):
+            sys.exit(f"refusing to bundle Kit {kit}: a local user name is still present")
+        # Keep the original plots and their data. Block the report's optional AI integrations offline.
+        offline = """
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+    <style>a[href="#mqc_ai"], #mqc_ai, .ai-summary, [data-wrapper-div$="_ai_summary_wrapper"] { display: none !important; }</style>"""
+        name = f"multiqc-kit-{kit.lower()}.html"
+        reports[name] = report.replace("<head>", "<head>" + offline, 1)
+
+    public = app / "packages/client/public/data/multiqc"
+    public.mkdir(parents=True, exist_ok=True)
+    for name, report in reports.items():
+        (public / name).write_text(report, encoding="utf-8")
+    print(f"[qc-assets] {len(reports)} full MultiQC reports -> {public}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", type=Path, default=APP / "tools/dataset-sim/local.env")
     ap.add_argument("--app", type=Path, default=APP, help="write under this folder instead of the app (staging)")
+    ap.add_argument("--multiqc-only", type=Path, metavar="RUN", help="bundle reports from this run directory without scanning FASTQ files")
     ap.add_argument("--reads", type=int, default=200_000, help="reads scanned for the adapter in each file")
     ap.add_argument("--head", type=int, default=40, help="reads kept for the terminal preview")
     ap.add_argument("--stats", type=int, default=4000, help="reads used for the quality quartiles")
     a = ap.parse_args()
+    if a.multiqc_only:
+        bundle_multiqc_reports(a.app, a.multiqc_only)
+        return
     env = read_env(a.env)
     sim, run_root = Path(env["OUT"]), Path(env["RUN"])
+    bundle_multiqc_reports(a.app, run_root)
     design = json.loads((sim / "design.json").read_text())
     data_dir = a.app / "packages/content/data/fastq"
     reports_root = a.app / "packages/client/public/data/fastqc/raw"

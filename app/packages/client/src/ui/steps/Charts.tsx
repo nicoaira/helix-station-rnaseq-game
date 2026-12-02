@@ -6,6 +6,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { LabelLayout } from "echarts/features";
 import { LIBRARY_FILES, QC_METRICS } from "@ttt/content";
 import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND, SAMPLES } from "@ttt/shared";
+import { uiText } from "../../content";
 import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
 import { me, useStore } from "../../store";
 import { CountTable } from "./CountTable";
@@ -107,6 +108,23 @@ function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
       <p style={{ color: "var(--muted)", fontSize: 13 }} data-testid="multiqc-note">
         {L("note")}
       </p>
+      <p className="report-note">{uiText("multiqc_report_note")}</p>
+      <div className="report-actions">
+        {(["A", "B"] as const).map((kit) => {
+          const file = `multiqc-kit-${kit.toLowerCase()}.html`;
+          const href = `data/multiqc/${file}`;
+          return (
+            <div className="report-actions" key={kit}>
+              <a className="btn" href={href} target="_blank" rel="noopener noreferrer" data-testid={`multiqc-open-${kit}`}>
+                {uiText("multiqc_report_open", { kit })}
+              </a>
+              <a className="btn" href={href} download={file} data-testid={`multiqc-download-${kit}`}>
+                {uiText("multiqc_report_download", { kit })}
+              </a>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
