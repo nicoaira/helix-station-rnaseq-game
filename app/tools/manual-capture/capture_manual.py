@@ -157,7 +157,10 @@ COMMANDS = {
     "star.align": f"STAR --genomeDir star_index --readFilesIn {T1} {T2} --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/{SAMPLE}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM",
     "salmon.index": f"salmon index --transcripts {TX} --index salmon_index --kmerLen 31 --threads 8",
     "salmon.strand": f"salmon quant --index salmon_index --libType A --mates1 {T1} --mates2 {T2} --skipQuant --output strandcheck",
-    "salmon.quant": f"salmon quant --targets {TX} --alignments aligned/{SAMPLE}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/{SAMPLE}",
+    # no --targets (instructor's decision, 2026-12-02, ADR-0026 H): counting from STAR's BAM needs only the alignments;
+    # Salmon 2.7.0 makes -t optional in alignment mode, and on this BAM quant.sf is byte-identical without the FASTA,
+    # with GENCODE's (long names that match none of the BAM's, F-TOOL-009) and with a copy whose names match (F-TOOL-015)
+    "salmon.quant": f"salmon quant --alignments aligned/{SAMPLE}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/{SAMPLE}",
 }
 
 # Mistakes whose real error text the game shows. {x} marks the offending value.
@@ -628,7 +631,7 @@ def main() -> None:
         "fastqc.run": dict(tool="fastqc", roots=["qc"], pre="mkdir qc", threads=2),
         "trimgalore.run": dict(tool="trim_galore", roots=["trimmed"], threads=8),
         "star.align": dict(tool="STAR", roots=["aligned"], mounts=[(env["STAR_INDEX"], "star_index")], mem=args.mem, threads=12, head={"SJ.out.tab": 12}),
-        "salmon.quant": dict(tool="salmon", roots=["quant"], mounts=ref_mounts, threads=8, head={"quant.sf": 25}),
+        "salmon.quant": dict(tool="salmon", roots=["quant"], threads=8, head={"quant.sf": 25}),  # reads only STAR's BAM
     }
 
     def run_step(step: str, tool: str, roots: list[str], pre: str = "", mounts=(), mem=None, threads=12, head=None, runner: Runner | None = None, command: str | None = None) -> dict:

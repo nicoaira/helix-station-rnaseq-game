@@ -1,6 +1,6 @@
 {
  "source": "Real runs of the tools on the first 2,000,000 read pairs of the simulated library HM27_sensitive_rep1 (reads simulated with rnaseq-readsim, app/tools/dataset-sim), GRCh38 primary assembly + GENCODE v50, in the containers listed under versions.",
- "date": "2026-12-01",
+ "date": "2026-12-02",
  "generator": "app/tools/manual-capture/capture_manual.py",
  "sample": "HM27_sensitive_rep1",
  "read_pairs": 2000000,
@@ -636,7 +636,7 @@
      "path": "salmon_index/refseq_offsets.json",
      "size": 6714213,
      "text": "[0,1379,2796,4334,5853,7615,8951,10211,11764,13400,14675,15921,17221,18471,19779,21173,22572,24014,25443,26830,28513,29980,31330,32750,34331,35747,36979,38161,38571,39203,39813,41726,43201,44989,46507,48131,49909,51672,53311,55188,56170,57921,59529,61514,62887,64663,66933,68600,69146,71022,72454,73854,75608,76818,78400,80332,81984,83615,85005,86481,88290,89881,91425,93215,95185,96756,98342,99820,1 …\n",
-     "note": "only the first 1 lines of this file are loaded in the game; the real file has 0 lines"
+     "note": "this file is one long line; only its start is loaded in the game"
     }
    ]
   },
@@ -712,7 +712,7 @@
      "path": "strandcheck/libParams/flenDist.txt",
      "size": 12533,
      "text": "5.167528667385524e-29\t7.702473239163563e-29\t1.1462589043591284e-28\t1.7031012487617469e-28\t2.526407681578246e-28\t3.7417228807836364e-28\t5.532800705309231e-28\t8.168149068572172e-28\t1.2039473741602847e-27\t1.7717260612180847e-27\t2.603100070226768e-27\t3.818478723755833e-27\t5.5923598247189065e-27\t8.177208283570638e-27\t1.1937688259014586e-26\t1.7399654630744673e-26\t2.5320148196037143e-26\t3.678722929744600 …\n\n",
-     "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+     "note": "this file is one long line; only its start is loaded in the game"
     },
     {
      "path": "strandcheck/lib_format_counts.json",
@@ -727,24 +727,23 @@
    ]
   },
   "salmon.quant": {
-   "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1",
+   "command": "salmon quant --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/HM27_sensitive_rep1",
    "output": [
-    "2026-11-26T06:59:06.372922Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-    "2026-11-26T06:59:09.009616Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-    "2026-11-26T06:59:15.491174Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-    "2026-11-26T06:59:15.622051Z  INFO salmon: deterministic: wrote 1772664 / 1772664 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-    "2026-11-26T06:59:15.648236Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-    "2026-11-26T06:59:15.648345Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-    "2026-11-26T06:59:15.648349Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-    "2026-11-26T06:59:16.074697Z  INFO salmon_align::rad: mapped 1772282 / 1772664 fragments from RAD",
-    "2026-11-26T06:59:16.255195Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=0.633124153",
-    "2026-11-26T06:59:26.642324Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=10.387129546",
-    "2026-11-26T06:59:26.656151Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.01382838",
-    "2026-11-26T06:59:26.656163Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-    "2026-11-26T06:59:26.793193Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.137040841",
-    "2026-11-26T06:59:26.807699Z  INFO salmon: 1772664 fragments from intermediate RAD, 1772282 quantified (99.98%); 238829 equivalence classes"
+    "2026-12-02T14:40:13.103263Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+    "2026-12-02T14:40:22.357096Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+    "2026-12-02T14:40:22.534589Z  INFO salmon: deterministic: wrote 1772664 / 1772664 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+    "2026-12-02T14:40:22.570538Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+    "2026-12-02T14:40:22.576717Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+    "2026-12-02T14:40:22.576736Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+    "2026-12-02T14:40:23.286945Z  INFO salmon_align::rad: mapped 1772282 / 1772664 fragments from RAD",
+    "2026-12-02T14:40:23.569693Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=1.035068518",
+    "2026-12-02T14:40:39.979924Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=16.410218116",
+    "2026-12-02T14:40:40.037916Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.057999311",
+    "2026-12-02T14:40:40.037945Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+    "2026-12-02T14:40:40.367114Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.329199267",
+    "2026-12-02T14:40:40.396305Z  INFO salmon: 1772664 fragments from intermediate RAD, 1772282 quantified (99.98%); 238829 equivalence classes"
    ],
-   "seconds": 21.0,
+   "seconds": 28.3,
    "files": [
     {
      "path": "quant/HM27_sensitive_rep1/aux_info/ambig_info.tsv",
@@ -764,8 +763,8 @@
     },
     {
      "path": "quant/HM27_sensitive_rep1/aux_info/meta_info.json",
-     "size": 2223,
-     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"samp_type\": \"none\",\n  \"opt_type\": \"vb\",\n  \"quant_errors\": [],\n  \"num_libraries\": 1,\n  \"library_types\": [\n    \"ISR\"\n  ],\n  \"frag_dist_length\": 1001,\n  \"frag_length_mean\": 182.93080587749938,\n  \"frag_length_sd\": 76.34559332589207,\n  \"frag_length_source\": \"alignments\",\n  \"seq_bias_correct\": false,\n  \"gc_bias_correct\": false,\n  \"pos_bias_correct\": false,\n  \"num_bias_bins\": 0,\n  \"mapping_type\": \"alignment\",\n  \"index_seq_hash\": \"\",\n  \"index_name_hash\": \"\",\n  \"index_seq_hash512\": \"\",\n  \"index_name_hash512\": \"\",\n  \"index_decoy_seq_hash\": \"\",\n  \"index_decoy_name_hash\": \"\",\n  \"num_valid_targets\": 644292,\n  \"num_decoy_targets\": 0,\n  \"num_eq_classes\": 238829,\n  \"serialized_eq_classes\": false,\n  \"eq_class_properties\": [\n    \"range_factorized\",\n    \"gzipped\"\n  ],\n  \"length_classes\": [\n    636,\n    1113,\n    2035,\n    3506,\n    205012\n  ],\n  \"num_processed\": 1772664,\n  \"num_mapped\": 1772282,\n  \"num_dovetail_fragments\": 0,\n  \"num_fragments_filtered_vm\": 0,\n  \"num_alignments_below_threshold_for_mapped_fragments_vm\": 0,\n  \"percent_mapped\": 99.97845051290035,\n  \"num_decoy_fragments\": 0,\n  \"inference_truncated_mass\": 0.0,\n  \"num_bootstraps\": 0,\n  \"num_orphan\": 0,\n  \"range_factorization_bins\": 4,\n  \"meta_info_complete\": false,\n  \"incomplete_meta_info_fields\": [\n    {\n      \"field\": \"alignment_provenance\",\n      \"source\": \"bam\",\n      \"reason\": \"the source BAM's header carries no @PG records, so how its alignments were produced is not recorded anywhere in the file\"\n    }\n  ],\n  \"num_em_iterations\": 1445,\n  \"em_converged\": true,\n  \"detected_library_type\": \"ISR\",\n  \"inference_path\": \"deterministic\",\n  \"total_time_seconds\": 20.501281884,\n  \"peak_rss_kb\": 2533896,\n  \"diagnostics\": [\n    {\n      \"code\": \"bam_score_tags_unusable\",\n      \"severity\": \"warning\",\n      \"message\": \"no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead\"\n    }\n  ],\n  \"call\": \"quant\",\n  \"start_time\": \"Thu Nov 26 06:59:06 2026\",\n  \"end_time\": \"Thu Nov 26 06:59:26 2026\"\n}"
+     "size": 2222,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"samp_type\": \"none\",\n  \"opt_type\": \"vb\",\n  \"quant_errors\": [],\n  \"num_libraries\": 1,\n  \"library_types\": [\n    \"ISR\"\n  ],\n  \"frag_dist_length\": 1001,\n  \"frag_length_mean\": 182.93080587749938,\n  \"frag_length_sd\": 76.34559332589207,\n  \"frag_length_source\": \"alignments\",\n  \"seq_bias_correct\": false,\n  \"gc_bias_correct\": false,\n  \"pos_bias_correct\": false,\n  \"num_bias_bins\": 0,\n  \"mapping_type\": \"alignment\",\n  \"index_seq_hash\": \"\",\n  \"index_name_hash\": \"\",\n  \"index_seq_hash512\": \"\",\n  \"index_name_hash512\": \"\",\n  \"index_decoy_seq_hash\": \"\",\n  \"index_decoy_name_hash\": \"\",\n  \"num_valid_targets\": 644292,\n  \"num_decoy_targets\": 0,\n  \"num_eq_classes\": 238829,\n  \"serialized_eq_classes\": false,\n  \"eq_class_properties\": [\n    \"range_factorized\",\n    \"gzipped\"\n  ],\n  \"length_classes\": [\n    636,\n    1113,\n    2035,\n    3506,\n    205012\n  ],\n  \"num_processed\": 1772664,\n  \"num_mapped\": 1772282,\n  \"num_dovetail_fragments\": 0,\n  \"num_fragments_filtered_vm\": 0,\n  \"num_alignments_below_threshold_for_mapped_fragments_vm\": 0,\n  \"percent_mapped\": 99.97845051290035,\n  \"num_decoy_fragments\": 0,\n  \"inference_truncated_mass\": 0.0,\n  \"num_bootstraps\": 0,\n  \"num_orphan\": 0,\n  \"range_factorization_bins\": 4,\n  \"meta_info_complete\": false,\n  \"incomplete_meta_info_fields\": [\n    {\n      \"field\": \"alignment_provenance\",\n      \"source\": \"bam\",\n      \"reason\": \"the source BAM's header carries no @PG records, so how its alignments were produced is not recorded anywhere in the file\"\n    }\n  ],\n  \"num_em_iterations\": 1445,\n  \"em_converged\": true,\n  \"detected_library_type\": \"ISR\",\n  \"inference_path\": \"deterministic\",\n  \"total_time_seconds\": 27.404233439,\n  \"peak_rss_kb\": 533592,\n  \"diagnostics\": [\n    {\n      \"code\": \"bam_score_tags_unusable\",\n      \"severity\": \"warning\",\n      \"message\": \"no alignment in this BAM carries an AS tag (76634092 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead\"\n    }\n  ],\n  \"call\": \"quant\",\n  \"start_time\": \"Wed Dec  2 14:40:12 2026\",\n  \"end_time\": \"Wed Dec  2 14:40:40 2026\"\n}"
     },
     {
      "path": "quant/HM27_sensitive_rep1/aux_info/observed_bias.gz",
@@ -779,14 +778,14 @@
     },
     {
      "path": "quant/HM27_sensitive_rep1/cmd_info.json",
-     "size": 243,
-     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"quant/HM27_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+     "size": 210,
+     "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"quant/HM27_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
     },
     {
      "path": "quant/HM27_sensitive_rep1/libParams/flenDist.txt",
      "size": 20655,
      "text": "4.4035107403100275e-29\t6.563664339141027e-29\t9.767847885157851e-29\t1.4512981201422556e-28\t2.1528788858872864e-28\t3.1885100119107425e-28\t4.714777391288429e-28\t6.960490104084693e-28\t1.0259440313013638e-27\t1.509776769832279e-27\t2.2182323224817013e-27\t3.253917521121644e-27\t4.7655307085673844e-27\t6.968209916225514e-27\t1.0172703790657427e-26\t1.4827119688323746e-26\t2.1576570098430155e-26\t3.13482458916885 …\n\n",
-     "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+     "note": "this file is one long line; only its start is loaded in the game"
     },
     {
      "path": "quant/HM27_sensitive_rep1/lib_format_counts.json",
@@ -796,7 +795,7 @@
     {
      "path": "quant/HM27_sensitive_rep1/logs/salmon_quant.log",
      "size": 319,
-     "text": "salmon (rust port, alignment mode) v2.7.0\nstart: Thu Nov 26 06:59:06 2026\nend:   Thu Nov 26 06:59:26 2026\nlibrary type: A\nmapping type: alignment\naligned fragments: 1772664\nstrand-compatible (quantified): 1772282\ncompatible rate: 99.9785%\nnumber of equivalence classes: 238829\nfragment length mean (sd): 182.93 (76.35)\n"
+     "text": "salmon (rust port, alignment mode) v2.7.0\nstart: Wed Dec  2 14:40:12 2026\nend:   Wed Dec  2 14:40:40 2026\nlibrary type: A\nmapping type: alignment\naligned fragments: 1772664\nstrand-compatible (quantified): 1772282\ncompatible rate: 99.9785%\nnumber of equivalence classes: 238829\nfragment length mean (sd): 182.93 (76.35)\n"
     },
     {
      "path": "quant/HM27_sensitive_rep1/quant.sf",
@@ -4384,22 +4383,21 @@
   },
   "salmon.quant": {
    "HM27_resistant_rep1.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep1",
+    "command": "salmon quant --alignments full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep1",
     "output": [
-     "2026-11-25T22:16:11.329177Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:16:42.561366Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:17:40.760919Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1038299614 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:17:41.868385Z  INFO salmon: deterministic: wrote 24072487 / 24072487 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:17:42.096326Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:17:42.097275Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:17:42.097291Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:17:46.353432Z  INFO salmon_align::rad: mapped 24069414 / 24072487 fragments from RAD",
-     "2026-11-25T22:17:48.200939Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.332257725",
-     "2026-11-25T22:19:18.013306Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=89.812384458",
-     "2026-11-25T22:19:18.136292Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.122981767",
-     "2026-11-25T22:19:18.136430Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1038299614 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:19:19.405588Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.269297722",
-     "2026-11-25T22:19:19.543363Z  INFO salmon: 24072487 fragments from intermediate RAD, 24069414 quantified (99.99%); 686468 equivalence classes"
+     "2026-11-25T22:16:11.742576Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:17:20.075078Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1038299614 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:17:20.901598Z  INFO salmon: deterministic: wrote 24072487 / 24072487 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:17:21.136140Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:17:21.136934Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:17:21.136957Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:17:29.327066Z  INFO salmon_align::rad: mapped 24069414 / 24072487 fragments from RAD",
+     "2026-11-25T22:17:31.745818Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=10.844007370",
+     "2026-11-25T22:19:18.300450Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=106.554619885",
+     "2026-11-25T22:19:18.405863Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.105449267",
+     "2026-11-25T22:19:18.405989Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1038299614 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:19:19.525483Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.119615206",
+     "2026-11-25T22:19:19.657461Z  INFO salmon: 24072487 fragments from intermediate RAD, 24069414 quantified (99.99%); 686468 equivalence classes"
     ],
     "seconds": 188.0,
     "files": [
@@ -4436,14 +4434,14 @@
      },
      {
       "path": "full/quant/HM27_resistant_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_resistant_rep1/libParams/flenDist.txt",
       "size": 21305,
       "text": "3.279089984537336e-30\t4.887656069354086e-30\t7.273662779450792e-30\t1.0807143234085115e-29\t1.603148943866963e-29\t2.3743353570013893e-29\t3.510875806790581e-29\t5.183153791097208e-29\t7.639728834859805e-29\t1.124260658552537e-28\t1.6518146136086478e-28\t2.4230412921098785e-28\t3.5486694455906416e-28\t5.188902376752265e-28\t7.575140174010624e-28\t1.1041067579205155e-27\t1.6067069909189965e-27\t2.334358315406596e- …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_resistant_rep1/lib_format_counts.json",
@@ -4464,22 +4462,21 @@
     ]
    },
    "HM27_resistant_rep1.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep1",
+    "command": "salmon quant --alignments full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep1",
     "output": [
-     "2026-11-26T03:42:39.189113Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:43:10.004947Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:44:24.829273Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (949478030 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:44:26.292145Z  INFO salmon: deterministic: wrote 22694464 / 22694464 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:44:26.560753Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:44:26.623825Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:44:26.623891Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:44:32.251773Z  INFO salmon_align::rad: mapped 22692208 / 22694464 fragments from RAD",
-     "2026-11-26T03:44:33.993799Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.701427183",
-     "2026-11-26T03:46:26.168229Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=112.174435769",
-     "2026-11-26T03:46:26.330577Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.162349471",
-     "2026-11-26T03:46:26.330753Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (949478030 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:46:27.862327Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.531759490",
-     "2026-11-26T03:46:27.993871Z  INFO salmon: 22694464 fragments from intermediate RAD, 22692208 quantified (99.99%); 541675 equivalence classes"
+     "2026-11-26T03:42:39.533523Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:43:35.859261Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (949478030 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:43:36.536356Z  INFO salmon: deterministic: wrote 22694464 / 22694464 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:43:36.707897Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:43:36.708521Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:43:36.708537Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:43:42.002378Z  INFO salmon_align::rad: mapped 22692208 / 22694464 fragments from RAD",
+     "2026-11-26T03:43:43.972693Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.435976013",
+     "2026-11-26T03:46:25.463999Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=161.491258026",
+     "2026-11-26T03:46:25.585376Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.121361009",
+     "2026-11-26T03:46:25.587065Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (949478030 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:46:27.325765Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.740453557",
+     "2026-11-26T03:46:27.454240Z  INFO salmon: 22694464 fragments from intermediate RAD, 22692208 quantified (99.99%); 541675 equivalence classes"
     ],
     "seconds": 228.0,
     "files": [
@@ -4516,14 +4513,14 @@
      },
      {
       "path": "full/quant/HM27_resistant_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_resistant_rep1/libParams/flenDist.txt",
       "size": 21074,
       "text": "3.7307239300116756e-30\t5.560840216520895e-30\t8.275475183082376e-30\t1.2295627161373687e-29\t1.8239530346714125e-29\t2.701356100627975e-29\t3.9944339586462285e-29\t5.897037279416325e-29\t8.691960061301448e-29\t1.2791067528524968e-28\t1.8793214995599798e-28\t2.7567703766922576e-28\t4.0374329715853603e-28\t5.903577626332097e-28\t8.61847550803395e-28\t1.2561770254813222e-27\t1.8280011368411247e-27\t2.655872961576555 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_resistant_rep1/lib_format_counts.json",
@@ -4544,22 +4541,21 @@
     ]
    },
    "HM27_resistant_rep2.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep2",
+    "command": "salmon quant --alignments full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep2",
     "output": [
-     "2026-11-25T22:47:51.191024Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:48:22.859702Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:49:16.798847Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (894409862 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:49:18.019639Z  INFO salmon: deterministic: wrote 20799606 / 20799606 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:49:18.251506Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:49:18.322427Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:49:18.322477Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:49:22.741237Z  INFO salmon_align::rad: mapped 20797096 / 20799606 fragments from RAD",
-     "2026-11-25T22:49:24.304773Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.284951254",
-     "2026-11-25T22:50:48.810247Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=84.505482330",
-     "2026-11-25T22:50:49.178852Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.368592214",
-     "2026-11-25T22:50:49.178995Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (894409862 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:50:50.325189Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.146343950",
-     "2026-11-25T22:50:50.442139Z  INFO salmon: 20799606 fragments from intermediate RAD, 20797096 quantified (99.99%); 652573 equivalence classes"
+     "2026-11-25T22:47:51.988380Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:48:52.557078Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (894409862 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:48:53.137450Z  INFO salmon: deterministic: wrote 20799606 / 20799606 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:48:53.394196Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:48:53.395006Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:48:53.395070Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:48:58.718357Z  INFO salmon_align::rad: mapped 20797096 / 20799606 fragments from RAD",
+     "2026-11-25T22:49:00.288310Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.150516932",
+     "2026-11-25T22:50:49.763034Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=109.474728895",
+     "2026-11-25T22:50:49.835485Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.072452167",
+     "2026-11-25T22:50:49.835607Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (894409862 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:50:50.747262Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.911775376",
+     "2026-11-25T22:50:50.854842Z  INFO salmon: 20799606 fragments from intermediate RAD, 20797096 quantified (99.99%); 652573 equivalence classes"
     ],
     "seconds": 179.0,
     "files": [
@@ -4596,14 +4592,14 @@
      },
      {
       "path": "full/quant/HM27_resistant_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_resistant_rep2/libParams/flenDist.txt",
       "size": 21206,
       "text": "3.789929220029649e-30\t5.64908881489995e-30\t8.406804093353527e-30\t1.2490754484032409e-29\t1.8528985343713985e-29\t2.7442256815403853e-29\t4.05782423501507e-29\t5.990621208145555e-29\t8.829898441601912e-29\t1.2994057317336125e-28\t1.9091456775226903e-28\t2.8005193628747966e-28\t4.101505627320566e-28\t5.997265348089991e-28\t8.75524771405567e-28\t1.276112117571417e-27\t1.8570108785132928e-27\t2.6980207409059332e-27 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_resistant_rep2/lib_format_counts.json",
@@ -4624,22 +4620,21 @@
     ]
    },
    "HM27_resistant_rep2.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep2",
+    "command": "salmon quant --alignments full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_resistant_rep2",
     "output": [
-     "2026-11-26T03:46:42.887324Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:47:16.892425Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:48:12.626880Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (938712724 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:48:13.728334Z  INFO salmon: deterministic: wrote 22572958 / 22572958 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:48:13.945909Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:48:13.985810Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:48:13.985936Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:48:17.633205Z  INFO salmon_align::rad: mapped 22570887 / 22572958 fragments from RAD",
-     "2026-11-26T03:48:18.841212Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=5.112710976",
-     "2026-11-26T03:49:58.386103Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=99.544885610",
-     "2026-11-26T03:49:58.522772Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.136679914",
-     "2026-11-26T03:49:58.522907Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (938712724 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:49:59.723651Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.200889621",
-     "2026-11-26T03:49:59.826523Z  INFO salmon: 22572958 fragments from intermediate RAD, 22570887 quantified (99.99%); 542150 equivalence classes"
+     "2026-11-26T03:46:42.002265Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:48:02.642051Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (938712724 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:48:03.324058Z  INFO salmon: deterministic: wrote 22572958 / 22572958 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:48:03.529909Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:48:03.530687Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:48:03.530720Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:48:08.565647Z  INFO salmon_align::rad: mapped 22570887 / 22572958 fragments from RAD",
+     "2026-11-26T03:48:10.347121Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.022851925",
+     "2026-11-26T03:49:58.090233Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=107.743115238",
+     "2026-11-26T03:49:58.214912Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.124687298",
+     "2026-11-26T03:49:58.215026Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (938712724 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:49:59.293796Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.078867378",
+     "2026-11-26T03:49:59.381069Z  INFO salmon: 22572958 fragments from intermediate RAD, 22570887 quantified (99.99%); 542150 equivalence classes"
     ],
     "seconds": 197.0,
     "files": [
@@ -4676,14 +4671,14 @@
      },
      {
       "path": "full/quant/HM27_resistant_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_resistant_rep2/libParams/flenDist.txt",
       "size": 20920,
       "text": "3.7634594868941435e-30\t5.609634285617738e-30\t8.34808904936327e-30\t1.2403516195753363e-29\t1.839957466904261e-29\t2.725059381264848e-29\t4.0294834617774115e-29\t5.948781338456749e-29\t8.768228409842991e-29\t1.2903303846870163e-28\t1.8958117671336107e-28\t2.7809598946440067e-28\t4.072859773240974e-28\t5.955379074207147e-28\t8.694099060064584e-28\t1.2671994584577366e-27\t1.8440410894934352e-27\t2.6791771465115026e …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_resistant_rep2/lib_format_counts.json",
@@ -4704,22 +4699,21 @@
     ]
    },
    "HM27_sensitive_rep1.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep1",
+    "command": "salmon quant --alignments full/aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep1",
     "output": [
-     "2026-11-25T22:23:27.372922Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:23:54.525267Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:25:01.271540Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1088612256 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:25:02.619295Z  INFO salmon: deterministic: wrote 24970786 / 24970786 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:25:02.888945Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:25:02.890068Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:25:02.890109Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:25:07.280587Z  INFO salmon_align::rad: mapped 24967703 / 24970786 fragments from RAD",
-     "2026-11-25T22:25:09.139333Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.519833319",
-     "2026-11-25T22:26:56.104688Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=106.965360556",
-     "2026-11-25T22:26:56.247077Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.142402927",
-     "2026-11-25T22:26:56.247200Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1088612256 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:26:57.658318Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.411229436",
-     "2026-11-25T22:26:57.807699Z  INFO salmon: 24970786 fragments from intermediate RAD, 24967703 quantified (99.99%); 702693 equivalence classes"
+     "2026-11-25T22:23:27.103263Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:24:38.404098Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1088612256 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:24:39.771683Z  INFO salmon: deterministic: wrote 24970786 / 24970786 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:24:40.048670Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:24:40.096279Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:24:40.096426Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:24:45.568590Z  INFO salmon_align::rad: mapped 24967703 / 24970786 fragments from RAD",
+     "2026-11-25T22:24:47.747165Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.975208748",
+     "2026-11-25T22:26:54.188087Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=126.440822811",
+     "2026-11-25T22:26:54.634916Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.446885017",
+     "2026-11-25T22:26:54.635139Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1088612256 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:26:57.171388Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.536482202",
+     "2026-11-25T22:26:57.396305Z  INFO salmon: 24970786 fragments from intermediate RAD, 24967703 quantified (99.99%); 702693 equivalence classes"
     ],
     "seconds": 210.0,
     "files": [
@@ -4756,14 +4750,14 @@
      },
      {
       "path": "full/quant/HM27_sensitive_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_sensitive_rep1/libParams/flenDist.txt",
       "size": 21366,
       "text": "3.151828246708658e-30\t4.697965756423364e-30\t6.991371360167498e-30\t1.038771716300486e-29\t1.5409306084273196e-29\t2.282187216771958e-29\t3.374618443137942e-29\t4.981995188558462e-29\t7.343230363439755e-29\t1.080628014784148e-28\t1.587707559733973e-28\t2.329002870743359e-28\t3.4109453078709887e-28\t4.987520671156207e-28\t7.281148393551211e-28\t1.061256288606168e-27\t1.5443505673959748e-27\t2.2437616872767073e-27\t …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_sensitive_rep1/lib_format_counts.json",
@@ -4784,22 +4778,21 @@
     ]
    },
    "HM27_sensitive_rep2.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep2",
+    "command": "salmon quant --alignments full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep2",
     "output": [
-     "2026-11-25T22:28:42.151828Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:29:45.091014Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:31:32.074224Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (968602610 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:31:34.030397Z  INFO salmon: deterministic: wrote 22220313 / 22220313 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:31:34.376060Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:31:34.407933Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:31:34.408048Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:31:41.060682Z  INFO salmon_align::rad: mapped 22217619 / 22220313 fragments from RAD",
-     "2026-11-25T22:31:44.167004Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=10.136188741",
-     "2026-11-25T22:34:16.742195Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=152.575205293",
-     "2026-11-25T22:34:17.047662Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.305459224",
-     "2026-11-25T22:34:17.047977Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (968602610 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:34:19.320457Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.272801536",
-     "2026-11-25T22:34:19.539740Z  INFO salmon: 22220313 fragments from intermediate RAD, 22217619 quantified (99.99%); 672965 equivalence classes"
+     "2026-11-25T22:28:42.404429Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:31:10.071181Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (968602610 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:31:11.598697Z  INFO salmon: deterministic: wrote 22220313 / 22220313 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:31:11.985298Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:31:11.986736Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:31:11.986788Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:31:21.761039Z  INFO salmon_align::rad: mapped 22217619 / 22220313 fragments from RAD",
+     "2026-11-25T22:31:24.669382Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=13.070202294",
+     "2026-11-25T22:34:15.622748Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=170.953402697",
+     "2026-11-25T22:34:15.802161Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.179422963",
+     "2026-11-25T22:34:15.802408Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (968602610 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:34:18.756449Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.954292179",
+     "2026-11-25T22:34:19.192837Z  INFO salmon: 22220313 fragments from intermediate RAD, 22217619 quantified (99.99%); 672965 equivalence classes"
     ],
     "seconds": 337.0,
     "files": [
@@ -4836,14 +4829,14 @@
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/libParams/flenDist.txt",
       "size": 21191,
       "text": "3.5247665506153884e-30\t5.253849911228447e-30\t7.818621442644461e-30\t1.1616837951638989e-29\t1.72326035566052e-29\t2.552225735117412e-29\t3.77391827168358e-29\t5.571486966110967e-29\t8.212113964504445e-29\t1.2084927166150755e-28\t1.7755721634113491e-28\t2.604580825004056e-28\t3.8145434922468596e-28\t5.577666248328242e-28\t8.14268618045955e-28\t1.1868288418366593e-27\t1.7270849793499164e-27\t2.509253526464904e-27\t …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/lib_format_counts.json",
@@ -4864,22 +4857,21 @@
     ]
    },
    "HM27_sensitive_rep2.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep2",
+    "command": "salmon quant --alignments full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM27_sensitive_rep2",
     "output": [
-     "2026-11-26T03:40:28.821201Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:41:12.299950Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:42:29.053970Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (972816252 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:42:30.438389Z  INFO salmon: deterministic: wrote 22925353 / 22925353 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:42:30.722205Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:42:30.743796Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:42:30.743868Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:42:35.852009Z  INFO salmon_align::rad: mapped 22923162 / 22925353 fragments from RAD",
-     "2026-11-26T03:42:37.824703Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.386090470",
-     "2026-11-26T03:44:26.423803Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=108.599113687",
-     "2026-11-26T03:44:27.059901Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.636078052",
-     "2026-11-26T03:44:27.060200Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (972816252 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:44:28.697661Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.637773996",
-     "2026-11-26T03:44:28.842146Z  INFO salmon: 22925353 fragments from intermediate RAD, 22923162 quantified (99.99%); 547534 equivalence classes"
+     "2026-11-26T03:40:28.132104Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:41:50.280284Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (972816252 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:41:51.343660Z  INFO salmon: deterministic: wrote 22925353 / 22925353 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:41:51.830087Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:41:51.831569Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:41:51.831927Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:41:57.796451Z  INFO salmon_align::rad: mapped 22923162 / 22925353 fragments from RAD",
+     "2026-11-26T03:41:59.999290Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=8.655415276",
+     "2026-11-26T03:44:26.555067Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=146.555775309",
+     "2026-11-26T03:44:26.698316Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.143259852",
+     "2026-11-26T03:44:26.698589Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (972816252 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:44:28.213019Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.514703098",
+     "2026-11-26T03:44:28.340131Z  INFO salmon: 22925353 fragments from intermediate RAD, 22923162 quantified (99.99%); 547534 equivalence classes"
     ],
     "seconds": 240.0,
     "files": [
@@ -4916,14 +4908,14 @@
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM27_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM27_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/libParams/flenDist.txt",
       "size": 20700,
       "text": "3.670209029370638e-30\t5.4706395746357164e-30\t8.141241300367812e-30\t1.209618365658789e-29\t1.7943672655987823e-29\t2.6575382521105556e-29\t3.9296415004908193e-29\t5.80138329061012e-29\t8.550970508240661e-29\t1.2583587641215516e-28\t1.8488376160156587e-28\t2.7120536706144537e-28\t3.9719430399517215e-28\t5.807817548613609e-28\t8.478677924822194e-28\t1.2358009726533342e-27\t1.7983497047751508e-27\t2.612792880766450 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM27_sensitive_rep2/lib_format_counts.json",
@@ -4944,22 +4936,21 @@
     ]
    },
    "HM41_resistant_rep1.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep1",
+    "command": "salmon quant --alignments full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep1",
     "output": [
-     "2026-11-25T22:42:40.323723Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:43:21.156224Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:44:32.442322Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (962342028 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:44:33.992872Z  INFO salmon: deterministic: wrote 22549399 / 22549399 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:44:34.290088Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:44:34.355755Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:44:34.355822Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:44:39.718539Z  INFO salmon_align::rad: mapped 22546355 / 22549399 fragments from RAD",
-     "2026-11-25T22:44:41.783089Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.789930397",
-     "2026-11-25T22:47:36.769831Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=174.986752613",
-     "2026-11-25T22:47:37.020497Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.250651375",
-     "2026-11-25T22:47:37.020819Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (962342028 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:47:39.037521Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.017035085",
-     "2026-11-25T22:47:39.249720Z  INFO salmon: 22549399 fragments from intermediate RAD, 22546355 quantified (99.99%); 668149 equivalence classes"
+     "2026-11-25T22:42:40.209056Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:44:02.649804Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (962342028 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:44:03.554976Z  INFO salmon: deterministic: wrote 22549399 / 22549399 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:44:03.771739Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:44:03.772910Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:44:03.772947Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:44:09.996968Z  INFO salmon_align::rad: mapped 22546355 / 22549399 fragments from RAD",
+     "2026-11-25T22:44:12.182758Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=8.627587402",
+     "2026-11-25T22:47:37.360186Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=205.177422832",
+     "2026-11-25T22:47:37.551313Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.191102650",
+     "2026-11-25T22:47:37.552335Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (962342028 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:47:39.132260Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.580994464",
+     "2026-11-25T22:47:39.310417Z  INFO salmon: 22549399 fragments from intermediate RAD, 22546355 quantified (99.99%); 668149 equivalence classes"
     ],
     "seconds": 299.0,
     "files": [
@@ -4996,14 +4987,14 @@
      },
      {
       "path": "full/quant/HM41_resistant_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_resistant_rep1/libParams/flenDist.txt",
       "size": 21171,
       "text": "3.4186399513563525e-30\t5.095662633833093e-30\t7.583211893476796e-30\t1.1267068544715996e-29\t1.6713750013943665e-29\t2.4753812026016018e-29\t3.6602900054413213e-29\t5.403736008412459e-29\t7.964856815622249e-29\t1.172106414032489e-28\t1.7221117617830608e-28\t2.5261599419516125e-28\t3.699692048117271e-28\t5.409729239667691e-28\t7.897519420971594e-28\t1.1510948131916408e-27\t1.675084470136672e-27\t2.433702836903358e …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_resistant_rep1/lib_format_counts.json",
@@ -5024,22 +5015,21 @@
     ]
    },
    "HM41_resistant_rep1.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep1",
+    "command": "salmon quant --alignments full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep1",
     "output": [
-     "2026-11-26T03:34:33.133190Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:35:09.289227Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:36:15.475050Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (918598322 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:36:16.766904Z  INFO salmon: deterministic: wrote 22089880 / 22089880 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:36:17.013444Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:36:17.147099Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:36:17.147179Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:36:21.396471Z  INFO salmon_align::rad: mapped 22087735 / 22089880 fragments from RAD",
-     "2026-11-26T03:36:22.813269Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.046081128",
-     "2026-11-26T03:38:20.346401Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=117.533154091",
-     "2026-11-26T03:38:20.490322Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.143916123",
-     "2026-11-26T03:38:20.490472Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (918598322 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:38:21.841701Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.351381782",
-     "2026-11-26T03:38:21.960199Z  INFO salmon: 22089880 fragments from intermediate RAD, 22087735 quantified (99.99%); 531242 equivalence classes"
+     "2026-11-26T03:34:33.399011Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:35:53.622457Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (918598322 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:35:54.468844Z  INFO salmon: deterministic: wrote 22089880 / 22089880 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:35:54.760337Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:35:54.761229Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:35:54.761271Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:35:59.614734Z  INFO salmon_align::rad: mapped 22087735 / 22089880 fragments from RAD",
+     "2026-11-26T03:36:01.648502Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.179399760",
+     "2026-11-26T03:38:19.109319Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=137.460826694",
+     "2026-11-26T03:38:19.267414Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.158104483",
+     "2026-11-26T03:38:19.267621Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (918598322 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:38:21.199597Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.932185570",
+     "2026-11-26T03:38:21.351680Z  INFO salmon: 22089880 fragments from intermediate RAD, 22087735 quantified (99.99%); 531242 equivalence classes"
     ],
     "seconds": 228.0,
     "files": [
@@ -5076,14 +5066,14 @@
      },
      {
       "path": "full/quant/HM41_resistant_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_resistant_rep1/libParams/flenDist.txt",
       "size": 20704,
       "text": "3.788786473391222e-30\t5.6473854909383076e-30\t8.404269257856526e-30\t1.2486988248076526e-29\t1.8523398448949804e-29\t2.743398237413964e-29\t4.056600712164198e-29\t5.988814904689584e-29\t8.827236033895471e-29\t1.2990139324556619e-28\t1.908570028301122e-28\t2.799674944970911e-28\t4.100268933573502e-28\t5.9954570412804e-28\t8.752607815178086e-28\t1.2757273418281289e-27\t1.8564509490750913e-27\t2.6972072285807277e-27 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_resistant_rep1/lib_format_counts.json",
@@ -5104,22 +5094,21 @@
     ]
    },
    "HM41_resistant_rep2.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep2",
+    "command": "salmon quant --alignments full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep2",
     "output": [
-     "2026-11-25T22:12:16.594856Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:12:57.333191Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:14:08.533773Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1069083130 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:14:09.872862Z  INFO salmon: deterministic: wrote 25131466 / 25131466 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:14:10.111657Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:14:10.131744Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:14:10.131767Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:14:14.993964Z  INFO salmon_align::rad: mapped 25128306 / 25131466 fragments from RAD",
-     "2026-11-25T22:14:16.973187Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.100109940",
-     "2026-11-25T22:15:59.232205Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=102.259017518",
-     "2026-11-25T22:15:59.408787Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.176590166",
-     "2026-11-25T22:15:59.408959Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1069083130 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:16:00.967573Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.558783494",
-     "2026-11-25T22:16:01.122976Z  INFO salmon: 25131466 fragments from intermediate RAD, 25128306 quantified (99.99%); 694244 equivalence classes"
+     "2026-11-25T22:12:16.217191Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:13:39.270880Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1069083130 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:13:40.283375Z  INFO salmon: deterministic: wrote 25131466 / 25131466 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:13:40.607500Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:13:40.608812Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:13:40.608869Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:13:50.236244Z  INFO salmon_align::rad: mapped 25128306 / 25131466 fragments from RAD",
+     "2026-11-25T22:13:54.231052Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=13.947423828",
+     "2026-11-25T22:15:59.618203Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=125.387174502",
+     "2026-11-25T22:15:59.755567Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.137359921",
+     "2026-11-25T22:15:59.755732Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1069083130 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:16:01.339910Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.584350162",
+     "2026-11-25T22:16:01.534714Z  INFO salmon: 25131466 fragments from intermediate RAD, 25128306 quantified (99.99%); 694244 equivalence classes"
     ],
     "seconds": 225.0,
     "files": [
@@ -5156,14 +5145,14 @@
      },
      {
       "path": "full/quant/HM41_resistant_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_resistant_rep2/libParams/flenDist.txt",
       "size": 21314,
       "text": "3.0778160929054407e-30\t4.58764674887917e-30\t6.827197930684316e-30\t1.0143789746866153e-29\t1.5047460246670516e-29\t2.2285962282808022e-29\t3.2953746647050537e-29\t4.8650065187197647e-29\t7.170794477810865e-29\t1.0552523913129804e-28\t1.5504245459059596e-28\t2.274312543357184e-28\t3.330848491363304e-28\t4.870402250317221e-28\t7.110170334918051e-28\t1.036335557681521e-27\t1.508085675157788e-27\t2.1910730183209006e …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_resistant_rep2/lib_format_counts.json",
@@ -5184,22 +5173,21 @@
     ]
    },
    "HM41_resistant_rep2.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep2",
+    "command": "salmon quant --alignments full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_resistant_rep2",
     "output": [
-     "2026-11-26T03:31:49.470921Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:32:29.659404Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:33:41.789726Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (869568226 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:33:43.161446Z  INFO salmon: deterministic: wrote 20961308 / 20961308 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:33:43.412795Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:33:43.434371Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:33:43.434547Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:33:48.089505Z  INFO salmon_align::rad: mapped 20959352 / 20961308 fragments from RAD",
-     "2026-11-26T03:33:49.875481Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.713802302",
-     "2026-11-26T03:35:33.892603Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=104.017137614",
-     "2026-11-26T03:35:34.047321Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.154724885",
-     "2026-11-26T03:35:34.047497Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (869568226 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:35:35.622462Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.575138797",
-     "2026-11-26T03:35:35.757892Z  INFO salmon: 20961308 fragments from intermediate RAD, 20959352 quantified (99.99%); 522203 equivalence classes"
+     "2026-11-26T03:31:49.527990Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:33:04.959533Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (869568226 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:33:05.852043Z  INFO salmon: deterministic: wrote 20961308 / 20961308 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:33:06.069662Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:33:06.070528Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:33:06.070550Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:33:10.427536Z  INFO salmon_align::rad: mapped 20959352 / 20961308 fragments from RAD",
+     "2026-11-26T03:33:12.315739Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.463490125",
+     "2026-11-26T03:35:33.412171Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=141.096344836",
+     "2026-11-26T03:35:33.596820Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.184751295",
+     "2026-11-26T03:35:33.597022Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (869568226 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:35:35.761858Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.165047897",
+     "2026-11-26T03:35:35.906048Z  INFO salmon: 20961308 fragments from intermediate RAD, 20959352 quantified (99.99%); 522203 equivalence classes"
     ],
     "seconds": 226.0,
     "files": [
@@ -5236,14 +5224,14 @@
      },
      {
       "path": "full/quant/HM41_resistant_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_resistant_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_resistant_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_resistant_rep2/libParams/flenDist.txt",
       "size": 20832,
       "text": "3.997606890775319e-30\t5.958643304918806e-30\t8.867473776390288e-30\t1.3175213387219942e-29\t1.954432264793759e-29\t2.894601681844237e-29\t4.2801818138768374e-29\t6.318890731558328e-29\t9.313752528264343e-29\t1.3706095827960073e-28\t2.013761596291492e-28\t2.953980101689205e-28\t4.326256826031777e-28\t6.325898952050931e-28\t9.235011146693722e-28\t1.346039542808535e-27\t1.9587699540550906e-27\t2.845864837870505e-27\t …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_resistant_rep2/lib_format_counts.json",
@@ -5264,22 +5252,21 @@
     ]
    },
    "HM41_sensitive_rep1.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep1",
+    "command": "salmon quant --alignments full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep1",
     "output": [
-     "2026-11-25T22:07:03.681581Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:07:34.810795Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:08:33.993486Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1017336720 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:08:35.223775Z  INFO salmon: deterministic: wrote 23730283 / 23730283 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:08:35.435673Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:08:35.475170Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:08:35.475227Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:08:39.328835Z  INFO salmon_align::rad: mapped 23727214 / 23730283 fragments from RAD",
-     "2026-11-25T22:08:40.907651Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=5.683641128",
-     "2026-11-25T22:10:08.500064Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=87.592422053",
-     "2026-11-25T22:10:08.987809Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.487739356",
-     "2026-11-25T22:10:08.987998Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1017336720 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:10:10.246303Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.258494374",
-     "2026-11-25T22:10:10.372883Z  INFO salmon: 23730283 fragments from intermediate RAD, 23727214 quantified (99.99%); 687160 equivalence classes"
+     "2026-11-25T22:07:03.130448Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:08:14.933729Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1017336720 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:08:15.464347Z  INFO salmon: deterministic: wrote 23730283 / 23730283 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:08:15.664223Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:08:15.664764Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:08:15.664781Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:08:19.563191Z  INFO salmon_align::rad: mapped 23727214 / 23730283 fragments from RAD",
+     "2026-11-25T22:08:20.795859Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=5.331305134",
+     "2026-11-25T22:10:09.319301Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=108.523472761",
+     "2026-11-25T22:10:09.415066Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.095739815",
+     "2026-11-25T22:10:09.415539Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1017336720 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:10:10.646316Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.231248363",
+     "2026-11-25T22:10:10.795172Z  INFO salmon: 23730283 fragments from intermediate RAD, 23727214 quantified (99.99%); 687160 equivalence classes"
     ],
     "seconds": 187.0,
     "files": [
@@ -5316,14 +5303,14 @@
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/libParams/flenDist.txt",
       "size": 21234,
       "text": "3.246911734145939e-30\t4.839692694890943e-30\t7.202285127942871e-30\t1.0701090956580858e-29\t1.5874169790920897e-29\t2.3510356128678326e-29\t3.476423003928586e-29\t5.132290648794531e-29\t7.564758916824809e-29\t1.113228103439185e-28\t1.6356050845967964e-28\t2.399263588608658e-28\t3.513845767522976e-28\t5.137982822631189e-28\t7.500804075148286e-28\t1.0932719763552919e-27\t1.590940110442047e-27\t2.3114508725701536e-2 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/lib_format_counts.json",
@@ -5344,22 +5331,21 @@
     ]
    },
    "HM41_sensitive_rep1.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep1",
+    "command": "salmon quant --alignments full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep1",
     "output": [
-     "2026-11-26T03:30:06.082900Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:30:40.786342Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:31:41.662847Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1032557120 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:31:42.914232Z  INFO salmon: deterministic: wrote 24615800 / 24615800 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:31:43.142758Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:31:43.207595Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:31:43.207704Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:31:47.445574Z  INFO salmon_align::rad: mapped 24613525 / 24615800 fragments from RAD",
-     "2026-11-26T03:31:48.853053Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=5.938573507",
-     "2026-11-26T03:34:15.259362Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=146.406314424",
-     "2026-11-26T03:34:15.419528Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.160176229",
-     "2026-11-26T03:34:15.419873Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1032557120 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:34:17.547916Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.128390112",
-     "2026-11-26T03:34:17.660546Z  INFO salmon: 24615800 fragments from intermediate RAD, 24613525 quantified (99.99%); 557308 equivalence classes"
+     "2026-11-26T03:30:06.171501Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:31:35.444662Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (1032557120 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:31:36.371263Z  INFO salmon: deterministic: wrote 24615800 / 24615800 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:31:36.551631Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:31:36.552307Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:31:36.552331Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:31:40.994125Z  INFO salmon_align::rad: mapped 24613525 / 24615800 fragments from RAD",
+     "2026-11-26T03:31:42.616617Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.245203692",
+     "2026-11-26T03:34:15.805096Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=153.188473395",
+     "2026-11-26T03:34:15.952843Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.147759914",
+     "2026-11-26T03:34:15.953374Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (1032557120 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:34:17.797059Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.844220878",
+     "2026-11-26T03:34:17.904633Z  INFO salmon: 24615800 fragments from intermediate RAD, 24613525 quantified (99.99%); 557308 equivalence classes"
     ],
     "seconds": 251.0,
     "files": [
@@ -5396,14 +5382,14 @@
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep1.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep1\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/libParams/flenDist.txt",
       "size": 20873,
       "text": "3.3755534440318525e-30\t5.031439928745731e-30\t7.487637595089062e-30\t1.1125065105253351e-29\t1.6503099836492503e-29\t2.4441829682644675e-29\t3.614157884371751e-29\t5.335630529503078e-29\t7.86447249132733e-29\t1.1573338810041975e-28\t1.7004072880468676e-28\t2.4943217225454905e-28\t3.6530633271060272e-28\t5.341548225631385e-28\t7.797983777201308e-28\t1.1365870978997458e-27\t1.653972700450875e-27\t2.40302989193109e- …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_sensitive_rep1/lib_format_counts.json",
@@ -5424,22 +5410,21 @@
     ]
    },
    "HM41_sensitive_rep2.kitA": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep2",
+    "command": "salmon quant --alignments full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep2",
     "output": [
-     "2026-11-25T22:34:36.155120Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-25T22:35:20.897151Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-25T22:36:41.575646Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (562444072 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:36:43.365132Z  INFO salmon: deterministic: wrote 12438507 / 12438507 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-25T22:36:43.733869Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-25T22:36:43.772385Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-25T22:36:43.772467Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-25T22:36:48.691263Z  INFO salmon_align::rad: mapped 12434638 / 12438507 fragments from RAD",
-     "2026-11-25T22:36:49.690532Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=6.325077947",
-     "2026-11-25T22:38:31.458445Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=101.767892715",
-     "2026-11-25T22:38:31.995979Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.537548250",
-     "2026-11-25T22:38:31.996320Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (562444072 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-25T22:38:34.313263Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=2.317299422",
-     "2026-11-25T22:38:34.420852Z  INFO salmon: 12438507 fragments from intermediate RAD, 12434638 quantified (99.97%); 230025 equivalence classes"
+     "2026-11-25T22:34:36.903362Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-25T22:36:15.470202Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (562444072 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:36:16.564960Z  INFO salmon: deterministic: wrote 12438507 / 12438507 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-25T22:36:16.875178Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-25T22:36:16.876017Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-25T22:36:16.876050Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-25T22:36:22.622690Z  INFO salmon_align::rad: mapped 12434638 / 12438507 fragments from RAD",
+     "2026-11-25T22:36:23.662499Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=7.097271809",
+     "2026-11-25T22:38:32.964301Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=129.301785073",
+     "2026-11-25T22:38:33.067492Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.103217636",
+     "2026-11-25T22:38:33.067638Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (562444072 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-25T22:38:34.512275Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.444790211",
+     "2026-11-25T22:38:34.613828Z  INFO salmon: 12438507 fragments from intermediate RAD, 12434638 quantified (99.97%); 230025 equivalence classes"
     ],
     "seconds": 238.0,
     "files": [
@@ -5476,14 +5461,14 @@
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/libParams/flenDist.txt",
       "size": 16867,
       "text": "5.409724482190832e-30\t8.063478838213126e-30\t1.1999826719835386e-29\t1.782923543167817e-29\t2.644817352110351e-29\t3.91709290390645e-29\t5.79211637847331e-29\t8.55098033017701e-29\t1.2603749305486725e-28\t1.854764717533016e-28\t2.725104220200319e-28\t3.9974462003474397e-28\t5.8544669617302115e-28\t8.560464139618832e-28\t1.2497193260512152e-27\t1.8215155385916473e-27\t2.650687289909215e-27\t3.851140221405847e-27\t5 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/lib_format_counts.json",
@@ -5504,22 +5489,21 @@
     ]
    },
    "HM41_sensitive_rep2.kitB": {
-    "command": "salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep2",
+    "command": "salmon quant --alignments full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/HM41_sensitive_rep2",
     "output": [
-     "2026-11-26T03:38:23.321866Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
-     "2026-11-26T03:38:47.441505Z  WARN salmon_align: none of the 644292 reference(s) in the alignment input were found in genome/gencode.v50.transcripts.fa. The error and sequence-bias models will contribute nothing. This usually means the FASTA does not match the alignments — check that it is the transcriptome they were aligned against, and that identifiers match (versioned vs unversioned, or a GENCODE-style `|` header).",
-     "2026-11-26T03:39:28.620491Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (539128950 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:39:29.419317Z  INFO salmon: deterministic: wrote 12483396 / 12483396 aligned fragments (100.00%) to the intermediate RAD; quantifying",
-     "2026-11-26T03:39:29.567859Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
-     "2026-11-26T03:39:29.611268Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
-     "2026-11-26T03:39:29.611343Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
-     "2026-11-26T03:39:32.369799Z  INFO salmon_align::rad: mapped 12480723 / 12483396 fragments from RAD",
-     "2026-11-26T03:39:32.884937Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=3.465481880",
-     "2026-11-26T03:40:12.775071Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=39.890131640",
-     "2026-11-26T03:40:12.868787Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.093722315",
-     "2026-11-26T03:40:12.868881Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (539128950 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
-     "2026-11-26T03:40:13.893432Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=1.024648636",
-     "2026-11-26T03:40:13.946921Z  INFO salmon: 12483396 fragments from intermediate RAD, 12480723 quantified (99.98%); 207655 equivalence classes"
+     "2026-11-26T03:38:23.644491Z  WARN salmon_align: `-l A` with alignment input infers the library type from the alignments the aligner reported, treating them as an unfiltered sample. If the aligner was configured to report only one orientation or strand, detection will mirror that filter rather than the library — e.g. it cannot conclude `IU` when wrong-strand alignments were already excluded upstream. If the input BAM/SAM is filtered this way, pass the library type explicitly instead.",
+     "2026-11-26T03:39:06.071792Z  WARN salmon_align::bam_rad: no alignment in this BAM carries an AS tag (539128950 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:39:06.655403Z  INFO salmon: deterministic: wrote 12483396 / 12483396 aligned fragments (100.00%) to the intermediate RAD; quantifying",
+     "2026-11-26T03:39:06.831106Z  INFO salmon_align::rad: quantifying from RAD (salmon SA), 644292 references",
+     "2026-11-26T03:39:06.831830Z  INFO salmon_align::rad: using fragment-length distribution baked in the RAD header",
+     "2026-11-26T03:39:06.831882Z  INFO salmon_align::rad: library format under `-l A`: ISR (baked in RAD header)",
+     "2026-11-26T03:39:10.707251Z  INFO salmon_align::rad: mapped 12480723 / 12483396 fragments from RAD",
+     "2026-11-26T03:39:11.206402Z  INFO salmon::timing: phase complete phase=\"rad_read\" elapsed_s=4.550417918",
+     "2026-11-26T03:40:12.427782Z  INFO salmon::timing: phase complete phase=\"em_bias\" elapsed_s=61.221378883",
+     "2026-11-26T03:40:12.484965Z  INFO salmon::timing: phase complete phase=\"posterior\" elapsed_s=0.057141309",
+     "2026-11-26T03:40:12.485849Z  WARN salmon_align::rad: no alignment in this BAM carries an AS tag (539128950 records read): scoring falls back to equal weights for every placement of a fragment, so multireads are apportioned by effective length alone; pass --errorModel with -t <transcripts.fa> to score the alignments from their own bases instead",
+     "2026-11-26T03:40:13.316902Z  INFO salmon::timing: phase complete phase=\"output\" elapsed_s=0.831975427",
+     "2026-11-26T03:40:13.348640Z  INFO salmon: 12483396 fragments from intermediate RAD, 12480723 quantified (99.98%); 207655 equivalence classes"
     ],
     "seconds": 110.0,
     "files": [
@@ -5556,14 +5540,14 @@
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/cmd_info.json",
-      "size": 253,
-      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"genome/gencode.v50.transcripts.fa\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
+      "size": 220,
+      "text": "{\n  \"salmon_version\": \"2.7.0\",\n  \"alignments\": \"full/aligned/HM41_sensitive_rep2.Aligned.toTranscriptome.out.bam\",\n  \"targets\": \"\",\n  \"libType\": \"A\",\n  \"output\": \"full/quant/HM41_sensitive_rep2\",\n  \"auxDir\": \"aux_info\"\n}"
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/libParams/flenDist.txt",
       "size": 16765,
       "text": "5.781123365777006e-30\t8.617068406072278e-30\t1.2823662067022705e-29\t1.905328263709836e-29\t2.8263944758800824e-29\t4.1860167532084185e-29\t6.189767971201928e-29\t9.138038794734567e-29\t1.3469046315799723e-28\t1.9821016175312323e-28\t2.912193353550855e-28\t4.2718866197980465e-28\t6.256399167471295e-28\t9.148173705031973e-28\t1.3355174778830466e-27\t1.9465697515547603e-27\t2.8326674080185647e-27\t4.115536159400926 …\n\n",
-      "note": "only the first 2 lines of this file are loaded in the game; the real file has 1 lines"
+      "note": "this file is one long line; only its start is loaded in the game"
      },
      {
       "path": "full/quant/HM41_sensitive_rep2/lib_format_counts.json",

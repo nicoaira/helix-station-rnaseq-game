@@ -241,8 +241,9 @@ describe("reference downloads (wget, gunzip) at the stations that need them", ()
     const vfs = station(true);
     replayUpTo(vfs, FX, ["star"]);
     expect(vfs.exists(P.gtf) && vfs.exists(P.fasta) && !vfs.exists(P.transcripts)).toBe(true);
+    // the transcript sequences are fetched only for Salmon's optional index (ADR-0026 H): a jump fetches none
     replayUpTo(vfs, FX, ["salmon"]);
-    expect(vfs.exists(P.transcripts)).toBe(true);
+    expect(vfs.exists(P.transcripts)).toBe(false);
   });
   it("expands a wildcard like bash: sorted matches, or the pattern itself when nothing matches", () => {
     const vfs = station();
@@ -370,15 +371,21 @@ describe("Salmon console", () => {
     const vfs = station();
     replayUpTo(vfs, FX, ["trimgalore", "star"]);
     // counting from STAR's alignments is the station's only required step: no Salmon index (ADR-0026 G, 2026-12-02)
-    const counted = station();
+    // and no transcript sequences (ADR-0026 H): STAR's BAM alone, on a workstation without the transcript file
+    const counted = station(true);
     replayUpTo(counted, FX, ["trimgalore", "star"]);
-    apply(counted, run(counted, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon"));
-    expect(counted.exists(P.salmonIndex)).toBe(false);
+    expect(counted.exists(P.transcripts)).toBe(false);
+    // the pipeline's -t is refused under the BAM requirement: the BAM already says which transcripts each read fits
+    expect(run(counted, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.bam"] });
+    const alone = run(counted, `salmon quant -a ${P.txBam} --libType A --threads 8 -o ${P.quantDir}`, "salmon");
+    expect(alone).toMatchObject({ ok: true, step: "salmon.quant" });
+    apply(counted, alone);
+    expect(counted.exists(P.salmonIndex) || counted.exists(P.transcripts)).toBe(false);
     expect(consoleDone(counted, "salmon")).toBe(true);
-    // a jump past the station builds no Salmon index: both index steps are optional
-    const jumped = station();
+    // a jump past the station builds no Salmon index and fetches no transcripts: those steps are optional
+    const jumped = station(true);
     replayUpTo(jumped, FX, ["trimgalore", "star", "salmon"]);
-    expect(jumped.exists(P.salmonIndex)).toBe(false);
+    expect(jumped.exists(P.salmonIndex) || jumped.exists(P.transcripts)).toBe(false);
     expect(consoleDone(jumped, "salmon")).toBe(true);
     const check = (index: string, extra = "") => `salmon quant -i ${index} -l A -1 ${P.t1} -2 ${P.t2} --skipQuant${extra} -o strandcheck`;
     // no index yet, and no ready-made one (instructor, 2026-12-01)
@@ -399,8 +406,8 @@ describe("Salmon console", () => {
     expect(strand).toMatchObject({ ok: true, step: "salmon.strand" });
     apply(vfs, strand);
     // in class Salmon finds the library type itself (A); the type the check reported is not what was recorded
-    expect(run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType ISR --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.libtype"] });
-    const quant = run(vfs, `salmon quant -t ${P.transcripts} -a ${P.txBam} --libType=A --threads 8 -o ${P.quantDir}`, "salmon");
+    expect(run(vfs, `salmon quant -a ${P.txBam} --libType ISR --threads 8 -o ${P.quantDir}`, "salmon")).toMatchObject({ step: "salmon.quant", unmet: ["quant.libtype"] });
+    const quant = run(vfs, `salmon quant -a ${P.txBam} --libType=A --threads 8 -o ${P.quantDir}`, "salmon");
     expect(quant.ok).toBe(true);
     apply(vfs, quant);
     expect(consoleDone(vfs, "salmon")).toBe(true);
@@ -408,9 +415,10 @@ describe("Salmon console", () => {
   it("lists every step's requirement ids exactly once", () => {
     const ids = TOOL_STEPS.flatMap((s) => Object.keys(s.checks));
     expect(new Set(ids).size).toBe(ids.length);
-    // counting is the route; the index build comes before the check that uses it, both optional (ADR-0026 G)
-    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["refs.transcripts", "salmon.unzip", "salmon.quant", "salmon.index", "salmon.strand"]);
-    expect(stepsOf("salmon").filter((s) => s.optional).map((s) => s.id)).toEqual(["salmon.index", "salmon.strand"]);
+    // counting is the route (ADR-0026 G, H); the transcripts, then the index built from them, then the check that uses
+    // it are optional, in that order
+    expect(stepsOf("salmon").map((s) => s.id)).toEqual(["salmon.quant", "refs.transcripts", "salmon.unzip", "salmon.index", "salmon.strand"]);
+    expect(stepsOf("salmon").filter((s) => !s.optional).map((s) => s.id)).toEqual(["salmon.quant"]);
   });
 });
 

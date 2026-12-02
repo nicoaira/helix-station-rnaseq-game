@@ -93,7 +93,7 @@
   completes: quant
   requires: align
   lo: [LO11, LO12]
-  facts: [F-QUANT-001, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-009, F-NF-004, F-NF-006, F-SIM-010, F-SIM-013, F-QC-001]
+  facts: [F-QUANT-001, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-IDX-008, F-REF-002, F-REF-003, F-TOOL-005, F-TOOL-006, F-TOOL-008, F-TOOL-015, F-NF-004, F-NF-006, F-SIM-010, F-SIM-013, F-QC-001]
   steps:
     - type: info
       speaker: salma
@@ -106,11 +106,11 @@
       guide: guide_salmon
     - type: info
       speaker: salma
-      title: One more file, then one command
+      title: One command
       body: >-
-        Plug in your drive: STAR's alignments are on it. First fetch the
-        transcript sequences, as you did for the genome. Then one run counts
-        the reads of each transcript.
+        Plug in your drive: STAR's alignments are on it. They already say
+        which transcripts each read fits, so I need nothing else. One run
+        counts the reads of each transcript.
     - type: terminal
       console: salmon
     # Replaces the question "NumReads or TPM?" (instructor's notes part 4, 2026-12-01): TPM is now explained with

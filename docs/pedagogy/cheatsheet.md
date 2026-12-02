@@ -378,53 +378,38 @@ Where: **Nav** (who explains) and **Alignment Starfield console** (the computer)
 
 Where: **Salma** (who explains) and **Salmon Run console** (the computer), Salmon Run. Opens after checkpoint `align`. Gives checkpoint `quant`.
 
-> A gene can have several transcripts (isoforms). Fetch the transcript sequences, then count: Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments, with no Salmon index; the pipeline then adds them up per gene (tximport). Building Salmon's index (a given command) and the library-type check that uses it are optional steps in the box "Going deeper (not needed in class)" (ADR-0026 G, 2026-12-02). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene), then two routes to Salmon's counts (STAR's alignments, this course; or Salmon placing the reads itself, with its own index: the counting is the same), just before the command; how Salmon shares the reads (EM, effective length) and its index with the library-type check are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
+> A gene can have several transcripts (isoforms). One command counts: Salmon finds the library's strandedness and counts the reads of each transcript from STAR's transcript alignments alone, with no Salmon index and no transcript file; the pipeline then adds them up per gene (tximport). Downloading and unpacking the transcript sequences, building Salmon's index (a given command) and the library-type check that uses it are optional steps in the box "Going deeper (not needed in class)" (ADR-0026 G and H, 2026-12-02). The main guide shows the job without the how (one gene's fragments become one estimate per transcript, then one number for the gene), then two routes to Salmon's counts (STAR's alignments, this course; or Salmon placing the reads itself, with its own index: the counting is the same), just before the command; how Salmon shares the reads (EM, effective length) and its index with the library-type check are optional going-deeper guides. Salma's question: a fragment that fits three transcripts is shared out, not thrown away or counted three times. TPM is explained later, at the Oracle. Salma then repeats the command on the other tubes. Her last two pages: each quant.sf counts one sample's transcripts, and the pipeline joins them into one gene table (tximport); every tool has now been run by hand, so the Launch Bay hatch at FASTQ Intake and the passage from the MultiQC Room open, and tube 6 goes into the run too (ADR-0028). There is no practice MultiQC report; the MultiQC Room's screens stay dark until the first launch, and its way down to the Observatory Deck opens only after the full run's report.
 
 1. Read: "Sharing the ambiguous reads".
 2. **Guide: Salmon: from alignments to counts.** Turn every page (Next page): Next waits for the last page.
-3. Read: "One more file, then one command".
+3. Read: "One command".
 
     *Finish, then go to **Salmon Run console** (the gold marker shows it). It was locked until now; it opens its screen at once.*
 
 4. **Console: Salmon Run console.**
 
-    **1. Download the transcript sequences: a FASTA file with the sequence of every annotated transcript.**
+    **1. Count reads per transcript, from STAR's alignments.**
     ```bash
-    wget -P genome \
-      https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
+    salmon quant --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam \
+      --libType A --threads 8 --output quant/HM27_sensitive_rep1
     ```
     What the command has to do:
-    - Take it from GENCODE human release 50 (the page the button opens; check its title: "Release 50").
-    - In the table "Fasta files", take "Transcript sequences": all transcripts, not only the protein-coding ones.
-    - Save it into the folder genome.
-
-    **2. Unpack the file.**
-    ```bash
-    gunzip genome/*.gz
-    ```
-    What the command has to do:
-    - Unpack the .gz file you downloaded into genome/. Salmon reads the unpacked file.
-
-    **3. Look at the first lines of the transcript file.**
-    ```bash
-    head -n 3 genome/gencode.v50.transcripts.fa
-    ```
-
-    **4. Count reads per transcript, from STAR's alignments.**
-    ```bash
-    salmon quant --targets genome/gencode.v50.transcripts.fa \
-      --alignments aligned/HM27_sensitive_rep1.Aligned.toTranscriptome.out.bam --libType A \
-      --threads 8 --output quant/HM27_sensitive_rep1
-    ```
-    What the command has to do:
-    - Count from STAR's transcript alignments (the toTranscriptome BAM file in aligned/), not from the FASTQ files.
-    - Give Salmon the transcript sequences those alignments refer to (the file you downloaded into genome/).
+    - Count from STAR's transcript alignments alone (the toTranscriptome BAM file in aligned/): they already say which transcripts each read fits. Give Salmon no FASTQ file, no index and no transcript file.
     - Let Salmon find the library type itself: type A (automatic).
     - Write the result into quant/HM27_sensitive_rep1.
     - Use 8 threads (8 processor cores work at once: faster).
 
     Optional commands (for after class; the station is complete without them):
-    - Build Salmon's own index of the transcripts: the check below needs it.
+    - Download the transcript sequences, a FASTA file with the sequence of every annotated transcript: Salmon's own index is built from them.
+      ```bash
+      wget -P genome \
+        https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/gencode.v50.transcripts.fa.gz
+      ```
+    - Unpack the transcript sequences.
+      ```bash
+      gunzip genome/*.gz
+      ```
+    - Build Salmon's own index from the transcript sequences you unpacked above: the check below needs it.
       ```bash
       salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index \
         --kmerLen 31 --threads 8

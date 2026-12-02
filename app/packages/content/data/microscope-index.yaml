@@ -283,11 +283,10 @@
   steps:
     - caption: "One gene, three transcripts sharing exons. E2 is only in T1; only T2 joins E1 straight to E3; T3 has nothing of its own."
     - caption: "STAR's alignments hold 400 fragments of this gene (40 drawn). Salmon must work out which transcript each fragment came from."
+      # ADR-0026 H (2026-12-02): the course's command gives Salmon STAR's alignments only (no --targets, F-TOOL-015)
       params:
         - flag: --alignments
-          note: The BAM file of reads that STAR aligned to the transcripts.
-        - flag: --targets
-          note: The transcript sequences (FASTA) that those alignments refer to.
+          note: "STAR's BAM of reads aligned to the transcripts: all Salmon needs to count."
     - caption: "A fragment can come only from a transcript that contains all of it. a fits T1 only, b T2 only; c and d fit several."
     - caption: "Sorted by the transcripts they fit: 339 of the 400 fragments fit more than one, and no fragment fits only T3."
     - caption: "Salmon shares out the fragments that fit several transcripts and estimates how many came from each: about 151, 136 and 113."
@@ -324,14 +323,12 @@
   lo: [LO11]
   steps:
     - caption: "Many fragments fit several transcripts. Salmon sorts them into buckets by the set of transcripts they fit: here, 400 fragments in four buckets."
-      # Two of the four options sit here, where Salmon learns which transcripts each fragment fits: with the
-      # note on the last step (shown to everyone since the single route), all four there pushed the guide's
-      # buttons below a 720-px screen (playtest, 2026-11-25).
+      # One of the three options sits here, where Salmon learns which transcripts each fragment fits: with the
+      # note on the last step (shown to everyone since the single route), all of them there pushed the guide's
+      # buttons below a 720-px screen (playtest, 2026-11-25). No --targets since ADR-0026 H (F-TOOL-015).
       params:
         - flag: --alignments
-          note: The BAM file of reads that STAR aligned to the transcripts.
-        - flag: --targets
-          note: The transcript sequences (FASTA) that those alignments refer to.
+          note: "STAR's transcript BAM: it says which transcripts each fragment fits."
     - caption: "Idea 1: a longer transcript gives more fragments per molecule. Its effective length is the number of places where a fragment can start."
     - caption: "Salmon starts with the same guess for every transcript: 133.3 fragments each. Dividing by effective length gives each transcript's coverage."
     - caption: "Idea 2: share each bucket among its transcripts in proportion to coverage, then add up the pieces. Round 1 gives 139.0, 134.8 and 126.2."

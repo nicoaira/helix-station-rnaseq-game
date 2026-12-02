@@ -14,3 +14,24 @@ export function loadTextSpeed(reducedMotion: boolean): TextSpeed {
   }
   return reducedMotion ? "instant" : "normal";
 }
+
+/** Which view of a tool manual: only the required task's options, or also those of the optional tasks. */
+export type ManualLevel = "basic" | "advanced";
+export const MANUAL_LEVEL_KEY = "ttt.manualLevel";
+
+export function loadManualLevel(): ManualLevel {
+  try {
+    if (localStorage.getItem(MANUAL_LEVEL_KEY) === "advanced") return "advanced";
+  } catch {
+    /* storage unavailable */
+  }
+  return "basic";
+}
+
+export function saveManualLevel(level: ManualLevel): void {
+  try {
+    localStorage.setItem(MANUAL_LEVEL_KEY, level);
+  } catch {
+    /* storage unavailable */
+  }
+}

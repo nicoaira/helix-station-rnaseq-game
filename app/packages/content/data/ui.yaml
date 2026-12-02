@@ -123,6 +123,13 @@ manual_new_tab: Open in new tab
 manual_title: "{name} manual"
 manual_not_found: Tool manual not found
 manual_back_to_game: Back to the game
+# the Basic / Advanced views of a manual with an advanced block (instructor, 2026-12-02)
+manual_level_label: Manual view
+manual_level_basic: Basic
+manual_level_advanced: Advanced
+manual_level_basic_note: "Only what the required task needs."
+manual_level_advanced_note: "Also the options of the optional tasks (\"{deeper}\") and of the full pipeline."
+manual_more_options: More options
 
 # --- the keepers repeat the trainee's command on the full files of all eight tubes (ADR-0020, ADR-0021); the
 # full run's outputs, edited to the typed command (facts ledger F-SIM-013)

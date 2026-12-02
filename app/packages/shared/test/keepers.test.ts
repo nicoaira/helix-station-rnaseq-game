@@ -74,7 +74,7 @@ const TRAINEE: Record<(typeof KEEPER_STEPS)[number], string> = {
   "fastqc.run": `fastqc --outdir qc raw_reads/${S}_1.fastq.gz raw_reads/${S}_2.fastq.gz`,
   "trimgalore.run": `trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir trimmed raw_reads/${S}_1.fastq.gz raw_reads/${S}_2.fastq.gz`,
   "star.align": `STAR --genomeDir star_index --readFilesIn trimmed/${S}_1_val_1.fq.gz trimmed/${S}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix aligned/${S}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
-  "salmon.quant": `salmon quant --targets genome/gencode.v50.transcripts.fa --alignments aligned/${S}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/${S}`,
+  "salmon.quant": `salmon quant --alignments aligned/${S}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output quant/${S}`,
 };
 
 describe("the keepers repeat the trainee's command on the full files (ADR-0020, ADR-0021)", () => {
@@ -113,7 +113,7 @@ describe("the keepers repeat the trainee's command on the full files (ADR-0020, 
       "fastqc.run": `fastqc --outdir full/qc fastq/${other.name}_1.fastq.gz fastq/${other.name}_2.fastq.gz`,
       "trimgalore.run": `trim_galore --paired --cores 4 --fastqc --adapter AGATCGGAAGAGC --output_dir full/trimmed fastq/${other.name}_1.fastq.gz fastq/${other.name}_2.fastq.gz`,
       "star.align": `STAR --genomeDir star_index --readFilesIn full/trimmed/${other.name}_1_val_1.fq.gz full/trimmed/${other.name}_2_val_2.fq.gz --readFilesCommand zcat --runThreadN 12 --outFileNamePrefix full/aligned/${other.name}. --outSAMtype BAM Unsorted --quantMode TranscriptomeSAM`,
-      "salmon.quant": `salmon quant --targets genome/gencode.v50.transcripts.fa --alignments full/aligned/${other.name}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/${other.name}`,
+      "salmon.quant": `salmon quant --alignments full/aligned/${other.name}.Aligned.toTranscriptome.out.bam --libType A --threads 8 --output full/quant/${other.name}`,
     };
     for (const step of KEEPER_STEPS) {
       const k = keeperCommand(TRAINEE[step], other);
@@ -134,7 +134,8 @@ describe("the keepers repeat the trainee's command on the full files (ADR-0020, 
     expect(keeperCommand(`fastqc -o qc raw_reads/qc_${S}_1.fastq.gz`, keeperSamples()[1]!)).toBe(`fastqc -o full/qc fastq/qc_${t}_1.fastq.gz`);
     const star = keeperCommand(TRAINEE["star.align"], keeperSamples()[1]!);
     expect(star).toContain("--genomeDir star_index ");
-    expect(keeperCommand(TRAINEE["salmon.quant"], keeperSamples()[1]!)).toContain("--targets genome/gencode.v50.transcripts.fa ");
+    // (the counting command names no reference file since ADR-0026 H; the rule still holds for any command that does)
+    expect(keeperCommand(`salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index`, keeperSamples()[1]!)).toBe("salmon index --transcripts genome/gencode.v50.transcripts.fa --index salmon_index");
   });
 
   it("highlight what differs from the trainee's command: the sample name, fastq/ and full/", () => {

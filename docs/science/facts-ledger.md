@@ -1,6 +1,10 @@
 # Facts ledger — scientific ground truth for all content
 
-> Status: **v0.33** (2026-12-01, ADR-0028: F-SIM-014 (from the pipeline's count table to
+> Status: **v0.34** (2026-12-02, ADR-0026 H: F-TOOL-015 (counting from STAR's BAM needs no
+> transcript FASTA) added; F-TOOL-005, F-TOOL-006, F-TOOL-009 and F-QUANT-008 updated. Checked
+> against Salmon 2.7.0's help, the pipeline's module and config, and three real runs. Author's
+> reading, not yet reviewed.)
+> v0.33 (2026-12-01, ADR-0028: F-SIM-014 (from the pipeline's count table to
 > `de/gene_counts.tsv`) added, proposed and verified by the science review of ADR-0028.)
 > v0.32 (2026-12-01, the trainees build Salmon's index (instructor's decision): F-IDX-009
 > (building Salmon's index) and F-IDX-010 (using it: selective alignment; for a read pair the score
@@ -531,8 +535,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
     Tube 1's keeper `Log.final.out` reports 81.88% uniquely mapped, 9.01% to
     multiple loci and 0.02% to too many loci, against 82.55%, 8.29% and 0.13%
     in the trainee's one-pass run on 2,000,000 pairs (F-TOOL-006). Salmon
-    used transcript names that match the BAM, so its models contributed
-    (F-TOOL-009, F-TOOL-010). FastQC's duplication verdict depends on depth:
+    was also given the transcript sequences, with names that match the BAM
+    (`-t`); with the pipeline's default options they change nothing in the
+    counts (F-TOOL-015; corrected 2026-12-02: this line said that Salmon's
+    models contributed). FastQC's duplication verdict depends on depth:
     a real effect, not an edit.
 
   *Simplify:* "The keepers' results are the full pipeline run's, shown as
@@ -1563,7 +1569,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   and also write them as transcript alignments (`--quantMode
   TranscriptomeSAM`, `Aligned.toTranscriptome.out.bam`); Salmon counts from
   that BAM in alignment mode (`-t transcripts.fa -a BAM`), with no Salmon
-  index (F-IDX-007). `--pseudo_aligner salmon` runs Salmon in reads mode on
+  index (F-IDX-007). (The FASTA changes nothing with the pipeline's default
+  options; the course's command leaves it out, F-TOOL-015.) `--pseudo_aligner salmon` runs Salmon in reads mode on
   the FASTQ files (`--index`): Salmon places the reads on the transcripts
   itself (selective alignment, F-IDX-010) with its own index. Both routes run
   the same `SALMON_QUANT` process and the same inference (F-QUANT-001), which
@@ -1907,8 +1914,8 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
 - **F-TOOL-005 — Salmon on the command line.** `salmon index
   -t/--transcripts F -i/--index D [-k/--kmerLen 31] [-p/--threads N]`.
   Reads mode: `salmon quant -i D -l TYPE -1 R1 -2 R2 -o OUT`; alignment mode:
-  `salmon quant -t F -a BAM -l TYPE -o OUT` (a BAM of reads aligned to the
-  transcriptome). Library types: `A` = detect; `IU` = paired-end inward,
+  `salmon quant -a BAM -l TYPE -o OUT [-t F]` (a BAM of reads aligned to the
+  transcriptome; `-t` is optional, F-TOOL-015). Library types: `A` = detect; `IU` = paired-end inward,
   unstranded; `ISR`/`ISF` = stranded. `--skipQuant` maps and reports the
   library type without counting; the result is in `lib_format_counts.json`
   (`expected_format`). nf-core/rnaseq runs the strandedness check with
@@ -1940,9 +1947,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   - Salmon counting from STAR's BAM with `--libType A`: library type found
     ISR; 1,772,282 of 1,772,664 fragments quantified (99.98%) in 238,829
     equivalence classes; fragment length mean 183 (SD 76). Salmon warns that no alignment carries an `AS` tag
-    (F-TOOL-008), that the GENCODE FASTA's names do not match the BAM's
-    (F-TOOL-009), and that `-l A` infers the type from the alignments the
-    aligner reported.
+    (F-TOOL-008) and that `-l A` infers the type from the alignments the
+    aligner reported. Since 2026-12-02 the command has no `--targets`
+    (ADR-0026 H, F-TOOL-015), so the warning that the GENCODE FASTA's names do
+    not match the BAM's (F-TOOL-009) is gone; the numbers are unchanged.
 
   *Source:* `packages/content/data/manual/manual_runs.json`
   (`app/tools/manual-capture/capture_manual.py`). *Verified:* [run] re-read
@@ -1983,7 +1991,10 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   `--gencode` to cut the names at the first `|`. *Avoid:* "The warning means
   the counts are wrong." *Source:* runs of 2026-11-12 and 2026-11-13 in the
   pipeline's Salmon container (`manual_runs.json`, run `salmon.quant`).
-  *Verified:* [run] 2026-11-12, 2026-11-13.
+  *Verified:* [run] 2026-11-12, 2026-11-13. *Note (2026-12-02):* the game's
+  counting command no longer passes `--targets` (ADR-0026 H, F-TOOL-015), so
+  students no longer see this warning; the fact still explains the
+  pipeline's own runs and the downloaded file's names.
 - **F-TOOL-010 — Salmon's warnings on the practice BAM leave the counts
   unchanged (real).** Checked on the second-version practice files (the
   game's recording is now of HM27_sensitive_rep1, F-TOOL-006; the same
@@ -2071,6 +2082,38 @@ Format: **ID — title.** Statement. *Simplify:* allowed novice wording.
   https://www.gnu.org/software/bash/manual/html_node/Pipelines.html; runs in
   GNU bash 5.2.21 (`ls d | wc -l` prints the number of names in `d`).
   *Verified:* [web][run] 2026-11-27.
+- **F-TOOL-015 — Counting from STAR's BAM needs no transcript FASTA.** In
+  Salmon 2.7.0's alignment mode `-t/--targets` is optional: the help calls it
+  the "Transcriptome FASTA for alignment mode (`-a`) and RAD-input mode
+  (`--rad`): supplies the reference sequences that seq/GC bias correction
+  needs, and (under `--online -a`) enables the alignment error model";
+  `--errorModel` in the default deterministic mode "requires `-t`" and is
+  "Off by default"; `--seqBias` and `--gcBias` are off unless given.
+  nf-core/rnaseq 3.27.0's `SALMON_QUANT` requires the FASTA in alignment mode
+  and passes `-t transcripts.fa -a BAM` (F-QUANT-008), but its other
+  arguments are `--libType` plus `extra_salmon_quant_args`, which is `null`
+  by default, so none of these options is on. On the practice BAM
+  (HM27_sensitive_rep1, 2,000,000 read pairs, F-TOOL-006) `salmon quant
+  --alignments … --libType A --threads 8 --output …` with no `--targets`
+  gives a `quant.sf` byte-identical to a run with the untouched GENCODE v50
+  FASTA (long names, F-TOOL-009) and to a run with a copy whose names are cut
+  at the first `|`, so that they match the BAM's (whole files, 644,292
+  transcripts; 1,772,282 of 1,772,664 fragments quantified in 238,829
+  equivalence classes in all three). The
+  course's command leaves `--targets` out (ADR-0026 H); the transcript FASTA
+  is downloaded only for the optional `salmon index`. *Simplify:* "Counting
+  from STAR's alignments needs only the BAM: it already says which
+  transcripts each read fits. The pipeline also gives Salmon the transcript sequences, for
+  corrections it leaves off." *Avoid:* "Salmon reads the transcript
+  sequences to count", "without the FASTA the counts differ", "the pipeline
+  corrects for sequence bias by default". *Source:* Salmon 2.7.0 `salmon quant
+  --help` (`app/packages/helper/docs/sources/salmon_quant.help.txt`);
+  nf-core/rnaseq 3.27.0 `modules/nf-core/salmon/quant/main.nf`,
+  `conf/modules/quantify_pseudo_alignment.config`, `nextflow.config`
+  (`extra_salmon_quant_args = null`, `salmon_quant_libtype = null`); runs in
+  `community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9` on the
+  recorded practice BAM (`manual_runs.json`, run `salmon.quant`).
+  *Verified:* [help][pipeline][run] 2026-12-02.
 ## DE — statistics
 
 - **F-DE-001 — Counts, not TPM.** DESeq2 takes un-normalised counts and
