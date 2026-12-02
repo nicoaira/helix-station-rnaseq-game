@@ -381,6 +381,7 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, bu
   // ---- Salmon: Salma explains; the console beside her is the computer
   await api(page, "window.__TTT__.goto('salmon')");
   await api(page, "window.__TTT__.open('npc_salma')");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Your reads are mapped. Now let's quantify");
   await next(page);
   await expect(page.getByTestId("guide-guide_salmon")).toBeVisible();
   // the main guide's fourth page, after the isoforms scene and the gene counts, just before the command: two routes to
@@ -398,6 +399,8 @@ test("Alignment Starfield and Salmon Run: fetch the reference at the console, bu
   await expect(page.getByTestId("guide-next")).toBeInViewport({ ratio: 1 });
   await shot(page, "34-salmon-two-routes");
   await readGuide(page);
+  await expect(page.getByTestId("guide-count")).toHaveText("5 / 5");
+  await expect(page.getByTestId("guide-slide")).toContainText("From idea to command");
   await next(page, 2);
   await term(page, `wget -P genome ${BASE}/release_50/gencode.v50.pc_transcripts.fa.gz`); // protein-coding only
   await expect(page.getByTestId("req-transcripts.file")).toHaveClass(/bad/);
@@ -680,7 +683,8 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111100000 .*drive=counts .*cart=off .*panels=0\/0 cartridge=none/);
   await expect(page.getByTestId("hud-drive")).toContainText("raw reads, reference, your counts");
   await api(page, "window.__TTT__.open('npc_vega_control')");
-  await expect(page.getByTestId("sequence-panel")).toContainText("it takes only the raw reads and the reference");
+  await expect(page.getByTestId("sequence-panel")).toContainText("starts from the raw reads and reference");
+  await expect(page.getByTestId("sequence-panel")).not.toContainText(/tube 6|left panel|MultiQC Room/i);
   await next(page);
   await readGuide(page);
   await next(page);

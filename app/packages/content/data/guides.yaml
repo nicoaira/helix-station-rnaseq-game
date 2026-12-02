@@ -242,7 +242,7 @@
 - id: guide_salmon
   title: "Salmon: from alignments to counts"
   lo: [LO11, LO12]
-  facts: [F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-004, F-QUANT-006, F-QUANT-007, F-QUANT-008, F-IDX-007, F-IDX-010, F-NF-006, F-ALIGN-001, F-LIB-004]
+  facts: [F-TOOL-005, F-QUANT-001, F-QUANT-002, F-QUANT-003, F-QUANT-006, F-QUANT-007, F-QUANT-008, F-IDX-007, F-IDX-010, F-NF-006, F-ALIGN-001, F-LIB-004]
   pages:
     - type: slide
       title: "Isoforms: one gene, several transcripts"
@@ -303,16 +303,6 @@
         - { flag: "--targets", note: "the transcript sequences the BAM refers to" }
         - { flag: "--alignments", note: "count from STAR's transcript BAM" }
         - { flag: "--libType A", note: "let Salmon detect the library type" }
-    - type: slide
-      title: What Salmon writes
-      bullets:
-        - "quant.sf: one row per transcript."
-        - "NumReads is the estimated number of read pairs. It has decimals, because shared reads are split."
-        - "EffectiveLength is explained in the going-deeper guide on sharing; TPM in the Oracle of Dispersion, with normalisation."
-      table:
-        head: [Name, Length, EffectiveLength, TPM, NumReads]
-        rows:
-          - ["transcript ID", "letters", "going-deeper guide", "Oracle of Dispersion", "estimated read pairs"]
 
 # How Salmon shares the reads (instructor's notes part 4, 2026-12-01: the full explanation, optional). The two details
 # are those of the recorded practice run (manual_runs.json, salmon.quant); the console hides the warnings (tools.ts).
@@ -596,7 +586,7 @@
 - id: guide_enrich
   title: "Enrichment: from a gene list to biology"
   lo: [LO17]
-  facts: [F-ENRICH-001, F-ENRICH-002, F-ENRICH-004]
+  facts: [F-ENRICH-001, F-ENRICH-002, F-ENRICH-004, F-BIO-004]
   pages:
     - type: slide
       title: The job
@@ -604,14 +594,21 @@
         - "A list of hundreds of genes is not an answer."
         - "Gene Ontology groups genes by biological process. An over-representation test asks: does my list hold more genes of this process than chance would give?"
     - type: slide
-      title: Counting, with an example
+      title: "Counting: fatty-acid breakdown"
       bullets:
-        - "Fold enrichment = share in your list divided by share in the background. Here: 6% / 2% = 3 times more than expected."
+        - "Imagine testing a set of genes involved in breaking down fatty acids. These numbers are made up, not from your experiment."
+        - "Fold enrichment = share in the list divided by share in the background. Here: 6% / 2% = 3. Genes in this set are three times as common in the list of genes with higher RNA levels as in the background."
       table:
         head: ["", Genes in the process, All genes, Share]
         rows:
-          - ["Your list (up)", "30", "500", "6%"]
+          - ["Genes with higher RNA levels", "30", "500", "6%"]
           - ["Background (tested)", "300", "15,000", "2%"]
+    - type: slide
+      title: RNA evidence, not pathway activity
+      bullets:
+        - "A pathway is a chain of steps in a cell. In a signaling pathway, molecules pass a signal along."
+        - "Made-up example: signaling-pathway genes are more common than expected among genes with higher RNA levels. On its own, this does not show that the pathway's proteins are more active."
+        - "Likewise, the fatty-acid example does not show more fatty-acid breakdown. Enrichment points to what to test next with another experiment."
     - type: slide
       title: Four rules
       bullets:

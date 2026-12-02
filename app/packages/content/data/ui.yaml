@@ -332,7 +332,7 @@ helper_ask: Ask
 helper_thinking: thinking…
 helper_no_answer: No answer.
 helper_unreachable: K-mer cannot be reached right now. The manual and the hints still work.
-helper_note: "Your question is sent to an AI service (Anthropic) through this station's server. Do not write names or personal information. The AI can be wrong: the manual and the tool's own messages have the last word."
+helper_note: "Your question is sent to an AI service (Anthropic) through this station's server. Do not write names or personal information."
 helper_conversations: "Conversations ({n})"
 helper_new: New conversation
 helper_chats_empty: No conversations yet. Your first question starts one.

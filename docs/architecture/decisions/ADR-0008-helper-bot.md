@@ -81,3 +81,13 @@
   All three answers were correct and gave a hint rather than the command. At
   `max` the wait is too long for a class; `low` or `medium` is the practical
   setting. The default stays `max` because the instructor asked for it.
+
+## Addendum 2026-12-02 (instructor's decision): no "can be wrong" line
+
+- The panel's footer (`helper_note` in `ui.yaml`) keeps only the privacy
+  notice: questions go to an AI service, and students must not write names
+  or personal information. The sentence "The AI can be wrong: the manual and
+  the tool's own messages have the last word." was removed at the
+  instructor's request. This replaces the second warning under Consequences
+  ("the panel says so"). The manuals, hint ladders and the tools' own
+  messages remain in the game as before.
