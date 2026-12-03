@@ -12,6 +12,7 @@
     "test": "vitest run",
     "verify": "pnpm typecheck && pnpm test",
     "e2e": "playwright test",
+    "screenshots": "TTT_SHOTS=1 playwright test e2e/screenshots.spec.ts",
     "scenarios": "Rscript tools/scenario-builder/build_scenarios.R packages/client/public/data/scenarios && Rscript tools/scenario-builder/build_sieve_examples.R packages/client/public/data/scenarios",
     "build:e2e": "pnpm --filter @ttt/client build:e2e",
     "intro-data": "Rscript tools/scenario-builder/build_intro.R packages/content/data/intro/dataset-intro.json",

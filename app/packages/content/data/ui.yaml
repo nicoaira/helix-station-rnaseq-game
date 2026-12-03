@@ -222,13 +222,6 @@ account_save_failed: Your progress has not reached the server. Keep this tab ope
 account_draft_restored: Your unsynced progress was recovered from this tab. Choose Continue to return to it.
 account_draft_newer_save: This tab’s draft was based on an older save. Continue opens your latest server save.
 account_draft_dismiss: Dismiss
-account_data_title: What the game saves
-account_data_body: >-
-  When you sign in, the game stores your Google account ID and verified email, the acts and rooms you can access, and your latest expedition and save time.
-  Your instructor can see your progress, quiz answers and recent commands. Keep personal information out of the simulated terminal.
-account_data_retention: >-
-  An unsynced draft is encrypted in this tab and removed once saved or when you sign out.
-  Ask your instructor how long course records are kept or to request deletion.
 account_preview_help: Preview a station with all earlier checkpoints complete.
 account_preview_station: Station to preview
 account_stations_title: Stations
@@ -366,16 +359,37 @@ landing_account_note: Sign in to play. You can resume your saved expedition on a
 landing_docking_alt: A trainee meets Dr. Vega in the brightly lit station lab.
 landing_docking_caption: Docking Bay, your first stop on Helix Station
 landing_inside: Inside the station
-landing_inside_intro: Walk through the lab, look inside the experiment, and work with the data.
+landing_inside_intro: Walk through the lab, look inside the experiment, run the tools, and work with the data.
+landing_crew_title: Meet the crew
+landing_crew_body: Dr. Vega and the station's keepers explain each task and check your understanding with short questions. Each keeper knows what a run must achieve; you find the tool options that achieve it.
+landing_crew_alt: Phred, keeper of the QC Observatory, welcomes the trainee in a dialogue box with Phred's portrait.
 landing_lab_title: Start at the bench
 landing_lab_body: Create your trainee, collect your samples, and visit the stations where samples are prepared for sequencing.
 landing_lab_alt: A trainee holding the sample rack between two lab benches.
 landing_microscope_title: Look closer
 landing_microscope_body: Step through the Magic Microscope animations to see what happens during library preparation.
 landing_microscope_alt: A Magic Microscope scene showing adapters attached to a library fragment.
-landing_terminal_title: Work with the reads
-landing_terminal_body: Run commands in a simulated terminal, check the quality reports, and interpret differences in gene expression.
-landing_terminal_alt: The in-game terminal showing FastQC output beside a checklist.
+landing_drive_title: Carry the data
+landing_drive_body: Each station writes its results to your data drive. Carry it along the Conduit, the station's data line, to the next station.
+landing_drive_alt: A trainee holding the data drive overhead in a corridor beside the Conduit.
+landing_qc_title: Read real quality reports
+landing_qc_body: "The FastQC and MultiQC reports are real: the tools themselves made them from the game's simulated reads. Read them in the game, or download them and open them on your own computer."
+landing_qc_alt: A real FastQC report open in the game, showing the per-base sequence quality plot.
+landing_terminal_title: Run each tool by hand
+landing_terminal_body: Type the commands for FastQC, Trim Galore, STAR and Salmon yourself. The station checks your options against its requirements, then plays back output from the real tool.
+landing_terminal_alt: The in-game terminal running Trim Galore beside the station's list of requirements.
+landing_pipeline_title: From by hand to automated
+landing_pipeline_body: "What you ran by hand, Nextflow runs for you: nf-core/rnaseq turns the reads into counts, and nf-core/differentialabundance takes the counts to differential expression. The game plays back recorded runs of both pipelines."
+landing_pipeline_alt: The terminal at the end of an nf-core/rnaseq run, reporting that the pipeline completed successfully.
+landing_deck_title: Watch the pipelines run
+landing_deck_body: "On the Command Deck, each pipeline has a wall panel: a small map of the deck where you ran its steps by hand. As the pipeline runs a step, that room lights up."
+landing_deck_alt: The Command Deck with both wall panels lit, and the trainee and Dr. Vega in front of the Launch Bay workstation.
+landing_results_title: Find the result
+landing_results_body: Fill in short R scripts to run DESeq2 yourself, then draw a volcano plot to see which genes changed.
+landing_results_alt: A volcano plot of differential expression results, with up-regulated genes in red and down-regulated genes in blue.
+landing_source: "Code and documentation:"
+landing_source_link: github.com/nicoaira/helix-station-rnaseq-game
+landing_source_url: https://github.com/nicoaira/helix-station-rnaseq-game
 
 helper_privacy: K-mer sends your question and recent chat to Anthropic. Please leave out personal information.
 
