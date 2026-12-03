@@ -294,9 +294,9 @@
       speaker: vega
       title: A map of the eight samples
       body: >-
-        The pipeline's DESeq2 QC step drew this PCA from the run's count
-        table, all eight tubes. Each point carries its tube number. Where does tube 6
-        sit, compared with tube 5, the other culture of the same cells?
+        This classroom PCA uses the count table for your eight tubes. Each
+        point carries its tube number. Use the plot or the table to compare
+        tube 6 with tube 5, the other culture of the same cells.
     - type: chart
       chart: pca8
     - type: mcq
@@ -886,12 +886,12 @@
   steps:
     - type: info
       speaker: vega
-      title: All the reads, seven tubes
+      title: Where these results come from
       body: >-
-        The second run used the same count table you analysed by hand: all
-        the reads of the seven tubes. This screen shows DESeq2's results on
-        those counts, with the design you wrote and the cut-offs you set by
-        hand.
+        The launch replay shows how nf-core/differentialabundance runs.
+        Here you see your by-hand DESeq2 results for the seven tubes. The
+        game also puts those results in files arranged like the pipeline's,
+        so you can find the outputs you already know.
     - type: info
       speaker: vega
       title: Three names from the first day
@@ -922,17 +922,19 @@
         - text: A process whose genes moved both ways, some up and some down.
           correct: true
           feedback: >-
-            Yes. Split in two, each half may be too small to pass; together
-            they can. The price: the single table cannot say which way the
-            process moved. Your two lists can.
+            Yes. Genes linked to a process can be too few to stand out in
+            either list on its own. Pooling both lists can reveal that link.
+            Testing them separately tells you whether the term is enriched
+            among genes with higher or lower expression.
         - text: "Everything: one list is always better, because it has more genes."
           feedback: >-
             More genes is not better in itself. A process whose genes all went
             up can be diluted among the genes that went down, and missed.
-        - text: Which way each process moved.
+        - text: Whether a term is enriched among genes with higher or lower expression.
           feedback: >-
-            The opposite: a single list mixes up and down, so it cannot tell.
-            That is what your two lists give.
+            A pooled list mixes both directions. Testing the lists separately
+            gives you each direction of gene expression. Measuring how active
+            the process is would take a separate experiment.
 
 - id: finale
   title: Back to the oncology team
@@ -967,11 +969,11 @@
             close a road that goes around BRAF.
         - text: MEK, further down the chain.
           feedback: >-
-            A sound idea, and what real melanoma patients get: the roads
-            through BRAF and through CRAF meet at MEK, so blocking MEK closes
-            both. But the question asks where your results point, and they
-            point to where the bypass starts: EGFR. Only an experiment can tell
-            which pair works better.
+            Clinicians pair BRAF and MEK inhibitors when using targeted BRAF
+            treatment for BRAF V600-mutant melanoma. The signal routes through
+            BRAF and CRAF meet at MEK. In your study, the results point to EGFR
+            at the start of the proposed bypass. An experiment can compare
+            the two drug pairs.
         - text: EGFR, where the bypass starts.
           correct: true
           feedback: >-

@@ -12,6 +12,7 @@ import { partsBeforeCheckpoint, uiText } from "../content";
 
 export function Title() {
   const session = useAccount((s) => s.session);
+  const recovery = useAccount((s) => s.recovery);
   const canPreview = !accountRequired || session?.admin === true;
   const saved = accountRequired ? accountHasSave() : hasSave();
   const [adminOpen, setAdminOpen] = useState(false);
@@ -68,6 +69,16 @@ export function Title() {
               You are a trainee. Dr. Vega guides you from sample tubes to differential expression: library prep, sequencing, an
               nf-core/rnaseq pipeline in a simulated terminal, and real DESeq2 results.
             </p>
+            {recovery && (
+              <>
+                <p role="status" data-testid="account-recovery">
+                  {uiText(recovery === "restored" ? "account_draft_restored" : "account_draft_newer_save")}
+                </p>
+                <button className="btn" onClick={() => useAccount.setState({ recovery: null })}>
+                  {uiText("account_draft_dismiss")}
+                </button>
+              </>
+            )}
             <div className="solo-go">
               {saved && (
                 <button className="btn primary" onClick={resumeSolo} data-testid="btn-continue">

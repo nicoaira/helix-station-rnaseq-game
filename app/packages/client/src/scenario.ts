@@ -131,15 +131,19 @@ const BASE = `${import.meta.env.BASE_URL}data/scenarios/`;
 const cache = new Map<string, Promise<unknown>>();
 
 function get<T>(name: string): Promise<T> {
-  let p = cache.get(name);
-  if (!p) {
-    p = fetch(BASE + name).then((r) => {
-      if (!r.ok) throw new Error(`scenario data ${name}: HTTP ${r.status}`);
-      return r.json();
-    });
-    cache.set(name, p);
-  }
-  return p as Promise<T>;
+  const cached = cache.get(name);
+  if (cached) return cached as Promise<T>;
+
+  const request: Promise<T> = fetch(BASE + name).then((r) => {
+    if (!r.ok) throw new Error(`scenario data ${name}: HTTP ${r.status}`);
+    return r.json();
+  });
+  cache.set(name, request);
+  // Share in-flight and successful requests, but don't cache a transient failure.
+  void request.catch(() => {
+    if (cache.get(name) === request) cache.delete(name);
+  });
+  return request;
 }
 
 export const loadPack = (mask: number) => get<AllocationPack>(`alloc_${mask}.json`);

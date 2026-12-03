@@ -5091,7 +5091,7 @@
 "id": "seq:control_room/6",
 "tool": "dialogue",
 "title": "The whole experiment at once, page 6 of 13: Dr. Vega, \"A map of the eight samples\"",
-"text": "Dr. Vega (Station Director) says:\n[A map of the eight samples]\nThe pipeline's DESeq2 QC step drew this PCA from the run's count table, all eight tubes. Each point carries its tube number. Where does tube 6 sit, compared with tube 5, the other culture of the same cells?"
+"text": "Dr. Vega (Station Director) says:\n[A map of the eight samples]\nThis classroom PCA uses the count table for your eight tubes. Each point carries its tube number. Use the plot or the table to compare tube 6 with tube 5, the other culture of the same cells."
 },
 {
 "id": "seq:control_room/7",
@@ -5413,8 +5413,8 @@
 {
 "id": "seq:results/1",
 "tool": "dialogue",
-"title": "The full results, page 1 of 5: Dr. Vega, \"All the reads, seven tubes\"",
-"text": "Dr. Vega (Station Director) says:\n[All the reads, seven tubes]\nThe second run used the same count table you analysed by hand: all the reads of the seven tubes. This screen shows DESeq2's results on those counts, with the design you wrote and the cut-offs you set by hand."
+"title": "The full results, page 1 of 5: Dr. Vega, \"Where these results come from\"",
+"text": "Dr. Vega (Station Director) says:\n[Where these results come from]\nThe launch replay shows how nf-core/differentialabundance runs. Here you see your by-hand DESeq2 results for the seven tubes. The game also puts those results in files arranged like the pipeline's, so you can find the outputs you already know."
 },
 {
 "id": "seq:results/2",
@@ -5438,7 +5438,7 @@
 "id": "seq:results/5",
 "tool": "dialogue",
 "title": "The full results, page 5 of 5: question from Dr. Vega",
-"text": "Dr. Vega (Station Director) asks (multiple choice; one option is right):\nThe pipeline sent g:Profiler one list, the up and the down genes together. You sent two. What can the single list find that your two lists can miss?\nOptions:\n1. A process whose genes moved both ways, some up and some down.\n2. Everything: one list is always better, because it has more genes.\n3. Which way each process moved."
+"text": "Dr. Vega (Station Director) asks (multiple choice; one option is right):\nThe pipeline sent g:Profiler one list, the up and the down genes together. You sent two. What can the single list find that your two lists can miss?\nOptions:\n1. A process whose genes moved both ways, some up and some down.\n2. Everything: one list is always better, because it has more genes.\n3. Whether a term is enriched among genes with higher or lower expression."
 },
 {
 "id": "seq:finale/1",

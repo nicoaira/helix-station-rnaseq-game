@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { validSave } from "../packages/accounts/src/core";
+import { DRAFT_KEY } from "../packages/client/src/accountDraft";
 import { CHECKPOINTS } from "../packages/shared/src/checkpoints";
 import { dir, HOME, Vfs } from "../packages/shared/src/terminal/vfs";
 import { expect, test } from "./fixtures";
@@ -42,6 +43,11 @@ test("requires login before showing the expedition", async ({ page }) => {
   await page.goto(accountUrl!);
   await expect(page.getByRole("heading", { name: "Helix Station: The RNA Trail" })).toBeVisible();
   await expect(page.getByTestId("sign-in")).toHaveAttribute("href", "/api/account/login");
+  const dataNotice = page.getByTestId("account-data-notice");
+  const disclosure = dataNotice.locator("summary");
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(dataNotice.getByText(/Your instructor can see/)).toBeVisible();
   const previews = page.getByTestId("landing").getByRole("img");
   await expect(previews).toHaveCount(4);
   await expect(page.getByRole("link", { name: "See how it plays" })).toHaveCount(0);
@@ -71,6 +77,96 @@ test("a student creates a character and can return to their expedition", async (
   await page.getByTestId("btn-continue").click();
   await expect(page.locator("canvas")).toBeVisible();
 });
+
+for (const outcome of ["restore", "reconnect", "newer-save", "other-account"] as const) {
+  test(`tab draft recovery after failed sync: ${outcome}`, async ({ page }) => {
+    const accounts = {
+      owner: { draftKey: Buffer.alloc(32, 1).toString("base64url"), saveScope: "owner", save: null as unknown, version: null as string | null },
+      other: { draftKey: Buffer.alloc(32, 2).toString("base64url"), saveScope: "other", save: null as unknown, version: null as string | null },
+    };
+    let active: keyof typeof accounts = "owner";
+    let offline = true;
+    let signedIn = true;
+    let lastAttempt: unknown;
+    let accepted = 0;
+    page.on("dialog", (dialog) => void dialog.accept());
+    await page.route("**/api/account/**", async (route) => {
+      if (!signedIn) return route.fulfill({ status: 401, json: {} });
+      const account = accounts[active];
+      const access = { admin: false, maxAct: 1, rooms: [], saveScope: account.saveScope };
+      const endpoint = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (endpoint === "session") return route.fulfill({ json: { ...access, ...account } });
+      if (endpoint === "access") return route.fulfill({ json: access });
+      if (endpoint === "logout") {
+        signedIn = false;
+        return route.fulfill({ json: {} });
+      }
+      if (endpoint !== "save") return route.fulfill({ status: 403, json: {} });
+      const { save, version, saveScope } = route.request().postDataJSON();
+      lastAttempt = save;
+      if (offline) return route.fulfill({ status: 503, json: {} });
+      if (saveScope !== account.saveScope || version !== account.version) return route.fulfill({ status: 409, json: {} });
+      account.save = save;
+      account.version = String(++accepted);
+      return route.fulfill({ json: { version: account.version } });
+    });
+
+    const draft = () => page.evaluate((key) => sessionStorage.getItem(key), DRAFT_KEY);
+    await page.goto(accountUrl!);
+    await page.getByTestId("btn-solo").click();
+    await page.getByTestId("char-outfit-color-1").click();
+    await page.getByTestId("char-done").click();
+    await expect(page.getByRole("alert")).toContainText("Your progress has not reached the server");
+    await expect.poll(draft).toMatch(/^[\w+/=]+\.[\w+/=]+$/);
+    expect(await page.evaluate((key) => localStorage.getItem(key), DRAFT_KEY)).toBeNull();
+    const original = lastAttempt;
+    if (outcome === "reconnect") {
+      offline = false;
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect.poll(draft).toBeNull();
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      expect(accounts.owner.save).toEqual(original);
+      expect(accepted).toBe(1);
+      return;
+    }
+    if (outcome === "newer-save") {
+      accounts.owner.save = { ...(original as object), terminal: { history: ["from another device"] } };
+      accounts.owner.version = "newer";
+    }
+    if (outcome === "other-account") active = "other";
+    offline = false;
+    await page.reload();
+    const notice = page.getByTestId("account-recovery");
+    const resume = page.getByTestId("btn-continue");
+    if (outcome === "restore") {
+      await expect(notice).toContainText("Your unsynced progress was recovered");
+      await expect(resume).toBeVisible();
+      await expect.poll(draft).toBeNull();
+      expect(accounts.owner.save).toEqual(original);
+      expect(accepted).toBeGreaterThan(0);
+      await page.screenshot({ path: "e2e/artifacts/tab-draft-recovery.png" });
+      await page.getByRole("button", { name: "Dismiss" }).click();
+      await expect(notice).toHaveCount(0);
+      await page.evaluate((key) => sessionStorage.setItem(key, "unreadable"), DRAFT_KEY);
+      await page.getByTestId("sign-out").click();
+      await expect(page.getByTestId("sign-in")).toBeVisible();
+      expect(await draft()).toBeNull();
+    } else {
+      if (outcome === "newer-save") {
+        await expect(notice).toContainText("This tab’s draft was based on an older save");
+        await expect(resume).toBeVisible();
+        expect(accounts.owner.save).toMatchObject({ terminal: { history: ["from another device"] } });
+      } else {
+        await expect(page.getByTestId("btn-solo")).toBeVisible();
+        await expect(notice).toHaveCount(0);
+        await expect(resume).toHaveCount(0);
+        expect(accounts.other.save).toBeNull();
+      }
+      expect(await draft()).toBeNull();
+      expect(accepted).toBe(0);
+    }
+  });
+}
 
 test("New Game replaces an account save only after a new trainee is ready", async ({ page }) => {
   const original = {

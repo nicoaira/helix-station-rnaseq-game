@@ -98,6 +98,27 @@ function addStudent(id: string) {
   db.close();
 }
 
+it("shares each draft key only with its account and binds saves even at a null version", async () => {
+  addStudent("draft-owner");
+  addStudent("draft-peer");
+  const ownerSession = await request("session", "draft-owner");
+  expect(ownerSession.headers.get("Cache-Control")).toBe("no-store");
+  const owner = await ownerSession.json();
+  const peer = await (await request("session", "draft-peer")).json();
+  expect(owner).toMatchObject({ save: null, version: null, draftKey: expect.any(String), saveScope: expect.any(String) });
+  expect(owner.draftKey).not.toBe(peer.draftKey);
+  expect(owner.saveScope).not.toBe(peer.saveScope);
+  expect(await (await request("session", "draft-owner")).json()).toMatchObject({ draftKey: owner.draftKey });
+  const access = await (await request("access", "draft-owner")).json();
+  expect(access.saveScope).toBe(owner.saveScope);
+  expect(access).not.toHaveProperty("draftKey");
+
+  const body = { save: snapshot(), version: null, saveScope: owner.saveScope };
+  expect((await request("save", "draft-peer", body)).status).toBe(409);
+  expect((await (await request("session", "draft-peer")).json()).save).toBeNull();
+  expect((await request("save", "draft-owner", body)).status).toBe(200);
+});
+
 const through = (id: string) => CHECKPOINTS.slice(0, CHECKPOINTS.findIndex((c) => c.id === id) + 1).map((c) => c.id);
 const access = async (session: string) => (await request("access", session)).json() as Promise<{
   maxAct: number; rooms: string[]; jump?: { id: string; checkpoint: string; reset: boolean };
@@ -116,7 +137,7 @@ it("queues a checkpoint jump only for the selected student and grants only the r
   const { jump } = await access("jump-target");
   expect(jump?.checkpoint).toBe("qc");
   expect(await access("jump-target")).toMatchObject({ maxAct: 1, rooms: ["launch", "qc"] });
-  expect(await access("jump-peer")).toEqual({ admin: false, maxAct: 1, rooms: [] });
+  expect(await access("jump-peer")).toMatchObject({ admin: false, maxAct: 1, rooms: [] });
   expect(await (await request("session", "jump-target")).json()).toMatchObject({ save: null, jump });
 
   // A later order replaces the pending one. Neither a stale save nor acknowledgment of the old order clears it.
@@ -212,7 +233,7 @@ it("a room grant lets one student save that room's checkpoints, and the earlier 
   expect(await save(snapshot(through("reads")))).toBe(400);
   expect((await send("PUT", "rooms", "teacher", { id: "other", room: "qc" })).status).toBe(200);
   expect((await send("PUT", "rooms", "teacher", { id: "other", room: "qc" })).status).toBe(200); // granting twice is harmless
-  expect(await access("other")).toEqual({ admin: false, maxAct: 1, rooms: ["qc"] });
+  expect(await access("other")).toMatchObject({ admin: false, maxAct: 1, rooms: ["qc"] });
   expect(await save(snapshot(through("qc")))).toBe(400); // "reads" (Launch Bay, Act II) is not granted
   expect((await send("PUT", "rooms", "teacher", { id: "other", room: "launch" })).status).toBe(200);
   expect((await access("other")).rooms).toEqual(["launch", "qc"]);
@@ -360,7 +381,7 @@ it("students keep their act grant and can save, and the roster still grants acts
     headers: { Cookie: "ttt_session=" + session, Origin: config.TTT_PUBLIC_URL, "Content-Type": "application/json" },
     ...(input ? { body: JSON.stringify(input) } : {}),
   }), config, () => store);
-  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 2, rooms: [] });
+  expect(await (await call("access")).json()).toMatchObject({ admin: false, maxAct: 2, rooms: [] });
   expect((await call("save", { save: snapshot(through("trim")), version: null })).status).toBe(200);
   const roster = await call("students", undefined, "teacher");
   expect(roster.status).toBe(200);
@@ -370,7 +391,7 @@ it("students keep their act grant and can save, and the roster still grants acts
     helper: null, // no K-mer tables either: the panel says the counts are not available
   });
   expect((await call("students", { id: "old", maxAct: 3 }, "teacher")).status).toBe(200);
-  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 3, rooms: [] });
+  expect(await (await call("access")).json()).toMatchObject({ admin: false, maxAct: 3, rooms: [] });
   db.close();
 });
 
@@ -394,7 +415,7 @@ it("a jump fails before granting anything on a database without migration 0005, 
   }), config, () => store);
   expect((await call("jump", { id: "old", checkpoint: "qc" }, "teacher")).status).toBe(500);
   expect(db.prepare("SELECT count(*) AS n FROM room_grants").get()).toEqual({ n: 0 });
-  expect(await (await call("access")).json()).toEqual({ admin: false, maxAct: 1, rooms: [] });
+  expect(await (await call("access")).json()).toMatchObject({ admin: false, maxAct: 1, rooms: [] });
   expect((await call("save", { save: snapshot(), version: null, jumpId: "stale" })).status).toBe(200);
   db.close();
 });

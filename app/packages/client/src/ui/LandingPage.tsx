@@ -34,6 +34,11 @@ export function LandingPage() {
             <p className="landing-account-note" role="status">
               {uiText(status === "loading" ? "account_loading" : status === "unavailable" ? "account_unavailable" : failed ? "account_sign_in_failed" : "landing_account_note")}
             </p>
+            <details className="landing-account-note" data-testid="account-data-notice">
+              <summary>{uiText("account_data_title")}</summary>
+              <p>{uiText("account_data_body")}</p>
+              <p>{uiText("account_data_retention")}</p>
+            </details>
           </div>
           <figure className="landing-docking">
             <img src={docking} alt={uiText("landing_docking_alt")} width={1280} height={800} fetchPriority="high" />

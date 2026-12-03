@@ -3,10 +3,11 @@
  * resistant tubes in two groups of columns (teal and orange, each named in text). Data: sieve_examples.json
  * (tools/scenario-builder/build_sieve_examples.R); texts: the step's labels.
  */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment } from "react";
 import { countTableModel } from "../../countTable";
-import { loadSieveExamples, type SieveExamples } from "../../scenario";
+import { loadSieveExamples } from "../../scenario";
 import { useStore } from "../../store";
+import { ScenarioLoadError, useScenarioResource } from "./ScenarioResource";
 import "./countTable.css";
 
 /** A tube name that may wrap after its underscores (HM27_sensitive_rep1). */
@@ -27,19 +28,10 @@ function tubeName(name: string) {
 export function CountTable({ labels = {} }: { labels?: Record<string, string> }) {
   const L = (k: string, n?: number) => (labels[k] ?? k).replace("{n}", n === undefined ? "" : n.toLocaleString("en"));
   const mask = useStore((s) => s.game?.allocation.lockedMask);
-  const [ex, setEx] = useState<SieveExamples | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    loadSieveExamples()
-      .then((e) => alive && setEx(e))
-      .catch((e: Error) => alive && setError(e.message));
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const { data: ex, failed, retry } = useScenarioResource(true, loadSieveExamples);
   const model = ex && mask !== null && mask !== undefined ? countTableModel(ex, mask) : null;
-  if (error || (ex && mask !== null && mask !== undefined && !model)) return <div className="errorbox">{`${L("error")} ${error ?? `(split ${mask})`}`}</div>;
+  if (failed) return <ScenarioLoadError retry={retry} />;
+  if (ex && mask !== null && mask !== undefined && !model) return <div className="errorbox">{`${L("error")} (split ${mask})`}</div>;
   if (!model) return <p>{L("loading")}</p>;
   // one entry per tube column, in the order of the counts; the first column of each group draws the line between them
   const cols = model.groups.flatMap((g) => g.samples.map((sample, j) => ({ sample, cls: `${g.condition}${j === 0 ? " first" : ""}` })));

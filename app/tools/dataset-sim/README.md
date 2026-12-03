@@ -130,8 +130,9 @@ genes among them (`build_scenarios.R`, `truth.json`); STAR mapped 81.8–82.0%
 of the read pairs uniquely in the healthy libraries and 80.5% / 80.6% in tube 6
 (facts ledger F-SIM-010); the library type was inferred as reverse-stranded
 (ISR) in all sixteen libraries. Each run made its MultiQC report
-(`multiqc/star_salmon/multiqc_report.html`, about 4 MB); it is not copied into
-the game.
+(`multiqc/star_salmon/multiqc_report.html`, about 4 MB). The MultiQC Wall
+links to both full HTML reports. `tools/qc-reports/build_qc_assets.py` removes
+runner metadata and disables network requests in the copies it bundles.
 
 ## What the game uses (2026-11-26)
 

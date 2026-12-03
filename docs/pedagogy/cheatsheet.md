@@ -1,6 +1,6 @@
 # Cheatsheet: every answer and command that finishes the game
 
-> Generated 2026-12-02 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
+> Generated 2026-12-03 by `app/tools/content-report/cheatsheet.py` from the content files (`app/packages/content/data/`) and the scenario packs. Do not edit by hand: rerun the script after content changes.
 
 The instructor's copy: it holds every answer, so keep it away from students. It is not part of the classroom build.
 Stations are listed in the order of the path. Each one starts with a short explanation of what it teaches.
@@ -724,13 +724,13 @@ Where: **Full results**, Launch Bay. Opens after checkpoint `autode`. Gives chec
 
 > The full results on the Command Deck: DESeq2 on all the reads of the seven tubes, with the design and cut-offs the team chose. Genes A, B and C are named (EGFR, SDHB, PMEL), then the team finds seven marked genes on its plot.
 
-1. Read: "All the reads, seven tubes", "Three names from the first day", "Seven genes to look at".
+1. Read: "Where these results come from", "Three names from the first day", "Seven genes to look at".
 2. **Your own volcano plot.** Seven genes carry a yellow ring. **Click EGFR and at least two more** of them; Next waits for that.
     - Higher in the resistant cells (right side): EGFR, EREG, HBEGF, AXL. Lower (left side): SOX10, MITF, PMEL.
     - Why: these are the genes of the story's ending. The growth-signal receptor EGFR and its activators rise; the pigment-cell programme falls.
 3. **Question** (Dr. Vega): The pipeline sent g:Profiler one list, the up and the down genes together. You sent two. What can the single list find that your two lists can miss?
     - **Answer: A process whose genes moved both ways, some up and some down.** (first of 3 options)
-    - Why: Split in two, each half may be too small to pass; together they can. The price: the single table cannot say which way the process moved. Your two lists can.
+    - Why: Genes linked to a process can be too few to stand out in either list on its own. Pooling both lists can reveal that link. Testing them separately tells you whether the term is enriched among genes with higher or lower expression.
 
 ### 19. Back to the oncology team
 
