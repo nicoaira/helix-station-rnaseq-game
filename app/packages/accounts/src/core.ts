@@ -28,6 +28,12 @@ const random = () => base64url.encode(crypto.getRandomValues(new Uint8Array(32))
 const RESET_PREFIX = "reset-";
 const utf8 = new TextEncoder();
 const hash = async (value: string) => base64url.encode(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(value))));
+/** A browser draft is encrypted with a per-account key that the server only returns after authentication. */
+async function saveDraftKey(secret: string, accountId: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", utf8.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const raw = await crypto.subtle.sign("HMAC", key, utf8.encode(`ttt-tab-draft-v1:${accountId}`));
+  return base64url.encode(new Uint8Array(raw));
+}
 const sessionAge = 60 * 60 * 24 * 7;
 const oauthAge = 600;
 // Leave room for the other columns in D1's 2 MB row limit.
@@ -269,8 +275,10 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
       const ready = target && CHECKPOINTS.slice(0, CHECKPOINTS.indexOf(target) + 1).every((c) => checkpointAllowed(c, { maxAct, rooms }));
       // "Start this station over" travels in the instruction's id, so migration 0005 needs no new column.
       const access = { admin, maxAct, rooms, ...(ready ? { jump: { ...jump, reset: jump.id.startsWith(RESET_PREFIX) } } : {}) };
-      if (route === "access") return json(200, access);
-      return json(200, { ...access, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
+      const draftKey = await saveDraftKey(secret, account.id);
+      const saveScope = await hash(draftKey);
+      if (route === "access") return json(200, { ...access, saveScope });
+      return json(200, { ...access, draftKey, saveScope, save: account.save ? JSON.parse(account.save) : null, version: account.save ? await hash(account.save) : null });
     }
     if (route === "logout" && req.method === "POST") {
       await db.run("DELETE FROM sessions WHERE token = ?", session);
@@ -279,6 +287,10 @@ export async function accountRequest(req: Request, env: AccountEnv, store: () =>
     if (route === "save" && req.method === "PUT") {
       const input = await readJson(req);
       if (!record(input) || !validSave(input.save, maxAct, rooms)) return json(400, { error: "Invalid save or stage is locked." });
+      // Older open clients omit saveScope. Current clients cannot write across an account switch, even for an empty save.
+      if (input.saveScope !== undefined && input.saveScope !== await hash(await saveDraftKey(secret, account.id))) {
+        return json(409, { error: "The signed-in account changed. Reload before continuing." });
+      }
       const version = account.save ? await hash(account.save) : null;
       if (input.version !== version) return json(409, { error: "The save changed in another tab or device." });
       const serialized = JSON.stringify(input.save);

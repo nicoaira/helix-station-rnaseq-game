@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { accountRequest, syncSave } from "../account";
+import { accountRequest, clearAccountDraft, syncSave } from "../account";
 import { uiText } from "../content";
 
 export function SignOut() {
@@ -12,6 +12,7 @@ export function SignOut() {
       if (!await syncSave()) throw new Error();
       const response = await accountRequest("logout", { method: "POST" });
       if (!response.ok && response.status !== 401) throw new Error();
+      clearAccountDraft();
       location.replace("/");
     } catch {
       setError(true);

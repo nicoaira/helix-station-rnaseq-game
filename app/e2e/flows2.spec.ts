@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import type { AllocationPack } from "../packages/client/src/scenario";
 import { expect, next, termText, test, watch } from "./fixtures";
 
 // the practice run's own numbers: they change whenever tube 1 is recorded again (tools/manual-capture, ADR-0020)
@@ -778,8 +779,44 @@ test("Flow Engine: samplesheet and params edited on the computer, then one launc
   expect(errors).toEqual([]);
 });
 
+async function checkPcaTable(page: Page, view: Locator, pack: AllocationPack, eight: boolean) {
+  const toggle = view.getByTestId("pca-table-toggle");
+  const table = view.getByRole("table", { name: "Principal component coordinates for each tube" });
+  await expect(toggle).toHaveAccessibleName("View PCA values as a table");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(table).toBeHidden();
+  await view.getByTestId("pca-colour-by").press("Tab");
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(table).toBeVisible();
+  const data = eight ? pack.pca8! : pack.pca;
+  const kits = eight ? pack.pca8!.batch : pack.batch;
+  expect(await table.getByRole("columnheader").allTextContents()).toEqual(["Tube", "Kit", "Cell line", "Condition", `PC1 (${data.pct[0]}%)`, `PC2 (${data.pct[1]}%)`]);
+  const samples = SAMPLES.map((sample, index) => ({ sample, tube: index + 1 })).filter(({ tube }) => eight || tube !== 6);
+  await expect(table.locator("tbody tr")).toHaveCount(samples.length);
+  for (const [index, { sample, tube }] of samples.entries()) {
+    const [line, condition] = sample.split("_");
+    const row = table.locator("tbody tr").nth(index);
+    await expect(row.getByRole("rowheader")).toHaveText(String(tube));
+    expect(await row.getByRole("cell").allTextContents()).toEqual([kits[index], line, condition, String(data.pc1[index]), String(data.pc2[index])]);
+  }
+  const body = page.getByTestId("sequence-panel").locator(".body");
+  expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await table.scrollIntoViewIfNeeded();
+  await shot(page, eight ? "44-control-room-pca8-data" : "44-control-room-pca7-data");
+  await page.keyboard.press("Space");
+  await expect(table).toBeHidden();
+}
+
 test("MultiQC Room: the table and the map of the eight samples confirm tube 6, and the trainee leaves it out", async ({ page }) => {
   const errors = await trackErrors(page);
+  const scenario = /\/data\/scenarios\/alloc_\d+\.json$/;
+  let attempts = 0;
+  await page.route(scenario, async (route) => {
+    if (++attempts <= 3) await route.abort("aborted");
+    else await route.continue();
+  });
   await jumpTo(page, "pca");
   // read back in the MultiQC Room right after the first launch, before the Observatory Deck (ADR-0028)
   expect(await api(page, "window.__TTT__.text()")).toMatch(/conduit=1111110000 .*pca:closed/);
@@ -837,12 +874,34 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   await expect(page.getByTestId("sequence-panel")).toContainText("How to read a PCA map");
   await expect(page.getByTestId("sequence-panel")).toContainText("left or right means nothing by itself");
   await next(page, 2); // "A map of the eight samples", then the map
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  expect(attempts).toBe(1);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await next(page); // reopen the chart, without a page reload or loss of class progress
+  await expect(retry).toBeVisible();
+  expect(attempts).toBe(2);
+  const [failedRetry] = await Promise.all([
+    page.waitForEvent("requestfailed", (request) => scenario.test(request.url())),
+    retry.press("Enter"),
+  ]);
+  expect(failedRetry.failure()?.errorText).toBe("net::ERR_ABORTED");
+  await expect(retry).toBeVisible(); // a failed retry does not lock the player out
+  expect(attempts).toBe(3);
+  const [response] = await Promise.all([
+    page.waitForResponse((response) => scenario.test(response.url()) && response.ok()),
+    page.evaluate(() => window.dispatchEvent(new Event("online"))),
+  ]);
+  const pack: AllocationPack = await response.json();
   const map8 = page.getByTestId("chart-pca8");
+  await expect(retry).toBeHidden();
   await expect(map8).toBeVisible();
+  expect(attempts).toBe(4);
   await expect(map8).toContainText("PCA of the eight samples");
   await expect(map8.locator("canvas")).toBeVisible();
   await page.waitForTimeout(600);
   await shot(page, "44-control-room-pca8");
+  await checkPcaTable(page, map8, pack, true);
   await next(page);
   // the decision the trainee takes after seeing both: tube 6 stays out of the analysis
   await expect(page.getByTestId("sequence-panel")).toContainText("What do you do with it in the analysis?");
@@ -863,7 +922,10 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("Tube 6 is out: from here on the analysis uses seven samples");
   await next(page);
-  await expect(page.getByTestId("chart-pca")).toContainText("PCA of the seven samples");
+  const map7 = page.getByTestId("chart-pca");
+  await expect(map7).toContainText("PCA of the seven samples");
+  expect(attempts).toBe(4); // the second view shares the successful pack
+  await checkPcaTable(page, map7, pack, false);
   await next(page);
   await page.getByTestId("decision-kit").click();
   await expect(page.getByTestId("sequence-panel")).toContainText("so the kit goes in");
@@ -874,7 +936,8 @@ test("MultiQC Room: the table and the map of the eight samples confirm tube 6, a
   await page.getByTestId("seq-finish").click();
   expect(await api(page, "window.__TTT__.text()")).toMatch(/checkpoints=\S*pca/);
   await expect.poll(() => api(page, "window.__TTT__.text()")).toMatch(/objective=npc_tally .*pca:open/);
-  expect(errors).toEqual([]);
+  // Chromium reports our intentionally aborted requests on the console, not as JavaScript errors.
+  expect(errors.filter((error) => !error.endsWith("net::ERR_ABORTED"))).toEqual([]);
 });
 
 test("Sequencing Core: only the animation at the sequencer; the reads are collected by index pair at its workstation", async ({ page }) => {

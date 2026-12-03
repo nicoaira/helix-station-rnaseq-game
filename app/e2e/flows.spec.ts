@@ -775,7 +775,8 @@ test("Command Deck: nf-core/differentialabundance from a contrasts file and a pa
 
   // ---- the full results, read on the Command Deck (ADR-0019)
   await api(page, "window.__TTT__.open('results_screen')");
-  await expect(page.getByTestId("sequence-panel")).toContainText("All the reads, seven tubes");
+  await expect(page.getByTestId("sequence-panel")).toContainText("Where these results come from");
+  await expect(page.getByTestId("sequence-panel")).toContainText("your by-hand DESeq2 results for the seven tubes");
   await next(page);
   await expect(page.getByTestId("sequence-panel")).toContainText("Gene A is EGFR, Gene B is SDHB and Gene C is PMEL");
   await next(page, 2);

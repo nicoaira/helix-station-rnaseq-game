@@ -54,6 +54,11 @@ outcomes themselves are unchanged.*
 - **LO17** Turn a DE list into a cautious biological interpretation (e.g. EGFR and its growth factors up → an EGFR-bypass hypothesis and the experiment that would test it; enrichment and its pitfalls). [Evaluate]
 - **LO18** List what makes an RNA-seq analysis reproducible (pinned pipeline version, params file, containers, deposited raw data). [Understand]
 
+### Coverage in the current game
+
+- **LO3.** Act I explains library size and adapter dimers. The RNA-integrity and library-size trace interpretation in this outcome needs separate practice. The RIN exercise was removed from Act I ([ADR-0014](../architecture/decisions/ADR-0014-fixed-tube-split-no-batch-at-the-start.md)).
+- **LO16.** Volcano Station gives students practice interpreting log2 fold change, adjusted p-values and a volcano plot. MA plots need separate practice.
+
 ## 3. Class meeting template (every meeting)
 
 | Minutes | Segment | Mechanism in the game |

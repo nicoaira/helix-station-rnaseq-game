@@ -119,6 +119,21 @@ footer_work_done: "Finished here — press Finish, then go back to {talker}."
 multiqc_report_note: The table uses the kit selected for each tube. Each full report shows the original run for one kit.
 multiqc_report_open: "Open Kit {kit} report in new tab"
 multiqc_report_download: "Download Kit {kit} HTML"
+scenario_load_error: The game could not load the scenario data. Check your connection and try again.
+scenario_retry: Try again
+pca_table_show: View PCA values as a table
+pca_table_caption: Principal component coordinates for each tube
+pca_table_tube: Tube
+pca_table_kit: Kit
+pca_table_line: Cell line
+pca_table_condition: Condition
+pca_table_pc1: PC1
+pca_table_pc2: PC2
+pca_caption: >-
+  This classroom PCA was calculated from your count table. The full MultiQC reports show the PCA for each original kit run.
+  The two conditions are {reference} and {target}.
+pca_caption_eight: Compare tubes 5 and 6 using the plot or the table.
+pca_caption_seven: This plot shows the seven tubes included in your analysis.
 
 # --- tool manual beside the terminal or in its own browser tab
 terminal_sidebar: Terminal sidebar
@@ -188,8 +203,9 @@ about_title: About this game.
 about_body: >-
   The experiment and reads are simulated. The genes and pathways are real.
   The browser checks your commands and scripts, and most tasks replay real
-  tool output. The final nf-core/differentialabundance launch illustrates
-  automation with placeholder outputs. In the terminal, ◆ marks a station
+  tool output. The final nf-core/differentialabundance launch plays a recorded
+  run and displays your by-hand DESeq2 results in pipeline-style files. Other
+  files appear as directory entries. In the terminal, ◆ marks a station
   message. Solo play runs in your browser.
 
 # --- class questions (the Director's broadcast): anonymous; results only once the vote is closed
@@ -202,7 +218,17 @@ account_sign_in_failed: Google sign-in did not finish. Please try again.
 account_sign_in: Sign in with Google
 account_sign_out: Sign out
 account_sign_out_failed: Could not finish saving or signing out. Please try again.
-account_save_failed: Your progress could not be saved yet. Keep this tab open while we retry.
+account_save_failed: Your progress has not reached the server. Keep this tab open until you are back online and this notice clears.
+account_draft_restored: Your unsynced progress was recovered from this tab. Choose Continue to return to it.
+account_draft_newer_save: This tab’s draft was based on an older save. Continue opens your latest server save.
+account_draft_dismiss: Dismiss
+account_data_title: What the game saves
+account_data_body: >-
+  When you sign in, the game stores your Google account ID and verified email, the acts and rooms you can access, and your latest expedition and save time.
+  Your instructor can see your progress, quiz answers and recent commands. Keep personal information out of the simulated terminal.
+account_data_retention: >-
+  An unsynced draft is encrypted in this tab and removed once saved or when you sign out.
+  Ask your instructor how long course records are kept or to request deletion.
 account_preview_help: Preview a station with all earlier checkpoints complete.
 account_preview_station: Station to preview
 account_stations_title: Stations

@@ -82,6 +82,11 @@ the instructor panel shows. Google tokens are used during sign-in and are
 discarded. Anonymous browser saves from older builds are
 separate from the account saves.
 
+When a save has not synced, the game keeps an encrypted draft in the same
+browser tab. After a reload, the same account can recover it if the server
+save has not changed. The draft clears after sync or sign-out. Hosted startup
+requires a connection. See [ADR-0031](../docs/architecture/decisions/ADR-0031-encrypted-tab-save-recovery.md).
+
 GitHub Pages can serve static files but cannot run this sign-in and save service.
 The standalone server runs the game and accounts together on one origin; the
 optional K-mer AI service is disabled on this server.
@@ -151,9 +156,12 @@ client before signing in there. For a manual staging deployment, use the
 stage database UUID and set `HELIX_DEPLOY_TARGET=staging` when running
 `pnpm deploy:cloudflare`.
 
-The workflow checks the code and classroom data before publishing, then
-checks the running site's account endpoint. Apply and review any D1 schema
-migrations separately. Keep pushes to `main` outside the classroom freeze.
+Before publishing, the workflow verifies the code and classroom data, then
+checks the selected D1 database for the tables and columns required by the
+Worker. The CI token needs D1 Read access. Review and apply migrations
+separately before deploying a build that needs them. After deployment, the
+workflow checks the landing page and signed-out account endpoint. Keep pushes
+to `main` outside the classroom freeze.
 Apply `0003_instructor_panel.sql` (new tables only, ADR-0025) on the staging
 and production databases before deploying the instructor panel. Until then,
 students keep playing with their act grants and the roster still raises acts,

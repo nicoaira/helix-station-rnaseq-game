@@ -1,0 +1,26 @@
+.pca-data {
+  margin-top: 10px;
+}
+
+.pca-data table.pca-table {
+  margin-top: 10px;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pca-table caption {
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .pca-data table.pca-table {
+    font-size: 13px;
+  }
+
+  .pca-table.data th, .pca-table.data td {
+    padding-inline: 3px;
+  }
+}

@@ -162,7 +162,7 @@
       prompt: >-
         In a quality plot, most positions stay above Q30, with a small drop
         towards the end of the read. What does that tell you?
-      facts: [F-FASTQ-002, F-QC-002]
+      facts: [F-FASTQ-002, F-QC-009]
       options:
         - text: Normal for Illumina reads — quality declines slightly along the read.
           correct: true

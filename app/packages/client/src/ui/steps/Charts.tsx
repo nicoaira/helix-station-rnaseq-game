@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts/core";
 import { LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, MarkLineComponent, TitleComponent, TooltipComponent } from "echarts/components";
@@ -7,9 +7,11 @@ import { LabelLayout } from "echarts/features";
 import { LIBRARY_FILES, QC_METRICS } from "@ttt/content";
 import { ANALYSED_SAMPLES, CELL_LINES, CONTRAST, formatPadj, GENES_TO_FIND, SAMPLES } from "@ttt/shared";
 import { uiText } from "../../content";
-import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes, type ScenarioManifest } from "../../scenario";
+import { DEFAULT_DESIGN, loadGenes, loadManifest, loadPack, type AllocationPack, type DesignKey, type EnrichmentRun, type Genes } from "../../scenario";
 import { me, useStore } from "../../store";
 import { CountTable } from "./CountTable";
+import { ScenarioLoadError, useScenarioResource } from "./ScenarioResource";
+import "./pcaTable.css";
 
 echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, TitleComponent, CanvasRenderer, LabelLayout]);
 
@@ -131,42 +133,24 @@ function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
 
 // ---------------------------------------------------------------- PCA
 
-export function usePack(mask: number | null | undefined) {
-  const [pack, setPack] = useState<AllocationPack | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (mask === null || mask === undefined) return;
-    let alive = true;
-    loadPack(mask).then((p) => alive && setPack(p)).catch((e: Error) => alive && setError(e.message));
-    return () => {
-      alive = false;
-    };
-  }, [mask]);
-  return { pack, error };
+function usePackResource(mask: number | null | undefined, retryOnce = false) {
+  const { data: pack, failed, retry } = useScenarioResource(mask, loadPack, retryOnce);
+  return { pack, failed, retry };
 }
 
+export function usePack(mask: number | null | undefined) {
+  return usePackResource(mask, true);
+}
+
+const useManifestResource = (retryOnce = false) => useScenarioResource(true, loadManifest, retryOnce);
+const useGenesResource = (retryOnce = false) => useScenarioResource(true, loadGenes, retryOnce);
+
 export function useManifest() {
-  const [manifest, setManifest] = useState<ScenarioManifest | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadManifest().then((m) => alive && setManifest(m)).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return manifest;
+  return useManifestResource(true).data;
 }
 
 export function useGenes() {
-  const [genes, setGenes] = useState<Genes | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadGenes().then((g) => alive && setGenes(g));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return genes;
+  return useGenesResource(true).data;
 }
 
 type ColourBy = "none" | "kit" | "condition" | "line";
@@ -213,11 +197,53 @@ export function PcaPlot({ pack, small = false, colourBy = "kit", eight = false }
   return <div className={`chart ${small ? "small" : ""}`} ref={ref} />;
 }
 
+function PcaDataTable({ pack, eight }: { pack: AllocationPack; eight: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const pca = eight ? pack.pca8 : pack.pca;
+  const batch = eight ? pack.pca8?.batch : pack.batch;
+  if (!pca || !batch) return null;
+  return (
+    <div className="pca-data">
+      <button className="btn" type="button" data-testid="pca-table-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {uiText("pca_table_show")}
+      </button>
+      <div id={id} hidden={!open}>
+        <table className="data pca-table">
+          <caption>{uiText("pca_table_caption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{uiText("pca_table_tube")}</th>
+              <th scope="col">{uiText("pca_table_kit")}</th>
+              <th scope="col">{uiText("pca_table_line")}</th>
+              <th scope="col">{uiText("pca_table_condition")}</th>
+              <th scope="col">{uiText("pca_table_pc1")} ({pca.pct[0]}%)</th>
+              <th scope="col">{uiText("pca_table_pc2")} ({pca.pct[1]}%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(eight ? SAMPLES : ANALYSED_SAMPLES).map((sample, index) => (
+              <tr key={sample.tube}>
+                <th scope="row">{sample.tube}</th>
+                <td>{batch[index]}</td>
+                <td>{sample.line}</td>
+                <td>{sample.condition}</td>
+                <td>{pca.pc1[index]}</td>
+                <td>{pca.pc2[index]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function PcaChart({ eight = false }: { eight?: boolean }) {
   const game = useStore((s) => s.game);
-  const { pack, error } = usePack(game?.allocation.lockedMask);
+  const { pack, failed, retry } = usePackResource(game?.allocation.lockedMask);
   const [colourBy, setColourBy] = useState<ColourBy>("none");
-  if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
+  if (failed) return <ScenarioLoadError retry={retry} />;
   if (!pack) return <p>Loading the class data…</p>;
   return (
     <div data-testid={eight ? "chart-pca8" : "chart-pca"}>
@@ -226,7 +252,7 @@ function PcaChart({ eight = false }: { eight?: boolean }) {
         <span className="badge real">real DESeq2</span>
         <label style={{ fontSize: 14 }}>
           Colour by{" "}
-          <select value={colourBy} onChange={(e) => setColourBy(e.target.value as ColourBy)}>
+          <select data-testid="pca-colour-by" value={colourBy} onChange={(e) => setColourBy(e.target.value as ColourBy)}>
             <option value="none">nothing (all the same)</option>
             <option value="kit">kit (who prepared the tube)</option>
             <option value="condition">condition</option>
@@ -236,10 +262,10 @@ function PcaChart({ eight = false }: { eight?: boolean }) {
       </div>
       <PcaPlot pack={pack} colourBy={colourBy} eight={eight} />
       <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-        ● {CONTRAST.reference} · ◆ {CONTRAST.target}. Use “Colour by” to test which factor separates the samples. Variance-stabilised counts of the 500 most variable genes — one of
-        the two PCA views made by the pipeline's DESeq2 QC step (its MultiQC PCA uses all genes).{" "}
-        {eight ? "All eight tubes, each with its number." : "Tube 6 is left out."}
+        {uiText("pca_caption", { reference: CONTRAST.reference, target: CONTRAST.target })}{" "}
+        {uiText(eight ? "pca_caption_eight" : "pca_caption_seven")}
       </p>
+      <PcaDataTable pack={pack} eight={eight} />
     </div>
   );
 }
@@ -300,9 +326,12 @@ export function VolcanoPlot({ pack, design, genes, highlight, onPick, named = tr
 function VolcanoChart() {
   const game = useStore((s) => s.game);
   const design = (me(game)?.choices.design as DesignKey | undefined) ?? DEFAULT_DESIGN;
-  const { pack, error } = usePack(game?.allocation.lockedMask);
-  const genes = useGenes();
-  if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
+  const { pack, failed: packFailed, retry: retryPack } = usePackResource(game?.allocation.lockedMask);
+  const { data: genes, failed: genesFailed, retry: retryGenes } = useGenesResource();
+  if (packFailed || genesFailed) return <ScenarioLoadError retry={() => {
+    if (packFailed) retryPack();
+    if (genesFailed) retryGenes();
+  }} />;
   if (!pack || !genes) return <p>Loading results…</p>;
   const res = pack.designs[design];
   return (
@@ -363,9 +392,9 @@ export function EnrichmentBars({ run, direction }: { run: EnrichmentRun; directi
 function EnrichmentChart() {
   const game = useStore((s) => s.game);
   const design = (me(game)?.choices.design as DesignKey | undefined) ?? DEFAULT_DESIGN;
-  const { pack, error } = usePack(game?.allocation.lockedMask);
-  const manifest = useManifest();
-  if (error) return <div className="errorbox">Could not load scenario data: {error}</div>;
+  const { pack, failed, retry } = usePackResource(game?.allocation.lockedMask);
+  const { data: manifest, failed: manifestFailed, retry: retryManifest } = useManifestResource();
+  if (failed) return <ScenarioLoadError retry={retry} />;
   if (!pack) return <p>Loading results…</p>;
   const c = pack.designs[design]?.console;
   if (!c) return <div className="errorbox">No enrichment was recorded for this design.</div>;
@@ -384,10 +413,12 @@ function EnrichmentChart() {
         <EnrichmentBars run={c.enrich.up} direction="up" />
         <EnrichmentBars run={c.enrich.down} direction="down" />
       </div>
-      <p className="file-note">
-        Gene Ontology from org.Hs.eg.db {manifest?.versions["org.Hs.eg.db"] ?? ""} (GO dated {manifest?.versions.GO_source_date ?? "?"}), clusterProfiler{" "}
-        {manifest?.versions.clusterProfiler ?? ""}.
-      </p>
+      {manifestFailed ? <ScenarioLoadError retry={retryManifest} /> : (
+        <p className="file-note">
+          Gene Ontology from org.Hs.eg.db {manifest?.versions["org.Hs.eg.db"] ?? ""} (GO dated {manifest?.versions.GO_source_date ?? "?"}), clusterProfiler{" "}
+          {manifest?.versions.clusterProfiler ?? ""}.
+        </p>
+      )}
     </div>
   );
 }

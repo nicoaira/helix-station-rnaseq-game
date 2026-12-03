@@ -38,14 +38,21 @@ jobs:
       - name: Install dependencies
         run: pnpm -C app install --frozen-lockfile
       - name: Verify
-        run: pnpm -C app verify
+        run: |
+          pnpm -C app verify
+          node --test app/tools/preflight-d1.test.mjs
       - name: Check classroom data
         working-directory: app
         run: node tools/check-placeholders.mjs
+      - name: Preflight D1 schema (read-only)
+        working-directory: app
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # Requires D1 Read access.
+        run: node tools/preflight-d1.mjs
       - name: Build and validate Cloudflare output
         working-directory: app/packages/client
         run: |
-          test -n "$HELIX_D1_ID" || { echo 'Missing HELIX_D1_ID for this environment'; exit 1; }
           pnpm exec cf build --mode cloudflare
           pnpm exec cf deploy --prebuilt --mode cloudflare --dry-run
       - name: Deploy the verified build

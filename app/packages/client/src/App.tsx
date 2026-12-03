@@ -27,10 +27,12 @@ export function App() {
     void loadSession();
     const timer = setInterval(() => void refreshAccess(), 8_000);
     window.addEventListener("focus", refreshAccess);
+    window.addEventListener("online", refreshAccess);
     window.addEventListener("beforeunload", warnUnsaved);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", refreshAccess);
+      window.removeEventListener("online", refreshAccess);
       window.removeEventListener("beforeunload", warnUnsaved);
     };
   }, []);
