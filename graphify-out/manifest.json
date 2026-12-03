@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "app/package.json": {
-    "mtime": 1796157857.065462,
-    "seen": 1796231995.0291848,
-    "ast_hash": "3f96b8416691df2754b000c8d83007ae",
+    "mtime": 1796315760.0533345,
+    "seen": 1796322881.749072,
+    "ast_hash": "7b52e5997948706c9c7960e76cde87c8",
     "semantic_hash": ""
   },
   "app/packages/client/package.json": {
@@ -570,9 +570,9 @@
     "semantic_hash": ""
   },
   "app/packages/content/data/ui.yaml": {
-    "mtime": 1796299439.7580633,
-    "seen": 1796299495.2137544,
-    "ast_hash": "45a9e49e0a9067ab7fda857ed2dd4c28",
+    "mtime": 1796319275.3106713,
+    "seen": 1796322881.756853,
+    "ast_hash": "ca5edb4740baf2b95ef30f41cb2306d0",
     "semantic_hash": ""
   },
   "app/packages/content/package.json": {
@@ -1560,9 +1560,9 @@
     "semantic_hash": ""
   },
   "app/e2e/accounts.spec.ts": {
-    "mtime": 1796299463.3461914,
-    "seen": 1796299495.2090213,
-    "ast_hash": "9855ebf2aebb21f898c21c6363c96acb",
+    "mtime": 1796319281.6466942,
+    "seen": 1796322881.7479239,
+    "ast_hash": "7a2e0fe5f9d86f2b9a82041fd804a6e4",
     "semantic_hash": ""
   },
   "app/packages/accounts/src/accounts.ts": {
@@ -1638,9 +1638,9 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/ui/LandingPage.tsx": {
-    "mtime": 1796297870.9755442,
-    "seen": 1796299495.2111688,
-    "ast_hash": "4b42af8baee85787f7d27a2e745484b3",
+    "mtime": 1796319269.5516505,
+    "seen": 1796322881.7523174,
+    "ast_hash": "bbe6611f94f70e52adaf9198f4f99443",
     "semantic_hash": ""
   },
   "app/packages/shared/test/expedition.test.ts": {
@@ -1668,27 +1668,27 @@
     "semantic_hash": ""
   },
   "app/packages/client/src/assets/landing/docking.webp": {
-    "mtime": 1795700398.6451612,
-    "seen": 1796231995.0295281,
-    "ast_hash": "a58129fa474476aa3d077ac24515482c",
+    "mtime": 1796315281.7820294,
+    "seen": 1796322881.7648005,
+    "ast_hash": "bfa45952511caa490369ce4291941ad9",
     "semantic_hash": ""
   },
   "app/packages/client/src/assets/landing/lab.webp": {
-    "mtime": 1795700398.6453266,
-    "seen": 1796231995.0295293,
-    "ast_hash": "d948966d72415e5c35da317644a05b7f",
+    "mtime": 1796315285.49403,
+    "seen": 1796322881.7648036,
+    "ast_hash": "a9a75fe2acec396529902e3f9e218538",
     "semantic_hash": ""
   },
   "app/packages/client/src/assets/landing/microscope.webp": {
-    "mtime": 1795700398.6453266,
-    "seen": 1796231995.0295303,
-    "ast_hash": "9d31d1ea811b44e61bfd5f9e396b7e5a",
+    "mtime": 1796315306.0330346,
+    "seen": 1796322881.764805,
+    "ast_hash": "f449a72d3497e041fd906720fe852386",
     "semantic_hash": ""
   },
   "app/packages/client/src/assets/landing/terminal.webp": {
-    "mtime": 1795700398.6453266,
-    "seen": 1796231995.0295317,
-    "ast_hash": "f5696ff97b09367e1c3d3c35c386f2bf",
+    "mtime": 1796315391.9440641,
+    "seen": 1796322881.7648113,
+    "ast_hash": "eb4cb7286ecb0c5b40c643e222865785",
     "semantic_hash": ""
   },
   "docs/architecture/open-decisions-2026-11-26.md": {
@@ -2049,6 +2049,48 @@
     "mtime": 1796299437.5230503,
     "seen": 1796299495.2182896,
     "ast_hash": "48c7e9ef0cd941adb585dc170e4aa77e",
+    "semantic_hash": ""
+  },
+  "app/e2e/screenshots.spec.ts": {
+    "mtime": 1796319111.143036,
+    "seen": 1796322881.748881,
+    "ast_hash": "e38ae4b646be4afe2c9801dc93320c50",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/crew.webp": {
+    "mtime": 1796318826.5756583,
+    "seen": 1796322881.7647963,
+    "ast_hash": "21edb297e7ebd70510acb8f654b45616",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/deck.webp": {
+    "mtime": 1796319120.4820745,
+    "seen": 1796322881.7647984,
+    "ast_hash": "e5ed57b9cef47274fca4f5543b6e4f82",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/drive.webp": {
+    "mtime": 1796315444.0360894,
+    "seen": 1796322881.764802,
+    "ast_hash": "727aa6f93e7cfe91cd72280692c44f2a",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/pipeline.webp": {
+    "mtime": 1796315332.3400419,
+    "seen": 1796322881.7648067,
+    "ast_hash": "8122bf0aba595c9d3e642b02be40d621",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/qc.webp": {
+    "mtime": 1796316455.733834,
+    "seen": 1796322881.7648082,
+    "ast_hash": "b31b4b85aff57e0f1d82935653c5ee9b",
+    "semantic_hash": ""
+  },
+  "app/packages/client/src/assets/landing/results.webp": {
+    "mtime": 1796315438.2560863,
+    "seen": 1796322881.7648098,
+    "ast_hash": "80e09849891a5b77e47961ac1d1ee677",
     "semantic_hash": ""
   },
   "app/pnpm-lock.yaml": {

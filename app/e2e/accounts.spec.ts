@@ -43,13 +43,9 @@ test("requires login before showing the expedition", async ({ page }) => {
   await page.goto(accountUrl!);
   await expect(page.getByRole("heading", { name: "Helix Station: The RNA Trail" })).toBeVisible();
   await expect(page.getByTestId("sign-in")).toHaveAttribute("href", "/api/account/login");
-  const dataNotice = page.getByTestId("account-data-notice");
-  const disclosure = dataNotice.locator("summary");
-  await disclosure.focus();
-  await page.keyboard.press("Enter");
-  await expect(dataNotice.getByText(/Your instructor can see/)).toBeVisible();
   const previews = page.getByTestId("landing").getByRole("img");
-  await expect(previews).toHaveCount(4);
+  await expect(previews).toHaveCount(10); // the Docking Bay and nine views inside the station
+  await expect(page.getByTestId("source-link")).toHaveAttribute("href", "https://github.com/nicoaira/helix-station-rnaseq-game");
   await expect(page.getByRole("link", { name: "See how it plays" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inside the station" })).toBeVisible();
   for (const preview of await previews.all()) {

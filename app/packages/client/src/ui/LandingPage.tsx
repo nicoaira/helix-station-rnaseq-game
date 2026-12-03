@@ -1,15 +1,28 @@
 import { useAccount } from "../account";
 import { uiText } from "../content";
+import crew from "../assets/landing/crew.webp";
+import deck from "../assets/landing/deck.webp";
 import docking from "../assets/landing/docking.webp";
+import drive from "../assets/landing/drive.webp";
 import lab from "../assets/landing/lab.webp";
 import microscope from "../assets/landing/microscope.webp";
+import pipeline from "../assets/landing/pipeline.webp";
+import qc from "../assets/landing/qc.webp";
+import results from "../assets/landing/results.webp";
 import terminal from "../assets/landing/terminal.webp";
 import "./landing.css";
 
+/** In the order of the trail. The pictures are made by `pnpm -C app screenshots` (e2e/screenshots.spec.ts). */
 const previews = [
+  { id: "crew", image: crew },
   { id: "lab", image: lab },
   { id: "microscope", image: microscope },
+  { id: "drive", image: drive },
+  { id: "qc", image: qc },
   { id: "terminal", image: terminal },
+  { id: "pipeline", image: pipeline },
+  { id: "deck", image: deck },
+  { id: "results", image: results },
 ] as const;
 
 export function LandingPage() {
@@ -34,11 +47,6 @@ export function LandingPage() {
             <p className="landing-account-note" role="status">
               {uiText(status === "loading" ? "account_loading" : status === "unavailable" ? "account_unavailable" : failed ? "account_sign_in_failed" : "landing_account_note")}
             </p>
-            <details className="landing-account-note" data-testid="account-data-notice">
-              <summary>{uiText("account_data_title")}</summary>
-              <p>{uiText("account_data_body")}</p>
-              <p>{uiText("account_data_retention")}</p>
-            </details>
           </div>
           <figure className="landing-docking">
             <img src={docking} alt={uiText("landing_docking_alt")} width={1280} height={800} fetchPriority="high" />
@@ -61,6 +69,15 @@ export function LandingPage() {
             ))}
           </div>
         </section>
+
+        <footer className="landing-footer">
+          <p>
+            {uiText("landing_source")}{" "}
+            <a href={uiText("landing_source_url")} data-testid="source-link">
+              {uiText("landing_source_link")}
+            </a>
+          </p>
+        </footer>
       </div>
     </main>
   );
