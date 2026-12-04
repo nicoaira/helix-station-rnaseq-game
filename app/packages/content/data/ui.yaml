@@ -116,9 +116,9 @@ toast_next_door: " Next: {room}, through the open blast door."
 footer_work_done: "Finished here — press Finish, then go back to {talker}."
 
 # --- original HTML reports at the MultiQC Wall
-multiqc_report_note: The table uses the kit selected for each tube. Each full report shows the original run for one kit.
-multiqc_report_open: "Open Kit {kit} report in new tab"
-multiqc_report_download: "Download Kit {kit} HTML"
+multiqc_report_note: The full report shows the same eight libraries as this table, using the station's kit assignments.
+multiqc_report_open: "Open MultiQC report in new tab"
+multiqc_report_download: "Download MultiQC HTML"
 scenario_load_error: The game could not load the scenario data. Check your connection and try again.
 scenario_retry: Try again
 pca_table_show: View PCA values as a table

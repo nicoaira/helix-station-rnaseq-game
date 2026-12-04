@@ -129,10 +129,14 @@ DESeq2 finds 2,694 genes at adjusted p < 0.05, all 53 signature
 genes among them (`build_scenarios.R`, `truth.json`); STAR mapped 81.8–82.0%
 of the read pairs uniquely in the healthy libraries and 80.5% / 80.6% in tube 6
 (facts ledger F-SIM-010); the library type was inferred as reverse-stranded
-(ISR) in all sixteen libraries. Each run made its MultiQC report
-(`multiqc/star_salmon/multiqc_report.html`, about 4 MB). The MultiQC Wall
-links to both full HTML reports. `tools/qc-reports/build_qc_assets.py` removes
-runner metadata and disables network requests in the copies it bundles.
+(ISR) in all sixteen libraries. The MultiQC Wall links to one offline HTML
+report for the fixed class split (replicate 1 with Kit A, replicate 2 with
+Kit B). Rebuild it with
+`python3 app/tools/qc-reports/build_qc_assets.py --multiqc-only RUN --multiqc-config CONFIG`,
+where `RUN` contains both kits' results and `CONFIG` is the nf-core/rnaseq
+3.27.0 `assets/multiqc_config.yml`. It reuses the recorded per-library QC.
+The original all-one-kit DESeq2 PCA and clustering each describe a
+different set of libraries, so the class HTML omits those two plots.
 
 ## What the game uses (2026-11-26)
 
