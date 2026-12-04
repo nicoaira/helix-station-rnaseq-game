@@ -25,25 +25,29 @@ picks, tube by tube, the library of the kit the players chose.
 5. What the pipeline's MultiQC reports per library (general statistics: reads,
    uniquely mapped %, duplication %, GC % ...), in
    packages/content/data/fastq/qc_metrics.json.
-6. The two full MultiQC HTML reports in packages/client/public/data/multiqc/,
-   with local runner metadata removed and network requests disabled.
+6. The class MultiQC HTML in packages/client/public/data/multiqc/, built from
+   the fixed eight-library split with network requests disabled.
 
 Usage (from app/):
     python3 -I tools/qc-reports/build_qc_assets.py [--env tools/dataset-sim/local.env] [--app DIR]
-    python3 -I tools/qc-reports/build_qc_assets.py --multiqc-only RUN [--app DIR]
+    python3 -I tools/qc-reports/build_qc_assets.py --multiqc-only RUN --multiqc-config CONFIG [--app DIR]
 The env file gives OUT (simulated FASTQ files and design.json) and RUN (the
 pipeline run). Outputs are generated files: never edit them by hand.
 """
 from __future__ import annotations
 
 import argparse
+import ast
+import csv
 import datetime as dt
 import gzip
 import json
 import re
 import shutil
 import statistics
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -121,48 +125,166 @@ def multiqc_general_stats(results: Path, sample: str) -> dict[str, float | str]:
     return out
 
 
-def bundle_multiqc_reports(app: Path, run_root: Path) -> None:
-    reports = {}
-    for kit in ("A", "B"):
-        source = run_root / f"kit{kit}/results/multiqc/star_salmon/multiqc_report.html"
-        report = source.read_text(encoding="utf-8")
-        if "<head>" not in report or "<title>MultiQC Report</title>" not in report:
-            sys.exit(f"expected the original MultiQC HTML report for Kit {kit}")
-        # MultiQC includes Nextflow config paths and the account that ran the capture.
-        report = re.sub(r"<dt>userName</dt>\s*<dd><samp>[^<]*</samp></dd>", "", report)
-        report = re.sub(r"/(?:home|mnt|Users|root|tmp)/[^\s<>,\"']+", "[local path]", report)
-        runner = Path.home().name
-        if runner and len(runner) > 3 and re.search(rf"\b{re.escape(runner)}\b", report):
-            sys.exit(f"refusing to bundle Kit {kit}: a local user name is still present")
-        # Keep the original plots and their data. Block the report's optional AI integrations offline.
-        offline = """
+MULTIQC_IMAGE = "community.wave.seqera.io/library/multiqc:1.35--c17fb751507e9dfc"
+QC_FOLDERS = (
+    "fastqc", "star_salmon/log", "star_salmon/picard_metrics",
+    "star_salmon/rustqc", "star_salmon/samtools_stats",
+)
+
+
+def multiqc_rows(path: Path) -> dict[str, dict[str, str]]:
+    with path.open() as handle:
+        return {row.pop("Sample"): row for row in csv.DictReader(handle, delimiter="\t")}
+
+
+def stage_trim_galore(source: Path, destination: Path, samples: set[str]) -> None:
+    """Restore the MultiQC input fields from the original parsed exports."""
+    rows = multiqc_rows(source / "multiqc_trim_galore.txt")
+    lengths = multiqc_rows(source / "trim_galore_adapter_length_plot.txt")
+    for sample in sorted(samples):
+        for mate in (1, 2):
+            name = f"{sample}_{mate}"
+            row = rows[name]
+
+            def counts(*fields: str, prefix: str = "") -> dict[str, int]:
+                return {field: int(row[prefix + field]) for field in fields if row[prefix + field]}
+
+            histogram = dict(ast.literal_eval(value) for value in lengths[name].values() if value)
+            payload = {
+                "tool": "Trim Galore",
+                "schema_version": 1,
+                "trim_galore_version": row["trim_galore_version"],
+                "mode": row["mode"],
+                "read_number": mate,
+                "input_filenames": [f"{sample}_trimmed_{i}.fastq.gz" for i in (1, 2)],
+                "read_processing": counts(
+                    "total_reads", "reads_with_adapter", "reads_written", "reads_too_short",
+                    "reads_too_long", "reads_too_many_n", "reads_discarded_untrimmed",
+                ),
+                "basepair_processing": counts("total_bp_processed", "quality_trimmed_bp", "total_bp_written"),
+                "adapter_trimming": [{"length_distribution": histogram}],
+                "pair_validation": counts(
+                    "pairs_analyzed", "pairs_removed", "pairs_removed_n",
+                    "pairs_removed_too_long", "r1_unpaired", "r2_unpaired",
+                ),
+                "poly_a_trimming": counts("reads_trimmed", "bases_removed", prefix="poly_a_"),
+                "poly_g_trimming": counts("reads_trimmed", "bases_removed", prefix="poly_g_"),
+                "rrbs": counts("trimmed_3prime", "trimmed_5prime", "r2_clipped_5prime", prefix="rrbs_"),
+            }
+            (destination / f"{name}_trimming_report.json").write_text(json.dumps(payload))
+
+
+def bundle_class_multiqc(app: Path, run_root: Path, pipeline_config: Path) -> None:
+    # Match the fixed crossed allocation in app/packages/shared/src/allocation.ts.
+    design = json.loads((APP / "tools/dataset-sim/pipeline-output/design.json").read_text())
+    samples = {sample["sample"]: "AB"[sample["replicate"] - 1] for sample in design["samples"]}
+    expected = {}
+    with tempfile.TemporaryDirectory(prefix="class-multiqc-") as directory:
+        stage = Path(directory)
+        inputs = stage / "inputs"
+        inputs.mkdir()
+        for kit in ("A", "B"):
+            selected = {name for name, assigned in samples.items() if assigned == kit}
+            results = run_root / f"kit{kit}/results"
+            exported = results / "multiqc/star_salmon/multiqc_report_data"
+            original = multiqc_rows(exported / "multiqc_general_stats.txt")
+            expected.update({name: original[name] for name in selected})
+            for folder in QC_FOLDERS:
+                for file in sorted((results / folder).rglob("*")):
+                    relative = file.relative_to(results)
+                    if file.is_file() and any(name in str(relative) for name in selected):
+                        target = inputs / relative
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(file, target)
+            stage_trim_galore(exported, inputs, selected)
+
+        version_file = "results/pipeline_info/nf_core_rnaseq_software_mqc_versions.yml"
+        versions = (run_root / "kitA" / version_file).read_bytes()
+        if versions != (run_root / "kitB" / version_file).read_bytes():
+            sys.exit("the two MultiQC input runs report different software versions")
+        (inputs / Path(version_file).name).write_bytes(versions)
+
+        config = {
+            "report_comment": (
+                "QC for the eight simulated libraries used in Helix Station. Replicate 1 of each "
+                "cell line and condition uses Kit A, and replicate 2 uses Kit B. The per-library "
+                "QC comes from the two recorded nf-core/rnaseq 3.27.0 runs."
+            ),
+            "table_sample_merge": {
+                f"Read {mate}": [{"type": "regex", "pattern": rf"(?<=^{name})_{mate}$"} for name in samples]
+                for mate in (1, 2)
+            },
+            "custom_data": {
+                "class_kit": {
+                    "plot_type": "generalstats",
+                    "headers": [{"kit": {"title": "Kit", "description": "Assigned library preparation kit", "placement": 1}}],
+                    "data": {sample: {"kit": kit} for sample, kit in samples.items()},
+                },
+            },
+            "export_plots": False,
+        }
+        shutil.copyfile(pipeline_config, stage / "pipeline.yml")
+        (stage / "class.yml").write_text(json.dumps(config))
+        subprocess.run([
+            "docker", "run", "--rm", "--network", "none", "--user", f"{stage.stat().st_uid}:{stage.stat().st_gid}",
+            "-e", "HOME=/tmp", "-v", f"{stage}:/job", "-w", "/job", MULTIQC_IMAGE, "multiqc",
+            "--no-megaqc-upload", "-c", "pipeline.yml", "-c", "class.yml", "-o", "output", "inputs",
+        ], check=True)
+
+        output = stage / "output"
+        observed = multiqc_rows(output / "multiqc_data/multiqc_general_stats.txt")
+        groups = {re.sub(r"(?: Read |_)[12]$", "", name) for name in observed}
+        if groups != samples.keys():
+            sys.exit(f"unexpected MultiQC sample groups: {sorted(groups)}")
+        metrics = (
+            "fastqc_raw-percent_gc", "picard_mark_duplicates-PERCENT_DUPLICATION",
+            "star-uniquely_mapped_percent", "qualimap_rnaseq-5_3_bias",
+            "trim_galore-tg_pct_with_adapter",
+        )
+        kit_column, = (column for column in observed[next(iter(samples))] if column.endswith("-kit"))
+        for name, original in expected.items():
+            if observed[name][kit_column] != samples[name]:
+                sys.exit(f"incorrect kit annotation for {name}")
+            for metric in metrics:
+                if abs(float(observed[name][metric]) - float(original[metric])) > 1e-6:
+                    sys.exit(f"MultiQC value changed for {name}: {metric}")
+        report = (output / "multiqc_report.html").read_text(encoding="utf-8")
+
+    report = re.sub(r"<dt>userName</dt>\s*<dd><samp>[^<]*</samp></dd>", "", report)
+    report = re.sub(r"/(?:home|mnt|Users|root|tmp|job)/[^\s<>,\"']+", "[local path]", report)
+    runner = Path.home().name
+    if runner and len(runner) > 3 and re.search(rf"\b{re.escape(runner)}\b", report):
+        sys.exit("refusing to bundle the report: a local user name is still present")
+    offline = """
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
     <style>a[href="#mqc_ai"], #mqc_ai, .ai-summary, [data-wrapper-div$="_ai_summary_wrapper"] { display: none !important; }</style>"""
-        name = f"multiqc-kit-{kit.lower()}.html"
-        reports[name] = report.replace("<head>", "<head>" + offline, 1)
-
     public = app / "packages/client/public/data/multiqc"
     public.mkdir(parents=True, exist_ok=True)
-    for name, report in reports.items():
-        (public / name).write_text(report, encoding="utf-8")
-    print(f"[qc-assets] {len(reports)} full MultiQC reports -> {public}")
+    file = public / "multiqc-class.html"
+    report = report.replace("<head>", "<head>" + offline, 1)
+    file.write_text(re.sub(r"[ \t]+(?=\n|\Z)", "", report), encoding="utf-8")
+    print(f"[qc-assets] class MultiQC report -> {file}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", type=Path, default=APP / "tools/dataset-sim/local.env")
     ap.add_argument("--app", type=Path, default=APP, help="write under this folder instead of the app (staging)")
-    ap.add_argument("--multiqc-only", type=Path, metavar="RUN", help="bundle reports from this run directory without scanning FASTQ files")
+    ap.add_argument("--multiqc-only", type=Path, metavar="RUN", help="build the class report from these existing run outputs")
+    ap.add_argument("--multiqc-config", type=Path, help="nf-core/rnaseq 3.27.0 assets/multiqc_config.yml")
     ap.add_argument("--reads", type=int, default=200_000, help="reads scanned for the adapter in each file")
     ap.add_argument("--head", type=int, default=40, help="reads kept for the terminal preview")
     ap.add_argument("--stats", type=int, default=4000, help="reads used for the quality quartiles")
     a = ap.parse_args()
     if a.multiqc_only:
-        bundle_multiqc_reports(a.app, a.multiqc_only)
+        if a.multiqc_config is None:
+            ap.error("--multiqc-only requires --multiqc-config from nf-core/rnaseq 3.27.0")
+        bundle_class_multiqc(a.app, a.multiqc_only, a.multiqc_config)
         return
     env = read_env(a.env)
     sim, run_root = Path(env["OUT"]), Path(env["RUN"])
-    bundle_multiqc_reports(a.app, run_root)
+    if a.multiqc_config is not None:
+        bundle_class_multiqc(a.app, run_root, a.multiqc_config)
     design = json.loads((sim / "design.json").read_text())
     data_dir = a.app / "packages/content/data/fastq"
     reports_root = a.app / "packages/client/public/data/fastqc/raw"
