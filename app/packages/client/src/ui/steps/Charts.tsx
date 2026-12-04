@@ -112,20 +112,12 @@ function MultiqcTable({ labels = {} }: { labels?: Record<string, string> }) {
       </p>
       <p className="report-note">{uiText("multiqc_report_note")}</p>
       <div className="report-actions">
-        {(["A", "B"] as const).map((kit) => {
-          const file = `multiqc-kit-${kit.toLowerCase()}.html`;
-          const href = `data/multiqc/${file}`;
-          return (
-            <div className="report-actions" key={kit}>
-              <a className="btn" href={href} target="_blank" rel="noopener noreferrer" data-testid={`multiqc-open-${kit}`}>
-                {uiText("multiqc_report_open", { kit })}
-              </a>
-              <a className="btn" href={href} download={file} data-testid={`multiqc-download-${kit}`}>
-                {uiText("multiqc_report_download", { kit })}
-              </a>
-            </div>
-          );
-        })}
+        <a className="btn" href="data/multiqc/multiqc-class.html" target="_blank" rel="noopener noreferrer" data-testid="multiqc-open">
+          {uiText("multiqc_report_open")}
+        </a>
+        <a className="btn" href="data/multiqc/multiqc-class.html" download="multiqc-class.html" data-testid="multiqc-download">
+          {uiText("multiqc_report_download")}
+        </a>
       </div>
     </div>
   );
